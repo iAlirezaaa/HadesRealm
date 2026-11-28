@@ -1,0 +1,38 @@
+export const WORLD_PLACES = [
+  {id:'threshold', title:{fa:'آستانهٔ جهان زیرین',en:'The Threshold'}, icon:'gates', phase:1, status:'ready'},
+  {id:'acheron', title:{fa:'کرانهٔ آکرون',en:'Acheron Crossing'}, icon:'boat', phase:1, status:'ready'},
+  {id:'cerberus-gate', title:{fa:'دروازهٔ سربروس',en:'Cerberus Gate'}, icon:'hound', phase:1, status:'ready'},
+  {id:'judgement', title:{fa:'دادگاه و دوراهی',en:'The Judgement Meadow'}, icon:'scales', phase:1, status:'ready'},
+  {id:'asphodel', title:{fa:'دشت آسفودل',en:'Asphodel Meadows'}, icon:'flower', phase:2, status:'planned'},
+  {id:'palace', title:{fa:'کاخ هادس و پرسفونه',en:'House of Hades & Persephone'}, icon:'citadel', phase:2, status:'planned'},
+  {id:'tartarus', title:{fa:'ژرفای تارتاروس',en:'Tartarus'}, icon:'abyss', phase:3, status:'planned'},
+  {id:'elysium', title:{fa:'الیزیوم',en:'Elysium'}, icon:'elysium', phase:3, status:'planned'},
+  {id:'night-house', title:{fa:'آستانهٔ شب',en:'The House of Night'}, icon:'moon', phase:4, status:'planned'},
+];
+export const FIRST_JOURNEY = ['threshold','acheron','cerberus-gate','judgement'];
+export const PHASES = [
+  {id:1,title:{fa:'آستانه‌ها و انتخاب مسیر',en:'Thresholds & choices'},status:'ready',descriptionFa:'ورودی صخره‌ای، آکرون و خارون، دروازهٔ سربروس و دادگاه سه داور با محیط تفصیلی سه‌بعدی و حرکت‌های محیطی. سفر نخست از این چهار ایستگاه می‌گذرد.'},
+  {id:2,title:{fa:'سرزمین سایه‌ها و خانهٔ فرمانروایان',en:'The shades & the royal house'},status:'planned',descriptionFa:'محیط تفصیلی آسفودل، کاخ مشترک هادس و پرسفونه، بیشهٔ پرسفونه، استیکس و کوکیتوس. چهره‌ها و رفتار سایه‌ها، گیاهان، مسیرهای محلی و حافظهٔ مکان‌ها توسعه می‌یابد.'},
+  {id:3,title:{fa:'ژرفا و سرزمین نیک‌بختان',en:'The depths & the blessed'},status:'planned',descriptionFa:'تارتاروس و زندان تایتان‌ها با نگهبانان صد‌دست، محوطه‌های کیفر با تفکیک روایت‌ها، الیزیوم و جزایر نیک‌بختان. پیوندهای فلسفیِ داوری، رهایی و بازگشت با برچسب منبع نمایش داده می‌شود.'},
+  {id:4,title:{fa:'حافظه، رؤیا و روایت‌های دیگر',en:'Memory, dreams & other traditions'},status:'planned',descriptionFa:'خانهٔ شب، سنگ سپید، دروازه‌های خورشید و سرزمین خواب‌ها، لته و آبِ یاد، دریاچهٔ آکروسیا، ورودی‌های جغرافیایی و خوانش‌های رومی. هیچ تاریخ انتشار قطعی برای این فازها اعلام نشده است.'},
+];
+// Camera proxies are project navigation aids, not ancient adjacency or containment claims.
+export const REGION_GROUPS = {
+  'charon-dock':'acheron', 'unburied-shore':'acheron',
+  'persephone-garden':'palace', 'styx':'palace','cocytus':'asphodel',
+  'phlegethon':'tartarus','titan-prison':'tartarus','punishments':'tartarus',
+  'sisyphus-slope':'tartarus','tantalus-pool':'tartarus','mourning-fields':'asphodel',
+  'lethe':'elysium','mnemosyne':'elysium','isles-blessed':'elysium','acherousia':'acheron',
+  'dream-gates':'night-house','oceanus':'threshold','taenarum':'threshold','avernus':'threshold',
+};
+export const REGION_PHASES = {
+  threshold:1, acheron:1, 'charon-dock':1, 'cerberus-gate':1, judgement:1,
+  asphodel:2, palace:2, 'persephone-garden':2, styx:2, cocytus:2, 'unburied-shore':2,
+  tartarus:3, 'titan-prison':3, punishments:3, 'sisyphus-slope':3, 'tantalus-pool':3, phlegethon:3, elysium:3, 'isles-blessed':3,
+  'night-house':4, 'dream-gates':4, lethe:4, mnemosyne:4, acherousia:4, taenarum:4, oceanus:4, avernus:4, 'mourning-fields':4,
+};
+export function mapPlaceForRegion(id) {
+  return WORLD_PLACES.find(place=>place.id===id) || WORLD_PLACES.find(place=>place.id===REGION_GROUPS[id]) || null;
+}
+export function regionPhase(id) { return REGION_PHASES[id] || null; }
+export function isDetailedRegion(id) { return id==='charon-dock' || WORLD_PLACES.some(place=>place.id===id && place.status==='ready'); }

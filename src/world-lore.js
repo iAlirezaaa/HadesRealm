@@ -1,0 +1,114 @@
+import knowledge from './mythology/knowledge.json';
+import { WORLD_PLACES, FIRST_JOURNEY, PHASES, mapPlaceForRegion, isDetailedRegion, regionPhase } from './world-plan.js';
+
+export { knowledge };
+export const sourceById = new Map(knowledge.sources.map(item=>[item.id,item]));
+export const regionById = new Map(knowledge.regions.map(item=>[item.id,item]));
+export const characterById = new Map(knowledge.characters.map(item=>[item.id,item]));
+const normal = value=>String(value || '').normalize('NFKC').replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/\u200c/g,' ').toLowerCase();
+
+export function createLoreRenderer({tr,local,esc,number,icon,heading,getVisited,getLanguage,renderDestinationBridge=()=>''}) {
+  let category='regions', query='';
+  const categoryNames={regions:['مکان‌ها','Places'],characters:['شخصیت‌ها','Inhabitants'],stories:['روایت‌ها','Stories'],sources:['منابع','Sources'],phases:['فازهای ساخت','Build phases']};
+  const kindNames={
+    'project-synthesis':['ترکیب طراحی پروژه','Project synthesis'], 'composite-landmark':['مکان ترکیبی','Composite landmark'],
+    'cosmic-boundary':['مرز کیهانی','Cosmic boundary'], 'cosmic-region':['قلمرو کیهانی','Cosmic region'],
+    'curated-subregions':['مجموعهٔ روایت‌ها','Curated accounts'], 'initiatory-tradition':['سنت آیینی','Initiatory tradition'],
+    'mythic-gateway':['دروازهٔ اساطیری','Mythic gateway'], 'mythic-grove':['بیشهٔ اساطیری','Mythic grove'],
+    'mythic-prison':['زندان اساطیری','Mythic prison'], 'mythic-region':['قلمرو اساطیری','Mythic region'],
+    'mythic-river':['رود اساطیری','Mythic river'], 'philosophical-region':['روایت فلسفی','Philosophical account'],
+    'project-landmark':['مکان‌پردازی پروژه','Project landmark'], 'punishment-scene':['روایت کیفر','Punishment account'],
+    'regional-entrance':['ورودی جغرافیایی','Geographic entrance'], 'river-and-deity':['رود و ایزدبانو','River and goddess'],
+    'roman-region':['روایت رومی','Roman account'], 'roman-regional-entrance':['ورودی در روایت رومی','Roman entrance tradition'],
+    'tradition-specific-region':['مکان در سنت مشخص','Tradition-specific place'], 'variant-region':['جایگاه متفاوت در روایت‌ها','Variant location'],
+  };
+  const kindName=value=>kindNames[value]?tr(...kindNames[value]):'';
+  const title=item=>local(item.title);
+  const prose=value=>value ? '<p lang="fa" dir="rtl">'+esc(value)+'</p>' : '';
+  const block=(label,value)=>value ? '<section class="lore-section"><h2>'+esc(label)+'</h2>'+prose(Array.isArray(value)?value.join('؛ '):value)+'</section>' : '';
+  const status=id=>id==='charon-dock' ? tr('در محیط آکرون ساخته شده','Included in the Acheron scene') : isDetailedRegion(id) ? tr('محیط تفصیلی آماده','Detailed scene ready') : tr('محیط تفصیلی · به‌زودی','Detailed scene · coming soon');
+  function sourceLinks(references=[]) {
+    return '<ul class="source-links">'+references.map(ref=>{
+      const source=sourceById.get(ref.id);
+      if (!source) return '';
+      return '<li><a href="'+esc(source.url)+'" target="_blank" rel="noopener noreferrer">'+esc(source.title || source.work || ref.id)+'</a><span dir="auto">'+esc(ref.passage || source.passage || '')+'</span></li>';
+    }).join('')+'</ul>';
+  }
+  function chips(items=[]) { return '<div class="lore-chips">'+items.map(item=>'<span>'+esc(item)+'</span>').join('')+'</div>'; }
+  function fieldText(value) { return typeof value==='string'?value:Array.isArray(value)?value.join('؛ '):value?.fa || ''; }
+  function renderIntro() {
+    const visited=getVisited();
+    const next=FIRST_JOURNEY.find(id=>!visited.has(id)) || FIRST_JOURNEY[0];
+    const done=FIRST_JOURNEY.filter(id=>visited.has(id)).length;
+    return '<div class="eyebrow"><span class="eyebrow-line"></span>'+esc(tr('اطلس اساطیری هادس','AN ATLAS OF THE UNDERWORLD'))+'</div>'+
+      '<h1>'+tr('آن‌سویِ<br> جهانِ زنده‌ها','Beyond the<br> living world')+'</h1>'+
+      '<p class="intro-lead">'+esc(tr('از کرانهٔ آکرون تا ژرفای تارتاروس؛ جهان را بگرد و روایت هر مکان را با منبعش بخوان.','From Acheron’s shore to the depths of Tartarus. Explore each place and the sources behind it.'))+'</p>'+
+      '<div class="world-chapter"><span>'+esc(tr('فصل آستانه‌ها','THE THRESHOLDS'))+'</span><strong>'+number(done)+' / '+number(FIRST_JOURNEY.length)+'</strong></div>'+
+      '<button class="primary-button world-start" data-action="world-start" data-region="'+next+'" type="button">'+icon('gates')+esc(done ? tr('ادامهٔ سفر نخست','Continue the first journey') : tr('ورود به جهان زیرین','Enter the underworld'))+'</button>'+
+      '<div class="world-intro-actions"><button class="text-button" data-action="codex" type="button">'+icon('book')+esc(tr('دانشنامهٔ جهان','World codex'))+'</button><button class="text-button" data-action="links" type="button">'+icon('links')+esc(tr('پروژه‌ها و لینک‌های من','My projects & links'))+'</button></div>'+
+      '<p class="world-map-note">'+esc(tr('نقشه، اقتباس پروژه است؛ تفاوت روایت‌های باستانی در دانشنامه مشخص شده.','This map is a project interpretation. Ancient traditions are distinguished in the codex.'))+'</p>'+
+      '<div class="world-legend"><span><i></i>'+esc(tr('قابل کاوش','Ready to explore'))+'</span><span><i class="planned"></i>'+esc(tr('به‌زودی؛ اطلاعات آماده','Coming soon; lore available'))+'</span></div>';
+  }
+  function renderCodex() {
+    return heading('book',tr('دانشنامهٔ جهان زیرین','The underworld codex'),tr('جغرافیا، ساکنان و روایت‌ها؛ با ارجاع به متون باستانی و اشیای موزه‌ای.','Places, inhabitants and stories, grounded in ancient texts and museum objects.'))+
+      '<div class="codex-download"><a href="./codex/" target="_blank" rel="noopener">'+icon('book')+esc(tr('خواندن راهنمای کامل','Read the complete guide'))+'</a><a href="./codex/HadesRealm-Research.fa.md" download>'+icon('download')+esc(tr('دانلود پژوهش فارسی','Download Persian research'))+'</a></div>'+
+      '<div class="search-field">'+icon('search')+'<input id="codex-search" type="search" value="'+esc(query)+'" placeholder="'+esc(tr('جست‌وجوی مکان، شخصیت یا روایت…','Search places, people or stories…'))+'" aria-label="'+esc(tr('جست‌وجوی دانشنامه','Search the codex'))+'"></div>'+
+      '<div class="filter-list codex-filters">'+Object.entries(categoryNames).map(([id,names])=>'<button class="filter-button '+(id===category?'is-active':'')+'" type="button" data-action="codex-category" data-category="'+id+'" aria-pressed="'+(id===category)+'">'+esc(tr(...names))+'</button>').join('')+'</div>'+
+      '<div id="codex-results" aria-live="polite">'+renderResults()+'</div>';
+  }
+  function renderResults() {
+    if(category==='phases') return '<p class="panel-note">'+esc(tr('همهٔ اطلاعات پژوهشی اکنون قابل خواندن است. «به‌زودی» فقط وضعیت ساخت محیط تفصیلی را نشان می‌دهد.','All research is readable now. “Coming soon” refers only to the detailed environment.'))+'</p>'+PHASES.filter(phase=>!query||normal(JSON.stringify(phase)).includes(normal(query))).map(phase=>'<article class="codex-card phase-card"><span class="phase-status '+(phase.status==='ready'?'ready':'')+'">'+esc(phase.status==='ready'?tr('منتشر شده','Published'):tr('به‌زودی','Coming soon'))+'</span><h2>'+esc(title(phase))+'</h2>'+prose(phase.descriptionFa)+'</article>').join('');
+    if(category==='sources') {
+      const items=knowledge.sources.filter(item=>!query||normal([item.title,item.author,item.work,item.tradition].join(' ')).includes(normal(query)));
+      return '<p class="directory-count">'+number(items.length)+' '+esc(tr('منبع و متن مرجع','reference sources'))+'</p>'+items.map(item=>'<article class="codex-card"><span class="codex-tradition">'+esc(fieldText(item.tradition))+'</span><h2><a href="'+esc(item.url)+'" target="_blank" rel="noopener noreferrer">'+esc(item.title || item.work)+'</a></h2><p>'+esc([item.author,item.passage].filter(Boolean).join(' · '))+'</p></article>').join('');
+    }
+    const items=knowledge[category].filter(item=>!query||normal([item.title?.fa,item.title?.en,item.summary?.fa,item.roleFa,item.summaryFa,item.descriptionFa,item.tradition,...(item.aliases||[])].join(' ')).includes(normal(query)));
+    return '<p class="directory-count">'+number(items.length)+' '+esc(tr('مدخل','entries'))+'</p>'+(items.length?items.map(item=>{
+      const description=item.summary ? local(item.summary) : item.roleFa || item.summaryFa || item.descriptionFa || '';
+      return '<button type="button" class="codex-card codex-entry" data-action="lore-entry" data-kind="'+category+'" data-id="'+item.id+'"><span class="codex-tradition">'+esc(fieldText(item.tradition) || tr('روایت اساطیری','Mythic tradition'))+'</span><h2>'+esc(title(item))+'</h2><p dir="auto">'+esc(description)+'</p>'+(category==='regions'?'<span class="phase-status '+(isDetailedRegion(item.id)?'ready':'')+'">'+esc(status(item.id))+'</span>':'')+'</button>';
+    }).join(''):'<p class="empty-state">'+esc(tr('مدخلی پیدا نشد. نام دیگری را امتحان کن.','No entry found. Try another name.'))+'</p>');
+  }
+  function renderEntry(selection) {
+    const kind=selection.kind, item=knowledge[kind]?.find(entry=>entry.id===selection.id);
+    if(!item) return heading('book',tr('مدخل پیدا نشد','Entry not found'),'');
+    const isRegion=kind==='regions', place=isRegion?mapPlaceForRegion(item.id):null;
+    const description=item.summary ? local(item.summary) : item.roleFa || item.summaryFa || '';
+    let html='<button type="button" class="text-button lore-back" data-action="codex">'+icon('book')+esc(tr('همهٔ مدخل‌ها','All entries'))+'</button>'+heading(place?.icon || (kind==='characters'?'soul':'book'),title(item),description);
+    if(isRegion) {
+      html+='<div class="lore-status"><span class="phase-status '+(isDetailedRegion(item.id)?'ready':'')+'">'+esc(status(item.id))+'</span><span>'+esc(tr('فاز ','Phase '))+number(regionPhase(item.id))+'</span></div>';
+      if(place) html+='<button type="button" class="primary-button lore-focus" data-action="focus-region" data-region="'+place.id+'">'+icon('compass')+esc(item.id!==place.id ? tr('دیدن ناحیهٔ مرتبط','View the related area') : isDetailedRegion(item.id)?tr('کاوش نمای نزدیک','Explore the close view'):tr('جایگاه روی نقشه','Locate on the world map'))+'</button>';
+      if(place && item.id!==place.id) html+='<p class="panel-note">'+esc(item.id==='charon-dock'?tr('اسکله و قایق در محیط کرانهٔ آکرون قرار دارند.','The docks and boat are part of the Acheron crossing scene.'):tr('این مدخل هنوز محیط جداگانه‌ای ندارد؛ دکمه، ناحیهٔ مرتبط در طرح پروژه را نشان می‌دهد. این ارتباط، تصمیم طراحی است.','This entry has no separate scene yet. The button locates a related area in this project’s interpretation.'))+'</p>';
+      if(!isDetailedRegion(item.id) && item.id===place?.id) html+='<p class="coming-note">'+esc(tr('اطلاعات این بخش کامل در دسترس است. منظرهٔ فعلی فقط طرح کلی جایگاه آن است؛ محیط تفصیلی در فاز بعدی ساخته می‌شود.','The research is available now. The current landscape is a spatial outline; its detailed environment is planned for a later phase.'))+'</p>';
+    }
+    if(isRegion) html+=renderDestinationBridge(place?.id || item.id);
+    html+=chips([fieldText(item.tradition),fieldText(item.entryType || kindName(item.kind))].filter(Boolean));
+    if(getLanguage()==='en') html+='<p class="panel-note">The complete research below is in Persian. Original source texts are linked at the end.</p>';
+    html+=block(tr('روایت و جایگاه','Account & context'),item.descriptionFa || item.summaryFa);
+    html+=block(tr('تفاوت روایت‌ها','Tradition notes'),item.statusNote || item.variantNoteFa);
+    html+=block(kind==='characters'?tr('جای حضور در روایت‌ها','Locations in the accounts'):tr('ساکنان و همراهان','Inhabitants & companions'),item.inhabitants || item.locations);
+    html+=block(tr('نشانه‌ها و هویت محیطی','Appearance & environmental identity'),item.visualIdentityFa || item.appearanceFa);
+    html+=block(tr('تصمیم طراحی این پروژه','Project design interpretation'),item.designNoteFa);
+    if(isRegion && item.connections?.length) {
+      const related=item.connections.map(id=>regionById.get(id)).filter(Boolean);
+      html+='<section class="lore-section"><h2>'+esc(tr('پیوندهای پیشنهادی در نقشهٔ پروژه','Proposed connections in this map'))+'</h2><div class="related-places">'+related.map(entry=>'<button type="button" data-action="lore-entry" data-kind="regions" data-id="'+entry.id+'">'+esc(title(entry))+'</button>').join('')+'</div></section>';
+    }
+    if(kind==='characters' && item.regionIds?.length) html+='<section class="lore-section"><h2>'+esc(tr('مدخل‌های مکانی مرتبط','Related place entries'))+'</h2>'+prose(item.regionLinkNoteFa)+'<div class="related-places">'+item.regionIds.map(id=>regionById.get(id)).filter(Boolean).map(entry=>'<button type="button" data-action="lore-entry" data-kind="regions" data-id="'+entry.id+'">'+esc(title(entry))+'</button>').join('')+'</div></section>';
+    const cast=kind==='stories'?item.characters: isRegion?knowledge.characters.filter(person=>(person.regionIds||[]).includes(item.id)).map(person=>person.id):[];
+    if(cast?.length) html+='<section class="lore-section"><h2>'+esc(tr('شخصیت‌های مرتبط','Related inhabitants'))+'</h2><div class="related-places">'+cast.map(id=>characterById.get(id)).filter(Boolean).map(person=>'<button type="button" data-action="lore-entry" data-kind="characters" data-id="'+person.id+'">'+esc(title(person))+'</button>').join('')+'</div></section>';
+    html+='<section class="lore-section"><h2>'+esc(tr('منابع این مدخل','Sources for this entry'))+'</h2>'+sourceLinks(item.sources)+'</section>';
+    if(isRegion && FIRST_JOURNEY.includes(item.id)) {
+      const next=FIRST_JOURNEY[FIRST_JOURNEY.indexOf(item.id)+1];
+      html+='<section class="tour-next"><span>'+esc(tr('سفر نخست','THE FIRST JOURNEY'))+'</span><p>'+esc(next?tr('مسیر را از اینجا ادامه بده.','Continue the route from here.'):tr('به دوراهی رسیدی. حالا مسیرت را میان پروژه‌ها، نوشته‌ها و ابزارهای هادس انتخاب کن.','You have reached the crossroads. Choose a path through Hades’s projects, writing and tools.'))+'</p><button type="button" class="primary-button" data-action="'+(next?'world-start':'journeys')+'"'+(next?' data-region="'+next+'"':'')+'>'+icon(next?'compass':'route')+esc(next?tr('ایستگاه بعدی: ','Next stop: ')+title(WORLD_PLACES.find(place=>place.id===next)):tr('انتخاب مسیر شخصی','Choose a personal journey'))+'</button></section>';
+    }
+    return html;
+  }
+  function renderFootprint() {
+    const visited=getVisited();
+    return '<section class="world-footprint"><h2>'+esc(tr('مکان‌هایی که باز کرده‌ای','Places you have opened'))+'</h2><p>'+esc(tr('این نشان‌ها بازکردن کارت مکان را ثبت می‌کنند؛ خواندن یا یادگیری را اندازه نمی‌گیرند.','These marks record opening a place card. They do not measure reading or learning.'))+'</p><div class="visited-places">'+WORLD_PLACES.map(place=>'<button type="button" data-action="lore-entry" data-kind="regions" data-id="'+place.id+'" class="'+(visited.has(place.id)?'visited':'')+'">'+icon(visited.has(place.id)?'check':place.icon)+esc(title(place))+'</button>').join('')+'</div></section>';
+  }
+  return { renderIntro,renderCodex,renderResults,renderEntry,renderFootprint,
+    setCategory(value){if(categoryNames[value]) category=value;},
+    setQuery(value){query=String(value).slice(0,200);},
+    hasEntry(kind,id){return ['regions','characters','stories'].includes(kind)&&knowledge[kind].some(item=>item.id===id);},
+  };
+}

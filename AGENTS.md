@@ -1,0 +1,33 @@
+# HadesRealm project instructions
+
+## Purpose and ownership
+
+This is the canonical independent source repository for HadesRealm. The public game/link atlas remains at https://ialirezaaa.github.io/HadesRealm/. The portfolio repository publishes a reviewed Git submodule commit from here. User authorization and current task instructions take precedence over this file.
+
+## Read before changing the world
+
+Read `docs/WORLD-BIBLE.fa.md`, `docs/ROADMAP.fa.md`, `docs/RESEARCH-METHOD.fa.md` and the relevant entries in `src/mythology/knowledge.json`. Use the detailed `docs/research/` guides for provenance and variant traditions.
+
+Never present the navigable world as a single canonical ancient map. Keep Greek, philosophical, initiatory and Roman accounts distinct. Add passage-level primary or museum references for new mythological claims. Mark the project's visual and gameplay interpretations explicitly. Do not replace source records with uncited summaries.
+
+## Product and design
+
+Use the original Hades mark, Mikhak, and the established vermilion/charcoal/bone palette. Build the world with native Three.js geometry. The four detailed phase-one places are threshold, Acheron/Charon, Cerberus gate and the judgement meadow. Other regions remain clearly labelled as planned until their detailed scenes are implemented and reviewed.
+
+`REGION_GROUPS` controls camera navigation only. `REGION_PHASES` controls implementation status separately. A shared camera anchor never proves ancient adjacency. Preserve both the researched scope and clear coming-soon descriptions.
+
+The product remains useful as a link hub: all destinations and research remain accessible immediately. No payment, coin collection, moral scoring or arbitrary gameplay gate should be introduced to access links. Place visits, chosen external links and saved destinations are separate events.
+
+Preserve RTL/LTR, mobile operation, keyboard navigation, pause/reduced-motion preferences, hidden-tab pausing and a readable scene-error fallback. SVG fallback must animate meaningfully on browsers without WebGL 2. Keep first-arrival motion and drawing costs bounded.
+
+## Data and generated artifacts
+
+`src/mythology/knowledge.json` is the runtime/sourcebook data. `docs/research/` preserves the full research narrative. Update both when an interpretation changes. Run `npm run codex` to regenerate `public/codex/`; do not hand-edit generated codex outputs. Run meaningful data/state tests and build checks before release.
+
+Do not modify the original Village v2 ZIP. See `docs/PROVENANCE.md` for its hash and source branch. Do not alter original brand assets. Do not introduce analytics or credentials into this static site.
+
+## Verification and publication
+
+Use the project runtime and the approved managed preview when available. Run `npm test` and `npm run build`; inspect actual UI and the four detailed scenes at desktop and mobile widths. Verify source links, planned-region notices and existing collection/journey behavior when related code changes.
+
+Publish the independent repo, then update the exact `realm` gitlink in the portfolio for a release. Preserve concurrent work and use expected-head/lease-aware ref updates. The portfolio's existing build and validation requirements still apply. Verify the live URL and archive after deployment; distinguish a successful commit from a successful deployment.
