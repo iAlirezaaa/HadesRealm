@@ -1,5 +1,6 @@
 import { WORLD_PLACES } from './world-plan.js';
 import { REGIONS, WORLD_BOUNDS, RIVER, riverCenterZ, PROCESSION_ROUTES } from './world-layout.js';
+import { MYTH_EPISODES } from './myth-episodes.js';
 
 // A navigation aid for this designed geography, not a second renderer or an
 // ancient-map claim. Camera updates only move the small marker in the SVG.
@@ -33,6 +34,7 @@ export function createWorldNavigation({ element, tr, local, esc, number, icon, o
         <label class="navigator-label" for="realm-travel">${esc(tr('سفر به قلمرو', 'Travel to a realm'))}</label>
         <div class="navigator-select"><select id="realm-travel"><option value="" disabled ${!focused && cameraState?.view !== 'overview' ? 'selected' : ''}>${esc(tr('انتخاب قلمرو…', 'Choose a realm…'))}</option><option value="overview" ${!focused && cameraState?.view === 'overview' ? 'selected' : ''}>${esc(tr('نمای سراسر جهان', 'The whole world'))}</option>${WORLD_PLACES.map(place => `<option value="${place.id}" ${focused === place.id ? 'selected' : ''}>${esc(local(place.title))}${place.status === 'ready' ? '' : ' · ' + esc(tr('به‌زودی', 'Coming soon'))}</option>`).join('')}</select>${icon('chevron')}</div>
         <div class="navigator-population">${icon('soul')}<span>${population ? `${number(population)} ${esc(tr('روح در جهان', 'souls across the world'))}` : esc(tr('سرزمینِ سایه‌ها', 'The land of shades'))}</span></div>
+        <button type="button" class="navigator-myths" data-action="myths">${icon('theatre')}${number(MYTH_EPISODES.length)} ${esc(tr('افسانهٔ زنده','living myths'))}</button>
       </div>`;
     if (cameraState) updateCamera(cameraState);
   }

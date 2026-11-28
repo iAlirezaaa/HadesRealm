@@ -4,7 +4,7 @@ export const WORLD_PLACES = [
   {id:'cerberus-gate', title:{fa:'دروازهٔ سربروس',en:'Cerberus Gate'}, icon:'hound', phase:1, status:'ready'},
   {id:'judgement', title:{fa:'دادگاه و دوراهی',en:'The Judgement Meadow'}, icon:'scales', phase:1, status:'ready'},
   {id:'asphodel', title:{fa:'دشت آسفودل',en:'Asphodel Meadows'}, icon:'flower', phase:2, status:'planned'},
-  {id:'palace', title:{fa:'کاخ هادس و پرسفونه',en:'House of Hades & Persephone'}, icon:'citadel', phase:2, status:'planned'},
+  {id:'palace', title:{fa:'کاخ هادس و پرسفونه',en:'House of Hades & Persephone'}, icon:'citadel', phase:2, status:'ready'},
   {id:'tartarus', title:{fa:'ژرفای تارتاروس',en:'Tartarus'}, icon:'abyss', phase:3, status:'planned'},
   {id:'elysium', title:{fa:'الیزیوم',en:'Elysium'}, icon:'elysium', phase:3, status:'planned'},
   {id:'night-house', title:{fa:'آستانهٔ شب',en:'The House of Night'}, icon:'moon', phase:4, status:'planned'},
@@ -12,8 +12,8 @@ export const WORLD_PLACES = [
 export const FIRST_JOURNEY = ['threshold','acheron','cerberus-gate','judgement'];
 export const PHASES = [
   {id:1,title:{fa:'آستانه‌ها و انتخاب مسیر',en:'Thresholds & choices'},status:'ready',descriptionFa:'ورودی صخره‌ای، آکرون و خارون، دروازهٔ سربروس و دادگاه سه داور با محیط تفصیلی سه‌بعدی و حرکت‌های محیطی. سفر نخست از این چهار ایستگاه می‌گذرد.'},
-  {id:2,title:{fa:'سرزمین سایه‌ها و خانهٔ فرمانروایان',en:'The shades & the royal house'},status:'planned',descriptionFa:'محیط تفصیلی آسفودل، کاخ مشترک هادس و پرسفونه، بیشهٔ پرسفونه، استیکس و کوکیتوس. چهره‌ها و رفتار سایه‌ها، گیاهان، مسیرهای محلی و حافظهٔ مکان‌ها توسعه می‌یابد.'},
-  {id:3,title:{fa:'ژرفا و سرزمین نیک‌بختان',en:'The depths & the blessed'},status:'planned',descriptionFa:'تارتاروس و زندان تایتان‌ها با نگهبانان صد‌دست، محوطه‌های کیفر با تفکیک روایت‌ها، الیزیوم و جزایر نیک‌بختان. پیوندهای فلسفیِ داوری، رهایی و بازگشت با برچسب منبع نمایش داده می‌شود.'},
+  {id:2,title:{fa:'سرزمین سایه‌ها و خانهٔ فرمانروایان',en:'The shades & the royal house'},status:'partial',descriptionFa:'بارگاه تفصیلیِ هادس و پرسفونه ساخته شده؛ روایت‌های زندهٔ ثروتِ زمین، بازگشت پرسفونه و اورفئوس نیز قابل تماشا هستند. محیط کامل آسفودل، بیشهٔ پرسفونه، استیکس و کوکیتوس، مسیرهای محلی و ساکنان ویژه همچنان در دست ساخت‌اند.'},
+  {id:3,title:{fa:'ژرفا و سرزمین نیک‌بختان',en:'The depths & the blessed'},status:'partial',descriptionFa:'سه صحنهٔ متحرک سیزیف، تانتالوس و ایکسیون با منابع و تفاوت روایت‌ها آماده‌اند. تکمیل سراسر تارتاروس، زندان تایتان‌ها و نگهبانان صد‌دست، الیزیوم و جزایر نیک‌بختان در فاز بعدی انجام می‌شود؛ این صحنه‌ها به معنی تکمیل قلمرو نیستند.'},
   {id:4,title:{fa:'حافظه، رؤیا و روایت‌های دیگر',en:'Memory, dreams & other traditions'},status:'planned',descriptionFa:'خانهٔ شب، سنگ سپید، دروازه‌های خورشید و سرزمین خواب‌ها، لته و آبِ یاد، دریاچهٔ آکروسیا، ورودی‌های جغرافیایی و خوانش‌های رومی. هیچ تاریخ انتشار قطعی برای این فازها اعلام نشده است.'},
 ];
 // Camera proxies are project navigation aids, not ancient adjacency or containment claims.

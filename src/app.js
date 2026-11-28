@@ -1,12 +1,16 @@
 import './style.css';
 import './world-navigation.css';
+import './myth-experience.css';
 import catalog from './atlas.json';
 import { icon } from './icons.js';
 import { createProgress, discoverRealm, openDestination, toggleSaved, chooseJourney, getJourneyProgress, getRealmProgress, getProgressSummary, encodeCollection, decodeCollection, mergeCollection } from './journey-state.js';
 import { createProgressStore } from './progress-store.js';
-import { createLoreRenderer } from './world-lore.js';
+import { createLoreRenderer, sourceById, characterById } from './world-lore.js';
 import { WORLD_PLACES, mapPlaceForRegion } from './world-plan.js';
 import { createWorldNavigation } from './world-navigation.js';
+import { createMythExperience } from './myth-experience.js';
+import { MYTH_EPISODES, mythEpisode } from './myth-episodes.js';
+import { MYTH_BRIDGES } from './myth-bridges.js';
 
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
@@ -17,6 +21,7 @@ const worldIDs = new Set(WORLD_PLACES.map(place=>place.id));
 function readWorldVisits() { try { const value=JSON.parse(localStorage.getItem(WORLD_KEY)); return new Set((Array.isArray(value?.visited)?value.visited:[]).filter(id=>worldIDs.has(id))); } catch { return new Set(); } }
 let visitedPlaces = readWorldVisits();
 let loreSelection = {kind:'regions',id:'threshold'};
+let selectedMyth = 'plouton';
 let focusedPlace = null;
 let navigationMode = 'pan';
 let introMinimized = window.matchMedia('(max-width: 900px)').matches;
@@ -44,8 +49,9 @@ let toastTimer;
 let audioContext;
 let destroyed = false;
 const labels = new Map();
+const mythLabels = new Map();
 let labelPositions = [], labelLayoutFrame = 0;
-const labelOccluders = $$('.hud-header,.camera-tools,.intro-card,.world-navigation,.view-breadcrumb,.world-caption,.game-dock,.detail-panel,.scene-hint');
+const labelOccluders = $$('.hud-header,.camera-tools,.intro-card,.world-navigation,.view-breadcrumb,.world-caption,.game-dock,.detail-panel,.scene-hint,.myth-player');
 function positionLabels(positions = labelPositions) {
   labelPositions = positions;
   const canvasRect = $('#world-canvas').getBoundingClientRect();
@@ -55,7 +61,7 @@ function positionLabels(positions = labelPositions) {
   }).map(element => element.getBoundingClientRect()).filter(rect => rect.width && rect.height);
   const placed = [];
   for (const {id,x,y,visible} of positions) {
-    const element = id === 'river-acheron' ? $('#river-caption') : labels.get(id);
+    const element = id === 'river-acheron' ? $('#river-caption') : labels.get(id) || mythLabels.get(id);
     if (!element) continue;
     element.style.left = `${canvasRect.left + x}px`; element.style.top = `${canvasRect.top + y}px`;
     element.hidden = !visible;
@@ -75,8 +81,8 @@ function scheduleLabelLayout() {
 const labelLayoutObserver = new ResizeObserver(scheduleLabelLayout);
 labelOccluders.forEach(element => labelLayoutObserver.observe(element));
 const words = {
-  fa: { riverName:'رود آکرون', yourFootprint:'ردپای تو', worldName:'جهانِ هادس', worldSeason:'هر قلمرو، هزاران روایت.', sceneHint:'بکش تا جابه‌جا شوی · اسکرول برای نزدیک‌شدن', previousChapter:'فصل پیشین', villageArchive:'آرشیو دهکده', world:'جهان', codex:'دانشنامه', journeys:'مسیرها', collection:'کوله‌بار', allLinks:'مقصدها', openWorld:'فصل آستانه‌ها · اکنون', renderFallback:'نقشه در دسترس نیست؛ همهٔ مقصدها از فهرست باز می‌شوند.' },
-  en: { riverName:'Acheron', yourFootprint:'YOUR FOOTPRINT', worldName:'The world of Hades', worldSeason:'Every realm holds a thousand stories.', sceneHint:'Drag to travel · Scroll to draw closer', previousChapter:'PREVIOUS CHAPTER', villageArchive:'Village archive', world:'World', codex:'Codex', journeys:'Journeys', collection:'Collection', allLinks:'Links', openWorld:'The thresholds · now exploring', renderFallback:'The map is unavailable. Every destination is still in the directory.' },
+  fa: { riverName:'رود آکرون', yourFootprint:'ردپای تو', worldName:'فرمانرواییِ نادیدنی', worldSeason:'مردگان، خاطره‌ها و ثروتِ زمین.', sceneHint:'بکش تا جابه‌جا شوی · اسکرول برای نزدیک‌شدن', previousChapter:'فصل پیشین', villageArchive:'آرشیو دهکده', world:'جهان', myths:'افسانه‌ها', codex:'دانشنامه', journeys:'مسیرها', collection:'کوله‌بار', allLinks:'مقصدها', openWorld:'شش افسانهٔ زنده', renderFallback:'نقشه در دسترس نیست؛ همهٔ مقصدها از فهرست باز می‌شوند.' },
+  en: { riverName:'Acheron', yourFootprint:'YOUR FOOTPRINT', worldName:'The unseen kingdom', worldSeason:'The dead, their memory, and the earth’s riches.', sceneHint:'Drag to travel · Scroll to draw closer', previousChapter:'PREVIOUS CHAPTER', villageArchive:'Village archive', world:'World', myths:'Myths', codex:'Codex', journeys:'Paths', collection:'Saved', allLinks:'Links', openWorld:'Six living myths', renderFallback:'The map is unavailable. Every destination is still in the directory.' },
 };
 const tr = (fa, en) => lang === 'fa' ? fa : en;
 const local = (entry) => entry?.[lang] || entry?.en || '';
@@ -85,6 +91,13 @@ const journeyIcon = (id) => ({ inspiration:'spark', build:'forge', learn:'book' 
 const kindName = (kind) => ({ repo:tr('کد و راهنما','Source & guide'), read:tr('خواندنی','Reading'), channel:tr('کانال','Channel'), contact:tr('ارتباط','Contact'), explore:tr('کشف','Explore'), site:tr('وب‌سایت','Website'), social:tr('شبکهٔ اجتماعی','Social'), archive:tr('مخزن آرشیوشده','Archived source') }[kind] || kind);
 const lore = createLoreRenderer({tr,local,esc,number,icon,heading,getVisited:()=>visitedPlaces,getLanguage:()=>lang,renderDestinationBridge});
 const worldNavigation = createWorldNavigation({ element:$('#world-navigation'), tr,local,esc,number,icon, onTravel:travelToPlace, onOverview:()=>{ closePanel();scene?.resetCamera(); } });
+const mythExperience = createMythExperience({element:$('#myth-player'),tr,local,esc,number,icon,heading,sourceById,characterById,
+  renderDestination:id=>destinationById.has(id)?destinationCard(destinationById.get(id)):'',
+  onFocus:(id,chapter)=>scene?.focusMyth?.(id,chapter) ?? false,
+  onExit:region=>{if(region)scene?.focus(region);else scene?.resetCamera();$('#world-canvas').focus({preventScroll:true});},
+  onResearch:id=>{selectedMyth=id;showPanel('myth-study');},onCatalogue:()=>showPanel('myths'),
+  onChange:()=>{scheduleLabelLayout();updateDock();},
+});
 const store = createProgressStore({ catalog, onChange(next) { if (JSON.stringify(state.saved) !== JSON.stringify(next.saved)) shareUrl = ''; state = next; renderState(); }, onStorageError() { queueMicrotask(() => toast(tr('ذخیره‌سازی مرورگر در دسترس نیست؛ این بار پیشرفت فقط تا بستن صفحه می‌ماند.','Browser storage is unavailable. This visit’s progress lasts until the page closes.'))); } });
 state = store.getState();
 
@@ -126,7 +139,7 @@ function renderIntro() {
   $('#intro-card').classList.add('world-intro');
   $('#intro-card').classList.toggle('is-minimized',introMinimized);
   $('#intro-card').innerHTML = introMinimized
-    ? '<button class="intro-reopen" type="button" data-action="intro-expand">'+icon('gates')+'<span>'+esc(tr('سفر نخست','The first journey'))+'</span></button>'
+    ? '<button class="intro-reopen" type="button" data-action="intro-expand">'+icon('citadel')+'<span>'+esc(tr('آغاز کاوش','Begin exploring'))+'</span></button>'
     : '<button class="intro-minimize icon-button" type="button" data-action="intro-minimize" aria-label="'+esc(tr('جمع‌کردن راهنمای سفر','Minimize the journey guide'))+'">'+icon('minus')+'</button>'+lore.renderIntro();
 }
 function rememberPlace(id) {
@@ -233,17 +246,17 @@ function renderArchive() {
   return `${heading('watchtower', tr('فصل قبلی، محفوظ','The previous chapter, preserved'), tr('دهکدهٔ اولیهٔ هادس هنوز اینجاست؛ با ساخت‌وساز، منابع و حال‌وهوای خودش. هر وقت خواستی به آن سر بزن.','The original Hades village is still here, with its building, resources and its own atmosphere. Visit whenever you like.'))}<article class="archive-card"><div class="archive-mark"><img src="./hades-mark.png" alt=""></div><span class="section-label" lang="en">HADES REALM / VILLAGE V2</span><h2>${esc(tr('دهکدهٔ جهان زیرین','The underworld village'))}</h2><p>${esc(tr('نسخهٔ پیشین جداگانه نگه‌داری می‌شود. پیشرفت آن از این اطلس مستقل است.','The previous version lives in a separate archive. Its progress is independent of this atlas.'))}</p><div class="panel-actions"><a class="primary-button" href="./archive/village-v2/" target="_blank" rel="noopener noreferrer">${icon('citadel')}${esc(tr('بازی نسخهٔ قبلی','Play the original village'))}</a><a class="secondary-button" href="./archive/HadesRealm-Village-v2-backup.zip" download>${icon('download')}${esc(tr('دانلود بک‌آپ کامل','Download complete backup'))}</a></div></article><p class="panel-note">${esc(tr('بک‌آپ شامل کد و فایل‌های اجرایی اصلی نسخهٔ دوم است. آرشیوشده در ۷ آذر ۱۴۰۵.','The backup includes the original source and playable build of version 2. Archived 28 November 2026.'))}</p>`;
 }
 function renderHelp() {
-  return `${heading('help', tr('نقشه‌ای که با تو زنده می‌شود','An atlas that comes alive with you'), tr('از یک کنجکاوی شروع کن؛ مقصدهای مفیدت را پیدا کن و همراه ببر.','Start with a curiosity. Find useful destinations and take them with you.'))}<ol class="help-list"><li><strong>${esc(tr('کشف کن','Explore'))}</strong><p>${esc(tr('روی یک مکان بزن تا به آن سفر کنی. با «روایت این مکان» شخصیت‌ها و منابعش را بخوان. سفر نخست از آستانه، آکرون، سربروس و دادگاه می‌گذرد.','Select a place to travel there. Choose Read its story for the inhabitants and sources. The first journey crosses the threshold, Acheron, Cerberus’s gate and the court.'))}</p></li><li><strong>${esc(tr('مسیر را روشن کن','Light a path'))}</strong><p>${esc(tr('در دوراهی، مسیر الهام، ساختن یا یادگیری را انتخاب کن. هر مسیر سه مقصد واقعی دارد. ردپای مکان‌ها، انتخاب لینک‌ها و ذخیره‌های کوله‌بار جدا ثبت می‌شوند؛ هیچ لینکی به پایان بازی وابسته نیست.','At the crossroads, choose inspiration, making or learning. Each path offers three real destinations. Place visits, link selections and saved items have separate records; every link is available from the start.'))}</p></li><li><strong>${esc(tr('با خودت ببر','Take it with you'))}</strong><p>${esc(tr('مقصدهای دلخواهت را ذخیره کن. کوله‌بار را با لینک به اشتراک بگذار یا به شکل فایل Markdown دانلود کن.','Save destinations you like. Share your collection with a link or download a Markdown list.'))}</p></li></ol><div class="section-label">${esc(tr('حرکت در نقشه','MOVING AROUND'))}</div><p>${esc(tr('تصویر را بکش تا در جهان جابه‌جا شوی؛ اسکرول یا دو انگشت برای نزدیک‌شدن. دکمهٔ «چرخش» حالت دوربین را عوض می‌کند. از اطلس گوشهٔ صفحه به هر قلمرو سفر کن و «روایت این مکان» را برای خواندن منابع بزن. دکمهٔ توقف، حرکت محیط را متوقف می‌کند.','Drag to travel; scroll or pinch to draw closer. Switch to Orbit to turn the camera. Travel to any realm from the corner atlas, then choose Read its story for the sources. Pause stops ambient motion.'))}</p><p class="panel-note">${esc(tr('۱ تا ۹: سفر به قلمرو · کلیدهای جهت یا WASD: جابه‌جایی · + و −: زوم · K: دانشنامه · J: مسیرها · C: کوله‌بار · L یا /: جست‌وجو · R: نمای جهان · Esc: بستن','1–9: travel · Arrow keys / WASD: move · + / −: zoom · K: codex · J: journeys · C: collection · L or /: search · R: overview · Esc: close'))}</p><div class="section-label">${esc(tr('ردپای تو کجا می‌ماند؟','WHERE YOUR FOOTPRINT LIVES'))}</div><p>${esc(tr('پیشرفت و کوله‌بار فقط در مرورگر تو ذخیره می‌شوند. با پاک‌کردن داده‌های مرورگر از بین می‌روند. هیچ حساب یا ردیابی‌ای لازم نیست.','Progress and collections are saved only in your browser. Clearing browser data removes them. No account or tracking is involved.'))}</p><button class="secondary-button" type="button" data-action="archive">${icon('watchtower')}${esc(tr('آرشیو و بک‌آپ نسخهٔ قبلی','Original village & backup'))}</button><div class="reset-box">${resetPending ? `<div class="confirm-reset"><strong>${esc(tr('ردپا و کوله‌بار این اطلس پاک شود؟','Clear this atlas’s footprint and collection?'))}</strong><p>${esc(tr('فقط ذخیره‌های همین مرورگر پاک می‌شوند. بک‌آپ دهکده تغییری نمی‌کند.','This clears the atlas’s data in this browser. The archived village is unaffected.'))}</p><div class="panel-actions"><button class="secondary-button" type="button" data-action="cancel-reset">${esc(tr('انصراف','Cancel'))}</button><button class="primary-button" type="button" data-action="confirm-reset">${esc(tr('بله، پاک کن','Yes, clear it'))}</button></div></div>` : `<button class="text-button" type="button" data-action="ask-reset">${icon('reset')}${esc(tr('شروع دوبارهٔ ردپا','Reset my footprint'))}</button>`}</div>`;
+  return `${heading('help', tr('نقشه‌ای که با تو زنده می‌شود','An atlas that comes alive with you'), tr('از یک کنجکاوی شروع کن؛ مقصدهای مفیدت را پیدا کن و همراه ببر.','Start with a curiosity. Find useful destinations and take them with you.'))}<ol class="help-list"><li><strong>${esc(tr('افسانه را ببین','Step into a myth'))}</strong><p>${esc(tr('از «افسانه‌ها» یکی از شش روایت را انتخاب کن. هر روایت سه پرده دارد؛ با دکمه‌های پرده جابه‌جا شو و «روایت و منابع» را برای شواهد و مقصدهای مرتبط باز کن. خروج و توقف حرکت همیشه در دسترس‌اند.','Choose one of six stories from Myths. Each has three chapters; use the chapter controls and open Story & sources for the evidence and related destinations. You can leave or pause movement at any time.'))}</p></li><li><strong>${esc(tr('کشف کن','Explore'))}</strong><p>${esc(tr('روی یک مکان بزن تا به آن سفر کنی. با «روایت این مکان» شخصیت‌ها و منابعش را بخوان. سفر نخست از آستانه، آکرون، سربروس و دادگاه می‌گذرد.','Select a place to travel there. Choose Read its story for the inhabitants and sources. The first journey crosses the threshold, Acheron, Cerberus’s gate and the court.'))}</p></li><li><strong>${esc(tr('مسیر را روشن کن','Light a path'))}</strong><p>${esc(tr('در دوراهی، مسیر الهام، ساختن یا یادگیری را انتخاب کن. هر مسیر سه مقصد واقعی دارد. ردپای مکان‌ها، انتخاب لینک‌ها و ذخیره‌های کوله‌بار جدا ثبت می‌شوند؛ هیچ لینکی به پایان بازی وابسته نیست.','At the crossroads, choose inspiration, making or learning. Each path offers three real destinations. Place visits, link selections and saved items have separate records; every link is available from the start.'))}</p></li><li><strong>${esc(tr('با خودت ببر','Take it with you'))}</strong><p>${esc(tr('مقصدهای دلخواهت را ذخیره کن. کوله‌بار را با لینک به اشتراک بگذار یا به شکل فایل Markdown دانلود کن.','Save destinations you like. Share your collection with a link or download a Markdown list.'))}</p></li></ol><div class="section-label">${esc(tr('حرکت در نقشه','MOVING AROUND'))}</div><p>${esc(tr('تصویر را بکش تا در جهان جابه‌جا شوی؛ اسکرول یا دو انگشت برای نزدیک‌شدن. دکمهٔ «چرخش» حالت دوربین را عوض می‌کند. از اطلس گوشهٔ صفحه به هر قلمرو سفر کن و «روایت این مکان» را برای خواندن منابع بزن. دکمهٔ توقف، حرکت محیط را متوقف می‌کند.','Drag to travel; scroll or pinch to draw closer. Switch to Orbit to turn the camera. Travel to any realm from the corner atlas, then choose Read its story for the sources. Pause stops ambient motion.'))}</p><p class="panel-note">${esc(tr('۱ تا ۹: سفر به قلمرو · کلیدهای جهت یا WASD: جابه‌جایی · + و −: زوم · M: افسانه‌ها · K: دانشنامه · J: مسیرها · C: کوله‌بار · L یا /: جست‌وجو · R: نمای جهان · Esc: بستن','1–9: travel · Arrow keys / WASD: move · + / −: zoom · M: myths · K: codex · J: journeys · C: collection · L or /: search · R: overview · Esc: close'))}</p><div class="section-label">${esc(tr('ردپای تو کجا می‌ماند؟','WHERE YOUR FOOTPRINT LIVES'))}</div><p>${esc(tr('پیشرفت و کوله‌بار فقط در مرورگر تو ذخیره می‌شوند. با پاک‌کردن داده‌های مرورگر از بین می‌روند. هیچ حساب یا ردیابی‌ای لازم نیست.','Progress and collections are saved only in your browser. Clearing browser data removes them. No account or tracking is involved.'))}</p><button class="secondary-button" type="button" data-action="archive">${icon('watchtower')}${esc(tr('آرشیو و بک‌آپ نسخهٔ قبلی','Original village & backup'))}</button><div class="reset-box">${resetPending ? `<div class="confirm-reset"><strong>${esc(tr('ردپا و کوله‌بار این اطلس پاک شود؟','Clear this atlas’s footprint and collection?'))}</strong><p>${esc(tr('فقط ذخیره‌های همین مرورگر پاک می‌شوند. بک‌آپ دهکده تغییری نمی‌کند.','This clears the atlas’s data in this browser. The archived village is unaffected.'))}</p><div class="panel-actions"><button class="secondary-button" type="button" data-action="cancel-reset">${esc(tr('انصراف','Cancel'))}</button><button class="primary-button" type="button" data-action="confirm-reset">${esc(tr('بله، پاک کن','Yes, clear it'))}</button></div></div>` : `<button class="text-button" type="button" data-action="ask-reset">${icon('reset')}${esc(tr('شروع دوبارهٔ ردپا','Reset my footprint'))}</button>`}</div>`;
 }
 function focusKey(element) {
   if (!element || !$('#detail-panel').contains(element)) return null;
   if (element.id) return { id:element.id, start:element.selectionStart, end:element.selectionEnd };
   const target = element.closest('[data-action],[data-open]');
-  return target ? { action:target.dataset.action, open:target.dataset.open, idValue:target.dataset.id, realm:target.dataset.realm, journey:target.dataset.journey,category:target.dataset.category,kind:target.dataset.kind,region:target.dataset.region } : null;
+  return target ? { action:target.dataset.action, open:target.dataset.open, idValue:target.dataset.id, realm:target.dataset.realm, journey:target.dataset.journey,category:target.dataset.category,kind:target.dataset.kind,region:target.dataset.region,myth:target.dataset.myth,chapter:target.dataset.chapter } : null;
 }
 function restoreFocus(key) {
   if (!key) return;
-  const target = key.id ? document.getElementById(key.id) : $$('#panel-body [data-action],#panel-body [data-open]').find((element) => element.dataset.action === key.action && element.dataset.open === key.open && element.dataset.id === key.idValue && element.dataset.realm === key.realm && element.dataset.journey === key.journey && element.dataset.category === key.category && element.dataset.kind === key.kind && element.dataset.region === key.region);
+  const target = key.id ? document.getElementById(key.id) : $$('#panel-body [data-action],#panel-body [data-open]').find((element) => element.dataset.action === key.action && element.dataset.open === key.open && element.dataset.id === key.idValue && element.dataset.realm === key.realm && element.dataset.journey === key.journey && element.dataset.category === key.category && element.dataset.kind === key.kind && element.dataset.region === key.region && element.dataset.myth === key.myth && element.dataset.chapter === key.chapter);
   if (target) {
     target.focus({ preventScroll:true });
     if (key.start != null && ['search','text'].includes(target.type)) target.setSelectionRange(key.start, key.end);
@@ -254,9 +267,9 @@ function renderPanel(fresh = false) {
   const element = $('#detail-panel');
   const previousFocus = fresh ? null : focusKey(document.activeElement);
   const scroll = fresh ? 0 : element.scrollTop;
-  const renderers = { myth:()=>lore.renderEntry(loreSelection),codex:()=>lore.renderCodex(),realm:renderRealm, journeys:renderJourneys, links:renderDirectory, collection:() => renderCollection(), shared:() => renderCollection(true), journal:renderJournal, archive:renderArchive, help:renderHelp };
+  const renderers = { myths:()=>mythExperience.renderCatalogue(),'myth-study':()=>mythExperience.renderStudy(selectedMyth),myth:()=>lore.renderEntry(loreSelection),codex:()=>lore.renderCodex(),realm:renderRealm, journeys:renderJourneys, links:renderDirectory, collection:() => renderCollection(), shared:() => renderCollection(true), journal:renderJournal, archive:renderArchive, help:renderHelp };
   $('#panel-body').innerHTML = renderers[panelMode]?.() || '';
-  $('#panel-overline').textContent = `HADES / ${panelMode === 'realm' ? selectedRealm.toUpperCase() : panelMode.toUpperCase()}`;
+  $('#panel-overline').textContent = `HADES / ${panelMode === 'realm' ? selectedRealm.toUpperCase() : panelMode === 'myth-study' ? 'MYTHS' : panelMode.toUpperCase()}`;
   if (panelMode === 'links') renderDirectoryResults();
   element.scrollTop = scroll;
   restoreFocus(previousFocus);
@@ -288,8 +301,9 @@ function closePanel() {
   else $('#nav-world').focus({ preventScroll:true });
 }
 function updateDock() {
+  const section=panelMode==='myth'?'codex':panelMode==='myth-study'?'myths':panelMode==='shared'?'collection':panelMode || (mythExperience.getState()?'myths':'world');
   $$('.dock-button').forEach((button) => {
-    const active = button.dataset.section === (panelMode==='myth'?'codex':panelMode === 'shared' ? 'collection' : panelMode || 'world');
+    const active = button.dataset.section === section;
     button.classList.toggle('is-active', active); button.setAttribute('aria-pressed', String(active));
   });
 }
@@ -304,6 +318,12 @@ function makeLabels() {
     button.addEventListener('click',()=>selectLandmark(place.id));
     $('#landmark-labels').append(button);labels.set(place.id,button);
   }
+  for (const episode of MYTH_EPISODES) {
+    const button=document.createElement('button');
+    button.type='button';button.className='landmark-label myth-landmark';button.hidden=true;
+    button.addEventListener('click',()=>startMyth(episode.id));
+    $('#landmark-labels').append(button);mythLabels.set('myth:'+episode.id,button);
+  }
   updateLabels();
 }
 function updateLabels() {
@@ -314,7 +334,19 @@ function updateLabels() {
     button.setAttribute('aria-label',button.title);button.setAttribute('aria-pressed',String(selected));
     button.classList.toggle('is-lit',visitedPlaces.has(id));button.classList.toggle('is-selected',selected);button.classList.toggle('is-planned',info.planned);
   }
+  for (const episode of MYTH_EPISODES) {
+    const button=mythLabels.get('myth:'+episode.id); if(!button)continue;
+    button.innerHTML='<span class="label-icon">'+icon(MYTH_BRIDGES[episode.id].icon)+'</span><span class="label-text">'+esc(local(episode.title))+'</span>';
+    button.title=tr('تماشای افسانه: ','Explore the myth: ')+local(episode.title);
+    button.setAttribute('aria-label',button.title);
+  }
   scheduleLabelLayout();
+}
+function startMyth(id,chapter=0) {
+  if(!mythEpisode(id))return;
+  closePanel();selectedMyth=id;introMinimized=true;renderIntro();
+  if(!mythExperience.start(id,chapter))toast(tr('صحنه هنوز در حال بازشدن است؛ چند لحظهٔ دیگر دوباره انتخاب کن.','The world is still opening. Choose the story again in a moment.'));
+  else $('#myth-player [aria-current="step"]')?.focus({preventScroll:true});
 }
 function travelToPlace(id) {
   if (!worldIDs.has(id)) return;
@@ -324,6 +356,7 @@ function travelToPlace(id) {
   renderIntro();
 }
 function selectLandmark(id) {
+  if(id?.startsWith('myth:')){startMyth(id.slice(5));return;}
   if (focusedPlace===id) showLoreEntry('regions',id);
   else travelToPlace(id);
 }
@@ -368,10 +401,11 @@ function renderLanguage() {
   renderMotionControl();
   renderNavigationMode();
   worldNavigation.render();
+  mythExperience.render();
   $('#help').innerHTML = icon('help'); $('#help').setAttribute('aria-label',tr('راهنمای اطلس','Atlas guide'));
   $('#close-panel').innerHTML = icon('close'); $('#close-panel').setAttribute('aria-label',tr('بستن','Close'));
   for (const [id,symbol,fa,en] of [['zoom-in','plus','بزرگ‌نمایی','Zoom in'],['zoom-out','minus','کوچک‌نمایی','Zoom out'],['reset-camera','compass','بازگشت دوربین','Reset camera']]) { $(`#${id}`).innerHTML = icon(symbol); $(`#${id}`).setAttribute('aria-label',tr(fa,en)); }
-  for (const [id,symbol] of [['world','compass'],['codex','book'],['journeys','route'],['collection','bag'],['links','search']]) $(`#nav-${id} .dock-icon`).innerHTML = icon(symbol);
+  for (const [id,symbol] of [['world','compass'],['myths','theatre'],['codex','book'],['journeys','route'],['collection','bag'],['links','search']]) $(`#nav-${id} .dock-icon`).innerHTML = icon(symbol);
   showCameraView(focusedPlace);
   $('#archive-icon').innerHTML = icon('watchtower');
   $('#loading-links').textContent = words[lang].allLinks;
@@ -409,7 +443,8 @@ function downloadCollection() {
   toast(tr('فهرست مجموعه برای دانلود آماده شد.','Your collection list is ready to download.'));
 }
 async function action(name, target) {
-  if (['codex','journeys','collection','shared','links','journal','archive','help'].includes(name)) { showPanel(name); return; }
+  if (['myths','codex','journeys','collection','shared','links','journal','archive','help'].includes(name)) { showPanel(name); return; }
+  if(name==='myth-start'){startMyth(target.dataset.myth,Number(target.dataset.chapter)||0);return;}
   if(name==='lore-entry'){showLoreEntry(target.dataset.kind,target.dataset.id);return;}
   if(name==='world-start'){travelToPlace(target.dataset.region);return;}
   if(name==='focus-region'){closePanel();scene?.focus(target.dataset.region);return;}
@@ -470,7 +505,7 @@ document.addEventListener('input', (event) => { if (event.target.id === 'directo
 $('#nav-world').addEventListener('click',()=>{closePanel();scene?.resetCamera();});
 $('#view-overview').addEventListener('click',()=>{closePanel();scene?.resetCamera();});
 $('#view-lore').addEventListener('click',()=>{if(focusedPlace)showLoreEntry('regions',focusedPlace);});
-for (const mode of ['codex','journeys','collection','links']) $(`#nav-${mode}`).addEventListener('click',() => showPanel(mode));
+for (const mode of ['myths','codex','journeys','collection','links']) $(`#nav-${mode}`).addEventListener('click',() => showPanel(mode));
 $('#progress-button').addEventListener('click',() => showPanel('journal'));
 $('#archive-shortcut').addEventListener('click',() => showPanel('archive'));
 $('#help').addEventListener('click',() => showPanel('help'));
@@ -490,10 +525,11 @@ $('#loading-links').addEventListener('click',() => { $('#loading').hidden = true
 $('.skip-link').addEventListener('click',(event) => { event.preventDefault(); showPanel('links'); $('#directory-search')?.focus(); });
 document.addEventListener('keydown',(event) => {
   if (event.key === 'Escape' && panelMode) { event.preventDefault(); closePanel(); return; }
+  if (event.key === 'Escape' && mythExperience.getState()) { event.preventDefault(); mythExperience.exit(); return; }
   if (event.altKey || event.ctrlKey || event.metaKey || event.target.closest('input,textarea,select,[contenteditable="true"]')) return;
   const key = event.key.toLowerCase();
   if (/^[1-9]$/.test(key)) {event.preventDefault();selectLandmark(WORLD_PLACES[Number(key)-1].id);}
-  else if (['j','c','l','h','k','/'].includes(key)) { event.preventDefault(); showPanel({j:'journeys',c:'collection',l:'links',h:'help',k:'codex','/':'links'}[key]); if (key === 'l' || key === '/') $('#directory-search')?.focus(); }
+  else if (['m','j','c','l','h','k','/'].includes(key)) { event.preventDefault(); showPanel({m:'myths',j:'journeys',c:'collection',l:'links',h:'help',k:'codex','/':'links'}[key]); if (key === 'l' || key === '/') $('#directory-search')?.focus(); }
   else if (key === 'r') { event.preventDefault(); scene?.resetCamera(); }
   else if (!panelMode && ['arrowleft','arrowright','arrowup','arrowdown','w','a','s','d'].includes(key)) {
     event.preventDefault();
@@ -507,7 +543,7 @@ window.addEventListener('hashchange',readSharedHash);
 document.addEventListener('visibilitychange',() => scene?.setPaused(document.hidden));
 window.addEventListener('pagehide',(event) => {
   if (event.persisted) { scene?.setPaused(true); return; }
-  destroyed = true; window.removeEventListener('storage',syncWorldVisits);labelLayoutObserver.disconnect();cancelAnimationFrame(labelLayoutFrame);store.destroy(); scene?.destroy();worldNavigation.destroy(); clearTimeout(toastTimer); void audioContext?.close();
+  destroyed = true; window.removeEventListener('storage',syncWorldVisits);labelLayoutObserver.disconnect();cancelAnimationFrame(labelLayoutFrame);store.destroy(); scene?.destroy();mythExperience.destroy();worldNavigation.destroy(); clearTimeout(toastTimer); void audioContext?.close();
 });
 window.addEventListener('pageshow',(event) => { if (event.persisted) scene?.setPaused(document.hidden); });
 
@@ -516,7 +552,7 @@ const loadTimeout = setTimeout(() => { $('#loading').hidden = true; },12000);
 function renderFailed(error) { if (error) console.error('Hades Realm could not render its scene:',error); $('#loading').hidden = true; $('#render-notice').hidden = false; $('#landmark-labels').hidden = true; $('#river-caption').hidden = true; clearTimeout(loadTimeout); }
 import('./underworld-scene.js').then(({ createUnderworldScene }) => {
   if (destroyed) return;
-  scene = createUnderworldScene({onViewChange:showCameraView,onCameraChange:state=>worldNavigation.updateCamera(state), canvas:$('#world-canvas'), motion:preferences.motion, onMotionChange:(enabled) => { ambientMotion = enabled; renderMotionControl(); }, onSelect:selectLandmark, onHover:(id) => { for (const [key,element] of labels) element.classList.toggle('is-hovered',key === id); }, onReady:(info) => { $('#loading').hidden = true;clearTimeout(loadTimeout);worldNavigation.setPopulation(info?.population?.total || 0); }, onError:renderFailed, onLabels:(positions) => {
+  scene = createUnderworldScene({onViewChange:showCameraView,onCameraChange:state=>{worldNavigation.updateCamera(state);if(state.view!=='myth'&&mythExperience.getState())mythExperience.stop();}, canvas:$('#world-canvas'), motion:preferences.motion, onMotionChange:(enabled) => { ambientMotion = enabled; renderMotionControl(); }, onSelect:selectLandmark, onHover:(id) => { for (const [key,element] of [...labels,...mythLabels]) element.classList.toggle('is-hovered',key === id); }, onReady:(info) => { $('#loading').hidden = true;clearTimeout(loadTimeout);worldNavigation.setPopulation(info?.population?.total || 0); }, onError:renderFailed, onLabels:(positions) => {
     positionLabels(positions);
   } });
   syncScene();

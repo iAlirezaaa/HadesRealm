@@ -1,5 +1,6 @@
 import knowledge from './mythology/knowledge.json';
 import { WORLD_PLACES, FIRST_JOURNEY, PHASES, mapPlaceForRegion, isDetailedRegion, regionPhase } from './world-plan.js';
+import { MYTH_EPISODES } from './myth-episodes.js';
 
 export { knowledge };
 export const sourceById = new Map(knowledge.sources.map(item=>[item.id,item]));
@@ -40,13 +41,14 @@ export function createLoreRenderer({tr,local,esc,number,icon,heading,getVisited,
     const visited=getVisited();
     const next=FIRST_JOURNEY.find(id=>!visited.has(id)) || FIRST_JOURNEY[0];
     const done=FIRST_JOURNEY.filter(id=>visited.has(id)).length;
-    return '<div class="eyebrow"><span class="eyebrow-line"></span>'+esc(tr('فصل نخست · آستانه‌ها','CHAPTER ONE · THE THRESHOLDS'))+'</div>'+
-      '<h1>'+esc(tr('در قلمروِ مردگان','In the realm of the dead'))+'</h1>'+
-      '<p class="intro-lead">'+esc(tr('از صف‌های آکرون تا کاخِ دوردست؛ نزدیک شو و راهت را میان سرزمینِ سایه‌ها پیدا کن.','From Acheron’s processions to the distant palace. Draw closer and find your way through the land of shades.'))+'</p>'+
+    return '<div class="eyebrow"><span class="eyebrow-line"></span>'+esc(tr('هادس · پلوتون','HADES · PLOUTON'))+'</div>'+
+      '<h1>'+esc(tr('در بارگاهِ نادیدنی','At the unseen court'))+'</h1>'+
+      '<p class="intro-lead">'+esc(tr('به فرمانروایی هادس و پرسفونه قدم بگذار؛ میان سنگ، طلا، هزاران سایه و افسانه‌هایی که هنوز در حرکت‌اند.','Enter the dominion of Hades and Persephone: stone, gold, thousands of shades, and myths still in motion.'))+'</p>'+
+      '<div class="sovereign-rule" aria-hidden="true"></div>'+
       '<div class="world-chapter"><span>'+esc(tr('فصل آستانه‌ها','THE THRESHOLDS'))+'</span><strong>'+number(done)+' / '+number(FIRST_JOURNEY.length)+'</strong></div>'+
-      '<button class="primary-button world-start" data-action="world-start" data-region="'+next+'" type="button">'+icon('gates')+esc(done ? tr('ادامهٔ سفر نخست','Continue the first journey') : tr('ورود به جهان زیرین','Enter the underworld'))+'</button>'+
-      '<div class="world-intro-actions"><button class="text-button" data-action="codex" type="button">'+icon('book')+esc(tr('دانشنامه','Codex'))+'</button><button class="text-button" data-action="links" type="button">'+icon('links')+esc(tr('مقصدها','Destinations'))+'</button></div>'+
-      '<p class="world-map-note">'+esc(tr('اقتباسی از روایت‌های باستانی؛ منابع در دانشنامه.','An interpretation of ancient accounts. Sources in the codex.'))+'</p>'+
+      '<button class="primary-button world-start" data-action="myth-start" data-myth="plouton" type="button">'+icon('citadel')+esc(tr('ورود به بارگاه','Enter the royal court'))+'</button>'+
+      '<div class="world-intro-actions"><button class="text-button" data-action="myths" type="button">'+icon('theatre')+esc(tr('افسانه‌ها','The myths'))+'</button><button class="text-button" data-action="world-start" data-region="'+next+'" type="button">'+icon('gates')+esc(done?tr('ادامهٔ سفر','Continue the journey'):tr('سفر آستانه‌ها','The thresholds'))+'</button></div>'+
+      '<p class="world-map-note">'+esc(tr('الهام از متون و آثار باستانی؛ منابع در دانشنامه.','Inspired by ancient texts and objects. Sources in the codex.'))+'</p>'+
       '<div class="world-legend"><span><i></i>'+esc(tr('قابل کاوش','Ready to explore'))+'</span><span><i class="planned"></i>'+esc(tr('به‌زودی؛ اطلاعات آماده','Coming soon; lore available'))+'</span></div>';
   }
   function renderCodex() {
@@ -57,7 +59,7 @@ export function createLoreRenderer({tr,local,esc,number,icon,heading,getVisited,
       '<div id="codex-results" aria-live="polite">'+renderResults()+'</div>';
   }
   function renderResults() {
-    if(category==='phases') return '<p class="panel-note">'+esc(tr('همهٔ اطلاعات پژوهشی اکنون قابل خواندن است. «به‌زودی» فقط وضعیت ساخت محیط تفصیلی را نشان می‌دهد.','All research is readable now. “Coming soon” refers only to the detailed environment.'))+'</p>'+PHASES.filter(phase=>!query||normal(JSON.stringify(phase)).includes(normal(query))).map(phase=>'<article class="codex-card phase-card"><span class="phase-status '+(phase.status==='ready'?'ready':'')+'">'+esc(phase.status==='ready'?tr('منتشر شده','Published'):tr('به‌زودی','Coming soon'))+'</span><h2>'+esc(title(phase))+'</h2>'+prose(phase.descriptionFa)+'</article>').join('');
+    if(category==='phases') return '<p class="panel-note">'+esc(tr('همهٔ اطلاعات پژوهشی اکنون قابل خواندن است. «به‌زودی» فقط وضعیت ساخت محیط تفصیلی را نشان می‌دهد.','All research is readable now. “Coming soon” refers only to the detailed environment.'))+'</p>'+PHASES.filter(phase=>!query||normal(JSON.stringify(phase)).includes(normal(query))).map(phase=>'<article class="codex-card phase-card"><span class="phase-status '+(phase.status==='ready'?'ready':phase.status==='partial'?'partial':'')+'">'+esc(phase.status==='ready'?tr('منتشر شده','Published'):phase.status==='partial'?tr('بخشی ساخته شده','Partly built'):tr('به‌زودی','Coming soon'))+'</span><h2>'+esc(title(phase))+'</h2>'+prose(phase.descriptionFa)+'</article>').join('');
     if(category==='sources') {
       const items=knowledge.sources.filter(item=>!query||normal([item.title,item.author,item.work,item.tradition].join(' ')).includes(normal(query)));
       return '<p class="directory-count">'+number(items.length)+' '+esc(tr('منبع و متن مرجع','reference sources'))+'</p>'+items.map(item=>'<article class="codex-card"><span class="codex-tradition">'+esc(fieldText(item.tradition))+'</span><h2><a href="'+esc(item.url)+'" target="_blank" rel="noopener noreferrer">'+esc(item.title || item.work)+'</a></h2><p>'+esc([item.author,item.passage].filter(Boolean).join(' · '))+'</p></article>').join('');
@@ -72,14 +74,17 @@ export function createLoreRenderer({tr,local,esc,number,icon,heading,getVisited,
     const kind=selection.kind, item=knowledge[kind]?.find(entry=>entry.id===selection.id);
     if(!item) return heading('book',tr('مدخل پیدا نشد','Entry not found'),'');
     const isRegion=kind==='regions', place=isRegion?mapPlaceForRegion(item.id):null;
+    const episodeForSubregion={'sisyphus-slope':'sisyphus','tantalus-pool':'tantalus','persephone-garden':'persephone'};
+    const episodes=MYTH_EPISODES.filter(episode=>kind==='stories'?episode.storyId===item.id:kind==='characters'?episode.characterIds.includes(item.id):episode.regionId===item.id || episodeForSubregion[item.id]===episode.id);
     const description=item.summary ? local(item.summary) : item.roleFa || item.summaryFa || '';
     let html='<button type="button" class="text-button lore-back" data-action="codex">'+icon('book')+esc(tr('همهٔ مدخل‌ها','All entries'))+'</button>'+heading(place?.icon || (kind==='characters'?'soul':'book'),title(item),description);
     if(isRegion) {
       html+='<div class="lore-status"><span class="phase-status '+(isDetailedRegion(item.id)?'ready':'')+'">'+esc(status(item.id))+'</span><span>'+esc(tr('فاز ','Phase '))+number(regionPhase(item.id))+'</span></div>';
       if(place) html+='<button type="button" class="primary-button lore-focus" data-action="focus-region" data-region="'+place.id+'">'+icon('compass')+esc(item.id!==place.id ? tr('دیدن ناحیهٔ مرتبط','View the related area') : isDetailedRegion(item.id)?tr('کاوش نمای نزدیک','Explore the close view'):tr('جایگاه روی نقشه','Locate on the world map'))+'</button>';
-      if(place && item.id!==place.id) html+='<p class="panel-note">'+esc(item.id==='charon-dock'?tr('اسکله و قایق در محیط کرانهٔ آکرون قرار دارند.','The docks and boat are part of the Acheron crossing scene.'):tr('این مدخل هنوز محیط جداگانه‌ای ندارد؛ دکمه، ناحیهٔ مرتبط در طرح پروژه را نشان می‌دهد. این ارتباط، تصمیم طراحی است.','This entry has no separate scene yet. The button locates a related area in this project’s interpretation.'))+'</p>';
-      if(!isDetailedRegion(item.id) && item.id===place?.id) html+='<p class="coming-note">'+esc(tr('اطلاعات این بخش کامل در دسترس است. منظرهٔ فعلی فقط طرح کلی جایگاه آن است؛ محیط تفصیلی در فاز بعدی ساخته می‌شود.','The research is available now. The current landscape is a spatial outline; its detailed environment is planned for a later phase.'))+'</p>';
+      if(place && item.id!==place.id) html+='<p class="panel-note">'+esc(item.id==='charon-dock'?tr('اسکله و قایق در محیط کرانهٔ آکرون قرار دارند.','The docks and boat are part of the Acheron crossing scene.'):episodes.length?tr('دکمهٔ نقشه، ناحیهٔ مرتبط را نشان می‌دهد. روایت سه‌بعدیِ این مدخل از بخش افسانه‌ها باز می‌شود؛ صحنه‌پردازی آن، اقتباس پروژه است.','The map button shows the related region. Its staged 3D story opens below; its setting is a project interpretation.'):tr('این مدخل هنوز محیط جداگانه‌ای ندارد؛ دکمه، ناحیهٔ مرتبط در طرح پروژه را نشان می‌دهد. این ارتباط، تصمیم طراحی است.','This entry has no separate scene yet. The button locates a related area in this project’s interpretation.'))+'</p>';
+      if(!isDetailedRegion(item.id) && item.id===place?.id) html+='<p class="coming-note">'+esc(episodes.length?tr('روایت‌های متحرک این ناحیه اکنون قابل تماشا هستند؛ ساخت همهٔ زیرمکان‌ها و محیط تفصیلی قلمرو همچنان ادامه دارد.','Animated stories are available here now. The region’s complete environment and remaining places are still in development.'):tr('اطلاعات این بخش کامل در دسترس است. منظرهٔ فعلی طرح کلی جایگاه آن است؛ محیط تفصیلی در فاز بعدی ساخته می‌شود.','The research is available now. The current landscape is a spatial outline; its detailed environment is planned for a later phase.'))+'</p>';
     }
+    if(episodes.length)html+='<section class="destination-bridge"><span>'+esc(tr('این افسانه را در جهان ببین','See this myth within the world'))+'</span><div class="related-places">'+episodes.map(episode=>'<button type="button" data-action="myth-start" data-myth="'+episode.id+'">'+icon('play')+esc(local(episode.title))+'</button>').join('')+'</div></section>';
     if(isRegion) html+=renderDestinationBridge(place?.id || item.id);
     html+=chips([fieldText(item.tradition),fieldText(item.entryType || kindName(item.kind))].filter(Boolean));
     if(getLanguage()==='en') html+='<p class="panel-note">The complete research below is in Persian. Original source texts are linked at the end.</p>';

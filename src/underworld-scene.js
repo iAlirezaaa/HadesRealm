@@ -6,6 +6,10 @@ import { createVectorMotionLayer } from './vector-motion.js';
 
 import { REGIONS, WORLD_BOUNDS, WORLD_METRICS, RIVER, riverCenterZ, PROCESSION_ROUTES, CROWD_DISTRICTS } from './world-layout.js';
 import { createUnderworldPopulation } from './underworld-population.js';
+import { createSovereignArchitecture } from './underworld-architecture.js';
+import { createMythScenes } from './myth-scenes.js';
+import { MYTH_EPISODES, MYTH_LAYOUTS, mythEpisode } from './myth-episodes.js';
+import { WORLD_PLACES } from './world-plan.js';
 
 // An expansive spatial interpretation; phase status remains owned by world-plan.
 const PALETTE = { red: '#EF4B32', dark: '#131211', charcoal: '#292723', bone: '#E6D9C7', ink: '#F2EDE5' };
@@ -21,12 +25,13 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   let width = 1, height = 1, frame = 0, destroyed = false, initialized = false, ready = false, paused = false;
   let dirty = true, updatingFrame = false, lastStaticFrame = -Infinity, lastMovingFrame = -Infinity, lastTick = null, elapsed = 1.5;
   let selected = null, focused = null, hovered = null, framingMode = null, renderMilliseconds = 0, navigationMode = 'pan', cameraView = 'arrival';
+  let mythView = null;
   let cameraChangePending = true, userNavigating = false;
   const pixelRatio = Math.min(window.devicePixelRatio || 1, mobile.matches ? 1.25 : 1.5);
   const materials = new Set(), motionRoots = [], occluders = [], hitTargets = [], animations = [];
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(PALETTE.dark);
-  scene.fog = new THREE.Fog(PALETTE.dark, 530, 1100);
+  scene.fog = new THREE.Fog(PALETTE.dark, 330, 1000);
 
   try {
     const options = { antialias: true, alpha: false, powerPreference: 'high-performance' };
@@ -45,13 +50,13 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   }
   canvas.dataset.renderer = webgl ? 'webgl' : 'svg';
   renderer.setPixelRatio(pixelRatio); renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.16;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
   if (webgl) { renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; }
 
   const camera = new THREE.PerspectiveCamera(43, 1, 0.2, 1900);
   const overviewTarget = new THREE.Vector3(-2, 1, -29);
-  const arrivalTarget = new THREE.Vector3(-20, 7, -14);
-  const arrivalOffset = new THREE.Vector3(150, 148, 230);
+  const arrivalTarget = new THREE.Vector3(15, 27, -87);
+  const arrivalOffset = new THREE.Vector3(151, 112, 224);
   const overviewOffset = new THREE.Vector3(254, 328, 468);
   const mobileOffset = new THREE.Vector3(190, 510, 624);
   camera.position.copy(overviewTarget).add(overviewOffset); camera.lookAt(overviewTarget);
@@ -72,24 +77,24 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   }
   controls.addEventListener('change', controlsChanged);
 
-  scene.add(new THREE.HemisphereLight(PALETTE.ink, PALETTE.charcoal, 2.2));
-  const sun = new THREE.DirectionalLight(PALETTE.ink, webgl ? 3.0 : 0.9);
+  scene.add(new THREE.HemisphereLight('#c9c6b5', '#11140f', 1.1));
+  const sun = new THREE.DirectionalLight(PALETTE.ink, webgl ? 2.25 : 0.72);
   sun.position.set(-140, 255, 165); sun.castShadow = webgl;
   sun.shadow.mapSize.set(mobile.matches ? 1024 : 2048, mobile.matches ? 1024 : 2048);
   Object.assign(sun.shadow.camera, { left: -255, right: 255, top: 255, bottom: -255, near: 1, far: 850 });
   sun.shadow.camera.updateProjectionMatrix(); sun.shadow.normalBias = 0.06; sun.shadow.bias = -0.0002;
   scene.add(sun);
-  const rim = new THREE.DirectionalLight('#b4ab9e', webgl ? 1.05 : 0.28); rim.position.set(175, 190, -245); scene.add(rim);
-  if (!webgl) scene.add(new THREE.AmbientLight('#a79e91'));
+  const rim = new THREE.DirectionalLight('#bea77b', webgl ? 1.1 : 0.3); rim.position.set(175, 190, -245); scene.add(rim);
+  if (!webgl) scene.add(new THREE.AmbientLight('#858a7b',0.52));
 
   function mat(color, extra = {}, basic = false) {
     const result = basic ? new THREE.MeshBasicMaterial({ color, ...extra }) : new THREE.MeshStandardMaterial({ color, roughness: 0.94, flatShading: true, ...extra });
     materials.add(result); return result;
   }
   const M = {
-    bone: mat(PALETTE.bone), light: mat(PALETTE.ink), stone: mat('#b9af9f'), shade: mat('#81796d'),
-    dark: mat(PALETTE.charcoal), night: mat(PALETTE.dark), rock: mat('#45413b'), ground: mat('#514b43'),
-    paleGround: mat('#978d7c'), ash: mat('#71695e'), pale: mat('#c8bcaa'), wood: mat('#4d453b'),
+    bone: mat(PALETTE.bone), light: mat(PALETTE.ink), stone: mat('#aaa895'), shade: mat('#666a5f'),
+    dark: mat(PALETTE.charcoal), night: mat(PALETTE.dark), rock: mat('#35392f'), ground: mat('#292c25'),
+    paleGround: mat('#6d7464'), ash: mat('#4d5145'), pale: mat('#c8c2ab'), wood: mat('#3c382f'),
     woodEdge: mat('#8a7c69'), red: mat(PALETTE.red), redDark: mat('#873d30'), leaf: mat('#514f46'),
     blackDog: mat('#282724'), dogEdge: mat('#514b43'), face: mat('#cfc2af'), cloth: mat('#73695b'),
     ember: mat(PALETTE.red, { emissive: PALETTE.red, emissiveIntensity: 0.55 }),
@@ -222,8 +227,7 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   path([[10, 3.48, -17], [-30, 3.48, -23], [-92, 3.48, -48]], 5.2, M.stone, true);
   path([[-105, 3.48, -62], [-116, 3.48, -80], [-127, 16.1, -101]], 5, M.stone, true);
   path([[24, 3.48, -32], [21, 3.48, -48], [20, 3.48, -60]], 8.5, M.stone);
-  // A broad stair of 36 low risers leads to the distant acropolis.
-  for (let i = 0; i < 36; i++) { const rise = (i + 1) * 0.6; box(staticTerrain, 21, rise, 1.35, i % 5 ? M.shade : M.stone, 20, 3.4 + rise / 2, -54 - i * 1.2); }
+  // The continuous royal stair is built with the acropolis architecture.
   path([[47, 3.48, -10], [68, 3.48, 0], [REGIONS.tartarus.x - REGIONS.tartarus.radius - 3, 3.48, REGIONS.tartarus.z]], 5.8, M.shade, true);
   path([[49, 3.48, -30], [79, 3.48, -59], [112, 18.1, -98]], 4.8, M.shade, true);
   for (const [from, to, roadWidth] of [[[-116, 3.4, -80], [-127, 16, -101], 8], [[79, 3.4, -59], [112, 18, -98], 8]]) {
@@ -492,18 +496,8 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
       stone(s, 0.09 + random() * 0.06, i % 3 ? M.shade : M.stone, x, 0.1, z, [1, 1.25, 0.7]);
     }
   });
-  addRegion('palace', (s) => {
-    stone(s, 5.3, M.rock, 0, -1.25, 0, [1.3, 0.6, 1.0]);
-    steps(s, 10.2, 7.0, 3);
-    box(s, 7.7, 3.7, 4.6, M.dark, 0, 2.5, -0.35);
-    for (const x of [-3.2, -1.08, 1.08, 3.2]) column(s, x, 2.15, 0.65, 4.5, 0.33);
-    box(s, 8.3, 0.5, 5.5, M.shade, 0, 5.2, 0);
-    const roofShape = new THREE.Shape(); roofShape.moveTo(-4.4, 0); roofShape.lineTo(4.4, 0); roofShape.lineTo(0, 1.45); roofShape.closePath();
-    const roofGeometry = new THREE.ExtrudeGeometry(roofShape, { depth: 5.8, bevelEnabled: false }); roofGeometry.translate(0, 0, -2.9);
-    mesh(s, roofGeometry, M.rock, 0, 5.45, 0);
-    box(s, 1.6, 3.0, 0.1, M.void, 0, 2.15, 2.04);
-    for (let i = 0; i < 7; i++) box(s, 3.1, 0.18, 0.53, M.shade, 0, 0.05 - i * 0.36, 3.6 + i * 0.45);
-  });
+  // The royal precinct is authored at world scale so both thrones remain open.
+  addRegion('palace', () => {});
   addRegion('tartarus', (s) => {
     const underground = (object, order = -8.1) => {
       object.userData.preserveRenderOrder = true; object.renderOrder = order;
@@ -551,31 +545,29 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   // Distant ridgelines and deep intervening valleys establish a continuous
   // horizon. Architecture sits inside a country, rather than on a small table.
   const horizon = new THREE.Group(); world.add(horizon);
-  for (let i = 0; i < 48; i++) {
-    const x = -270 + i * 11.4, z = -208 + Math.sin(i * 1.7) * 9;
-    const radius = 10 + random() * 12;
-    stone(horizon, radius, i % 4 ? M.rock : M.dark, x, 14 + random() * 10, z, [1.3, 1.4 + random() * 1.4, 1.4]);
-  }
-  for (const side of [-1, 1]) for (let i = 0; i < 15; i++) {
-    const z = -166 + i * 18, x = side * (236 + Math.sin(i * 0.87) * 8);
-    stone(horizon, 8 + random() * 8, M.rock, x, 7 + random() * 6, z, [0.8, 1.5 + random(), 1.8]);
-  }
   for (let i = 0; i < 34; i++) {
     const x = -216 + random() * 52, z = -30 + random() * 62;
     poplar(horizon, x, z, 1.2 + random() * 1.3, 3.4);
   }
-  for (let i = 0; i < 25; i++) {
-    const x = 76 + random() * 24, z = -50 - random() * 75;
-    poplar(horizon, x, z, 1.0 + random() * 1.2, 3.4);
-  }
   // Broken porticoes sit at the distant edges, remaining environmental art.
-  for (const [cx, cz, base] of [[-179, -60, 3.4], [77, -146, 3.4], [191, -44, 3.4]]) {
+  for (const [cx, cz, base] of [[-179, -60, 3.4], [91, -157, 3.4]]) {
     for (let i = 0; i < 7; i++) {
       column(horizon, cx + i * 3.7, cz, base, 5.1 + i % 2 * 1.1, 0.5);
       if (i % 3) box(horizon, 3.8, 0.5, 1.7, M.shade, cx + i * 3.7 + 1.8, base + 6.4, cz);
     }
   }
   batch(horizon); occluders.push(horizon);
+
+  const architecture = createSovereignArchitecture({ parent: world, webgl });
+  occluders.push(...architecture.occluders);
+  const myths = createMythScenes({ parent: world, webgl });
+  motionRoots.push(...myths.motionRoots); occluders.push(...myths.occluders);
+  animations.push(time => myths.update(time));
+  for (const episode of MYTH_EPISODES) {
+    const layout = MYTH_LAYOUTS[episode.id];
+    const hit = mesh(world,new THREE.CylinderGeometry(5.5,5.5,10,8),mat('#ffffff',{transparent:true,opacity:0,depthWrite:false,colorWrite:false},true),layout.position[0],layout.position[1]+5,layout.position[2]);
+    hit.userData.id='myth:'+episode.id;hitTargets.push(hit);
+  }
 
   const population = createUnderworldPopulation({ parent: world, webgl, districts: CROWD_DISTRICTS, routes: PROCESSION_ROUTES, total: 4800 });
   motionRoots.push(...population.motionRoots);
@@ -594,14 +586,14 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     const y = id === 'acheron' ? waterY + 0.08 : id === 'tartarus' ? 3.55 : entry.y + 0.16;
     ring.position.set(entry.x, y, entry.z); ring.scale.setScalar(entry.radius);
   }
-  function select(id) { selected = REGIONS[id] ? id : null; ringAt(selectedRing, selected); hoverRing.visible = Boolean(hovered) && hovered !== selected; invalidate(); }
+  function select(id) { selected = REGIONS[id] ? id : null; ringAt(selectedRing, selected); hoverRing.visible = Boolean(REGIONS[hovered]) && hovered !== selected; invalidate(); }
   const projection = new THREE.Vector3();
   function emitLabels() {
     if (!onLabels || destroyed) return;
     camera.updateMatrixWorld();
     const labels = Object.entries(REGIONS).map(([id, region]) => {
       projection.set(region.x, region.height, region.z).project(camera);
-      return { id, x: (projection.x * 0.5 + 0.5) * width, y: (-projection.y * 0.5 + 0.5) * height, visible: (!focused || id === focused) && projection.z > -1 && projection.z < 1 && Math.abs(projection.x) < 1.02 && Math.abs(projection.y) < 1.02 };
+      return { id, x: (projection.x * 0.5 + 0.5) * width, y: (-projection.y * 0.5 + 0.5) * height, visible: cameraView !== 'myth' && (!focused || id === focused) && projection.z > -1 && projection.z < 1 && Math.abs(projection.x) < 1.02 && Math.abs(projection.y) < 1.02 };
     });
     if (!focused) {
       const placed = [], offsets = [[0, 0]], compact = compactLabels.matches;
@@ -617,6 +609,12 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
         placed.push(label);
       }
     }
+    const nearMyths = cameraView !== 'myth' && cameraView !== 'overview' && camera.position.distanceTo(controls.target) < 270;
+    for (const episode of MYTH_EPISODES) {
+      const location=MYTH_LAYOUTS[episode.id].position;
+      projection.set(location[0],location[1]+(episode.id==='plouton'?13:9),location[2]).project(camera);
+      labels.push({id:'myth:'+episode.id,x:(projection.x*.5+.5)*width,y:(-projection.y*.5+.5)*height,visible:nearMyths&&(!focused||episode.regionId===focused)&&projection.z>-1&&projection.z<1&&Math.abs(projection.x)<.94&&Math.abs(projection.y)<.94});
+    }
     onLabels(labels);
   }
   let cameraFlight = null, lastCameraNotice = -Infinity;
@@ -625,16 +623,15 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   function emitCameraState(force = false) {
     if (!onCameraChange || (!force && performance.now() - lastCameraNotice < 85)) return;
     lastCameraNotice = performance.now(); cameraChangePending = false;
-    onCameraChange({ focused, view: cameraView, mode: navigationMode, distance: Math.round(camera.position.distanceTo(controls.target) * 10) / 10,
+    onCameraChange({ focused, view: cameraView, mythId:mythView?.id || null, shotIndex:mythView?.shotIndex ?? null, mode: navigationMode, distance: Math.round(camera.position.distanceTo(controls.target) * 10) / 10,
       target: { x: controls.target.x, y: controls.target.y, z: controls.target.z },
       heading: controls.getAzimuthalAngle(), elevation: controls.getPolarAngle(), bounds: WORLD_BOUNDS });
   }
   function arrivalPosition() {
-    // The first vista intentionally extends beyond the viewport. Near crowds
-    // and monumental thresholds establish scale; the acropolis is a far horizon.
-    // Reset remains the separate, completely framed world atlas.
+    // A low oblique vista looks toward the royal court, with the travelled
+    // valley beneath it and rock vaults above. Reset is the separate atlas.
     const offset = arrivalOffset.clone();
-    if (mobile.matches) offset.set(110, 176, 253);
+    if (mobile.matches) offset.set(108,112,220);
     return arrivalTarget.clone().add(offset);
   }
   function overviewPosition() {
@@ -668,12 +665,78 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   }
   function focus(id) {
     const region = REGIONS[id]; if (!region) { resetCamera(); return; }
-    focused = id; cameraView = 'region'; select(id);
+    mythView=null; camera.clearViewOffset(); focused = id; cameraView = 'region'; select(id);
     const next = focusPose(id); pose(next.position, next.target);
     onViewChange?.(id);
   }
+  function mythSubjectBounds(id,shotIndex) {
+    myths.root.updateWorldMatrix(true,true);
+    const names = id==='plouton' ? (shotIndex===0?['Hades-Plouton','Persephone-enthroned']:shotIndex===1?['Hades-Plouton']:['Persephone-enthroned'])
+      : id==='persephone'?['Persephone-returning'] : id==='orpheus'?['Orpheus','Eurydice']
+      : id==='sisyphus'?['Sisyphus','sisyphus-boulder'] : id==='tantalus'?['Tantalus'] : ['myth-ixion-wheel'];
+    const bounds=new THREE.Box3();
+    for(const name of names) {
+      const object=myths.root.getObjectByName(name);
+      if(object)bounds.union(new THREE.Box3().setFromObject(object,true));
+    }
+    if(bounds.isEmpty())return null;
+    if(id==='persephone') {
+      // Include the queen's entire walk, the seed and the near garden. The
+      // original desktop targets intentionally favour different scenery.
+      bounds.set(new THREE.Vector3(86.6,3.6,-118.1),new THREE.Vector3(94.2,9.0,-109.1));
+    } else if(id==='orpheus') {
+      // A fixed medium-wide view retains both figures throughout the walk.
+      // Keeping this camera static also preserves the bounded SVG draw cost.
+      bounds.set(new THREE.Vector3(-145.1,3.8,-79.0),new THREE.Vector3(-118.8,6.8,-76.7));
+    } else if(id==='sisyphus')bounds.set(new THREE.Vector3(91.4,3.8,-55.1),new THREE.Vector3(109.9,13.8,-50.9));
+    else if(id==='tantalus') {
+      const center=new THREE.Vector3(155,shotIndex===1?5.6:7.0,-52);
+      const size=shotIndex===1?new THREE.Vector3(5.5,5,5):new THREE.Vector3(10.5,8.5,7);
+      bounds.setFromCenterAndSize(center,size);
+    }
+    return bounds.expandByScalar(.35);
+  }
+  function fitPortraitMyth(bounds,offset) {
+    const target=bounds.getCenter(new THREE.Vector3()),spherical=new THREE.Spherical().setFromVector3(offset);
+    spherical.phi=THREE.MathUtils.clamp(spherical.phi,controls.minPolarAngle,controls.maxPolarAngle);
+    const back=new THREE.Vector3().setFromSpherical(spherical).normalize();
+    const right=new THREE.Vector3(0,1,0).cross(back).normalize(),up=back.clone().cross(right).normalize();
+    const safeTop=Math.min(140,height*.175),safeBottom=height*.48;
+    const horizontal=Math.max(.45,(width-48)/width),vertical=(safeBottom-safeTop)/height;
+    const tan=Math.tan(THREE.MathUtils.degToRad(camera.fov/2)),aspect=width/height;
+    let distance=14;
+    for(let corner=0;corner<8;corner++) {
+      const point=new THREE.Vector3(corner&1?bounds.max.x:bounds.min.x,corner&2?bounds.max.y:bounds.min.y,corner&4?bounds.max.z:bounds.min.z).sub(target);
+      distance=Math.max(distance,point.dot(back)+Math.abs(point.dot(right))/(tan*aspect*horizontal),point.dot(back)+Math.abs(point.dot(up))/(tan*vertical));
+    }
+    // Shift the projection, not the actors or the viewing angle, into the open
+    // area between the header controls and the mobile story card.
+    camera.setViewOffset(width,height,0,height/2-(safeTop+safeBottom)/2,width,height);
+    return {target,position:target.clone().addScaledVector(back,distance*1.045)};
+  }
+  function mythPose(id,shotIndex) {
+    const shot=mythEpisode(id)?.shots[shotIndex]; if(!shot?.camera)return null;
+    const target=new THREE.Vector3(...shot.camera.target),position=new THREE.Vector3(...shot.camera.position);
+    const offset=position.clone().sub(target),aspect=width/height;
+    if(aspect<.85) {
+      const bounds=mythSubjectBounds(id,shotIndex);
+      if(id==='persephone')offset.set(shotIndex===1?-.2:shotIndex===2?-.08:.1,.55,1);
+      if(id==='sisyphus')offset.set(shotIndex===1?.3:.18,.37,1);
+      if(bounds)return fitPortraitMyth(bounds,offset);
+    }
+    camera.clearViewOffset();
+    if(aspect<1.35)target.y-=offset.length()*.045;
+    return {target,position:target.clone().add(offset)};
+  }
+  function focusMyth(id,shotIndex=0) {
+    if(!Number.isInteger(shotIndex)||shotIndex<0||!mythEpisode(id)?.shots[shotIndex])return false;
+    myths.seek?.(id,shotIndex);
+    const next=mythPose(id,shotIndex);if(!next)return false;
+    mythView={id,shotIndex};focused=null;cameraView='myth';select(null);hoverRing.visible=false;
+    pose(next.position,next.target);onViewChange?.(null);return true;
+  }
   function resetCamera() {
-    focused = null; cameraView = 'overview'; pose(overviewPosition(), overviewTarget);
+    mythView=null; camera.clearViewOffset(); focused = null; cameraView = 'overview'; pose(overviewPosition(), overviewTarget);
     onViewChange?.(null);
   }
   function zoom(delta) {
@@ -686,7 +749,7 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   }
   function clearFocusForPan() {
     if (focused === null && cameraView === 'free') return;
-    focused = null; cameraView = 'free';
+    mythView=null;camera.clearViewOffset();focused = null; cameraView = 'free';
     onViewChange?.(null); emitLabels(); emitCameraState(true);
   }
   function pan(dx = 0, dz = 0) {
@@ -714,10 +777,12 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     const rect = canvas.getBoundingClientRect(); width = Math.max(1, rect.width); height = Math.max(1, rect.height);
     const mode = mobile.matches ? 'mobile' : 'desktop', firstFrame = framingMode === null;
     camera.aspect = width / height;
-    if (firstFrame || mode !== framingMode) {
+    if (cameraView==='myth'&&mythView) {
+      const next=mythPose(mythView.id,mythView.shotIndex);if(next)pose(next.position,next.target,false);
+    } else if (firstFrame || mode !== framingMode) {
       if (focused) { const next = focusPose(focused); pose(next.position, next.target, false); }
       else if (cameraView === 'arrival') setArrivalPose();
-      else setOverviewPose();
+      else if(cameraView==='overview')setOverviewPose();
     }
     framingMode = mode;
     camera.updateProjectionMatrix(); controls.update(); renderer.setSize(width, height, false); vectorMotion?.setSize(width, height);
@@ -734,7 +799,7 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   }
   function hover(id) {
     if (hovered === id) return;
-    hovered = id; ringAt(hoverRing, id); hoverRing.visible = Boolean(id) && id !== selected;
+    hovered = id; ringAt(hoverRing, id); hoverRing.visible = Boolean(REGIONS[id]) && id !== selected;
     canvas.style.cursor = id ? 'pointer' : dragging ? 'grabbing' : 'grab'; onHover?.(id); invalidate();
   }
   function pointerDown(event) {
@@ -757,7 +822,7 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   canvas.style.touchAction = 'none'; canvas.style.cursor = 'grab';
 
   function getInfo() {
-    return { renderer: webgl ? 'webgl' : 'svg', webgl, revision: THREE.REVISION, regions: 9, detailedRegions: 4, souls: population.getInfo().total + 12, population: population.getInfo(), worldWidth: WORLD_METRICS.width, worldDepth: WORLD_METRICS.depth, humanHeight: WORLD_METRICS.ordinarySoulHeight, tartarusDepth: WORLD_METRICS.tartarusDepth, focused, view: cameraView, navigationMode, cameraDistance: Math.round(camera.position.distanceTo(controls.target)), motion: motionActive(), reducedMotion: reducedMotion.matches, staticPose: !motionActive(), renderMilliseconds: Math.round(renderMilliseconds), triangles: webgl ? renderer.info.render.triangles : renderer.info.render.faces, vectorMotion: vectorMotion?.getInfo() };
+    return { renderer: webgl ? 'webgl' : 'svg', webgl, revision: THREE.REVISION, regions: 9, detailedRegions: WORLD_PLACES.filter(place=>place.status==='ready').length, souls: population.getInfo().total + 12, population: population.getInfo(), architecture:architecture.getInfo(),myths:myths.getInfo(), worldWidth: WORLD_METRICS.width, worldDepth: WORLD_METRICS.depth, humanHeight: WORLD_METRICS.ordinarySoulHeight, tartarusDepth: WORLD_METRICS.tartarusDepth, focused, view: cameraView,mythId:mythView?.id||null,shotIndex:mythView?.shotIndex??null, navigationMode, cameraDistance: Math.round(camera.position.distanceTo(controls.target)), motion: motionActive(), reducedMotion: reducedMotion.matches, staticPose: !motionActive(), renderMilliseconds: Math.round(renderMilliseconds), triangles: webgl ? renderer.info.render.triangles : renderer.info.render.faces, vectorMotion: vectorMotion?.getInfo() };
   }
   function animate(now) {
     frame = 0; if (destroyed || paused || document.hidden) return;
@@ -814,7 +879,7 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     reducedMotion.removeEventListener('change', refreshMotion); document.removeEventListener('visibilitychange', visibilityChange);
     canvas.removeEventListener('webglcontextlost', contextLost);
     Object.entries(pointerHandlers).forEach(([event, handler]) => canvas.removeEventListener(event, handler)); vectorMotion?.destroy();
-    population.dispose();
+    population.dispose();myths.dispose();
     const disposedGeometries = new Set(), disposedMaterials = new Set();
     scene.traverse((object) => {
       if (object.geometry && !disposedGeometries.has(object.geometry)) { object.geometry.dispose(); disposedGeometries.add(object.geometry); }
@@ -823,5 +888,5 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     materials.forEach((material) => { if (!disposedMaterials.has(material)) material.dispose(); }); renderer.dispose?.(); fallbackElement?.remove();
     delete canvas.dataset.renderer; delete canvas.dataset.motion; delete canvas.dataset.navigation;
   }
-  return { select, focus, resetCamera, zoom, pan, setNavigationMode, setMotion, setPaused, destroy, getInfo };
+  return { select, focus, focusMyth, resetCamera, zoom, pan, setNavigationMode, setMotion, setPaused, destroy, getInfo };
 }

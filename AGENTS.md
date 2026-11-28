@@ -12,7 +12,7 @@ Never present the navigable world as a single canonical ancient map. Keep Greek,
 
 ## Product and design
 
-Use the original Hades mark, Mikhak, and the established vermilion/charcoal/bone palette. Build the world with native Three.js geometry. The four detailed phase-one places are threshold, Acheron/Charon, Cerberus gate and the judgement meadow. Other regions remain clearly labelled as planned until their detailed scenes are implemented and reviewed.
+Use the original Hades mark, Mikhak, and the established vermilion/charcoal/bone palette. Build the world with native Three.js geometry. The five reviewed detailed main places are threshold, Acheron/Charon, Cerberus gate, the judgement meadow and the palace of Hades and Persephone. Charon's dock remains part of the Acheron environment, not a sixth main place. Phase 1 is complete; phase 2 is partially complete with the palace; phase 3 is partially complete with narrative punishment scenes. The six myth tableaux provide 18 selectable views, while the full Asphodel, Tartarus, Persephone's grove and other planned regions still await detailed environments. Other regions remain clearly labelled as planned until their detailed scenes are implemented and reviewed.
 
 The world should feel immense and inhabited. Preserve the distinction between human-scale souls, monumental architecture, regional geography and distant terrain; enlarging every object by the same factor does not satisfy the scale direction. Keep space for researched future districts and use traversable camera distances, visible approaches, terraced relief and long processions to express extent. Full-world framing and regional close views serve different tasks.
 
@@ -32,6 +32,6 @@ Do not modify the original Village v2 ZIP. See `docs/PROVENANCE.md` for its hash
 
 ## Verification and publication
 
-Use the project runtime and the approved managed preview when available. Run `npm test` and `npm run build`; inspect actual UI and the four detailed scenes at desktop and mobile widths. Verify source links, planned-region notices and existing collection/journey behavior when related code changes.
+Use the project runtime and the approved managed preview when available. Run `npm test` and `npm run build`; inspect actual UI, the five detailed main scenes and the six myth tableaux at desktop and mobile widths. Verify source links, planned-region notices and existing collection/journey behavior when related code changes.
 
 Publish the independent repo, then update the exact `realm` gitlink in the portfolio for a release. Preserve concurrent work and use expected-head/lease-aware ref updates. The portfolio's existing build and validation requirements still apply. Verify the live URL and archive after deployment; distinguish a successful commit from a successful deployment.

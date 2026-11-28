@@ -14,7 +14,8 @@ const regionById = new Map(knowledge.regions.map(region => [region.id, region]))
 const characterById = new Map(knowledge.characters.map(character => [character.id, character]));
 const phaseById = new Map(PHASES.map(phase => [phase.id, phase]));
 const firstChapter = ['threshold', 'acheron', 'cerberus-gate', 'judgement'];
-const detailedRegions = [...firstChapter, 'charon-dock'];
+const detailedMainRegions = [...firstChapter, 'palace'];
+const detailedRegions = [...detailedMainRegions, 'charon-dock'];
 
 // Migration contract checked against the previous site's atlas before the move.
 // Keep identity and outbound URLs stable; editorial copy may evolve independently.
@@ -102,7 +103,7 @@ test('the research bundle has the complete release scope and stable, unique IDs'
   assert.match(knowledge.researchedAt, /^\d{4}-\d{2}-\d{2}$/);
   assert.ok(Number.isFinite(Date.parse(knowledge.researchedAt)));
   bilingual(knowledge.scope, 'scope');
-  for (const [name, count] of Object.entries({ sources: 48, regions: 28, characters: 35, stories: 10 })) {
+  for (const [name, count] of Object.entries({ sources: 50, regions: 28, characters: 35, stories: 10 })) {
     assert.ok(Array.isArray(knowledge[name]), `${name} must be a collection`);
     assert.equal(knowledge[name].length, count, `${name} release coverage changed`);
     unique(knowledge[name].map(entry => entry.id), name);
@@ -170,7 +171,7 @@ test('all 28 regions have an explicit build phase and a resolvable camera locati
   for (const phase of PHASES) {
     bilingual(phase.title, `phase.${phase.id}.title`);
     text(phase.descriptionFa, `phase.${phase.id}.descriptionFa`);
-    assert.equal(phase.status, phase.id === 1 ? 'ready' : 'planned');
+    assert.equal(phase.status, {1:'ready',2:'partial',3:'partial',4:'planned'}[phase.id]);
   }
   for (const place of WORLD_PLACES) {
     assert.ok(regionById.has(place.id), `map landmark ${place.id} lacks a research entry`);
@@ -198,16 +199,16 @@ test('all 28 regions have an explicit build phase and a resolvable camera locati
   assert.equal(isDetailedRegion('missing-region'), false);
 });
 
-test('only four main environments and the shared Charon dock are marked detailed', () => {
-  assert.deepEqual(WORLD_PLACES.filter(place => place.status === 'ready').map(place => place.id).sort(), [...firstChapter].sort());
+test('five reviewed main environments and the shared Charon dock are marked detailed', () => {
+  assert.deepEqual(WORLD_PLACES.filter(place => place.status === 'ready').map(place => place.id).sort(), [...detailedMainRegions].sort());
   assert.deepEqual(knowledge.regions.filter(region => isDetailedRegion(region.id)).map(region => region.id).sort(), [...detailedRegions].sort());
   for (const place of WORLD_PLACES) {
-    assert.equal(place.status, firstChapter.includes(place.id) ? 'ready' : 'planned', `${place.id} has an incorrect completion claim`);
+    assert.equal(place.status, detailedMainRegions.includes(place.id) ? 'ready' : 'planned', `${place.id} has an incorrect completion claim`);
   }
-  assert.equal(mapPlaceForRegion('charon-dock').id, 'acheron', 'Charon shares the Acheron scene rather than claiming a fifth separate environment');
+  assert.equal(mapPlaceForRegion('charon-dock').id, 'acheron', 'Charon shares the Acheron scene rather than claiming a separate environment');
   assert.equal(regionPhase('charon-dock'), 1);
   for (const region of knowledge.regions) {
-    assert.equal(isDetailedRegion(region.id), regionPhase(region.id) === 1, `${region.id} conflates available research with a completed environment`);
+    assert.equal(isDetailedRegion(region.id), detailedRegions.includes(region.id), `${region.id} conflates available research with a completed environment`);
   }
 });
 
@@ -216,6 +217,8 @@ test('camera proxies never make future regions inherit a completed scene or its 
   // They must still display their own schedule, even if camera navigation is available.
   const cases = {
     'unburied-shore': [2, 'acheron'],
+    'persephone-garden': [2, 'palace'],
+    styx: [2, 'palace'],
     acherousia: [4, 'acheron'],
     oceanus: [4, 'threshold'],
     taenarum: [4, 'threshold'],

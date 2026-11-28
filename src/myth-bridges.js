@@ -1,0 +1,10 @@
+// The connections below are editorial paths into Hades's real work, not claims
+// about ancient stories. The original destination IDs and URLs remain intact.
+export const MYTH_BRIDGES = Object.freeze({
+  plouton: { icon:'citadel', title:{fa:'چیزی برای نگه‌داشتن',en:'Something to keep'}, text:{fa:'از ثروتِ پنهان به آرشیوِ دانسته‌ها؛ ابزارهایی برای گردآوردن و پیوند دادن ایده‌ها.',en:'From hidden wealth to a collection of knowledge: tools for gathering and connecting ideas.'}, destinations:['second-brain-os','nodus','brand-library'] },
+  persephone: { icon:'flower', title:{fa:'حرکت، تغییر و بازگشت',en:'Movement, change and return'}, text:{fa:'چرخهٔ این روایت را به مطالعهٔ حرکت و طراحی یک صحنه وصل کن.',en:'Follow this story’s cycle into the study of movement and scene design.'}, destinations:['animation-notes','blockout','cozyclay'] },
+  orpheus: { icon:'theatre', title:{fa:'از افسانه به روایت',en:'From myth to storytelling'}, text:{fa:'شخصیت، میزانسن و نگاه دوربین؛ راه‌هایی برای روایت‌کردن یک لحظه.',en:'Character, staging and the camera’s gaze: ways to tell a moment.'}, destinations:['the-writer-live','cinema-notes','director-assistant'] },
+  sisyphus: { icon:'forge', title:{fa:'از تکرار به فرایند',en:'From repetition to a process'}, text:{fa:'پروژه‌هایی برای ساختن، نظم‌دادن به کار و آزمودن ایده‌ها.',en:'Projects for making things, organizing work and trying ideas.'}, destinations:['agent-skills','boardloom','mcp-for-blender-setup'] },
+  tantalus: { icon:'elysium', title:{fa:'دانسته‌ای در دسترس',en:'Knowledge within reach'}, text:{fa:'این مسیر به نوشته‌ها و توضیح‌های قابل‌خواندن دربارهٔ هوش مصنوعی می‌رسد.',en:'This path leads to accessible writing and explanations about AI.'}, destinations:['blog','ai-fundamentals','ai-research'] },
+  ixion: { icon:'oracle', title:{fa:'ریتم و سازوکار',en:'Rhythm and mechanism'}, text:{fa:'حرکتِ تکرارشونده را در تجربه‌های دوربین، مکانیک و سیستم‌های خلاق دنبال کن.',en:'Follow recurring motion into camera, mechanical and creative-system experiments.'}, destinations:['rolling-ball','director-assistant','systems'] },
+});
