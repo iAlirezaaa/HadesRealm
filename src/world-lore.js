@@ -40,13 +40,13 @@ export function createLoreRenderer({tr,local,esc,number,icon,heading,getVisited,
     const visited=getVisited();
     const next=FIRST_JOURNEY.find(id=>!visited.has(id)) || FIRST_JOURNEY[0];
     const done=FIRST_JOURNEY.filter(id=>visited.has(id)).length;
-    return '<div class="eyebrow"><span class="eyebrow-line"></span>'+esc(tr('اطلس اساطیری هادس','AN ATLAS OF THE UNDERWORLD'))+'</div>'+
-      '<h1>'+tr('آن‌سویِ<br> جهانِ زنده‌ها','Beyond the<br> living world')+'</h1>'+
-      '<p class="intro-lead">'+esc(tr('از کرانهٔ آکرون تا ژرفای تارتاروس؛ جهان را بگرد و روایت هر مکان را با منبعش بخوان.','From Acheron’s shore to the depths of Tartarus. Explore each place and the sources behind it.'))+'</p>'+
+    return '<div class="eyebrow"><span class="eyebrow-line"></span>'+esc(tr('فصل نخست · آستانه‌ها','CHAPTER ONE · THE THRESHOLDS'))+'</div>'+
+      '<h1>'+esc(tr('در قلمروِ مردگان','In the realm of the dead'))+'</h1>'+
+      '<p class="intro-lead">'+esc(tr('از صف‌های آکرون تا کاخِ دوردست؛ نزدیک شو و راهت را میان سرزمینِ سایه‌ها پیدا کن.','From Acheron’s processions to the distant palace. Draw closer and find your way through the land of shades.'))+'</p>'+
       '<div class="world-chapter"><span>'+esc(tr('فصل آستانه‌ها','THE THRESHOLDS'))+'</span><strong>'+number(done)+' / '+number(FIRST_JOURNEY.length)+'</strong></div>'+
       '<button class="primary-button world-start" data-action="world-start" data-region="'+next+'" type="button">'+icon('gates')+esc(done ? tr('ادامهٔ سفر نخست','Continue the first journey') : tr('ورود به جهان زیرین','Enter the underworld'))+'</button>'+
-      '<div class="world-intro-actions"><button class="text-button" data-action="codex" type="button">'+icon('book')+esc(tr('دانشنامهٔ جهان','World codex'))+'</button><button class="text-button" data-action="links" type="button">'+icon('links')+esc(tr('پروژه‌ها و لینک‌های من','My projects & links'))+'</button></div>'+
-      '<p class="world-map-note">'+esc(tr('نقشه، اقتباس پروژه است؛ تفاوت روایت‌های باستانی در دانشنامه مشخص شده.','This map is a project interpretation. Ancient traditions are distinguished in the codex.'))+'</p>'+
+      '<div class="world-intro-actions"><button class="text-button" data-action="codex" type="button">'+icon('book')+esc(tr('دانشنامه','Codex'))+'</button><button class="text-button" data-action="links" type="button">'+icon('links')+esc(tr('مقصدها','Destinations'))+'</button></div>'+
+      '<p class="world-map-note">'+esc(tr('اقتباسی از روایت‌های باستانی؛ منابع در دانشنامه.','An interpretation of ancient accounts. Sources in the codex.'))+'</p>'+
       '<div class="world-legend"><span><i></i>'+esc(tr('قابل کاوش','Ready to explore'))+'</span><span><i class="planned"></i>'+esc(tr('به‌زودی؛ اطلاعات آماده','Coming soon; lore available'))+'</span></div>';
   }
   function renderCodex() {

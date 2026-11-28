@@ -4,22 +4,13 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SVGRenderer } from 'three/addons/renderers/SVGRenderer.js';
 import { createVectorMotionLayer } from './vector-motion.js';
 
-// This is a designed, explorable synthesis, not a claim about one ancient map.
-// Only the entrance, crossing, guardian gate and court are detailed in phase 1.
-const REGIONS = Object.freeze({
-  threshold: { x: -25, z: 24, y: 0.6, height: 8.2, radius: 6.0, span: 23 },
-  acheron: { x: -14, z: 10.2, y: -0.9, height: 2.6, radius: 6.2, span: 26 },
-  'cerberus-gate': { x: -5, z: 1, y: 0.45, height: 7.5, radius: 6.2, span: 24 },
-  judgement: { x: 8, z: -7, y: 0.45, height: 6.5, radius: 6.6, span: 25 },
-  asphodel: { x: -14, z: -9, y: 0.45, height: 3.5, radius: 7.5, span: 29 },
-  palace: { x: 5, z: -23, y: 3.7, height: 11.5, radius: 6.5, span: 27 },
-  tartarus: { x: 26, z: 0, y: -4.0, height: 2.0, radius: 7.3, span: 29 },
-  elysium: { x: -25, z: -23, y: 1.5, height: 5.5, radius: 7.2, span: 29 },
-  'night-house': { x: 27, z: -22, y: 1.8, height: 9.0, radius: 6.5, span: 28 },
-});
+import { REGIONS, WORLD_BOUNDS, WORLD_METRICS, RIVER, riverCenterZ, PROCESSION_ROUTES, CROWD_DISTRICTS } from './world-layout.js';
+import { createUnderworldPopulation } from './underworld-population.js';
+
+// An expansive spatial interpretation; phase status remains owned by world-plan.
 const PALETTE = { red: '#EF4B32', dark: '#131211', charcoal: '#292723', bone: '#E6D9C7', ink: '#F2EDE5' };
 
-export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onError, onLabels, motion, onMotionChange, onViewChange } = {}) {
+export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onError, onLabels, motion, onMotionChange, onViewChange, onCameraChange } = {}) {
   if (!canvas?.parentNode) throw new Error('An attached canvas is required for the underworld.');
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const mobile = window.matchMedia('(max-width: 900px)');
@@ -29,12 +20,13 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   let renderer, fallbackElement = null, vectorMotion = null, webgl = true;
   let width = 1, height = 1, frame = 0, destroyed = false, initialized = false, ready = false, paused = false;
   let dirty = true, updatingFrame = false, lastStaticFrame = -Infinity, lastMovingFrame = -Infinity, lastTick = null, elapsed = 1.5;
-  let selected = null, focused = null, hovered = null, framingMode = null, renderMilliseconds = 0;
+  let selected = null, focused = null, hovered = null, framingMode = null, renderMilliseconds = 0, navigationMode = 'pan', cameraView = 'arrival';
+  let cameraChangePending = true, userNavigating = false;
   const pixelRatio = Math.min(window.devicePixelRatio || 1, mobile.matches ? 1.25 : 1.5);
   const materials = new Set(), motionRoots = [], occluders = [], hitTargets = [], animations = [];
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(PALETTE.dark);
-  scene.fog = new THREE.Fog(PALETTE.dark, 120, 205);
+  scene.fog = new THREE.Fog(PALETTE.dark, 530, 1100);
 
   try {
     const options = { antialias: true, alpha: false, powerPreference: 'high-performance' };
@@ -56,28 +48,38 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.16;
   if (webgl) { renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; }
 
-  const camera = new THREE.OrthographicCamera(-46, 46, 35, -35, 0.1, 350);
-  const overviewTarget = new THREE.Vector3(0, 0.6, -1);
-  const overviewOffset = new THREE.Vector3(43, 62, 78);
-  const mobileOffset = new THREE.Vector3(30, 77, 80);
+  const camera = new THREE.PerspectiveCamera(43, 1, 0.2, 1900);
+  const overviewTarget = new THREE.Vector3(-2, 1, -29);
+  const arrivalTarget = new THREE.Vector3(-20, 7, -14);
+  const arrivalOffset = new THREE.Vector3(150, 148, 230);
+  const overviewOffset = new THREE.Vector3(254, 328, 468);
+  const mobileOffset = new THREE.Vector3(190, 510, 624);
   camera.position.copy(overviewTarget).add(overviewOffset); camera.lookAt(overviewTarget);
   const controls = new OrbitControls(camera, canvas);
   controls.target.copy(overviewTarget); controls.enableDamping = webgl && motionActive(); controls.dampingFactor = 0.09;
-  controls.screenSpacePanning = false; controls.minPolarAngle = Math.PI * 0.17; controls.maxPolarAngle = Math.PI * 0.39;
-  controls.minZoom = 0.65; controls.maxZoom = 6; controls.rotateSpeed = 0.48; controls.panSpeed = 0.65;
-  controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN };
-  controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
-  function invalidate() { dirty = true; if (initialized && !updatingFrame) start(); }
-  controls.addEventListener('change', invalidate);
+  controls.screenSpacePanning = false; controls.minPolarAngle = Math.PI * 0.13; controls.maxPolarAngle = Math.PI * 0.43;
+  controls.minDistance = 12; controls.maxDistance = 1150; controls.rotateSpeed = 0.42; controls.panSpeed = 0.88;
+  controls.zoomSpeed = 0.9;
+  controls.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE };
+  controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_PAN };
+  const interactionTarget = controls.target.clone();
+  function invalidate() { dirty = true; cameraChangePending = true; if (initialized && !updatingFrame) start(); }
+  function controlsChanged() {
+    if (userNavigating && !cameraFlight &&
+        (Math.abs(controls.target.x - interactionTarget.x) > 0.00001 || Math.abs(controls.target.z - interactionTarget.z) > 0.00001)) clearFocusForPan();
+    interactionTarget.copy(controls.target);
+    invalidate();
+  }
+  controls.addEventListener('change', controlsChanged);
 
   scene.add(new THREE.HemisphereLight(PALETTE.ink, PALETTE.charcoal, 2.2));
   const sun = new THREE.DirectionalLight(PALETTE.ink, webgl ? 3.0 : 0.9);
-  sun.position.set(-40, 75, 45); sun.castShadow = webgl;
+  sun.position.set(-140, 255, 165); sun.castShadow = webgl;
   sun.shadow.mapSize.set(mobile.matches ? 1024 : 2048, mobile.matches ? 1024 : 2048);
-  Object.assign(sun.shadow.camera, { left: -53, right: 53, top: 53, bottom: -53, near: 1, far: 185 });
+  Object.assign(sun.shadow.camera, { left: -255, right: 255, top: 255, bottom: -255, near: 1, far: 850 });
   sun.shadow.camera.updateProjectionMatrix(); sun.shadow.normalBias = 0.06; sun.shadow.bias = -0.0002;
   scene.add(sun);
-  const rim = new THREE.DirectionalLight('#b4ab9e', webgl ? 1.05 : 0.28); rim.position.set(35, 40, -45); scene.add(rim);
+  const rim = new THREE.DirectionalLight('#b4ab9e', webgl ? 1.05 : 0.28); rim.position.set(175, 190, -245); scene.add(rim);
   if (!webgl) scene.add(new THREE.AmbientLight('#a79e91'));
 
   function mat(color, extra = {}, basic = false) {
@@ -110,7 +112,7 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     group.updateWorldMatrix(true, true);
     const inverse = group.matrixWorld.clone().invert(), buckets = new Map(), originals = [];
     group.traverse((object) => {
-      if (!object.isMesh || object.userData.dynamic || Array.isArray(object.material)) return;
+      if (!object.isMesh || object.userData.dynamic || object.userData.preserveRenderOrder || Array.isArray(object.material)) return;
       let geometry = object.geometry.clone();
       geometry.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inverse, object.matrixWorld));
       if (geometry.index) { const flat = geometry.toNonIndexed(); geometry.dispose(); geometry = flat; }
@@ -129,8 +131,8 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   const world = new THREE.Group(); scene.add(world);
   let seed = 413;
   const random = () => { seed = (1664525 * seed + 1013904223) >>> 0; return seed / 4294967296; };
-  const waterY = -1.2;
-  const riverZ = (x) => 13 + Math.sin(x * 0.12) * 2.8;
+  const waterY = RIVER.waterY;
+  const riverZ = riverCenterZ;
 
   function polygon(points, holes = []) {
     const shape = new THREE.Shape(); points.forEach(([x, z], i) => i ? shape.lineTo(x, -z) : shape.moveTo(x, -z)); shape.closePath();
@@ -152,65 +154,113 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     const sideMaterial = mat('#34312c', { side: THREE.DoubleSide });
     const sides = mesh(world, wallGeometry(points, y, bottom), sideMaterial); sides.renderOrder = -5;
     occluders.push(top, sides);
-    for (const hole of holes) { const wall = mesh(world, wallGeometry(hole, y, -6.2, true), M.rock); wall.material.side = THREE.DoubleSide; wall.renderOrder = -3; occluders.push(wall); }
+    for (const hole of holes) {
+      // Hole normals face inward. A double-sided wall would paint the external
+      // face of the underground cylinder in SVG's painter renderer.
+      const wall = mesh(world, wallGeometry(hole, y, -68.6, true), mat('#45413b', { side: THREE.FrontSide }));
+      // All subsurface faces precede the surface and foreground bedrock. WebGL
+      // additionally depth-tests; the SVG renderer needs this explicit ordering.
+      wall.renderOrder = -8.2; occluders.push(wall);
+    }
   }
-  const pitOutline = Array.from({ length: 18 }, (_, i) => { const a = i / 18 * Math.PI * 2; const r = 7.2 + Math.sin(i * 2.7) * 0.35; return [26 + Math.cos(a) * r, Math.sin(a) * r * 0.88]; });
-  const mainOutline = [[-35, -16], [-29, -29], [-16, -32], [0, -33], [16, -31], [31, -27], [36, -14], [35, 0], [32, riverZ(32) - 5.2]];
-  for (let x = 24; x >= -32; x -= 8) mainOutline.push([x, riverZ(x) - 5.2]);
-  land(mainOutline, 0.45, -4.4, M.ground, [pitOutline]);
+  const pitOutline = Array.from({ length: 28 }, (_, i) => {
+    const angle = i / 28 * Math.PI * 2, radius = REGIONS.tartarus.radius + Math.sin(i * 2.7) * 2.1;
+    return [REGIONS.tartarus.x + Math.cos(angle) * radius, REGIONS.tartarus.z + Math.sin(angle) * radius * 0.79];
+  });
+  const mainOutline = [[-230, -81], [-216, -145], [-179, -185], [-101, -200], [-19, -194], [75, -196], [160, -184], [224, -151], [239, -88], [234, -23], [230, riverZ(230) - 15.4]];
+  for (let x = 210; x >= -230; x -= 20) mainOutline.push([x, riverZ(x) - 15.4]);
+  // Bedrock must extend below the pit floor; a 35m slab exposed its lower
+  // cylinder beneath the continent even with correct painter ordering.
+  land(mainOutline, 3.4, -94, M.ground, [pitOutline]);
   const nearOutline = [];
-  for (let x = -35; x <= -3; x += 8) nearOutline.push([x, riverZ(x) + 5.2]);
-  nearOutline.push([-5, 25], [-15, 31], [-29, 32], [-37, 25]);
-  land(nearOutline, 0.6, -3.8, M.ash);
+  for (let x = -240; x <= -40; x += 20) nearOutline.push([x, riverZ(x) + 15.8]);
+  nearOutline.push([-32, 109], [-52, 144], [-126, 158], [-208, 150], [-244, 124]);
+  land(nearOutline, 0.6, -30, M.ash);
+
+  // The landscape has regional plateaus and continuous approach slopes. Each
+  // province occupies its own horizon, not a small plinth alongside a building.
+  const palaceTerrace = [[-35, -96], [-34, -147], [-12, -171], [43, -169], [72, -145], [68, -103], [42, -91], [-12, -90]];
+  land(palaceTerrace, 25, 3.4, M.rock);
+  const blessedTerrace = [[-211, -106], [-205, -157], [-173, -176], [-127, -172], [-109, -143], [-116, -94], [-158, -83], [-191, -91]];
+  land(blessedTerrace, 16, 3.4, M.paleGround);
+  const nightTerrace = [[105, -100], [113, -159], [153, -178], [201, -156], [218, -108], [187, -78], [142, -83]];
+  land(nightTerrace, 18, 3.4, M.dark);
 
   function riverRibbon(halfWidth, material, y, order) {
-    const positions = [], indices = [];
-    for (let i = 0; i <= 80; i++) {
-      const x = -40 + i, z = riverZ(x);
+    const positions = [], indices = [], segments = 144;
+    for (let i = 0; i <= segments; i++) {
+      const x = RIVER.minX + i / segments * (RIVER.maxX - RIVER.minX), z = riverZ(x);
       positions.push(x, y, z - halfWidth, x, y, z + halfWidth);
-      if (i < 80) { const n = i * 2; indices.push(n, n + 2, n + 1, n + 1, n + 2, n + 3); }
+      if (i < segments) { const n = i * 2; indices.push(n, n + 2, n + 1, n + 1, n + 2, n + 3); }
     }
     const geometry = new THREE.BufferGeometry(); geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3)); geometry.setIndex(indices); geometry.computeVertexNormals();
     const object = mesh(world, geometry, material); object.renderOrder = order; object.castShadow = false;
   }
-  riverRibbon(6.0, M.waterEdge, waterY - 0.04, -7);
-  riverRibbon(5.4, M.water, waterY, -6);
-  const background = mesh(scene, new THREE.PlaneGeometry(250, 250), mat('#171613', {}, true), 0, -7.0, 0, [-Math.PI / 2, 0, 0]); background.renderOrder = -9;
+  riverRibbon(16.1, M.waterEdge, waterY - 0.04, -7);
+  riverRibbon(15.3, M.water, waterY, -6);
+  const background = mesh(scene, new THREE.PlaneGeometry(2400, 2400), mat('#171613', {}, true), 0, -104, 0, [-Math.PI / 2, 0, 0]); background.renderOrder = -9;
 
   const staticTerrain = new THREE.Group(); world.add(staticTerrain);
-  for (let i = 0; i < 36; i++) {
-    const x = -34 + i * 1.9, side = i % 2 ? 1 : -1;
-    if (side > 0 && x > -4) continue;
-    const r = 0.45 + random() * 0.6;
-    const object = stone(staticTerrain, r, i % 3 ? M.rock : M.shade, x, -0.1, riverZ(x) + side * (5.5 + random() * 0.6), [1.5, 1.0, 1.0]);
+  for (let i = 0; i < 100; i++) {
+    const x = -233 + i * 4.7, side = i % 2 ? 1 : -1;
+    if (side > 0 && x > -40) continue;
+    const radius = 0.6 + random() * 2;
+    const object = stone(staticTerrain, radius, i % 3 ? M.rock : M.shade, x, 0.3, riverZ(x) + side * (16.2 + random() * 1.3), [1.6, 1.1, 1.0]);
     object.rotation.y = random() * Math.PI;
   }
-  function path(points, width = 0.9, material = M.stone, dashed = false) {
+  function path(points, pathWidth = 4, material = M.stone, dashed = false) {
     const curve = new THREE.CatmullRomCurve3(points.map(([x, y, z]) => new THREE.Vector3(x, y, z)));
-    const count = Math.max(8, Math.ceil(curve.getLength() / (dashed ? 1.9 : 1.3)));
+    const count = Math.max(8, Math.ceil(curve.getLength() / (dashed ? 5.0 : 3.0)));
     for (let i = 0; i < count; i++) {
-      const f = i / count, point = curve.getPoint(f), tangent = curve.getTangent(f);
-      box(staticTerrain, width, 0.07, dashed ? 0.35 : 0.85, material, point.x, point.y, point.z, [0, Math.atan2(tangent.x, tangent.z), 0]);
+      const point = curve.getPoint(i / count), tangent = curve.getTangent(i / count);
+      box(staticTerrain, pathWidth, 0.10, dashed ? 1.2 : 3.4, material, point.x, point.y, point.z, [0, Math.atan2(tangent.x, tangent.z), 0]);
     }
   }
-  path([[-25, 0.68, 23], [-23, 0.68, 19], [-18, 0.68, 16]], 1.4, M.pale);
-  path([[-10, 0.53, 6], [-7, 0.53, 4], [-5, 0.53, 1]], 1.35, M.pale);
-  path([[-5, 0.53, -2], [0, 0.53, -5], [8, 0.53, -7]], 1.3, M.pale);
-  path([[5, 0.53, -7], [-3, 0.53, -9], [-14, 0.53, -9]], 0.95, M.stone, true);
-  path([[-14, 0.53, -11], [-20, 0.53, -16], [-25, 1.6, -23]], 0.8, M.stone, true);
-  path([[8, 0.53, -9], [7, 1.8, -16], [5, 3.9, -23]], 1.0, M.stone, true);
-  path([[12, 0.53, -6], [17, 0.53, -5], [20, 0.53, -1]], 0.85, M.shade, true);
-  path([[12, 0.53, -10], [21, 0.53, -16], [27, 1.9, -22]], 0.75, M.shade, true);
+  path([[-130, 0.68, 117], [-128, 0.68, 91], [-110, 0.68, 77]], 7.4, M.pale);
+  path([[-76, 3.48, 35], [-63, 3.48, 31], [-38, 3.48, 28]], 8, M.pale);
+  path([[-38, 3.48, 18], [-10, 3.48, 5], [24, 3.48, -3]], 9, M.pale);
+  path([[10, 3.48, -17], [-30, 3.48, -23], [-92, 3.48, -48]], 5.2, M.stone, true);
+  path([[-105, 3.48, -62], [-116, 3.48, -80], [-127, 16.1, -101]], 5, M.stone, true);
+  path([[24, 3.48, -32], [21, 3.48, -48], [20, 3.48, -60]], 8.5, M.stone);
+  // A broad stair of 36 low risers leads to the distant acropolis.
+  for (let i = 0; i < 36; i++) { const rise = (i + 1) * 0.6; box(staticTerrain, 21, rise, 1.35, i % 5 ? M.shade : M.stone, 20, 3.4 + rise / 2, -54 - i * 1.2); }
+  path([[47, 3.48, -10], [68, 3.48, 0], [REGIONS.tartarus.x - REGIONS.tartarus.radius - 3, 3.48, REGIONS.tartarus.z]], 5.8, M.shade, true);
+  path([[49, 3.48, -30], [79, 3.48, -59], [112, 18.1, -98]], 4.8, M.shade, true);
+  for (const [from, to, roadWidth] of [[[-116, 3.4, -80], [-127, 16, -101], 8], [[79, 3.4, -59], [112, 18, -98], 8]]) {
+    const start = new THREE.Vector3(...from), end = new THREE.Vector3(...to), tangent = end.clone().sub(start);
+    const count = Math.ceil(Math.hypot(tangent.x, tangent.z) / 1.8);
+    for (let i = 0; i < count; i++) {
+      const point = start.clone().lerp(end, (i + 0.5) / count), rise = point.y - 3.4;
+      box(staticTerrain, roadWidth, Math.max(0.15, rise), 2, M.rock, point.x, 3.4 + rise / 2, point.z, [0, Math.atan2(tangent.x, tangent.z), 0]);
+    }
+  }
+  path([[67, 3.48, 29], [56, 3.48, 14], [41, 3.48, 0]], 6.2, M.stone);
+  // Repeated paving, stelae, pillars and ruined perimeter architecture create a
+  // human scale along long processional avenues without inventing new myths.
+  for (let i = 0; i < 14; i++) {
+    const x = -27 + i * 4.1, z = 16 - i * 1.45;
+    for (const side of [-1, 1]) {
+      box(staticTerrain, 1.4, 0.38, 1.4, M.shade, x, 3.6, z + side * 7);
+      cylinder(staticTerrain, 0.33, 0.48, 3.8 + (i % 3) * 0.25, M.stone, x, 5.6, z + side * 7, 6);
+      box(staticTerrain, 1.1, 0.22, 1.1, M.pale, x, 7.61 + (i % 3) * 0.25, z + side * 7);
+    }
+  }
+  for (let i = 0; i < 24; i++) {
+    const x = -192 + random() * 112, z = -5 - random() * 87;
+    const angle = random() * Math.PI;
+    box(staticTerrain, 1.1 + random() * 1.5, 0.5 + random() * 1.4, 0.55, i % 4 ? M.shade : M.stone, x, 3.8, z, [0, angle, (random() - 0.5) * 0.22]);
+  }
   batch(staticTerrain); occluders.push(staticTerrain);
 
   const regionGroups = new Map();
   function addRegion(id, build) {
     const entry = REGIONS[id], group = new THREE.Group(), statics = new THREE.Group(), moving = new THREE.Group();
-    group.name = 'underworld-' + id; group.position.set(entry.x, entry.y, entry.z); world.add(group); group.add(statics, moving);
+    group.name = 'underworld-' + id; group.position.set(entry.x, entry.y, entry.z); group.scale.setScalar(entry.scale); world.add(group); group.add(statics, moving);
     build(statics, moving); batch(statics); occluders.push(statics);
     if (moving.children.length) motionRoots.push(moving);
     regionGroups.set(id, { ...entry, group, statics, moving });
-    const hit = mesh(group, new THREE.CylinderGeometry(entry.radius, entry.radius, Math.max(3, entry.height - entry.y), 12), mat('#ffffff', { transparent: true, opacity: 0, depthWrite: false, colorWrite: false }, true), 0, Math.max(3, entry.height - entry.y) / 2 - 0.2, 0);
+    const localRadius = entry.radius / entry.scale, localHeight = Math.max(3, (entry.height - entry.y) / entry.scale);
+    const hit = mesh(group, new THREE.CylinderGeometry(localRadius, localRadius, localHeight, 12), mat('#ffffff', { transparent: true, opacity: 0, depthWrite: false, colorWrite: false }, true), 0, localHeight / 2 - 0.2, 0);
     hit.userData.id = id; hitTargets.push(hit);
   }
   function steps(parent, width, depth, count = 3, y = 0) {
@@ -248,14 +298,19 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   // Shore details are part of the crossing region; the river itself remains a
   // broad native ribbon rather than a decorative moat around a single city.
   addRegion('acheron', (s) => {
-    const docks = [[-3.8, 4.3, -1], [4.1, -3.9, 1]];
-    for (const [x, z, direction] of docks) {
-      for (let i = 0; i < 7; i++) box(s, 1.7, 0.16, 0.45, i % 3 ? M.wood : M.woodEdge, x, 1.32, z + direction * i * 0.42);
-      for (const side of [-1, 1]) for (const step of [0, 2]) cylinder(s, 0.1, 0.13, 2.8, M.wood, x + side * 0.9, 0.45, z + direction * step, 6);
+    for (const [x, z, direction, deck] of [[-13, 16, -1, 1.9], [11, -16, 1, 4.7]]) {
+      for (let i = 0; i < 15; i++) box(s, 5.6, 0.2, 0.72, i % 3 ? M.wood : M.woodEdge, x, deck, z + direction * i * 0.68);
+      for (const side of [-1, 1]) for (const step of [0, 3, 6, 9]) cylinder(s, 0.17, 0.24, deck + 3, M.wood, x + side * 2.9, (deck - 3) / 2, z + direction * step, 6);
+      for (const side of [-1, 1]) box(s, 0.18, 0.2, 10.4, M.woodEdge, x + side * 2.9, deck + 0.85, z + direction * 4.5);
+      box(s, 7.2, 0.45, 4, M.stone, x, deck + 0.02, z - direction * 1.3);
+      for (let i = 0; i < 6; i++) box(s, 5.2, 0.18, 0.6, M.wood, x, deck - 0.16 - i * 0.35, z + direction * (10.1 + i * 0.52));
     }
-    box(s, 1.8, 0.32, 1.7, M.stone, -3.8, 1.35, 5.2);
-    cylinder(s, 0.25, 0.3, 0.9, M.woodEdge, -4.5, 1.95, 6.0, 6);
-    box(s, 1.8, 0.23, 1.5, M.stone, 4.1, 1.25, -4.6);
+    // A long Greek portico on the near bank gives the crowd a scale reference.
+    for (let i = 0; i < 9; i++) {
+      column(s, -32 + i * 3.2, 21, 1.9, 5.6, 0.38);
+      box(s, 3.25, 0.38, 2.1, M.shade, -32 + i * 3.2, 7.7, 21);
+    }
+    box(s, 29, 0.25, 5.6, M.rock, -19.3, 1.72, 21);
   });
 
   // Test the ferry's separate hull/rower meshes against the banks. A single
@@ -281,8 +336,8 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   box(oar, 0.09, 0.09, 3.5, M.woodEdge, 0.08, -0.25, 0.5, [0.18, -0.6, -0.15]);
   box(oar, 0.31, 0.08, 0.65, M.stone, 0.94, -0.48, 1.77, [0.18, -0.6, -0.15]);
   batch(oar);
-  const crossingStart = new THREE.Vector3(-17.7, waterY + 0.14, riverZ(-17.7) + 2.0);
-  const crossingEnd = new THREE.Vector3(-10.1, waterY + 0.14, riverZ(-10.1) - 2.0);
+  const crossingStart = new THREE.Vector3(-101, waterY + 0.14, riverZ(-101) + 8.5);
+  const crossingEnd = new THREE.Vector3(-77, waterY + 0.14, riverZ(-77) - 8.5);
   const crossingYaw = Math.atan2(crossingEnd.x - crossingStart.x, crossingEnd.z - crossingStart.z);
   animations.push((time) => {
     const phase = (time + 10) * Math.PI * 2 / 44, travel = 0.5 - Math.cos(phase) * 0.5;
@@ -300,25 +355,35 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     stone(shade, 0.38, shadeMaterial, 0, 1.65, 0, [0.9, 1.2, 0.85]);
     const face = mesh(shade, new THREE.CircleGeometry(0.15, 6), M.void, 0, 1.64, 0.31); face.scale.y = 1.3;
     cylinder(shade, 0.3, 0, 0.7, shadeFold, 0, 0.05, -0.15, 5, [0.28, 0, 0]);
-    batch(shade); shade.scale.setScalar(0.78 + i % 4 * 0.085); shadePose.push({ shade, x: -32 + i * 5.4, lane: (i % 3 - 1) * 1.05, phase: i * 1.63 });
+    batch(shade); shade.scale.setScalar(0.78 + i % 4 * 0.085); shadePose.push({ shade, x: -137 + i * 9.4, lane: (i % 3 - 1) * 5.1, phase: i * 1.63 });
   }
   animations.push((time) => {
     for (const entry of shadePose) {
-      const x = -34 + ((entry.x + 34 + time * (0.25 + entry.phase % 0.12)) % 66);
+      const x = -145 + ((entry.x + 145 + time * (0.25 + entry.phase % 0.12)) % 126);
       entry.shade.position.set(x, waterY + 0.25 + Math.sin(time * 1.4 + entry.phase) * 0.14, riverZ(x) + entry.lane + Math.sin(time * 0.3 + entry.phase) * 0.28);
       entry.shade.rotation.set(0, 0.55 + Math.sin(time * 0.32 + entry.phase) * 0.25, Math.sin(time * 0.7 + entry.phase) * 0.04);
     }
   });
   const currents = [];
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < 18; i++) {
     const root = new THREE.Group(); root.name = 'acheron-current-' + i; root.userData.motionRadius = 0.8; scene.add(root); motionRoots.push(root);
-    const stripe = box(root, 2.8 + i % 3, 0.01, 0.045, M.stream); stripe.castShadow = false; stripe.renderOrder = -6;
-    currents.push({ root, offset: i * 7.2, lane: i % 2 ? 2.4 : -2.4 });
+    const stripe = box(root, 8.8 + i % 3 * 3, 0.01, 0.13, M.stream); stripe.castShadow = false; stripe.renderOrder = -6;
+    currents.push({ root, offset: i * 27.2, lane: i % 2 ? 8.4 : -8.4 });
   }
-  animations.push((time) => { currents.forEach(({ root, offset, lane }) => { const x = -37 + ((offset + time * 0.72) % 75); root.position.set(x, waterY + 0.06, riverZ(x) + lane); root.rotation.y = -Math.atan(Math.cos(x * 0.12) * 0.336); }); });
+  animations.push((time) => { currents.forEach(({ root, offset, lane }) => { const x = -240 + ((offset + time * 1.72) % 480); root.position.set(x, waterY + 0.06, riverZ(x) + lane); root.rotation.y = -Math.atan(Math.cos(x * 0.018) * 0.216); }); });
 
   addRegion('cerberus-gate', (s, a) => {
     const floor = steps(s, 10.1, 5.3, 3);
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < 5; i++) {
+        const x = side * (6.2 + i * 1.8);
+        column(s, x, -2.1, 0.2, 4.2, 0.31);
+        box(s, 1.85, 0.36, 2.6, M.stone, x, 4.55, -2.1);
+        box(s, 1.85, 0.23, 3.5, M.rock, x, 0.12, -2.1);
+      }
+      box(s, 1.8, 6.3, 3.1, M.rock, side * 14.3, 3.15, -2.1);
+      box(s, 2.2, 0.3, 3.5, M.bone, side * 14.3, 6.45, -2.1);
+    }
     for (const x of [-3.5, 3.5]) for (const z of [-1.5, 1.2]) column(s, x, z, floor, 4.65, 0.48);
     box(s, 8.4, 0.65, 3.8, M.bone, 0, floor + 4.8, -0.15);
     box(s, 8.8, 0.19, 4.1, M.light, 0, floor + 5.22, -0.15);
@@ -365,6 +430,18 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
 
   addRegion('judgement', (s, a) => {
     const floor = steps(s, 11.8, 7.3, 3);
+    // Open colonnaded precinct; the central three judges remain readable.
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < 5; i++) {
+        column(s, side * 8.6, -5.7 + i * 2.2, 0, 4.6, 0.28);
+        box(s, 0.9, 0.4, 2.3, M.bone, side * 8.6, 4.8, -5.7 + i * 2.2);
+      }
+      for (let row = 0; row < 3; row++) box(s, 2.3, 0.25 + row * 0.23, 8.4, M.shade, side * (6.2 + row * 0.7), (0.25 + row * 0.23) / 2, -0.6);
+    }
+    for (let i = -3; i <= 3; i++) {
+      column(s, i * 2.4, -6.8, 0, 4.6, 0.28);
+      box(s, 2.45, 0.4, 0.9, M.bone, i * 2.4, 4.8, -6.8);
+    }
     for (const x of [-5.0, -2.5, 2.5, 5.0]) column(s, x, -2.65, floor, 4.05, 0.29);
     box(s, 11.1, 0.4, 0.72, M.bone, 0, floor + 4.16, -2.65);
     box(s, 11.3, 0.14, 0.9, M.light, 0, floor + 4.43, -2.65);
@@ -406,12 +483,14 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     mesh(parent, geometry, M.pale, x, base + 0.65 * scale, z);
   }
   addRegion('asphodel', (s) => {
-    const field = cylinder(s, 6.8, 7.3, 0.13, M.paleGround, 0, 0.07, 0, 18); field.scale.z = 0.73;
-    for (let i = 0; i < 38; i++) {
-      const angle = i * 2.399, radius = 1.0 + Math.sqrt(i / 38) * 5.4;
-      flower(s, Math.cos(angle) * radius, Math.sin(angle) * radius * 0.7, 0.2, 0.7 + random() * 0.5);
+    for (let i = 0; i < 115; i++) {
+      const angle = i * 2.399, radius = 0.8 + Math.sqrt(i / 115) * 7.8;
+      flower(s, Math.cos(angle) * radius, Math.sin(angle) * radius * 0.62, 0.0, 0.11 + random() * 0.05);
     }
-    for (let i = 0; i < 6; i++) stone(s, 0.45, M.stone, -5.5 + i * 2.2, 0.17, -3.9, [1.7, 0.5, 1]);
+    for (let i = 0; i < 28; i++) {
+      const x = -6.8 + random() * 13.6, z = -5.5 + random() * 10.2;
+      stone(s, 0.09 + random() * 0.06, i % 3 ? M.shade : M.stone, x, 0.1, z, [1, 1.25, 0.7]);
+    }
   });
   addRegion('palace', (s) => {
     stone(s, 5.3, M.rock, 0, -1.25, 0, [1.3, 0.6, 1.0]);
@@ -426,17 +505,30 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     for (let i = 0; i < 7; i++) box(s, 3.1, 0.18, 0.53, M.shade, 0, 0.05 - i * 0.36, 3.6 + i * 0.45);
   });
   addRegion('tartarus', (s) => {
-    const bottom = cylinder(s, 4.9, 4.9, 0.08, M.void, 0, -2.16, 0, 20); bottom.castShadow = false; bottom.renderOrder = -2;
-    for (let i = 0; i < 11; i++) {
-      const a = i / 11 * Math.PI * 2, radius = 6.8;
-      stone(s, 0.9, i % 3 ? M.rock : M.shade, Math.cos(a) * radius, 4.5, Math.sin(a) * radius * 0.88, [1.25, 0.7, 0.8]);
+    const underground = (object, order = -8.1) => {
+      object.userData.preserveRenderOrder = true; object.renderOrder = order;
+      object.castShadow = false; return object;
+    };
+    const bottom = underground(cylinder(s, 35, 35, 0.1, M.void, 0, -38.65, 0, 28), -8.3);
+    bottom.scale.z = 0.79;
+    for (let i = 0; i < 25; i++) {
+      const angle = i / 25 * Math.PI * 2, radius = 42;
+      stone(s, 3.5 + i % 4, i % 3 ? M.rock : M.shade, Math.cos(angle) * radius, 34.7, Math.sin(angle) * radius * 0.79, [1.4, 0.9, 1]);
       if (i % 2 === 0) {
-        const crack = box(s, 0.10, 3.6, 0.13, M.ember, Math.cos(a) * 5.8, 0.8, Math.sin(a) * 5.8 * 0.88, [0.18 * Math.cos(a), 0, -0.18 * Math.sin(a)]); crack.castShadow = false;
+        underground(box(s, 0.4, 43, 0.5, M.ember, Math.cos(angle) * 39.5, 6, Math.sin(angle) * 39.5 * 0.79, [0.06 * Math.cos(angle), 0, -0.06 * Math.sin(angle)]));
       }
     }
-    for (const side of [-1, 1]) box(s, 0.7, 3.1, 0.65, M.woodEdge, -4.8, 4.75, side * 1.9);
-    box(s, 0.8, 0.45, 4.6, M.stone, -4.8, 6.4, 0);
-    for (let z = -1.5; z <= 1.5; z += 0.6) box(s, 0.13, 2.8, 0.12, M.woodEdge, -4.8, 4.9, z);
+    // A distant bronze-barred threshold above a genuinely deep chasm.
+    for (const side of [-1, 1]) {
+      box(s, 3.3, 17, 3.3, M.woodEdge, -38.7, 39.5, side * 8.0);
+      cylinder(s, 0.6, 1.0, 10, M.woodEdge, -38.7, 45, side * 8.0, 6);
+    }
+    box(s, 3.9, 2.1, 20, M.stone, -38.7, 48.2, 0);
+    for (let z = -6.2; z <= 6.2; z += 2.05) box(s, 0.5, 13.2, 0.55, M.woodEdge, -38.7, 39.8, z);
+    for (let i = 0; i < 12; i++) {
+      const a = i * 2.399, r = 18 + i % 5 * 3;
+      underground(stone(s, 3, M.rock, Math.cos(a) * r, -36.2, Math.sin(a) * r * 0.73, [1.5, 1.2, 1]));
+    }
   });
   addRegion('elysium', (s) => {
     const field = cylinder(s, 6.3, 7.3, 0.75, M.paleGround, 0, -0.1, 0, 18); field.scale.z = 0.82;
@@ -456,28 +548,50 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     for (let i = 0; i < 9; i++) stone(s, 0.11, M.pale, -3.4 + i * 0.85, 4.65 + Math.sin(i * 1.6) * 0.4, 1.0, [0.8, 1.6, 0.8]);
   });
 
-  // Sparse rock spines and pale poplars shape the world edge without disguising
-  // the future regions as already complete towns.
+  // Distant ridgelines and deep intervening valleys establish a continuous
+  // horizon. Architecture sits inside a country, rather than on a small table.
   const horizon = new THREE.Group(); world.add(horizon);
-  for (let i = 0; i < 11; i++) {
-    const x = -31 + i * 6.2, z = -29 + Math.sin(i * 1.7) * 1.4;
-    if (Math.abs(x - 5) < 7 || Math.abs(x - 27) < 6 || Math.abs(x + 25) < 6) continue;
-    stone(horizon, 1.4 + random(), M.rock, x, 1.5, z, [1.1, 1.5 + random(), 0.85]);
+  for (let i = 0; i < 48; i++) {
+    const x = -270 + i * 11.4, z = -208 + Math.sin(i * 1.7) * 9;
+    const radius = 10 + random() * 12;
+    stone(horizon, radius, i % 4 ? M.rock : M.dark, x, 14 + random() * 10, z, [1.3, 1.4 + random() * 1.4, 1.4]);
   }
-  for (const [x, z, size] of [[-29, 1, 0.7], [-26, -3, 0.62], [-20, 1, 0.68], [16, -18, 0.58], [32, -13, 0.7]]) poplar(horizon, x, z, size, 0.45);
+  for (const side of [-1, 1]) for (let i = 0; i < 15; i++) {
+    const z = -166 + i * 18, x = side * (236 + Math.sin(i * 0.87) * 8);
+    stone(horizon, 8 + random() * 8, M.rock, x, 7 + random() * 6, z, [0.8, 1.5 + random(), 1.8]);
+  }
+  for (let i = 0; i < 34; i++) {
+    const x = -216 + random() * 52, z = -30 + random() * 62;
+    poplar(horizon, x, z, 1.2 + random() * 1.3, 3.4);
+  }
+  for (let i = 0; i < 25; i++) {
+    const x = 76 + random() * 24, z = -50 - random() * 75;
+    poplar(horizon, x, z, 1.0 + random() * 1.2, 3.4);
+  }
+  // Broken porticoes sit at the distant edges, remaining environmental art.
+  for (const [cx, cz, base] of [[-179, -60, 3.4], [77, -146, 3.4], [191, -44, 3.4]]) {
+    for (let i = 0; i < 7; i++) {
+      column(horizon, cx + i * 3.7, cz, base, 5.1 + i % 2 * 1.1, 0.5);
+      if (i % 3) box(horizon, 3.8, 0.5, 1.7, M.shade, cx + i * 3.7 + 1.8, base + 6.4, cz);
+    }
+  }
   batch(horizon); occluders.push(horizon);
 
-  const selectMaterial = mat(PALETTE.red, { transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide }, true);
+  const population = createUnderworldPopulation({ parent: world, webgl, districts: CROWD_DISTRICTS, routes: PROCESSION_ROUTES, total: 4800 });
+  motionRoots.push(...population.motionRoots);
+  animations.push((time) => population.update(time));
+
+  const selectMaterial = mat(PALETTE.red, { transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide }, true);
   const hoverMaterial = mat(PALETTE.bone, { transparent: true, opacity: 0.38, depthWrite: false, side: THREE.DoubleSide }, true);
-  const selectedRing = mesh(scene, new THREE.RingGeometry(0.97, 1.0, 48), selectMaterial, 0, 0.7, 0, [-Math.PI / 2, 0, 0]);
-  const hoverRing = mesh(scene, new THREE.RingGeometry(0.985, 1.0, 40), hoverMaterial, 0, 0.69, 0, [-Math.PI / 2, 0, 0]);
+  const selectedRing = mesh(scene, new THREE.RingGeometry(0.993, 1.0, 64), selectMaterial, 0, 0.7, 0, [-Math.PI / 2, 0, 0]);
+  const hoverRing = mesh(scene, new THREE.RingGeometry(0.995, 1.0, 56), hoverMaterial, 0, 0.69, 0, [-Math.PI / 2, 0, 0]);
   selectedRing.visible = hoverRing.visible = false; selectedRing.castShadow = hoverRing.castShadow = false;
   if (!webgl) vectorMotion = createVectorMotionLayer({ scene, camera, canvas, roots: motionRoots, occluders });
 
   function ringAt(ring, id) {
     const entry = REGIONS[id]; ring.visible = Boolean(entry);
     if (!entry) return;
-    const y = id === 'acheron' ? waterY + 0.08 : id === 'tartarus' ? 0.57 : entry.y + 0.16;
+    const y = id === 'acheron' ? waterY + 0.08 : id === 'tartarus' ? 3.55 : entry.y + 0.16;
     ring.position.set(entry.x, y, entry.z); ring.scale.setScalar(entry.radius);
   }
   function select(id) { selected = REGIONS[id] ? id : null; ringAt(selectedRing, selected); hoverRing.visible = Boolean(hovered) && hovered !== selected; invalidate(); }
@@ -489,14 +603,15 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
       projection.set(region.x, region.height, region.z).project(camera);
       return { id, x: (projection.x * 0.5 + 0.5) * width, y: (-projection.y * 0.5 + 0.5) * height, visible: (!focused || id === focused) && projection.z > -1 && projection.z < 1 && Math.abs(projection.x) < 1.02 && Math.abs(projection.y) < 1.02 };
     });
-    if (compactLabels.matches && !focused) {
-      const placed = [], offsets = [[0, 0]];
+    if (!focused) {
+      const placed = [], offsets = [[0, 0]], compact = compactLabels.matches;
+      const gapX = compact ? 46 : 146, gapY = compact ? 46 : 43;
       for (const distance of [24, 46, 68]) for (const [x, y] of [[0, -1], [1, 0], [-1, 0], [0, 1], [1, -1], [-1, -1], [1, 1], [-1, 1]]) offsets.push([x * distance, y * distance]);
       for (const label of labels) {
         if (!label.visible) continue;
         for (const [dx, dy] of offsets) {
           const x = label.x + dx, y = label.y + dy;
-          if (x < 24 || x > width - 24 || y < 24 || y > height - 24 || placed.some((other) => Math.abs(x - other.x) < 46 && Math.abs(y - other.y) < 46)) continue;
+          if (x < 24 || x > width - 24 || y < 24 || y > height - 24 || placed.some((other) => Math.abs(x - other.x) < gapX && Math.abs(y - other.y) < gapY)) continue;
           label.x = x; label.y = y; break;
         }
         placed.push(label);
@@ -504,36 +619,110 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     }
     onLabels(labels);
   }
-  function setOverviewPose() { controls.target.copy(overviewTarget); camera.position.copy(overviewTarget).add(mobile.matches ? mobileOffset : overviewOffset); camera.zoom = 1; }
+  let cameraFlight = null, lastCameraNotice = -Infinity;
+  const flightFromPosition = new THREE.Vector3(), flightFromTarget = new THREE.Vector3();
+  const focusDirection = new THREE.Vector3(0.64, 0.69, 1).normalize();
+  function emitCameraState(force = false) {
+    if (!onCameraChange || (!force && performance.now() - lastCameraNotice < 85)) return;
+    lastCameraNotice = performance.now(); cameraChangePending = false;
+    onCameraChange({ focused, view: cameraView, mode: navigationMode, distance: Math.round(camera.position.distanceTo(controls.target) * 10) / 10,
+      target: { x: controls.target.x, y: controls.target.y, z: controls.target.z },
+      heading: controls.getAzimuthalAngle(), elevation: controls.getPolarAngle(), bounds: WORLD_BOUNDS });
+  }
+  function arrivalPosition() {
+    // The first vista intentionally extends beyond the viewport. Near crowds
+    // and monumental thresholds establish scale; the acropolis is a far horizon.
+    // Reset remains the separate, completely framed world atlas.
+    const offset = arrivalOffset.clone();
+    if (mobile.matches) offset.set(110, 176, 253);
+    return arrivalTarget.clone().add(offset);
+  }
+  function overviewPosition() {
+    const offset = (mobile.matches ? mobileOffset : overviewOffset).clone();
+    // Portrait devices need the horizontal field to fit the continent as well.
+    const referenceAspect = mobile.matches ? 0.74 : 1.55;
+    offset.multiplyScalar(Math.max(1, referenceAspect / Math.max(0.35, width / height)));
+    if (offset.length() > controls.maxDistance) offset.setLength(controls.maxDistance);
+    return overviewTarget.clone().add(offset);
+  }
+  function pose(position, target, smooth = true) {
+    if (smooth && initialized && motionActive() && ready) {
+      flightFromPosition.copy(camera.position); flightFromTarget.copy(controls.target);
+      cameraFlight = { start: performance.now(), duration: 1100, position: position.clone(), target: target.clone() };
+    } else {
+      cameraFlight = null; controls.target.copy(target); camera.position.copy(position);
+      controls.update(); camera.updateMatrixWorld(); emitLabels(); emitCameraState(true);
+    }
+    invalidate();
+  }
+  function setOverviewPose() { cameraFlight = null; controls.target.copy(overviewTarget); camera.position.copy(overviewPosition()); camera.zoom = 1; }
+  function setArrivalPose() { cameraFlight = null; controls.target.copy(arrivalTarget); camera.position.copy(arrivalPosition()); camera.zoom = 1; }
+  function focusPose(id) {
+    const region = REGIONS[id];
+    const target = new THREE.Vector3(region.x, id === 'tartarus' ? -10 : region.y + Math.min(15, region.scale * 2), region.z);
+    const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), aspect = Math.max(0.35, width / height);
+    // Portrait focus favours a legible central monument over framing every wing.
+    const focusSpan = region.span * (aspect < 0.85 ? 0.8 : 1);
+    const distance = THREE.MathUtils.clamp(Math.max(focusSpan / (2 * tan * aspect), focusSpan * 0.72 / (2 * tan)) * 1.06, controls.minDistance, controls.maxDistance);
+    return { target, position: target.clone().addScaledVector(focusDirection, distance) };
+  }
   function focus(id) {
     const region = REGIONS[id]; if (!region) { resetCamera(); return; }
-    focused = id; select(id);
-    controls.target.set(region.x, id === 'tartarus' ? -1.0 : region.y + 1.3, region.z);
-    camera.position.copy(controls.target).add(mobile.matches ? mobileOffset : overviewOffset);
-    camera.zoom = THREE.MathUtils.clamp((camera.right - camera.left) / region.span, 1, controls.maxZoom);
-    camera.updateProjectionMatrix(); controls.update(); emitLabels(); invalidate(); onViewChange?.(id);
+    focused = id; cameraView = 'region'; select(id);
+    const next = focusPose(id); pose(next.position, next.target);
+    onViewChange?.(id);
   }
   function resetCamera() {
-    focused = null; setOverviewPose(); camera.updateProjectionMatrix(); controls.update(); emitLabels(); invalidate(); onViewChange?.(null);
+    focused = null; cameraView = 'overview'; pose(overviewPosition(), overviewTarget);
+    onViewChange?.(null);
   }
   function zoom(delta) {
-    camera.zoom = THREE.MathUtils.clamp(camera.zoom * (delta > 0 ? 1.18 : 1 / 1.18), controls.minZoom, controls.maxZoom);
-    camera.updateProjectionMatrix(); emitLabels(); invalidate();
+    if (!Number.isFinite(Number(delta)) || !Number(delta)) return;
+    cameraFlight = null;
+    const offset = camera.position.clone().sub(controls.target);
+    const distance = THREE.MathUtils.clamp(offset.length() * (delta > 0 ? 1 / 1.25 : 1.25), controls.minDistance, controls.maxDistance);
+    camera.position.copy(controls.target).add(offset.setLength(distance));
+    controls.update(); emitLabels(); emitCameraState(true); invalidate();
   }
+  function clearFocusForPan() {
+    if (focused === null && cameraView === 'free') return;
+    focused = null; cameraView = 'free';
+    onViewChange?.(null); emitLabels(); emitCameraState(true);
+  }
+  function pan(dx = 0, dz = 0) {
+    if (!Number.isFinite(dx) || !Number.isFinite(dz) || (!dx && !dz)) return;
+    cameraFlight = null; clearFocusForPan();
+    const distance = camera.position.distanceTo(controls.target), step = Math.max(1.25, distance * 0.055);
+    const right = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 0); right.y = 0; right.normalize();
+    const forward = new THREE.Vector3().crossVectors(right, camera.up).normalize(); forward.y = 0; forward.normalize();
+    const offset = right.multiplyScalar(dx * step).addScaledVector(forward, dz * step);
+    controls.target.add(offset); camera.position.add(offset); controls.update(); invalidate();
+  }
+  function setNavigationMode(mode) {
+    navigationMode = mode === 'orbit' ? 'orbit' : 'pan';
+    controls.mouseButtons.LEFT = navigationMode === 'orbit' ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN;
+    controls.mouseButtons.RIGHT = navigationMode === 'orbit' ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE;
+    controls.touches.ONE = navigationMode === 'orbit' ? THREE.TOUCH.ROTATE : THREE.TOUCH.PAN;
+    canvas.dataset.navigation = navigationMode; emitCameraState(true);
+  }
+  function startInteraction() { cameraFlight = null; userNavigating = true; interactionTarget.copy(controls.target); }
+  function endInteraction() { userNavigating = false; }
+  controls.addEventListener('start', startInteraction);
+  controls.addEventListener('end', endInteraction);
   function resize() {
     if (destroyed) return;
     const rect = canvas.getBoundingClientRect(); width = Math.max(1, rect.width); height = Math.max(1, rect.height);
-    const aspect = width / height, mode = mobile.matches ? 'mobile' : 'desktop';
-    // Keep the same base frustum in both modes. Region framing is zoom-only,
-    // so a panel resize cannot crop the overview when focus is later cleared.
-    const vertical = Math.max(67, 91 / aspect);
-    camera.left = -vertical * aspect / 2; camera.right = vertical * aspect / 2; camera.top = vertical / 2; camera.bottom = -vertical / 2;
-    if (mode !== framingMode && !focused) setOverviewPose();
+    const mode = mobile.matches ? 'mobile' : 'desktop', firstFrame = framingMode === null;
+    camera.aspect = width / height;
+    if (firstFrame || mode !== framingMode) {
+      if (focused) { const next = focusPose(focused); pose(next.position, next.target, false); }
+      else if (cameraView === 'arrival') setArrivalPose();
+      else setOverviewPose();
+    }
     framingMode = mode;
-    if (focused) camera.zoom = THREE.MathUtils.clamp((camera.right - camera.left) / REGIONS[focused].span, 1, controls.maxZoom);
     camera.updateProjectionMatrix(); controls.update(); renderer.setSize(width, height, false); vectorMotion?.setSize(width, height);
     if (fallbackElement) { fallbackElement.style.width = width + 'px'; fallbackElement.style.height = height + 'px'; }
-    emitLabels(); invalidate();
+    emitLabels(); emitCameraState(true); invalidate();
   }
   const resizeObserver = new ResizeObserver(resize); resizeObserver.observe(canvas); resize();
 
@@ -568,12 +757,21 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   canvas.style.touchAction = 'none'; canvas.style.cursor = 'grab';
 
   function getInfo() {
-    return { renderer: webgl ? 'webgl' : 'svg', webgl, revision: THREE.REVISION, regions: 9, detailedRegions: 4, souls: 12, focused, motion: motionActive(), reducedMotion: reducedMotion.matches, staticPose: !motionActive(), renderMilliseconds: Math.round(renderMilliseconds), triangles: webgl ? renderer.info.render.triangles : renderer.info.render.faces, vectorMotion: vectorMotion?.getInfo() };
+    return { renderer: webgl ? 'webgl' : 'svg', webgl, revision: THREE.REVISION, regions: 9, detailedRegions: 4, souls: population.getInfo().total + 12, population: population.getInfo(), worldWidth: WORLD_METRICS.width, worldDepth: WORLD_METRICS.depth, humanHeight: WORLD_METRICS.ordinarySoulHeight, tartarusDepth: WORLD_METRICS.tartarusDepth, focused, view: cameraView, navigationMode, cameraDistance: Math.round(camera.position.distanceTo(controls.target)), motion: motionActive(), reducedMotion: reducedMotion.matches, staticPose: !motionActive(), renderMilliseconds: Math.round(renderMilliseconds), triangles: webgl ? renderer.info.render.triangles : renderer.info.render.faces, vectorMotion: vectorMotion?.getInfo() };
   }
   function animate(now) {
     frame = 0; if (destroyed || paused || document.hidden) return;
-    updatingFrame = true; controls.update();
-    const x = THREE.MathUtils.clamp(controls.target.x, -38, 38), z = THREE.MathUtils.clamp(controls.target.z, -34, 33);
+    updatingFrame = true;
+    if (cameraFlight) {
+      const progress = Math.min(1, (now - cameraFlight.start) / cameraFlight.duration);
+      const eased = progress * progress * (3 - 2 * progress);
+      camera.position.lerpVectors(flightFromPosition, cameraFlight.position, eased);
+      controls.target.lerpVectors(flightFromTarget, cameraFlight.target, eased);
+      dirty = true; cameraChangePending = true;
+      if (progress === 1) cameraFlight = null;
+    }
+    controls.update();
+    const x = THREE.MathUtils.clamp(controls.target.x, WORLD_BOUNDS.minX, WORLD_BOUNDS.maxX), z = THREE.MathUtils.clamp(controls.target.z, WORLD_BOUNDS.minZ, WORLD_BOUNDS.maxZ);
     camera.position.x += x - controls.target.x; camera.position.z += z - controls.target.z;
     controls.target.x = x; controls.target.z = z; camera.lookAt(controls.target);
     const moving = motionActive(), staticDue = dirty || !ready;
@@ -595,12 +793,13 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     } catch (error) { updatingFrame = false; paused = true; onError?.(error); return; }
     renderMilliseconds = performance.now() - started; lastMovingFrame = now; dirty = false;
     if (staticDue || !ready) emitLabels();
+    if (cameraChangePending) emitCameraState();
     if (!ready) { ready = true; onReady?.(getInfo()); }
-    updatingFrame = false; if (moving || dirty) frame = requestAnimationFrame(animate);
+    updatingFrame = false; if (moving || dirty || cameraFlight) frame = requestAnimationFrame(animate);
   }
   function start() { if (!destroyed && !paused && !document.hidden && !frame) frame = requestAnimationFrame(animate); }
   function setPaused(value) { paused = Boolean(value); lastTick = null; if (paused && frame) { cancelAnimationFrame(frame); frame = 0; } else start(); }
-  function refreshMotion() { const enabled = motionActive(); controls.enableDamping = webgl && enabled; lastTick = null; canvas.dataset.motion = enabled ? 'playing' : 'paused'; onMotionChange?.(enabled); invalidate(); }
+  function refreshMotion() { const enabled = motionActive(); if (!enabled && cameraFlight) { controls.target.copy(cameraFlight.target); camera.position.copy(cameraFlight.position); cameraFlight = null; } controls.enableDamping = webgl && enabled; lastTick = null; canvas.dataset.motion = enabled ? 'playing' : 'paused'; onMotionChange?.(enabled); invalidate(); }
   function setMotion(value) { motionOverride = typeof value === 'boolean' ? value : null; refreshMotion(); }
   function visibilityChange() { lastTick = null; if (document.hidden) { if (frame) cancelAnimationFrame(frame); frame = 0; } else start(); }
   function contextLost(event) { event.preventDefault(); setPaused(true); onError?.(new Error('The graphics context was interrupted. The codex and destinations remain available.')); }
@@ -611,17 +810,18 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   function destroy() {
     if (destroyed) return;
     destroyed = true; if (frame) cancelAnimationFrame(frame);
-    controls.removeEventListener('change', invalidate); controls.dispose(); resizeObserver.disconnect();
+    controls.removeEventListener('change', controlsChanged); controls.removeEventListener('start', startInteraction); controls.removeEventListener('end', endInteraction); controls.dispose(); resizeObserver.disconnect();
     reducedMotion.removeEventListener('change', refreshMotion); document.removeEventListener('visibilitychange', visibilityChange);
     canvas.removeEventListener('webglcontextlost', contextLost);
     Object.entries(pointerHandlers).forEach(([event, handler]) => canvas.removeEventListener(event, handler)); vectorMotion?.destroy();
+    population.dispose();
     const disposedGeometries = new Set(), disposedMaterials = new Set();
     scene.traverse((object) => {
       if (object.geometry && !disposedGeometries.has(object.geometry)) { object.geometry.dispose(); disposedGeometries.add(object.geometry); }
       for (const material of Array.isArray(object.material) ? object.material : object.material ? [object.material] : []) if (!disposedMaterials.has(material)) { material.dispose(); disposedMaterials.add(material); }
     });
     materials.forEach((material) => { if (!disposedMaterials.has(material)) material.dispose(); }); renderer.dispose?.(); fallbackElement?.remove();
-    delete canvas.dataset.renderer; delete canvas.dataset.motion;
+    delete canvas.dataset.renderer; delete canvas.dataset.motion; delete canvas.dataset.navigation;
   }
-  return { select, focus, resetCamera, zoom, setMotion, setPaused, destroy, getInfo };
+  return { select, focus, resetCamera, zoom, pan, setNavigationMode, setMotion, setPaused, destroy, getInfo };
 }

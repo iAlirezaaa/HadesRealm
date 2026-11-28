@@ -6,13 +6,17 @@ This is the canonical independent source repository for HadesRealm. The public g
 
 ## Read before changing the world
 
-Read `docs/WORLD-BIBLE.fa.md`, `docs/ROADMAP.fa.md`, `docs/RESEARCH-METHOD.fa.md` and the relevant entries in `src/mythology/knowledge.json`. Use the detailed `docs/research/` guides for provenance and variant traditions.
+Read `docs/WORLD-BIBLE.fa.md`, `docs/WORLD-SCALE.fa.md`, `docs/ROADMAP.fa.md`, `docs/RESEARCH-METHOD.fa.md` and the relevant entries in `src/mythology/knowledge.json`. Use the detailed `docs/research/` guides for provenance and variant traditions.
 
 Never present the navigable world as a single canonical ancient map. Keep Greek, philosophical, initiatory and Roman accounts distinct. Add passage-level primary or museum references for new mythological claims. Mark the project's visual and gameplay interpretations explicitly. Do not replace source records with uncited summaries.
 
 ## Product and design
 
 Use the original Hades mark, Mikhak, and the established vermilion/charcoal/bone palette. Build the world with native Three.js geometry. The four detailed phase-one places are threshold, Acheron/Charon, Cerberus gate and the judgement meadow. Other regions remain clearly labelled as planned until their detailed scenes are implemented and reviewed.
+
+The world should feel immense and inhabited. Preserve the distinction between human-scale souls, monumental architecture, regional geography and distant terrain; enlarging every object by the same factor does not satisfy the scale direction. Keep space for researched future districts and use traversable camera distances, visible approaches, terraced relief and long processions to express extent. Full-world framing and regional close views serve different tasks.
+
+Population counts describe actual deterministic visual placements in this scene. They are design choices, not historical estimates, unique story characters or independent AI simulations. Keep population rendering batched, animation bounded and the WebGL/SVG differences documented. Do not replace human silhouettes entirely with decorative particles or claim a performance level without measurement.
 
 `REGION_GROUPS` controls camera navigation only. `REGION_PHASES` controls implementation status separately. A shared camera anchor never proves ancient adjacency. Preserve both the researched scope and clear coming-soon descriptions.
 

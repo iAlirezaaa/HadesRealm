@@ -1,0 +1,84 @@
+import { WORLD_PLACES } from './world-plan.js';
+import { REGIONS, WORLD_BOUNDS, RIVER, riverCenterZ, PROCESSION_ROUTES } from './world-layout.js';
+
+// A navigation aid for this designed geography, not a second renderer or an
+// ancient-map claim. Camera updates only move the small marker in the SVG.
+export function createWorldNavigation({ element, tr, local, esc, number, icon, onTravel, onOverview }) {
+  let expanded = !window.matchMedia('(max-width: 900px)').matches;
+  let focused = null, population = 0, cameraState = null;
+  const width = 240, height = 152, margin = 14;
+  const x = value => margin + (value - WORLD_BOUNDS.minX) / (WORLD_BOUNDS.maxX - WORLD_BOUNDS.minX) * (width - margin * 2);
+  const y = value => margin + (value - WORLD_BOUNDS.minZ) / (WORLD_BOUNDS.maxZ - WORLD_BOUNDS.minZ) * (height - margin * 2);
+  const path = points => points.map((point, i) => `${i ? 'L' : 'M'}${x(point[0]).toFixed(1)},${y(point[2]).toFixed(1)}`).join(' ');
+  const river = Array.from({ length: 32 }, (_, i) => {
+    const px = RIVER.minX + (RIVER.maxX - RIVER.minX) * i / 31;
+    return [px, 0, riverCenterZ(px)];
+  });
+
+  function render() {
+    element.classList.toggle('is-expanded', expanded);
+    element.setAttribute('aria-label', tr('راهبری قلمروها', 'Realm navigation'));
+    element.innerHTML = `<button class="navigator-toggle" type="button" aria-expanded="${expanded}" aria-controls="navigator-body">${icon('compass')}<span>${esc(tr('اطلس قلمروها', 'REALM ATLAS'))}</span><span class="navigator-toggle-mark" aria-hidden="true">${expanded ? '−' : '+'}</span></button>
+      <div id="navigator-body" ${expanded ? '' : 'hidden'}>
+        <div class="minimap" aria-hidden="true"><svg viewBox="0 0 ${width} ${height}" fill="none">
+          <path class="minimap-contour" d="M16 35 49 15 99 21 133 10 174 18 219 33 229 65 215 93 231 120 193 142 142 134 96 143 53 129 15 142 9 106 18 80Z"/>
+          <path class="minimap-river" d="${path(river)}"/>
+          ${PROCESSION_ROUTES.map(route => `<path class="minimap-route" d="${path(route.points)}"/>`).join('')}
+          ${WORLD_PLACES.map(place => {
+            const region = REGIONS[place.id];
+            return `<circle data-map-region="${place.id}" class="minimap-place${place.status === 'ready' ? ' is-ready' : ''}${place.id === focused ? ' is-current' : ''}" cx="${x(region.x).toFixed(1)}" cy="${y(region.z).toFixed(1)}" r="${place.id === 'palace' || place.id === 'tartarus' ? 5 : 3.5}"/>`;
+          }).join('')}
+          <g id="minimap-camera"><circle r="9"/><path d="M-5 13 0 19 5 13"/></g>
+        </svg><span class="minimap-north" lang="en">N</span></div>
+        <label class="navigator-label" for="realm-travel">${esc(tr('سفر به قلمرو', 'Travel to a realm'))}</label>
+        <div class="navigator-select"><select id="realm-travel"><option value="" disabled ${!focused && cameraState?.view !== 'overview' ? 'selected' : ''}>${esc(tr('انتخاب قلمرو…', 'Choose a realm…'))}</option><option value="overview" ${!focused && cameraState?.view === 'overview' ? 'selected' : ''}>${esc(tr('نمای سراسر جهان', 'The whole world'))}</option>${WORLD_PLACES.map(place => `<option value="${place.id}" ${focused === place.id ? 'selected' : ''}>${esc(local(place.title))}${place.status === 'ready' ? '' : ' · ' + esc(tr('به‌زودی', 'Coming soon'))}</option>`).join('')}</select>${icon('chevron')}</div>
+        <div class="navigator-population">${icon('soul')}<span>${population ? `${number(population)} ${esc(tr('روح در جهان', 'souls across the world'))}` : esc(tr('سرزمینِ سایه‌ها', 'The land of shades'))}</span></div>
+      </div>`;
+    if (cameraState) updateCamera(cameraState);
+  }
+
+  function click(event) {
+    if (!event.target.closest('.navigator-toggle')) return;
+    expanded = !expanded;
+    render();
+    element.querySelector('.navigator-toggle').focus({ preventScroll: true });
+  }
+  function change(event) {
+    if (event.target.id !== 'realm-travel') return;
+    const id = event.target.value;
+    if (id && REGIONS[id]) onTravel(id); else if(id==='overview') onOverview();
+    if (window.matchMedia('(max-width: 900px)').matches) {
+      expanded = false; render();
+      element.querySelector('.navigator-toggle').focus({ preventScroll: true });
+    }
+  }
+  function updateCamera(state) {
+    cameraState = state;
+    if (!focused) {
+      const select = element.querySelector('#realm-travel');
+      if (select) select.value = state?.view === 'overview' ? 'overview' : '';
+    }
+    const target = state?.target;
+    if (!target) return;
+    const px = x(Array.isArray(target) ? target[0] : target.x);
+    const py = y(Array.isArray(target) ? target[2] : target.z);
+    if (!Number.isFinite(px) || !Number.isFinite(py)) return;
+    const marker = element.querySelector('#minimap-camera');
+    marker?.setAttribute('transform', `translate(${px.toFixed(1)} ${py.toFixed(1)}) rotate(${((state.heading || 0) * 180 / Math.PI).toFixed(1)})`);
+  }
+  function setFocus(id) {
+    focused = REGIONS[id] ? id : null;
+    const select = element.querySelector('#realm-travel');
+    if (select) select.value = focused || (cameraState?.view === 'overview' ? 'overview' : '');
+    element.querySelectorAll('[data-map-region]').forEach(node => node.classList.toggle('is-current', node.dataset.mapRegion === focused));
+  }
+  function setPopulation(value) {
+    if (!Number.isFinite(value) || value < 0 || population === value) return;
+    population = value;
+    render();
+  }
+  element.addEventListener('click', click);
+  element.addEventListener('change', change);
+  render();
+  return { render, setFocus, setPopulation, updateCamera, destroy() { element.removeEventListener('click', click); element.removeEventListener('change', change); element.replaceChildren(); } };
+}

@@ -1,0 +1,147 @@
+// The crowd is an artistic population of the designed world. These numbers
+// are neither a census from an ancient source nor simulated human agents.
+export const POPULATION_SIZE = 4800;
+export const VECTOR_MOVING_SOULS = 48;
+const TAU = Math.PI * 2;
+const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
+
+function randomSequence(seed) {
+  let state = seed >>> 0;
+  return () => {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    return state / 4294967296;
+  };
+}
+
+function finite(value, name) {
+  if (!Number.isFinite(value)) throw new TypeError(`${name} must be finite.`);
+  return value;
+}
+
+function allocate(total, definitions) {
+  const weights = definitions.map((entry) => Math.max(0, Number(entry.count ?? entry.weight ?? 1)) || 0);
+  const sum = weights.reduce((value, weight) => value + weight, 0);
+  if (!sum && total) throw new Error('A nonempty population needs a positive district or route weight.');
+  const quotas = weights.map((weight) => sum ? total * weight / sum : 0);
+  const counts = quotas.map(Math.floor);
+  const remainder = total - counts.reduce((value, count) => value + count, 0);
+  const order = quotas.map((value, index) => ({ index, fraction: value - counts[index] }))
+    .sort((a, b) => b.fraction - a.fraction || a.index - b.index);
+  for (let i = 0; i < remainder; i++) counts[order[i].index]++;
+  return counts;
+}
+
+export function preparePopulationRoute(route) {
+  if (!route.id || !Array.isArray(route.points) || route.points.length < 2) {
+    throw new TypeError('A procession route needs an id and at least two points.');
+  }
+  const points = route.points.map((point) => {
+    if (!Array.isArray(point) || point.length !== 3) throw new TypeError(`Invalid point on ${route.id}.`);
+    return point.map((value) => finite(value, `Route ${route.id} coordinate`));
+  });
+  const cumulative = [0];
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1], b = points[i];
+    const length = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+    if (length < 0.001) throw new Error(`Route ${route.id} has a zero-length segment.`);
+    cumulative.push(cumulative.at(-1) + length);
+  }
+  const width = Math.max(0.5, finite(route.width ?? 5, `Route ${route.id} width`));
+  return { ...route, points, width, cumulative, length: cumulative.at(-1), speed: Math.max(0, finite(route.speed ?? 0.5, `Route ${route.id} speed`)) };
+}
+
+// Open processions walk back along the same supported ground at their endpoint.
+// Reflected motion avoids teleporting souls across a river or a camera view.
+export function sampleProcession(route, distance, lateral = 0, out = {}) {
+  const period = route.length * 2;
+  const wrapped = ((distance % period) + period) % period;
+  const forward = wrapped <= route.length;
+  const travel = forward ? wrapped : period - wrapped;
+  let segment = 1;
+  while (segment < route.points.length - 1 && travel > route.cumulative[segment]) segment++;
+  const a = route.points[segment - 1], b = route.points[segment];
+  const part = Math.min(1, Math.max(0, (travel - route.cumulative[segment - 1]) / (route.cumulative[segment] - route.cumulative[segment - 1])));
+  const dx = b[0] - a[0], dz = b[2] - a[2], horizontal = Math.hypot(dx, dz) || 1;
+  out.x = a[0] + dx * part + dz / horizontal * lateral;
+  out.y = a[1] + (b[1] - a[1]) * part;
+  out.z = a[2] + dz * part - dx / horizontal * lateral;
+  out.heading = Math.atan2(dx, dz) + (forward ? 0 : Math.PI);
+  return out;
+}
+
+export function soulPoseAt(record, time, out = {}) {
+  if (record.route) {
+    sampleProcession(record.route, record.distance + Math.max(0, time) * record.speed, record.lateral, out);
+    out.y += Math.sin(time * 1.5 + record.phase) * 0.025;
+    out.heading += Math.sin(time * 0.43 + record.phase) * 0.035;
+  } else {
+    out.x = record.x; out.y = record.y; out.z = record.z; out.heading = record.heading;
+  }
+  return out;
+}
+
+export function createPopulationPlan({ districts = [], routes = [], total = POPULATION_SIZE, seed = 3173 } = {}) {
+  if (!Number.isInteger(total) || total < 0 || total > 20000) throw new RangeError('Population total must be an integer from 0 to 20000.');
+  const preparedRoutes = routes.map(preparePopulationRoute);
+  const definitions = [...districts, ...preparedRoutes];
+  if (new Set(definitions.map((entry) => entry.id)).size !== definitions.length) throw new Error('Population district and route ids must be unique.');
+  if (total && !definitions.length) throw new Error('Population needs at least one supported district or route.');
+  const counts = allocate(total, definitions), random = randomSequence(seed), records = [], distribution = [];
+  const makeRecord = (id, index) => ({
+    id: `${id}:${index}`, zoneId: id, height: 1.5 + random() * 0.33,
+    width: 0.86 + random() * 0.24, phase: random() * TAU,
+    tone: Math.floor(random() * 4), silhouette: Math.floor(random() * 3),
+  });
+  districts.forEach((district, definitionIndex) => {
+    const count = counts[definitionIndex], x = finite(district.x, 'District x'), y = finite(district.y, 'District y'), z = finite(district.z, 'District z');
+    const radiusX = finite(district.radiusX, 'District x radius'), radiusZ = finite(district.radiusZ, 'District z radius');
+    if (!district.id || radiusX <= 0 || radiusZ <= 0) throw new Error('A population district needs an id and positive radii.');
+    const minimum = Math.max(0, Math.min(0.95, district.minRadius ?? 0));
+    distribution.push({ id: district.id, kind: 'district', count });
+    for (let i = 0; i < count; i++) {
+      const record = makeRecord(district.id, i);
+      let placed = false;
+      for (let attempt = 0; attempt < 40; attempt++) {
+        const fraction = attempt ? random() : (i + 0.35 + random() * 0.3) / Math.max(1, count);
+        const radius = Math.sqrt(minimum * minimum + fraction * (1 - minimum * minimum));
+        const angle = i * GOLDEN_ANGLE + (random() - 0.5) * 0.38 + attempt * 1.7;
+        record.x = x + Math.cos(angle) * radiusX * radius;
+        record.y = y;
+        record.z = z + Math.sin(angle) * radiusZ * radius;
+        if ((district.exclusions || []).some((area) => Math.hypot(record.x - area.x, record.z - area.z) < area.radius)) continue;
+        placed = true; break;
+      }
+      if (!placed) throw new Error(`No supported placement for soul in ${district.id}.`);
+      record.heading = random() * TAU;
+      record.kind = 'waiting'; record.route = null;
+      records.push(record);
+    }
+  });
+  preparedRoutes.forEach((route, routeIndex) => {
+    const count = counts[districts.length + routeIndex], lanes = Math.max(1, Math.floor(route.width / 1.15));
+    const rows = Math.max(1, Math.ceil(count / lanes));
+    distribution.push({ id: route.id, kind: 'procession', count });
+    for (let i = 0; i < count; i++) {
+      const record = makeRecord(route.id, i), lane = i % lanes, row = Math.floor(i / lanes);
+      record.kind = 'walking'; record.route = route;
+      record.distance = (row + 0.25 + random() * 0.3) / rows * route.length;
+      if (lane % 2) record.distance = route.length * 2 - record.distance;
+      record.lateral = ((lane + 0.5) / lanes - 0.5) * route.width * 0.88 + (random() - 0.5) * 0.22;
+      record.speed = route.speed * (0.88 + random() * 0.24);
+      soulPoseAt(record, 0, record);
+      records.push(record);
+    }
+  });
+  return { total: records.length, records, routes: preparedRoutes, distribution, seed };
+}
+
+// Spread the limited fallback movement across every procession, so a focused
+// region never inherits all of its motion budget from a distant district.
+export function selectMovingSouls(plan, limit = VECTOR_MOVING_SOULS) {
+  const candidates = plan.records.filter((record) => record.route);
+  const budget = Math.max(0, Math.min(candidates.length, Math.floor(limit)));
+  if (budget === candidates.length) return candidates;
+  const selected = [];
+  for (let i = 0; i < budget; i++) selected.push(candidates[Math.floor((i + 0.5) * candidates.length / budget)]);
+  return selected;
+}
