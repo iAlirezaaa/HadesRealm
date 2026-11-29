@@ -1,9 +1,9 @@
-import { DEPTHS_ROUTE, SHADES_ROUTE, regionExploration } from './region-explorations.js';
+import { DEPTHS_ROUTE, SHADES_ROUTE, MEMORY_ROUTE, regionExploration } from './region-explorations.js';
 
 // A camera bookmark is not a visit, a completed story or a chosen external link.
 // Stable view IDs survive camera reordering. Unknown places/views never travel.
 export const CHAPTER_BOOKMARK_KEY = 'hadesrealm.chapter-bookmarks.v1';
-export const CHAPTER_ROUTES = Object.freeze({ depths: DEPTHS_ROUTE, shades: SHADES_ROUTE });
+export const CHAPTER_ROUTES = Object.freeze({ depths: DEPTHS_ROUTE, shades: SHADES_ROUTE, memory: MEMORY_ROUTE });
 const owns = (object, key) => object && Object.hasOwn(object, key);
 export const chapterForPlace = id => Object.keys(CHAPTER_ROUTES).find(chapter => CHAPTER_ROUTES[chapter].includes(id)) || null;
 

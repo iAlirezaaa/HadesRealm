@@ -1,3 +1,62 @@
+# Version 4.5 verification
+
+Local review: 30 November 2026 (Asia/Tehran). Version 4.4 was released and verified before this work continued into the defined fourth-phase scope. This record distinguishes implemented geography, observed browser behavior and release checks. The historical 4.4 and 4.3 records remain below.
+
+## Scope, research and preservation
+
+The fourth phase adds detailed environments for the house of Night, the Gates of the Sun and Dreams, Mnemosyne, Lethe, Acherousia, Taenarum, Oceanus, Avernus and the Mourning Fields. Each has three named views, giving 27 new regional compositions and 66 regional views overall. The six existing myth tableaux and their eighteen shots remain a separate set.
+
+There are 27 detailed main environments and 27 independent camera anchors. Charon's dock shares the Acheron environment, so the research catalogue has 28 region entries. The catalogue now includes 39 character/group records, ten research stories and 54 source records across 50 URLs. Six research papers include the new Persian guide to memory and boundaries. These counts describe the authored scope, not every ancient underworld tradition or ten staged myth scenes.
+
+Hesiodic, Homeric, philosophical, initiatory and Roman witnesses retain visible distinctions. The Gates of the Sun in Odyssey 24 are distinguished from the horn and ivory gates of Odyssey 19. Gold-tablet directions are not treated as one uniform instruction. The Republic 621a distinction between the Plain of Lethe and river Ameles is qualified by the wording at 621c. Avernus and the Mourning Fields remain Roman settings. Passage references and the difference between evidence and visual interpretation remain in the source cards and research guide.
+
+All nineteen earlier place centers, the original 1–9 shortcuts, all 35 destination IDs and URLs, 4,800 deterministic population placements and twelve close river shades are retained. The population records were compared directly with the 4.4 baseline. New regional residents and named figures are additional authored figures, not additions to the 4,800 count. The original Village archive and brand assets remain subject to the immutable hashes in `PROVENANCE.md`.
+
+## Geography, framing and repairs
+
+Horizontal bounds now span 845 by 605 scene units, compared with 585 by 393 in 4.4: about 2.22 times the horizontal bounding area. These are project coordinates. Existing figures and buildings were not uniformly enlarged. New outer districts, nine approach paths and expanded distant architecture provide space while retaining the original centers. The full-world fog range follows the expanded envelope; regional and myth atmosphere settings retain their earlier behavior.
+
+- Night's close view now frames sleeping Hypnos and standing Thanatos together. The dream-gate detail faces the solar gate and uses a lighter veil. Both corrected views were reviewed on desktop and at 390 × 844 and 320 × 568.
+- Acherousia's shallow basin and country share one exact forty-vertex opening. The surrounding land no longer covers the water physically, and the atlas uses the same opening.
+- Mnemosyne's pools have open rims and walls instead of filled stone caps that could paint triangular wedges across the water in SVG. Regression sampling covers 444 projected interior water points.
+- Avernus's lake layer sits above its host country and below its own regional ground. Its action view has tighter portrait bounds so Aeneas, the Sibyl and the golden branch remain readable on narrow screens without changing the desktop pose.
+- Oceanus has tiled, coplanar water with a fading outer edge, avoiding overlapping broad planes. It remains an independent open-water environment without an invented opposing bank.
+- The Taenarum approach wall is divided at its sea level. Both pieces preserve the exact original slope, keeping the exposed dry coast visible while placing the submerged wall behind the sea in SVG.
+- The new northern country walls initially painted a broad diagonal across the retained Blessed Islands sea in SVG. Their full height is now split at Oceanus's lower water level, -1.5, preserving the original slope and exposed coast. The submerged section renders before the retained waters. Dense checks cover 272 physically visible island-water points in three viewport sizes. A small preexisting submerged cliff skirt belongs to the original island rendering and remains unchanged.
+- Acheron's dark brown water was compared with the published 4.4 scene and confirmed as its retained palette, not evidence of a new wall obstruction. Focused checks use its actual river mesh and camera; the final combined-water validation is recorded below.
+
+The memory module contains 10,292 triangles, with 7,070 static and 3,222 moving triangles, 54 static meshes, 178 moving meshes and twelve motion roots. The boundary module contains 15,876 triangles, with 12,784 static and 3,092 moving triangles, 51 static meshes, 124 moving meshes and nine motion roots. These are scene geometry counts, not measured GPU performance. Both modules use the existing shared clock and disposal lifecycle.
+
+## Navigation and browser review
+
+The available browser uses SVG fallback and has no WebGL 2 support. Native WebGL appearance, GPU frame rate and GPU memory have **not** been measured here. Automated geometry and lifecycle checks exercise both renderer branches.
+
+- Reviewed all 27 fourth-phase views at 1363 × 936 and 390 × 844. Rechecked corrected water, Night, dream-gate and Avernus compositions after their changes, including the affected close views at 320 × 568.
+- Reviewed the retained main environments on desktop and portrait layouts, including the pit, Titan prison, fiery river, punishment sites, Elysium, grove, local rivers, entrance, gate, judgement court and palace. The final retained-water recheck is a separate release gate.
+- Reviewed the first composition of each of the six retained myth tableaux on desktop and at 390 × 844. Exiting Sisyphus, Tantalus and Ixion returned to the slope, pool and punishment promenade respectively in both layouts. Automated framing coverage includes all eighteen myth shots.
+- Reviewed full-world framing on desktop, 390 × 844 and 320 × 568. The 320px document and scroll width were both 320px. The whole-world overview fits the expanded geography; detailed regional compositions serve the closer reading task.
+- Traversed the nine-stop memory chapter with previous/next navigation and direct itinerary selection. English itinerary travel remained usable at 320 × 568. Changing language preserved the selected view.
+- Reloaded from the third Avernus view and resumed the memory chapter at the exact same view, **The descent opening / دهانهٔ فرود**. Other chapter bookmarks and the two existing saved items remained separate. Camera travel did not increment the opened-place count; opening the source card did.
+- Fixed an initial-loading race: explicit travel and view selection now queue until the scene connects. The last requested place/view wins, overview cancels the pending destination, and bookmark writes still follow the normal view-change event. Browser review selected Night and its third view while the loading screen was visible and confirmed arrival at the requested Sleep and Death composition after readiness.
+- Source cards retained tradition labels, primary passage links and readable Persian research. The page metadata and initial progress text were updated for the expanded world.
+- In the Oceanus view, SVG motion-path data changed during playback and stayed unchanged across observations after pause. No active scene alert or non-extension browser console error remained in that review. Reduced-motion and hidden-page handling retain the shared lifecycle and automated coverage; this is not an operating-system or real-device certification.
+
+## Final gates and publication
+
+`npm test` passed all 119 tests with zero failures. `npm run build` passed and regenerated the six-paper codex with the catalogue totals above. The final water regression composes the actual retained modules, original banks and mainland, new countries, architecture and both phase-four modules. It covers all three island views in three viewport sizes plus grove, Styx, Cocytus, unburied-shore and Acheron samples.
+
+The final Oceanus overlap was its submerged eastern shore face, not its actors or cameras. Splitting its six-edge shore at world heights -0.6 and -1.5 adds 24 triangles and two static batches. Exposed shore remains at SVG order -3.3; the intermediate wall is -7.025, Oceanus water is -7.05, and the deep shore/northern walls are -7.1, behind the retained island sea at -7. The exact failing 390px island-water sample now passes, as do physical and SVG checks of Oceanus overview/detail water. All three corrected island views were rechecked on desktop and at 390 × 844. Acheron retains the released palette and geometry.
+
+The final Oceanus overview was also rechecked on desktop and at 390 × 844, followed by the island overview at 320 × 568. No non-extension browser console error remained after that final check. The immutable Village ZIP, original mark and Mikhak font match their recorded SHA-256 hashes. The responsive review harness remains excluded from source control and release output.
+
+Publisher preflight against base `f2a6a4ace603a7be412cbed16a74a812878945ec` passed the production build, lint, postbuild, garden verification (123 Persian pages, 51 graph nodes, 169 edges and 6,289 resource references), discovery verification (five categories, 21 topic routes and ten article rows), all nineteen blog/publishing tests, site validation, all 466 Hades checks, four brand renderers and 54 library checks. Lint reported nineteen preexisting warnings in unrelated publisher files.
+
+Eight incidental renderer outputs were restored to their baseline bytes. A final build, postbuild, site validation and all 466 Hades checks passed again against the restored sources. All 2,666 unrelated tracked files match the reviewed publisher base. The two Realm mirrors and the final built publisher Realm match all 25 frozen production files by SHA-256. The candidate publisher delta is limited to 22 paths: the Realm gitlink, existing README paragraph and required mirror changes. Concurrent work is preserved with a fresh-head check before publication.
+
+Publication uses the independent source first, followed by its exact gitlink in the portfolio, scoped Realm mirrors, expected-head updates, CI checks and live-file verification. The final source follow-up changes only this verification record; the tested runtime and frozen build remain the same. A local test or commit alone is not a public-deployment claim.
+
+---
+
 # Version 4.4 verification
 
 Local review: 30 November 2026 (Asia/Tehran). This release completes the defined third-phase scope and extends its spatial and chapter navigation. It does not claim that every researched region or story is already staged. The prior 4.3 record is retained below.
@@ -50,11 +109,13 @@ Lint reported eight existing warnings in unrelated blog, podcast and brand files
 
 Both Realm publication mirrors and the publisher's built Realm contain the same 25 files as the source production build, matching byte-for-byte. The temporary responsive review harness is excluded from source control and release output. Publisher changes are limited to Realm mirrors, its source gitlink and the existing README description.
 
-## Publication evidence boundary
+## Publication follow-through
 
-The release sequence publishes the independent source first, then pins its exact commit in the portfolio. Normal non-force ref updates protect concurrent work. Source CI, portfolio deployment and live files are separate checks: the local results above do not themselves assert public deployment. Verify the exact release workflows, live entry point and hashed JavaScript, public codex and immutable archive after publication.
+The release sequence published the independent source first, then pinned its exact commit in the portfolio. Non-force, expected-head updates protected concurrent work. Source CI, portfolio deployment and live files were checked separately from the local preparation.
 
-At the end of this local preparation, automatic approval review rejected the source push because the current request did not explicitly authorize this public main-branch release. Source and publisher changes are committed locally; publication awaits explicit user authorization. No alternate remote-write path was attempted. No successful source CI, portfolio deployment or live version 4.4 is claimed in this record.
+The initial local preparation stopped before publication. After the user's continuation request, version 4.4 was released on 30 November 2026 (Asia/Tehran): source commit `a16c01147a9704014386b9ba82811048e78e051f`, source tree `7a5bc7a7c3f8168527c1535e068dc517f7a11d56`, and portfolio release commit `fa6280aed6948983b0670548d0279e08edf4d3e7`. The generated publisher child was `0bc3547bddfad58abd5d4501f68ae5919443898d`.
+
+Source CI run `46319634218`, portfolio run `46319774062`, static publication run `46319773967`, Pages run `46319773202` and live-blog run `46319865896` all succeeded. All 25 public Realm files matched the approved build by SHA-256, including the entry page, hashed JavaScript/CSS, codex, original mark, font and immutable Village ZIP. The reviewed public URL was https://ialirezaaa.github.io/HadesRealm/.
 
 See [ROADMAP.fa.md](ROADMAP.fa.md), [WORLD-SCALE.fa.md](WORLD-SCALE.fa.md) and [PROVENANCE.md](PROVENANCE.md) for scope, spatial design, ownership and archive hashes.
 

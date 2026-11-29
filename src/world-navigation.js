@@ -2,6 +2,8 @@ import { WORLD_PLACES } from './world-plan.js';
 import { REGIONS, WORLD_BOUNDS, RIVER, riverCenterZ, PROCESSION_ROUTES, ISLAND_LANDFORMS } from './world-layout.js';
 import { MYTH_EPISODES } from './myth-episodes.js';
 import { CHAPTER_ROUTES } from './chapter-bookmarks.js';
+import { EXPLORATION_CHAPTERS } from './region-explorations.js';
+import { PHASE_FOUR_LANDFORMS, PHASE_FOUR_APPROACHES } from './phase-four-layout.js';
 
 // A navigation aid for this designed geography, not a second renderer or an
 // ancient-map claim. Camera updates only move the small marker in the SVG.
@@ -18,10 +20,10 @@ export function createWorldNavigation({ element, tr, local, esc, number, icon, o
   });
 
   function chapterButton(chapter) {
-    const bookmark=getBookmark(chapter),title=chapter==='depths'?tr('ژرفا و نیک‌بختی','Depths & the blessed'):tr('فصل سایه‌ها','The shades chapter');
+    const bookmark=getBookmark(chapter),definition=EXPLORATION_CHAPTERS[chapter],title=local(definition.title);
     const place=bookmark&&WORLD_PLACES.find(item=>item.id===bookmark.regionId);
     const subtitle=place?tr('ادامه از ','Continue at ')+local(place.title):tr('آغاز فصل · ','Begin the chapter · ')+number(CHAPTER_ROUTES[chapter].length)+' '+tr('مکان','places');
-    return `${icon(chapter==='depths'?'abyss':'soul')}<span><strong>${esc(title)}</strong><small>${esc(subtitle)}</small></span>`;
+    return `${icon(definition.icon)}<span><strong>${esc(title)}</strong><small>${esc(subtitle)}</small></span>`;
   }
   function updateBookmarks() {
     element.querySelectorAll('.navigator-chapter').forEach(button=>{button.innerHTML=chapterButton(button.dataset.chapter);});
@@ -34,8 +36,11 @@ export function createWorldNavigation({ element, tr, local, esc, number, icon, o
       <div id="navigator-body" ${expanded ? '' : 'hidden'}>
         <div class="minimap" aria-hidden="true"><svg viewBox="0 0 ${width} ${height}" fill="none">
           <path class="minimap-contour" d="${path([[-230,0,-81],[-179,0,-185],[-101,0,-200],[160,0,-184],[239,0,-88],[230,0,80],[80,0,140],[-126,0,158],[-244,0,124],[-230,0,-81]])}Z"/>${ISLAND_LANDFORMS.map(island=>`<path class="minimap-contour" d="${path(island.outline.map(([px,pz])=>[px,0,pz]))}Z"/>`).join('')}
+          ${PHASE_FOUR_LANDFORMS.map(landform=>`<path class="minimap-contour" fill-rule="evenodd" d="${[landform.outline,...(landform.holes||[])].map(outline=>path(outline.map(([px,pz])=>[px,0,pz]))+'Z').join(' ')}"/>`).join('')}
+          <path class="minimap-ocean" d="${path([[-461,0,-174],[-344,0,-174],[-344,0,-35],[-461,0,-35]])}Z"/>
           <path class="minimap-river" d="${path(river)}"/>
           ${PROCESSION_ROUTES.map(route => `<path class="minimap-route" d="${path(route.points)}"/>`).join('')}
+          ${PHASE_FOUR_APPROACHES.map(route=>`<path class="minimap-route" d="${path(route.points)}"/>`).join('')}
           ${WORLD_PLACES.map(place => {
             const region = REGIONS[place.id];
             return `<circle data-map-region="${place.id}" class="minimap-place${place.local ? ' is-local' : ''}${place.status === 'ready' ? ' is-ready' : ''}${place.id === focused ? ' is-current' : ''}" cx="${x(region.x).toFixed(1)}" cy="${y(region.z).toFixed(1)}" r="${place.id === 'palace' || place.id === 'tartarus' ? 5 : place.local ? 2.6 : 3.5}"/>`;
@@ -45,6 +50,7 @@ export function createWorldNavigation({ element, tr, local, esc, number, icon, o
         <label class="navigator-label" for="realm-travel">${esc(tr('سفر به قلمرو', 'Travel to a realm'))}</label>
         <div class="navigator-select"><select id="realm-travel"><option value="" disabled ${!focused && cameraState?.view !== 'overview' ? 'selected' : ''}>${esc(tr('انتخاب قلمرو…', 'Choose a realm…'))}</option><option value="overview" ${!focused && cameraState?.view === 'overview' ? 'selected' : ''}>${esc(tr('نمای سراسر جهان', 'The whole world'))}</option>${WORLD_PLACES.map(place => `<option value="${place.id}" ${focused === place.id ? 'selected' : ''}>${esc(local(place.title))}${place.status === 'ready' ? '' : ' · ' + esc(tr('به‌زودی', 'Coming soon'))}</option>`).join('')}</select>${icon('chevron')}</div>
         <div class="navigator-population">${icon('soul')}<span>${population ? `${number(population)} ${esc(tr('روح در جهان', 'souls across the world'))}` : esc(tr('سرزمینِ سایه‌ها', 'The land of shades'))}</span></div>
+        <button type="button" class="navigator-chapter" data-action="chapter-resume" data-chapter="memory">${chapterButton('memory')}</button>
         <button type="button" class="navigator-chapter" data-action="chapter-resume" data-chapter="depths">${chapterButton('depths')}</button>
         <button type="button" class="navigator-chapter" data-action="chapter-resume" data-chapter="shades">${chapterButton('shades')}</button>
         <button type="button" class="navigator-myths" data-action="myths">${icon('theatre')}${number(MYTH_EPISODES.length)} ${esc(tr('افسانهٔ زنده','living myths'))}</button>

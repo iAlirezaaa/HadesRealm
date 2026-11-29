@@ -41,3 +41,29 @@ export function fitWorldOverview({ bounds, target, offset, aspect, fov = worldCa
 // Move the existing depth atmosphere with a distant atlas camera; local
 // views retain exactly their original fog. This adds no clock or draw pass.
 export const worldFogOffset = distance => Math.max(0, distance - WORLD_CAMERA.fogRetreatDistance);
+
+// Local settings retain their original atmosphere, even when a narrow phone
+// needs to retreat for a regional composition. Only overview/free-world calls
+// provide the world envelope. Extend its far edge using the current viewing
+// direction so an expanded outer district cannot disappear behind fixed fog.
+export function worldFogRange(distance, envelope) {
+  const shift = worldFogOffset(distance);
+  const near = WORLD_CAMERA.fogNear + shift;
+  let far = WORLD_CAMERA.fogFar + shift;
+  if (shift && envelope) {
+    const { bounds, position, target } = envelope;
+    const x = position.x - target.x, y = position.y - target.y, z = position.z - target.z;
+    const length = Math.hypot(x, y, z);
+    if (length) {
+      // The box support point opposite the camera is the deepest corner.
+      const cornerX = x >= 0 ? bounds.minX : bounds.maxX;
+      const cornerY = y >= 0 ? bounds.minY : bounds.maxY;
+      const cornerZ = z >= 0 ? bounds.minZ : bounds.maxZ;
+      const depth = ((position.x - cornerX) * x + (position.y - cornerY) * y + (position.z - cornerZ) * z) / length;
+      const clearance = (WORLD_CAMERA.fogFar - WORLD_CAMERA.fogNear) * .1;
+      const extension = Math.max(0, depth + clearance - far);
+      far += extension * Math.min(1, shift / WORLD_CAMERA.fogNear);
+    }
+  }
+  return { near, far };
+}

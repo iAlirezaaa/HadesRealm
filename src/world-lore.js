@@ -42,14 +42,14 @@ export function createLoreRenderer({tr,local,esc,number,icon,heading,getVisited,
     const next=FIRST_JOURNEY.find(id=>!visited.has(id)) || FIRST_JOURNEY[0];
     const done=FIRST_JOURNEY.filter(id=>visited.has(id)).length;
     return '<div class="eyebrow"><span class="eyebrow-line"></span>'+esc(tr('هادس · پلوتون','HADES · PLOUTON'))+'</div>'+
-      '<h1>'+esc(tr('از ژرفا تا نیک‌بختی','From the depths to the blessed'))+'</h1>'+
-      '<p class="intro-lead">'+esc(tr('از دروازه‌های مفرغی و نگهبانانِ ژرفا تا دشتِ بادهای آرام و جزایر دور؛ هشت مکان را در فصل تازهٔ جهان هادس کشف کن.','From bronze gates and the guardians of the deep to gentle winds and distant islands: explore eight places in a new chapter of Hades.'))+'</p>'+
+      '<h1>'+esc(tr('در مرزِ حافظه و رؤیا','At the edge of memory and dreams'))+'</h1>'+
+      '<p class="intro-lead">'+esc(tr('از خانهٔ شب و آبِ یاد تا کرانهٔ اوکئانوس و بیشهٔ دیدو؛ نه مکانِ تازه را در جهانی گسترده‌تر کشف کن.','From the House of Night and the Water of Memory to Oceanus and Dido’s grove: discover nine new places in an expanded world.'))+'</p>'+
       '<div class="sovereign-rule" aria-hidden="true"></div>'+
       '<div class="world-chapter"><span>'+esc(tr('فصل آستانه‌ها','THE THRESHOLDS'))+'</span><strong>'+number(done)+' / '+number(FIRST_JOURNEY.length)+'</strong></div>'+
-      '<button class="primary-button world-start" data-action="world-start" data-region="tartarus" type="button">'+icon('abyss')+esc(tr('آغاز فصل ژرفا','Enter the depths'))+'</button>'+
-      '<div class="world-intro-actions"><button class="text-button" data-action="world-start" data-region="elysium" type="button">'+icon('elysium')+esc(tr('رفتن به الیزیوم','Visit Elysium'))+'</button><button class="text-button" data-action="world-start" data-region="'+next+'" type="button">'+icon('gates')+esc(done?tr('ادامهٔ سفر آستانه‌ها','Continue the thresholds'):tr('سفر آستانه‌ها','The thresholds'))+'</button></div>'+
+      '<button class="primary-button world-start" data-action="world-start" data-region="night-house" type="button">'+icon('moon')+esc(tr('آغاز فصل حافظه و رؤیا','Enter memory and dreams'))+'</button>'+
+      '<div class="world-intro-actions"><button class="text-button" data-action="world-start" data-region="tartarus" type="button">'+icon('abyss')+esc(tr('فصل ژرفا و نیک‌بختی','Depths & the blessed'))+'</button><button class="text-button" data-action="world-start" data-region="'+next+'" type="button">'+icon('gates')+esc(done?tr('ادامهٔ سفر آستانه‌ها','Continue the thresholds'):tr('سفر آستانه‌ها','The thresholds'))+'</button></div>'+
       '<p class="world-map-note">'+esc(tr('الهام از متون و آثار باستانی؛ منابع در دانشنامه.','Inspired by ancient texts and objects. Sources in the codex.'))+'</p>'+
-      '<div class="world-legend"><span><i></i>'+esc(tr('قابل کاوش','Ready to explore'))+'</span><span><i class="planned"></i>'+esc(tr('به‌زودی؛ اطلاعات آماده','Coming soon; lore available'))+'</span></div>';
+      '<div class="world-legend"><span><i></i>'+esc(tr('قابل کاوش','Ready to explore'))+'</span><span>'+number(WORLD_PLACES.length)+' '+esc(tr('مکان در چهار فصل','places across four phases'))+'</span></div>';
   }
   function renderCodex() {
     return heading('book',tr('دانشنامهٔ جهان زیرین','The underworld codex'),tr('جغرافیا، ساکنان و روایت‌ها؛ با ارجاع به متون باستانی و اشیای موزه‌ای.','Places, inhabitants and stories, grounded in ancient texts and museum objects.'))+
@@ -59,7 +59,7 @@ export function createLoreRenderer({tr,local,esc,number,icon,heading,getVisited,
       '<div id="codex-results" aria-live="polite">'+renderResults()+'</div>';
   }
   function renderResults() {
-    if(category==='phases') return '<p class="panel-note">'+esc(tr('همهٔ اطلاعات پژوهشی اکنون قابل خواندن است. «به‌زودی» فقط وضعیت ساخت محیط تفصیلی را نشان می‌دهد.','All research is readable now. “Coming soon” refers only to the detailed environment.'))+'</p>'+PHASES.filter(phase=>!query||normal(JSON.stringify(phase)).includes(normal(query))).map(phase=>'<article class="codex-card phase-card"><span class="phase-status '+(phase.status==='ready'?'ready':phase.status==='partial'?'partial':'')+'">'+esc(phase.status==='ready'?tr('منتشر شده','Published'):phase.status==='partial'?tr('بخشی ساخته شده','Partly built'):tr('به‌زودی','Coming soon'))+'</span><h2>'+esc(title(phase))+'</h2>'+prose(phase.descriptionFa)+'</article>').join('');
+    if(category==='phases') return '<p class="panel-note">'+esc(tr('محیط‌های هر چهار فاز آماده‌اند. هر روایت با سنت و منبعِ خودش خوانده می‌شود.','All four phases have detailed environments. Each account retains its own tradition and sources.'))+'</p>'+PHASES.filter(phase=>!query||normal(JSON.stringify(phase)).includes(normal(query))).map(phase=>'<article class="codex-card phase-card"><span class="phase-status '+(phase.status==='ready'?'ready':phase.status==='partial'?'partial':'')+'">'+esc(phase.status==='ready'?tr('منتشر شده','Published'):phase.status==='partial'?tr('بخشی ساخته شده','Partly built'):tr('به‌زودی','Coming soon'))+'</span><h2>'+esc(title(phase))+'</h2>'+prose(phase.descriptionFa)+'</article>').join('');
     if(category==='sources') {
       const items=knowledge.sources.filter(item=>!query||normal([item.title,item.author,item.work,item.tradition].join(' ')).includes(normal(query)));
       return '<p class="directory-count">'+number(items.length)+' '+esc(tr('منبع و متن مرجع','reference sources'))+'</p>'+items.map(item=>'<article class="codex-card"><span class="codex-tradition">'+esc(fieldText(item.tradition))+'</span><h2><a href="'+esc(item.url)+'" target="_blank" rel="noopener noreferrer">'+esc(item.title || item.work)+'</a></h2><p>'+esc([item.author,item.passage].filter(Boolean).join(' · '))+'</p></article>').join('');

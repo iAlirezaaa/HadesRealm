@@ -70,6 +70,8 @@ html body.immense-world #app :is(#world-canvas,.realm-svg-renderer,.realm-motion
 .navigator-population { display:flex; align-items:center; justify-content:center; gap:6px; font-size:12px; color:var(--muted); margin-top:9px; }
 .navigator-population > .icon { width:15px; height:15px; color:#c5b8a5; }
 .world-navigation:not(.is-expanded) { width:170px; }
+.world-navigation.is-expanded { max-height:calc(100dvh - 240px); overflow:auto; scrollbar-width:thin; overscroll-behavior:contain; }
+.minimap-ocean { fill:#93aaa316; stroke:#9ea49b44; stroke-width:.6; stroke-dasharray:3 3; }
 .immense-world .detail-panel { background:#171511f5; }
 .immense-world.panel-open .world-navigation { display:none; }
 .immense-world.panel-open .camera-tools { display:none; }

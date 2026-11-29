@@ -3,7 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SVGRenderer } from 'three/addons/renderers/SVGRenderer.js';
 import { createVectorMotionLayer } from './vector-motion.js';
-import { WORLD_CAMERA, fitWorldOverview, worldCameraFov, worldFogOffset } from './world-camera.js';
+import { WORLD_CAMERA, fitWorldOverview, worldCameraFov, worldFogRange } from './world-camera.js';
 import { createWorldFlight, sampleWorldFlight } from './world-flight.js';
 
 import { REGIONS, WORLD_BOUNDS, WORLD_METRICS, RIVER, riverCenterZ, PROCESSION_ROUTES, CROWD_DISTRICTS } from './world-layout.js';
@@ -15,6 +15,9 @@ import { createShadesWaters } from './shades-waters.js';
 import { createDepthsEnvironments } from './depths-environments.js';
 import { createBlessedEnvironments } from './blessed-environments.js';
 import { createPunishmentLandscapes } from './punishment-landscapes.js';
+import { createMemoryEnvironments } from './memory-environments.js';
+import { createBoundaryEnvironments } from './boundary-environments.js';
+import { PHASE_FOUR_REGIONS, PHASE_FOUR_LANDFORMS, PHASE_FOUR_APPROACHES } from './phase-four-layout.js';
 import { regionExploration, regionView } from './region-explorations.js';
 import { MYTH_EPISODES, MYTH_LAYOUTS, mythEpisode } from './myth-episodes.js';
 import { WORLD_PLACES } from './world-plan.js';
@@ -155,25 +158,39 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     for (const points of holes) { const hole = new THREE.Path(); points.forEach(([x, z], i) => i ? hole.lineTo(x, -z) : hole.moveTo(x, -z)); hole.closePath(); shape.holes.push(hole); }
     return shape;
   }
-  function wallGeometry(points, top, bottom, reverse = false) {
+  function wallGeometry(points, top, bottom, reverse = false, topScale = 1, bottomScale = .99) {
     const positions = [];
     points.forEach(([x, z], i) => {
       const [nx, nz] = points[(i + 1) % points.length];
-      const a = [x, top, z], b = [nx, top, nz], c = [x * 0.99, bottom, z * 0.99], d = [nx * 0.99, bottom, nz * 0.99];
+      const a = [x * topScale, top, z * topScale], b = [nx * topScale, top, nz * topScale], c = [x * bottomScale, bottom, z * bottomScale], d = [nx * bottomScale, bottom, nz * bottomScale];
       positions.push(...a, ...(reverse ? c : b), ...(reverse ? b : c), ...b, ...(reverse ? c : d), ...(reverse ? d : c));
     });
     const geometry = new THREE.BufferGeometry(); geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3)); geometry.computeVertexNormals(); return geometry;
   }
-  function land(points, y, bottom, topMaterial, holes = []) {
+  function land(points, y, bottom, topMaterial, holes = [], holeBottom = -68.6, waterline = null) {
     const geometry = new THREE.ShapeGeometry(polygon(points, holes)); geometry.rotateX(-Math.PI / 2);
     const top = mesh(world, geometry, topMaterial, 0, y, 0); top.renderOrder = -4;
     const sideMaterial = mat('#34312c', { side: THREE.DoubleSide });
-    const sides = mesh(world, wallGeometry(points, y, bottom), sideMaterial); sides.renderOrder = -5;
-    occluders.push(top, sides);
-    for (const hole of holes) {
+    const sideMeshes = [];
+    if (waterline && waterline.y > bottom && waterline.y < y) {
+      // Interpolate the original full-height slope once. Shrinking each half
+      // independently would create a ledge and move the exposed coastline.
+      const splitScale = 1 - .01 * (y - waterline.y) / (y - bottom);
+      const upper = mesh(world, wallGeometry(points, y, waterline.y, false, 1, splitScale), sideMaterial);
+      upper.renderOrder = waterline.upperOrder;
+      const submerged = mesh(world, wallGeometry(points, waterline.y, bottom, false, splitScale, .99), sideMaterial);
+      submerged.renderOrder = waterline.lowerOrder;
+      sideMeshes.push(upper, submerged);
+    } else {
+      const sides = mesh(world, wallGeometry(points, y, bottom), sideMaterial); sides.renderOrder = -5; sideMeshes.push(sides);
+    }
+    occluders.push(top, ...sideMeshes);
+    // Regional lakes supply their own shallow banks; only the original pit
+    // asks this helper for inner walls descending to the Tartarus floor.
+    for (const hole of holeBottom === null ? [] : holes) {
       // Hole normals face inward. A double-sided wall would paint the external
       // face of the underground cylinder in SVG's painter renderer.
-      const wall = mesh(world, wallGeometry(hole, y, -68.6, true), mat('#45413b', { side: THREE.FrontSide }));
+      const wall = mesh(world, wallGeometry(hole, y, holeBottom, true), mat('#45413b', { side: THREE.FrontSide }));
       // All subsurface faces precede the surface and foreground bedrock. WebGL
       // additionally depth-tests; the SVG renderer needs this explicit ordering.
       wall.renderOrder = -8.2; occluders.push(wall);
@@ -199,8 +216,7 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   land(palaceTerrace, 25, 3.4, M.rock);
   const blessedTerrace = [[-211, -106], [-205, -157], [-173, -176], [-127, -172], [-109, -143], [-116, -94], [-158, -83], [-191, -91]];
   land(blessedTerrace, 16, 3.4, M.paleGround);
-  const nightTerrace = [[105, -100], [113, -159], [153, -178], [201, -156], [218, -108], [187, -78], [142, -83]];
-  land(nightTerrace, 18, 3.4, M.dark);
+  for (const landform of PHASE_FOUR_LANDFORMS) land(landform.outline,landform.top,landform.bottom,M.ground,landform.holes||[],null,landform.waterline||null);
 
   function riverRibbon(halfWidth, material, y, order) {
     const positions = [], indices = [], segments = 144;
@@ -240,8 +256,7 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   path([[24, 3.48, -32], [21, 3.48, -48], [20, 3.48, -60]], 8.5, M.stone);
   // The continuous royal stair is built with the acropolis architecture.
   path([[47, 3.48, -10], [68, 3.48, 0], [REGIONS.tartarus.x - REGIONS.tartarus.radius - 3, 3.48, REGIONS.tartarus.z]], 5.8, M.shade, true);
-  path([[49, 3.48, -30], [79, 3.48, -59], [112, 18.1, -98]], 4.8, M.shade, true);
-  for (const [from, to, roadWidth] of [[[-116, 3.4, -80], [-127, 16, -101], 8], [[79, 3.4, -59], [112, 18, -98], 8]]) {
+  for (const [from, to, roadWidth] of [[[-116, 3.4, -80], [-127, 16, -101], 8]]) {
     const start = new THREE.Vector3(...from), end = new THREE.Vector3(...to), tangent = end.clone().sub(start);
     const count = Math.ceil(Math.hypot(tangent.x, tangent.z) / 1.8);
     for (let i = 0; i < count; i++) {
@@ -250,6 +265,18 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     }
   }
   path([[67, 3.48, 29], [56, 3.48, 14], [41, 3.48, 0]], 6.2, M.stone);
+  // Separate districts meet through visible roads and supported approaches.
+  // A short bridge over the western sea keeps the islands offshore.
+  for(const route of PHASE_FOUR_APPROACHES){
+    const curve=new THREE.CatmullRomCurve3(route.points.map(point=>new THREE.Vector3(...point)));
+    const count=Math.ceil(curve.getLength()/2.2),base=route.bridge?-9:Math.min(...route.points.map(point=>point[1]))<1?.6:3.4;
+    for(let i=0;i<=count;i++){
+      const point=curve.getPoint(i/count),tangent=curve.getTangent(i/count),rise=Math.max(.12,point.y-base);
+      box(staticTerrain,route.width,route.bridge?.25:rise,2.5,M.rock,point.x,route.bridge?point.y-.12:base+rise/2,point.z,[0,Math.atan2(tangent.x,tangent.z),0]);
+      if(route.bridge&&i%5===0)box(staticTerrain,route.width*.65,point.y-base,1.3,M.shade,point.x,(point.y+base)/2,point.z);
+      if(i%3===0)box(staticTerrain,route.width*.82,.07,1.8,M.stone,point.x,point.y+.04,point.z,[0,Math.atan2(tangent.x,tangent.z),0]);
+    }
+  }
   // Repeated paving, stelae, pillars and ruined perimeter architecture create a
   // human scale along long processional avenues without inventing new myths.
   for (let i = 0; i < 14; i++) {
@@ -502,12 +529,7 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   // The royal precinct is authored at world scale so both thrones remain open.
   addRegion('palace', () => {});
   for(const id of ['tartarus','titan-prison','phlegethon','punishments','sisyphus-slope','tantalus-pool','elysium','isles-blessed']) addRegion(id,()=>{});
-  addRegion('night-house', (s) => {
-    for (const [x, z, scale] of [[-3, -0.8, 1.1], [3, -1.2, 1.25], [0, -3.2, 1.25]]) stone(s, 2.6, M.dark, x, 2.1, z, [0.95, scale * 1.6, 1.2]);
-    stone(s, 3.1, M.rock, 0, 5.4, -1.2, [1.8, 0.65, 0.9]);
-    for (const x of [-1.35, 1.35]) box(s, 1.65, 3.8, 0.08, M.void, x, 1.9, 0.05);
-    for (let i = 0; i < 9; i++) stone(s, 0.11, M.pale, -3.4 + i * 0.85, 4.65 + Math.sin(i * 1.6) * 0.4, 1.0, [0.8, 1.6, 0.8]);
-  });
+  for(const id of Object.keys(PHASE_FOUR_REGIONS))addRegion(id,()=>{});
 
   // Distant ridgelines and deep intervening valleys establish a continuous
   // horizon. Architecture sits inside a country, rather than on a small table.
@@ -528,7 +550,9 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   const depthsEnvironments = createDepthsEnvironments({parent:world,webgl});
   const blessedEnvironments = createBlessedEnvironments({parent:world,webgl});
   const punishmentLandscapes = createPunishmentLandscapes({parent:world,webgl});
-  for (const environment of [shadesLandscape, shadesWaters,depthsEnvironments,blessedEnvironments,punishmentLandscapes]) {
+  const memoryEnvironments = createMemoryEnvironments({parent:world,webgl});
+  const boundaryEnvironments = createBoundaryEnvironments({parent:world,webgl});
+  for (const environment of [shadesLandscape, shadesWaters,depthsEnvironments,blessedEnvironments,punishmentLandscapes,memoryEnvironments,boundaryEnvironments]) {
     motionRoots.push(...environment.motionRoots); occluders.push(...environment.occluders);
     animations.push(time => environment.update(time));
   }
@@ -827,7 +851,7 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   canvas.style.touchAction = 'none'; canvas.style.cursor = 'grab';
 
   function getInfo() {
-    return { renderer: webgl ? 'webgl' : 'svg', webgl, revision: THREE.REVISION, regions: WORLD_PLACES.length, detailedRegions: WORLD_PLACES.filter(place=>place.status==='ready').length, souls: population.getInfo().total + 12, population: population.getInfo(), architecture:architecture.getInfo(),myths:myths.getInfo(),shadesLandscape:shadesLandscape.getInfo(),shadesWaters:shadesWaters.getInfo(),depths:depthsEnvironments.getInfo(),blessed:blessedEnvironments.getInfo(),punishmentLandscapes:punishmentLandscapes.getInfo(), worldWidth: WORLD_METRICS.width, worldDepth: WORLD_METRICS.depth, humanHeight: WORLD_METRICS.ordinarySoulHeight, tartarusDepth: WORLD_METRICS.tartarusDepth, focused, view: cameraView,regionViewIndex,mythId:mythView?.id||null,shotIndex:mythView?.shotIndex??null, navigationMode, cameraDistance: Math.round(camera.position.distanceTo(controls.target)), motion: motionActive(), reducedMotion: reducedMotion.matches, staticPose: !motionActive(), renderMilliseconds: Math.round(renderMilliseconds), triangles: webgl ? renderer.info.render.triangles : renderer.info.render.faces, vectorMotion: vectorMotion?.getInfo() };
+    return { renderer: webgl ? 'webgl' : 'svg', webgl, revision: THREE.REVISION, regions: WORLD_PLACES.length, detailedRegions: WORLD_PLACES.filter(place=>place.status==='ready').length, souls: population.getInfo().total + 12, population: population.getInfo(), architecture:architecture.getInfo(),myths:myths.getInfo(),shadesLandscape:shadesLandscape.getInfo(),shadesWaters:shadesWaters.getInfo(),depths:depthsEnvironments.getInfo(),blessed:blessedEnvironments.getInfo(),punishmentLandscapes:punishmentLandscapes.getInfo(),memory:memoryEnvironments.getInfo(),boundaries:boundaryEnvironments.getInfo(), worldWidth: WORLD_METRICS.width, worldDepth: WORLD_METRICS.depth, humanHeight: WORLD_METRICS.ordinarySoulHeight, tartarusDepth: WORLD_METRICS.tartarusDepth, focused, view: cameraView,regionViewIndex,mythId:mythView?.id||null,shotIndex:mythView?.shotIndex??null, navigationMode, cameraDistance: Math.round(camera.position.distanceTo(controls.target)), motion: motionActive(), reducedMotion: reducedMotion.matches, staticPose: !motionActive(), renderMilliseconds: Math.round(renderMilliseconds), triangles: webgl ? renderer.info.render.triangles : renderer.info.render.faces, vectorMotion: vectorMotion?.getInfo() };
   }
   function animate(now) {
     frame = 0; if (destroyed || paused || document.hidden) return;
@@ -854,8 +878,8 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     const started = performance.now();
     try {
       if (webgl) {
-        const fogOffset = worldFogOffset(camera.position.distanceTo(controls.target));
-        scene.fog.near = WORLD_CAMERA.fogNear + fogOffset; scene.fog.far = WORLD_CAMERA.fogFar + fogOffset;
+        const fog = worldFogRange(camera.position.distanceTo(controls.target), cameraView === 'overview' || cameraView === 'free' ? { bounds: WORLD_BOUNDS, position: camera.position, target: controls.target } : undefined);
+        scene.fog.near = fog.near; scene.fog.far = fog.far;
         renderer.render(scene, camera);
       }
       else {
@@ -891,7 +915,7 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     reducedMotion.removeEventListener('change', refreshMotion); document.removeEventListener('visibilitychange', visibilityChange);
     canvas.removeEventListener('webglcontextlost', contextLost);
     Object.entries(pointerHandlers).forEach(([event, handler]) => canvas.removeEventListener(event, handler)); vectorMotion?.destroy();
-    population.dispose();myths.dispose();shadesLandscape.dispose();shadesWaters.dispose();depthsEnvironments.dispose();blessedEnvironments.dispose();punishmentLandscapes.dispose();
+    population.dispose();myths.dispose();shadesLandscape.dispose();shadesWaters.dispose();depthsEnvironments.dispose();blessedEnvironments.dispose();punishmentLandscapes.dispose();memoryEnvironments.dispose();boundaryEnvironments.dispose();
     const disposedGeometries = new Set(), disposedMaterials = new Set();
     scene.traverse((object) => {
       if (object.geometry && !disposedGeometries.has(object.geometry)) { object.geometry.dispose(); disposedGeometries.add(object.geometry); }

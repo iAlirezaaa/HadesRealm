@@ -18,7 +18,8 @@ const firstChapter = ['threshold', 'acheron', 'cerberus-gate', 'judgement'];
 const originalPlaces = [...firstChapter, 'asphodel', 'palace', 'tartarus', 'elysium', 'night-house'];
 const phaseTwoRegions = ['asphodel', 'palace', 'persephone-garden', 'styx', 'cocytus', 'unburied-shore'];
 const phaseThreeRegions = ['tartarus','titan-prison','phlegethon','punishments','sisyphus-slope','tantalus-pool','elysium','isles-blessed'];
-const detailedPlaces = [...firstChapter, ...phaseTwoRegions,...phaseThreeRegions];
+const phaseFourRegions = ['night-house','dream-gates','mnemosyne','lethe','acherousia','taenarum','oceanus','avernus','mourning-fields'];
+const detailedPlaces = [...firstChapter, ...phaseTwoRegions,...phaseThreeRegions,...phaseFourRegions];
 const detailedRegions = [...detailedPlaces, 'charon-dock'];
 
 // Migration contract checked against the previous site's atlas before the move.
@@ -107,7 +108,7 @@ test('the research bundle has the complete release scope and stable, unique IDs'
   assert.match(knowledge.researchedAt, /^\d{4}-\d{2}-\d{2}$/);
   assert.ok(Number.isFinite(Date.parse(knowledge.researchedAt)));
   bilingual(knowledge.scope, 'scope');
-  for (const [name, count] of Object.entries({ sources: 51, regions: 28, characters: 36, stories: 10 })) {
+  for (const [name, count] of Object.entries({ sources: 54, regions: 28, characters: 39, stories: 10 })) {
     assert.ok(Array.isArray(knowledge[name]), `${name} must be a collection`);
     assert.equal(knowledge[name].length, count, `${name} release coverage changed`);
     unique(knowledge[name].map(entry => entry.id), name);
@@ -119,6 +120,7 @@ test('the research bundle has the complete release scope and stable, unique IDs'
 });
 
 test('every source has an inspectable HTTPS URL, provenance and a passage locator', () => {
+  assert.equal(new Set(knowledge.sources.map(source => source.url)).size, 50, 'passage records and distinct source pages remain separate counts');
   for (const source of knowledge.sources) {
     for (const field of ['title', 'author', 'work', 'passage', 'tradition']) text(source[field], `source.${source.id}.${field}`);
     https(source.url, `source.${source.id}.url`);
@@ -171,12 +173,12 @@ test('all 28 regions have an explicit build phase and a resolvable camera locati
   unique(PHASES.map(phase => phase.id), 'phases');
   assert.deepEqual(PHASES.map(phase => phase.id).sort(), [1, 2, 3, 4]);
   unique(WORLD_PLACES.map(place => place.id), 'world places');
-  assert.equal(WORLD_PLACES.length, 19);
+  assert.equal(WORLD_PLACES.length, 27);
   assert.deepEqual(Object.keys(REGIONS).sort(), WORLD_PLACES.map(place => place.id).sort(), 'every independent destination needs its own camera anchor');
   for (const phase of PHASES) {
     bilingual(phase.title, `phase.${phase.id}.title`);
     text(phase.descriptionFa, `phase.${phase.id}.descriptionFa`);
-    assert.equal(phase.status, {1:'ready',2:'ready',3:'ready',4:'planned'}[phase.id]);
+    assert.equal(phase.status, 'ready');
   }
   for (const place of WORLD_PLACES) {
     assert.ok(regionById.has(place.id), `map landmark ${place.id} lacks a research entry`);
@@ -207,7 +209,7 @@ test('all 28 regions have an explicit build phase and a resolvable camera locati
   assert.equal(isDetailedRegion('missing-region'), false);
 });
 
-test('the eighteen completed environments and the shared Charon dock are marked detailed', () => {
+test('the twenty-seven completed environments and the shared Charon dock are marked detailed', () => {
   assert.deepEqual(WORLD_PLACES.filter(place => place.status === 'ready').map(place => place.id).sort(), [...detailedPlaces].sort());
   assert.deepEqual(knowledge.regions.filter(region => isDetailedRegion(region.id)).map(region => region.id).sort(), [...detailedRegions].sort());
   for (const place of WORLD_PLACES) {
@@ -220,22 +222,25 @@ test('the eighteen completed environments and the shared Charon dock are marked 
   }
 });
 
-test('phase two and three are complete while phase four retains planned status', () => {
+test('all four phases retain their own scope while every researched place has a detailed setting', () => {
   assert.deepEqual(knowledge.regions.filter(region => regionPhase(region.id) === 2).map(region => region.id).sort(), [...phaseTwoRegions].sort());
   assert.deepEqual(WORLD_PLACES.filter(place => place.phase === 2 && place.status === 'ready').map(place => place.id).sort(), [...phaseTwoRegions].sort());
   assert.deepEqual(WORLD_PLACES.filter(place=>place.phase===3&&place.status==='ready').map(place=>place.id).sort(),[...phaseThreeRegions].sort());
-  assert.deepEqual(PHASES.filter(phase => phase.status === 'ready').map(phase => phase.id), [1,2,3]);
+  assert.deepEqual(knowledge.regions.filter(region => regionPhase(region.id) === 4).map(region => region.id).sort(), [...phaseFourRegions].sort());
+  assert.deepEqual(WORLD_PLACES.filter(place=>place.phase===4&&place.status==='ready').map(place=>place.id).sort(),[...phaseFourRegions].sort());
+  assert.deepEqual(PHASES.filter(phase => phase.status === 'ready').map(phase => phase.id), [1,2,3,4]);
   assert.deepEqual(PHASES.filter(phase => phase.status === 'partial').map(phase => phase.id), []);
-  assert.deepEqual(PHASES.filter(phase => phase.status === 'planned').map(phase => phase.id), [4]);
+  assert.deepEqual(PHASES.filter(phase => phase.status === 'planned').map(phase => phase.id), []);
   for (const region of knowledge.regions.filter(region => regionPhase(region.id) === 4)) {
-    assert.equal(isDetailedRegion(region.id), false, `${region.id} must retain its coming-soon environment status`);
+    assert.equal(isDetailedRegion(region.id), true, `${region.id} now needs its own completed setting`);
   }
 });
 
-test('the original thirteen anchors stay stable while six phase-three places gain cameras', () => {
+test('the original shortcut order and phase-two/three anchors survive the eight new outer destinations', () => {
   assert.deepEqual(WORLD_PLACES.slice(0,9).map(place => place.id), originalPlaces);
   const localParents = {'persephone-garden':'palace',styx:'palace',cocytus:'asphodel','unburied-shore':'acheron','titan-prison':'tartarus',phlegethon:'tartarus',punishments:'tartarus','sisyphus-slope':'punishments','tantalus-pool':'punishments','isles-blessed':'elysium'};
-  assert.deepEqual(WORLD_PLACES.slice(9).map(place => place.id), Object.keys(localParents));
+  assert.deepEqual(WORLD_PLACES.slice(9,19).map(place => place.id), Object.keys(localParents));
+  assert.deepEqual(WORLD_PLACES.slice(19).map(place => place.id), phaseFourRegions.filter(id => id !== 'night-house'));
   for (const [id,parent] of Object.entries(localParents)) {
     const place = mapPlaceForRegion(id);
     assert.equal(place.id,id, `${id} must focus its own scene`);
@@ -247,22 +252,15 @@ test('the original thirteen anchors stay stable while six phase-three places gai
   }
 });
 
-test('camera proxies never make future regions inherit a completed scene or its phase', () => {
-  // These planned places intentionally focus an already-built or earlier-phase area.
-  // They must still display their own schedule, even if camera navigation is available.
-  const cases = {
-    acherousia: [4, 'acheron'],
-    oceanus: [4, 'threshold'],
-    taenarum: [4, 'threshold'],
-    avernus: [4, 'threshold'],
-    lethe: [4, 'elysium'],
-    mnemosyne: [4, 'elysium'],
-    'mourning-fields': [4, 'asphodel'],
-  };
-  for (const [id, [phase, proxy]] of Object.entries(cases)) {
-    assert.equal(mapPlaceForRegion(id).id, proxy);
-    assert.equal(regionPhase(id), phase, `${id} must keep its explicit phase`);
-    assert.equal(isDetailedRegion(id), false, `${id} has lore and a camera proxy, not a finished environment`);
+test('the nine phase-four places focus independent settings and only Charon shares an anchor', () => {
+  assert.deepEqual(REGION_GROUPS, {'charon-dock':'acheron'});
+  const oldProxies = {acherousia:'acheron',oceanus:'threshold',taenarum:'threshold',avernus:'threshold',lethe:'elysium',mnemosyne:'elysium','mourning-fields':'asphodel'};
+  for (const id of phaseFourRegions) {
+    assert.equal(mapPlaceForRegion(id).id, id, `${id} must no longer redirect to another tradition's setting`);
+    assert.equal(regionPhase(id), 4, `${id} must keep its explicit phase`);
+    assert.equal(isDetailedRegion(id), true);
+    assert.equal(REGION_GROUPS[id], undefined);
+    if (oldProxies[id]) assert.notDeepEqual(REGIONS[id], REGIONS[oldProxies[id]], `${id} must have an independent camera, not a relabelled proxy`);
   }
 });
 

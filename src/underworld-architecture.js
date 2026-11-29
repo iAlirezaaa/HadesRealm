@@ -124,7 +124,7 @@ export function createSovereignArchitecture({ parent, webgl = true }) {
   // high rear vault leaves the navigable valley and all narrative cameras open.
   const back = group('cavern-royal-backwall');
   for(let i=0;i<22;i++) {
-    const x=-330+i*31, h=108+((i*37)%86), z=-223-((i*11)%29);
+    const x=-445+i*40, h=108+((i*37)%86), z=-410-((i*11)%29);
     const p=rock(back,1,i%3?M.charcoal:M.basalt,x,h*.47,z,[23,h*.65,27]); p.rotation.y=i*.37;
     box(back,15+(i%3)*5,h*.78,17,M.cutStone,x-8,h*.35,z+17,[0,.15*Math.sin(i),.03*Math.sin(i*1.3)]);
     rock(back,1,M.charcoal,x+5,h+28,z-8,[30,27,41]);
@@ -133,8 +133,11 @@ export function createSovereignArchitecture({ parent, webgl = true }) {
   batch(back, true);
   for(const side of [-1,1]) {
     const cliffs=group(side<0?'cavern-west-escarpment':'cavern-east-escarpment');
-    for(let i=0;i<13;i++) {
-      const z=-190+i*27, x=side*((side<0?394:269)+((i*7)%21)), h=90+((i*29)%80);
+    for(let i=0;i<20;i++) {
+      const z=-370+i*30, x=side*((side<0?506:410)+((i*7)%21)), h=90+((i*29)%80);
+      // Oceanus has no opposing western bank. The cavern resumes beyond the
+      // northern and southern coastal districts, leaving this vista open.
+      if(side<0&&z>-240&&z<40)continue;
       const p=rock(cliffs,1,i%3?M.basalt:M.charcoal,x,h*.36,z,[27,h*.62,22]);p.rotation.y=i*.29;
       box(cliffs,18,h*.8,15,M.cutStone,x-side*13,h*.34,z-5,[0,side*.23,.05*side]);
       if(i<8)rock(cliffs,1,M.black,x-side*7,195+(i%3)*14,z,[30,40,27]);
@@ -143,14 +146,14 @@ export function createSovereignArchitecture({ parent, webgl = true }) {
   }
   const vault=group('hanging-vault-and-distant-depth');
   for(let i=0;i<10;i++) {
-    const x=-250+i*55, z=-290-(i%3)*15;
+    const x=-380+i*85, z=-455-(i%3)*15;
     rock(vault,1,M.black,x,238+(i%4)*13,z,[72,35,75]);
     cylinder(vault,17,1,57+(i%4)*18,i%2?M.charcoal:M.basalt,x,184,z+30,5,[0,0,.12*Math.sin(i)]);
   }
   // Far-facing stepped terraces provide a layered horizon in a cavern rather
   // than a solitary floating plinth. These remain environmental silhouettes.
   for(let i=0;i<8;i++) {
-    const x=-212+i*61,z=-207-(i%2)*14;
+    const x=-310+i*87,z=-389-(i%2)*14;
     box(vault,39,9,27,M.charcoal,x,21,z);
     for(let p=0;p<4;p++)box(vault,2.4,22+(i%3)*4,2.8,M.stone,x-12+p*8,37,z+8);
     box(vault,36,2.5,5,M.cutStone,x,49+(i%3)*2,z+8);

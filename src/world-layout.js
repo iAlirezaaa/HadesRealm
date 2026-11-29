@@ -1,7 +1,8 @@
-// Spatial design in world metres: a project interpretation of the researched
-// traditions, never a canonical ancient map. Ordinary souls remain 1.7m tall.
-export const WORLD_BOUNDS = Object.freeze({ minX: -340, maxX: 245, minZ: -235, maxZ: 158, minY: -70, maxY: 112 });
-export const WORLD_METRICS = Object.freeze({ width: 585, depth: 393, ordinarySoulHeight: 1.7, tartarusDepth: 72, mainLandY: 3.4 });
+import { PHASE_FOUR_BOUNDS, PHASE_FOUR_REGIONS } from './phase-four-layout.js';
+// Authored design units, never a canonical ancient map or historical distance.
+// Ordinary souls retain their 1.7-unit human scale as the country expands.
+export const WORLD_BOUNDS = PHASE_FOUR_BOUNDS;
+export const WORLD_METRICS = Object.freeze({ width: WORLD_BOUNDS.maxX-WORLD_BOUNDS.minX, depth: WORLD_BOUNDS.maxZ-WORLD_BOUNDS.minZ, ordinarySoulHeight: 1.7, tartarusDepth: 72, mainLandY: 3.4 });
 export const RIVER = Object.freeze({ minX: -245, maxX: 245, waterY: -1.2, halfWidth: 15 });
 export const riverCenterZ = (x) => 67 + Math.sin(x * 0.018) * 12;
 // The atlas and the native landforms share these exact shorelines. The three
@@ -38,6 +39,7 @@ export const REGIONS = Object.freeze({
   'tantalus-pool': { x: 155, z: -52, y: 3.4, height: 12, radius: 15, span: 50, scale: 1 },
   'isles-blessed': { x: -281, z: -153, y: 8, height: 30, radius: 55, span: 160, scale: 1 },
   'unburied-shore': { x: -204, z: 113, y: 0.6, height: 10, radius: 26, span: 78, scale: 1 },
+  ...PHASE_FOUR_REGIONS,
 });
 // These public routes also constrain the crowd simulation to existing ground.
 export const PROCESSION_ROUTES = Object.freeze([

@@ -7,6 +7,7 @@
 .place-heading strong { display:block; font-size:16px; font-weight:500; line-height:1.65; }
 .place-collapse { width:44px; height:44px; padding:10px; flex:none; background:transparent; }
 .place-detail { border-top:1px solid var(--gold-line); margin-top:10px; padding-top:10px; }
+.place-tradition { color:var(--old-gold); font-size:12px; line-height:1.65; margin-bottom:5px; }
 .place-caption h2 { margin:0 0 5px; font-size:21px; font-weight:500; line-height:1.5; color:var(--bone); }
 .place-caption p { font-size:16px; line-height:1.85; color:#c8c5b5; margin:0; }
 .place-views { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; margin-top:10px; }

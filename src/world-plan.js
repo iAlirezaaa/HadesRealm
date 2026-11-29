@@ -7,7 +7,7 @@ export const WORLD_PLACES = [
   {id:'palace', title:{fa:'کاخ هادس و پرسفونه',en:'House of Hades & Persephone'}, icon:'citadel', phase:2, status:'ready'},
   {id:'tartarus', title:{fa:'ژرفای تارتاروس',en:'Tartarus'}, icon:'abyss', phase:3, status:'ready'},
   {id:'elysium', title:{fa:'الیزیوم',en:'Elysium'}, icon:'elysium', phase:3, status:'ready'},
-  {id:'night-house', title:{fa:'آستانهٔ شب',en:'The House of Night'}, icon:'moon', phase:4, status:'planned'},
+  {id:'night-house', title:{fa:'آستانهٔ شب',en:'The House of Night'}, icon:'moon', phase:4, status:'ready'},
   // New local cameras follow the original nine so the 1–9 shortcuts stay stable.
   // Parent is a navigation grouping, not an ancient containment claim.
   {id:'persephone-garden', title:{fa:'بیشهٔ پرسفونه',en:'Persephone’s Grove'}, icon:'garden', phase:2, status:'ready', local:true, parent:'palace'},
@@ -20,20 +20,25 @@ export const WORLD_PLACES = [
   {id:'sisyphus-slope', title:{fa:'شیب سیزیف',en:'The Slope of Sisyphus'}, icon:'abyss', phase:3, status:'ready', local:true, parent:'punishments'},
   {id:'tantalus-pool', title:{fa:'برکهٔ تانتالوس',en:'The Pool of Tantalus'}, icon:'garden', phase:3, status:'ready', local:true, parent:'punishments'},
   {id:'isles-blessed', title:{fa:'جزایر خجستگان',en:'Isles of the Blessed'}, icon:'elysium', phase:3, status:'ready', local:false, parent:'elysium'},
+  {id:'dream-gates',title:{fa:'دروازه‌های خورشید و رؤیا',en:'Sun Gates and Dreams'},icon:'gates',phase:4,status:'ready'},
+  {id:'mnemosyne',title:{fa:'چشمهٔ یاد',en:'The Water of Memory'},icon:'garden',phase:4,status:'ready'},
+  {id:'lethe',title:{fa:'دشت لته و رود آمِلِس',en:'Lethe and Ameles'},icon:'boat',phase:4,status:'ready'},
+  {id:'acherousia',title:{fa:'دریاچهٔ آکروسیا',en:'The Acherusian Lake'},icon:'boat',phase:4,status:'ready'},
+  {id:'taenarum',title:{fa:'غار تاینارون',en:'The Cave at Taenarum'},icon:'gates',phase:4,status:'ready'},
+  {id:'oceanus',title:{fa:'مرز اوکئانوس',en:'The Oceanus Boundary'},icon:'boat',phase:4,status:'ready'},
+  {id:'avernus',title:{fa:'آوِرنوس',en:'Avernus'},icon:'gates',phase:4,status:'ready'},
+  {id:'mourning-fields',title:{fa:'دشت‌های سوگ',en:'The Mourning Fields'},icon:'garden',phase:4,status:'ready'},
 ];
 export const FIRST_JOURNEY = ['threshold','acheron','cerberus-gate','judgement'];
 export const PHASES = [
   {id:1,title:{fa:'آستانه‌ها و انتخاب مسیر',en:'Thresholds & choices'},status:'ready',descriptionFa:'ورودی صخره‌ای، آکرون و خارون، دروازهٔ سربروس و دادگاه سه داور با محیط تفصیلی سه‌بعدی و حرکت‌های محیطی. سفر نخست از این چهار ایستگاه می‌گذرد.'},
   {id:2,title:{fa:'سرزمین سایه‌ها و خانهٔ فرمانروایان',en:'The shades & the royal house'},status:'ready',descriptionFa:'دشت آسفودل و هرمسِ راهبر، بیشهٔ مستقلِ سپیدار و بیدِ پرسفونه، سرچشمهٔ استیکس با ایریس، درهٔ کوکیتوس و کرانهٔ ناآرامان در کنار بارگاه تفصیلی آماده‌اند. پنج محیط تازه، پانزده نمای محلی، حرکتِ ساکنان و آب و مسیرِ اختیاریِ فصل دوم دارند؛ پژوهش و مقصدهای سایت از ابتدا در دسترس‌اند.'},
   {id:3,title:{fa:'ژرفا و سرزمین نیک‌بختان',en:'The depths & the blessed'},status:'ready',descriptionFa:'هشت محیطِ ژرفای تارتاروس، زندان تیتان‌ها و صد‌دستان، فلگتون، گذرگاه کیفرها، شیب سیزیف، برکهٔ تانتالوس، الیزیوم و جزایر خجستگان با دوربین مستقل و بیست‌وچهار نمای ناحیه‌ای آماده‌اند. زندان کیهانی از کیفرهای انسانی جداست؛ روایت‌های هومر، هزیود، افلاطون و نویسندگان رومی در منابع تفکیک می‌شوند. این فصل اختیاری است و مقصدها به پیشروی در آن وابسته نیستند.'},
-  {id:4,title:{fa:'حافظه، رؤیا و روایت‌های دیگر',en:'Memory, dreams & other traditions'},status:'planned',descriptionFa:'خانهٔ شب، سنگ سپید، دروازه‌های خورشید و سرزمین خواب‌ها، لته و آبِ یاد، دریاچهٔ آکروسیا، ورودی‌های جغرافیایی و خوانش‌های رومی. هیچ تاریخ انتشار قطعی برای این فازها اعلام نشده است.'},
+  {id:4,title:{fa:'حافظه، رؤیا و روایت‌های دیگر',en:'Memory, dreams & other traditions'},status:'ready',descriptionFa:'نه محیطِ خانهٔ شب، دروازه‌های خورشید و رؤیا، چشمهٔ یاد، لته و آمِلِس، آکروسیا، تاینارون، اوکئانوس، آوِرنوس و دشت‌های سوگ با بیست‌وهفت نمای ناحیه‌ای آماده‌اند. سرزمین در شمال، شرق و جنوب گسترش یافته و مقیاس انسانیِ محیط‌های پیشین حفظ شده است. سنت‌های هومری، هزیودی، افلاطونی، لوح‌های زرین و روایت رومی با برچسب و منابعِ جدا خوانده می‌شوند. مسیرِ اختیاریِ فصل، جای مکان و نمای آخر را مستقل از فصل‌های دیگر نگه می‌دارد.'},
 ];
 // Camera proxies are project navigation aids, not ancient adjacency or containment claims.
 export const REGION_GROUPS = {
   'charon-dock':'acheron',
-  'mourning-fields':'asphodel',
-  'lethe':'elysium','mnemosyne':'elysium','acherousia':'acheron',
-  'dream-gates':'night-house','oceanus':'threshold','taenarum':'threshold','avernus':'threshold',
 };
 export const REGION_PHASES = {
   threshold:1, acheron:1, 'charon-dock':1, 'cerberus-gate':1, judgement:1,

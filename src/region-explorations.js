@@ -1,5 +1,6 @@
 import { PHASE_THREE_EXPLORATIONS, DEPTHS_ROUTE } from './phase-three-explorations.js';
-export { DEPTHS_ROUTE };
+import { PHASE_FOUR_EXPLORATIONS, MEMORY_ROUTE } from './phase-four-explorations.js';
+export { DEPTHS_ROUTE, MEMORY_ROUTE };
 // Authored camera compositions and a suggested route through phase two.
 // Their order and coordinates are design decisions, not ancient geography.
 export const SHADES_ROUTE = Object.freeze(['asphodel','persephone-garden','cocytus','styx','unburied-shore','palace']);
@@ -47,9 +48,14 @@ export const SHADES_EXPLORATIONS = {
   },
 };
 
-export const REGION_EXPLORATIONS = {...SHADES_EXPLORATIONS,...PHASE_THREE_EXPLORATIONS};
-export function regionChapter(id) { return regionExploration(id)?.chapter==='depths' ? {id:'depths',title:{fa:'ژرفا و نیک‌بختی',en:'DEPTHS & THE BLESSED'}} : {id:'shades',title:{fa:'فصل سایه‌ها',en:'THE SHADES'}}; }
-export function nextRegionPlace(id) { const route=DEPTHS_ROUTE.includes(id)?DEPTHS_ROUTE:SHADES_ROUTE;const index=route.indexOf(id);return index<0?null:route[index+1]||null; }
+export const REGION_EXPLORATIONS = {...SHADES_EXPLORATIONS,...PHASE_THREE_EXPLORATIONS,...PHASE_FOUR_EXPLORATIONS};
+export const EXPLORATION_CHAPTERS = Object.freeze({
+  shades:{id:'shades',title:{fa:'فصل سایه‌ها',en:'THE SHADES'},icon:'soul',route:SHADES_ROUTE},
+  depths:{id:'depths',title:{fa:'ژرفا و نیک‌بختی',en:'DEPTHS & THE BLESSED'},icon:'abyss',route:DEPTHS_ROUTE},
+  memory:{id:'memory',title:{fa:'حافظه، رؤیا و مرزها',en:'MEMORY, DREAMS & BOUNDARIES'},icon:'moon',route:MEMORY_ROUTE},
+});
+export function regionChapter(id) { return EXPLORATION_CHAPTERS[regionExploration(id)?.chapter] || EXPLORATION_CHAPTERS.shades; }
+export function nextRegionPlace(id) { const route=Object.values(EXPLORATION_CHAPTERS).find(chapter=>chapter.route.includes(id))?.route;const index=route?.indexOf(id)??-1;return index<0?null:route[index+1]||null; }
 export function regionExploration(id) { return Object.hasOwn(REGION_EXPLORATIONS,id) ? REGION_EXPLORATIONS[id] : null; }
 export function regionView(id,index=0) { return Number.isInteger(index) ? regionExploration(id)?.views[index] || null : null; }
 export function nextShadePlace(id) { const index=SHADES_ROUTE.indexOf(id); return index<0?null:SHADES_ROUTE[index+1] || null; }
