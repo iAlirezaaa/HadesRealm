@@ -259,7 +259,9 @@ export function createSovereignArchitecture({ parent, webgl = true }) {
   // commemorative forms. Their reliefs are abstract, with no forged epitaphs.
   const cemetery=group('road-of-memory');
   for(let i=0;i<24;i++) {
-    const x=-214+(i%4)*9, z=31-Math.floor(i/4)*15, height=4.6+(i%4)*1.0;
+    // The memorial approach sits east of the Homeric grove, leaving its
+    // willow shore and water legible from the authored close cameras.
+    const x=-166+(i%4)*9, z=40-Math.floor(i/4)*7, height=4.6+(i%4)*1.0;
     const g=new THREE.Group();g.position.set(x,3.4,z);g.rotation.y=.35+((i%3)-1)*.12;cemetery.add(g);
     box(g,4.1,.55,2.5,M.basalt,0,.275,0);
     box(g,2.8,height,.82,M.stone,0,.55+height/2,0);
@@ -275,6 +277,9 @@ export function createSovereignArchitecture({ parent, webgl = true }) {
   for(const side of [-1,1]) {
     const catacombs=group(side<0?'western-rock-cut-necropolis':'eastern-rock-cut-necropolis');
     for(let i=0;i<9;i++) {
+      // Open the western cliff around the independent Cocytus and grove.
+      // The remaining façades frame their approaches rather than occupy them.
+      if(side<0 && i>=3 && i<=7)continue;
       // The east burial wall opens away from Ixion's approaching camera.
       const x=side*(213+(i%3)*8+(side>0&&i===6?24:0)),z=-160+i*25,base=6+(i%3)*8;
       const g=new THREE.Group();g.position.set(x,base,z);g.rotation.y=side<0?Math.PI/2:-Math.PI/2;catacombs.add(g);

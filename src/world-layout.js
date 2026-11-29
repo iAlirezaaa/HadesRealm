@@ -14,6 +14,10 @@ export const REGIONS = Object.freeze({
   tartarus: { x: 139, z: 5, y: -30, height: 16, radius: 43, span: 140, scale: 1 },
   elysium: { x: -155, z: -128, y: 16, height: 34, radius: 42, span: 136, scale: 5.4 },
   'night-house': { x: 156, z: -115, y: 18, height: 67, radius: 42, span: 144, scale: 6.0 },
+  'persephone-garden': { x: -199, z: -10, y: 3.4, height: 33, radius: 32, span: 90, scale: 1 },
+  styx: { x: 103, z: -178, y: 3.4, height: 48, radius: 27, span: 100, scale: 1 },
+  cocytus: { x: -214, z: -66, y: 3.4, height: 18, radius: 24, span: 75, scale: 1 },
+  'unburied-shore': { x: -204, z: 113, y: 0.6, height: 10, radius: 26, span: 78, scale: 1 },
 });
 // These public routes also constrain the crowd simulation to existing ground.
 export const PROCESSION_ROUTES = Object.freeze([

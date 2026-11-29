@@ -3,23 +3,28 @@ export const WORLD_PLACES = [
   {id:'acheron', title:{fa:'کرانهٔ آکرون',en:'Acheron Crossing'}, icon:'boat', phase:1, status:'ready'},
   {id:'cerberus-gate', title:{fa:'دروازهٔ سربروس',en:'Cerberus Gate'}, icon:'hound', phase:1, status:'ready'},
   {id:'judgement', title:{fa:'دادگاه و دوراهی',en:'The Judgement Meadow'}, icon:'scales', phase:1, status:'ready'},
-  {id:'asphodel', title:{fa:'دشت آسفودل',en:'Asphodel Meadows'}, icon:'flower', phase:2, status:'planned'},
+  {id:'asphodel', title:{fa:'دشت آسفودل',en:'Asphodel Meadows'}, icon:'flower', phase:2, status:'ready'},
   {id:'palace', title:{fa:'کاخ هادس و پرسفونه',en:'House of Hades & Persephone'}, icon:'citadel', phase:2, status:'ready'},
   {id:'tartarus', title:{fa:'ژرفای تارتاروس',en:'Tartarus'}, icon:'abyss', phase:3, status:'planned'},
   {id:'elysium', title:{fa:'الیزیوم',en:'Elysium'}, icon:'elysium', phase:3, status:'planned'},
   {id:'night-house', title:{fa:'آستانهٔ شب',en:'The House of Night'}, icon:'moon', phase:4, status:'planned'},
+  // New local cameras follow the original nine so the 1–9 shortcuts stay stable.
+  // Parent is a navigation grouping, not an ancient containment claim.
+  {id:'persephone-garden', title:{fa:'بیشهٔ پرسفونه',en:'Persephone’s Grove'}, icon:'garden', phase:2, status:'ready', local:true, parent:'palace'},
+  {id:'styx', title:{fa:'استیکس و جایگاه سوگند',en:'Styx and the Oath Sanctuary'}, icon:'boat', phase:2, status:'ready', local:true, parent:'palace'},
+  {id:'cocytus', title:{fa:'رود کوکیتوس',en:'Cocytus'}, icon:'boat', phase:2, status:'ready', local:true, parent:'asphodel'},
+  {id:'unburied-shore', title:{fa:'کرانهٔ ناآرامان',en:'Shore of the Unburied'}, icon:'soul', phase:2, status:'ready', local:true, parent:'acheron'},
 ];
 export const FIRST_JOURNEY = ['threshold','acheron','cerberus-gate','judgement'];
 export const PHASES = [
   {id:1,title:{fa:'آستانه‌ها و انتخاب مسیر',en:'Thresholds & choices'},status:'ready',descriptionFa:'ورودی صخره‌ای، آکرون و خارون، دروازهٔ سربروس و دادگاه سه داور با محیط تفصیلی سه‌بعدی و حرکت‌های محیطی. سفر نخست از این چهار ایستگاه می‌گذرد.'},
-  {id:2,title:{fa:'سرزمین سایه‌ها و خانهٔ فرمانروایان',en:'The shades & the royal house'},status:'partial',descriptionFa:'بارگاه تفصیلیِ هادس و پرسفونه ساخته شده؛ روایت‌های زندهٔ ثروتِ زمین، بازگشت پرسفونه و اورفئوس نیز قابل تماشا هستند. محیط کامل آسفودل، بیشهٔ پرسفونه، استیکس و کوکیتوس، مسیرهای محلی و ساکنان ویژه همچنان در دست ساخت‌اند.'},
+  {id:2,title:{fa:'سرزمین سایه‌ها و خانهٔ فرمانروایان',en:'The shades & the royal house'},status:'ready',descriptionFa:'دشت آسفودل و هرمسِ راهبر، بیشهٔ مستقلِ سپیدار و بیدِ پرسفونه، سرچشمهٔ استیکس با ایریس، درهٔ کوکیتوس و کرانهٔ ناآرامان در کنار بارگاه تفصیلی آماده‌اند. پنج محیط تازه، پانزده نمای محلی، حرکتِ ساکنان و آب و مسیرِ اختیاریِ فصل دوم دارند؛ پژوهش و مقصدهای سایت از ابتدا در دسترس‌اند.'},
   {id:3,title:{fa:'ژرفا و سرزمین نیک‌بختان',en:'The depths & the blessed'},status:'partial',descriptionFa:'سه صحنهٔ متحرک سیزیف، تانتالوس و ایکسیون با منابع و تفاوت روایت‌ها آماده‌اند. تکمیل سراسر تارتاروس، زندان تایتان‌ها و نگهبانان صد‌دست، الیزیوم و جزایر نیک‌بختان در فاز بعدی انجام می‌شود؛ این صحنه‌ها به معنی تکمیل قلمرو نیستند.'},
   {id:4,title:{fa:'حافظه، رؤیا و روایت‌های دیگر',en:'Memory, dreams & other traditions'},status:'planned',descriptionFa:'خانهٔ شب، سنگ سپید، دروازه‌های خورشید و سرزمین خواب‌ها، لته و آبِ یاد، دریاچهٔ آکروسیا، ورودی‌های جغرافیایی و خوانش‌های رومی. هیچ تاریخ انتشار قطعی برای این فازها اعلام نشده است.'},
 ];
 // Camera proxies are project navigation aids, not ancient adjacency or containment claims.
 export const REGION_GROUPS = {
-  'charon-dock':'acheron', 'unburied-shore':'acheron',
-  'persephone-garden':'palace', 'styx':'palace','cocytus':'asphodel',
+  'charon-dock':'acheron',
   'phlegethon':'tartarus','titan-prison':'tartarus','punishments':'tartarus',
   'sisyphus-slope':'tartarus','tantalus-pool':'tartarus','mourning-fields':'asphodel',
   'lethe':'elysium','mnemosyne':'elysium','isles-blessed':'elysium','acherousia':'acheron',

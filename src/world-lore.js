@@ -42,12 +42,12 @@ export function createLoreRenderer({tr,local,esc,number,icon,heading,getVisited,
     const next=FIRST_JOURNEY.find(id=>!visited.has(id)) || FIRST_JOURNEY[0];
     const done=FIRST_JOURNEY.filter(id=>visited.has(id)).length;
     return '<div class="eyebrow"><span class="eyebrow-line"></span>'+esc(tr('هادس · پلوتون','HADES · PLOUTON'))+'</div>'+
-      '<h1>'+esc(tr('در بارگاهِ نادیدنی','At the unseen court'))+'</h1>'+
-      '<p class="intro-lead">'+esc(tr('به فرمانروایی هادس و پرسفونه قدم بگذار؛ میان سنگ، طلا، هزاران سایه و افسانه‌هایی که هنوز در حرکت‌اند.','Enter the dominion of Hades and Persephone: stone, gold, thousands of shades, and myths still in motion.'))+'</p>'+
+      '<h1>'+esc(tr('در سرزمینِ سایه‌ها','In the land of shades'))+'</h1>'+
+      '<p class="intro-lead">'+esc(tr('از دشتِ بی‌پایان تا آبِ سوگند؛ هرمس راه را نشان می‌دهد. میان هزاران سایه، بیشه‌های کهن و افسانه‌های زنده سفر کن.','From the wide meadow to the water of oaths, Hermes shows the way. Travel among thousands of shades, ancient groves and living myths.'))+'</p>'+
       '<div class="sovereign-rule" aria-hidden="true"></div>'+
       '<div class="world-chapter"><span>'+esc(tr('فصل آستانه‌ها','THE THRESHOLDS'))+'</span><strong>'+number(done)+' / '+number(FIRST_JOURNEY.length)+'</strong></div>'+
-      '<button class="primary-button world-start" data-action="myth-start" data-myth="plouton" type="button">'+icon('citadel')+esc(tr('ورود به بارگاه','Enter the royal court'))+'</button>'+
-      '<div class="world-intro-actions"><button class="text-button" data-action="myths" type="button">'+icon('theatre')+esc(tr('افسانه‌ها','The myths'))+'</button><button class="text-button" data-action="world-start" data-region="'+next+'" type="button">'+icon('gates')+esc(done?tr('ادامهٔ سفر','Continue the journey'):tr('سفر آستانه‌ها','The thresholds'))+'</button></div>'+
+      '<button class="primary-button world-start" data-action="world-start" data-region="asphodel" type="button">'+icon('soul')+esc(tr('کاوش دشت آسفودل','Explore Asphodel'))+'</button>'+
+      '<div class="world-intro-actions"><button class="text-button" data-action="myth-start" data-myth="plouton" type="button">'+icon('citadel')+esc(tr('بارگاه هادس','The royal court'))+'</button><button class="text-button" data-action="world-start" data-region="'+next+'" type="button">'+icon('gates')+esc(done?tr('ادامهٔ سفر آستانه‌ها','Continue the thresholds'):tr('سفر آستانه‌ها','The thresholds'))+'</button></div>'+
       '<p class="world-map-note">'+esc(tr('الهام از متون و آثار باستانی؛ منابع در دانشنامه.','Inspired by ancient texts and objects. Sources in the codex.'))+'</p>'+
       '<div class="world-legend"><span><i></i>'+esc(tr('قابل کاوش','Ready to explore'))+'</span><span><i class="planned"></i>'+esc(tr('به‌زودی؛ اطلاعات آماده','Coming soon; lore available'))+'</span></div>';
   }
