@@ -3,6 +3,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SVGRenderer } from 'three/addons/renderers/SVGRenderer.js';
 import { createVectorMotionLayer } from './vector-motion.js';
+import { WORLD_CAMERA, fitWorldOverview, worldCameraFov, worldFogOffset } from './world-camera.js';
+import { createWorldFlight, sampleWorldFlight } from './world-flight.js';
 
 import { REGIONS, WORLD_BOUNDS, WORLD_METRICS, RIVER, riverCenterZ, PROCESSION_ROUTES, CROWD_DISTRICTS } from './world-layout.js';
 import { createUnderworldPopulation } from './underworld-population.js';
@@ -10,9 +12,13 @@ import { createSovereignArchitecture } from './underworld-architecture.js';
 import { createMythScenes } from './myth-scenes.js';
 import { createShadesLandscape } from './shades-landscape.js';
 import { createShadesWaters } from './shades-waters.js';
+import { createDepthsEnvironments } from './depths-environments.js';
+import { createBlessedEnvironments } from './blessed-environments.js';
+import { createPunishmentLandscapes } from './punishment-landscapes.js';
 import { regionExploration, regionView } from './region-explorations.js';
 import { MYTH_EPISODES, MYTH_LAYOUTS, mythEpisode } from './myth-episodes.js';
 import { WORLD_PLACES } from './world-plan.js';
+import { pickWorldTarget } from './world-picking.js';
 
 // An expansive spatial interpretation; phase status remains owned by world-plan.
 const PALETTE = { red: '#EF4B32', dark: '#131211', charcoal: '#292723', bone: '#E6D9C7', ink: '#F2EDE5' };
@@ -35,7 +41,7 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   const materials = new Set(), motionRoots = [], occluders = [], hitTargets = [], animations = [];
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(PALETTE.dark);
-  scene.fog = new THREE.Fog(PALETTE.dark, 330, 1000);
+  scene.fog = new THREE.Fog(PALETTE.dark, WORLD_CAMERA.fogNear, WORLD_CAMERA.fogFar);
 
   try {
     const options = { antialias: true, alpha: false, powerPreference: 'high-performance' };
@@ -57,17 +63,18 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
   if (webgl) { renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; }
 
-  const camera = new THREE.PerspectiveCamera(43, 1, 0.2, 1900);
-  const overviewTarget = new THREE.Vector3(-2, 1, -29);
+  const camera = new THREE.PerspectiveCamera(WORLD_CAMERA.desktopFov, 1, 0.2, WORLD_CAMERA.far);
+  const overviewTarget = new THREE.Vector3(-47, 1, -39);
   const arrivalTarget = new THREE.Vector3(15, 27, -87);
   const arrivalOffset = new THREE.Vector3(151, 112, 224);
-  const overviewOffset = new THREE.Vector3(254, 328, 468);
-  const mobileOffset = new THREE.Vector3(190, 510, 624);
+  const overviewOffset = new THREE.Vector3(290, 365, 520);
+  const mobileOffset = new THREE.Vector3(225, 540, 685);
   camera.position.copy(overviewTarget).add(overviewOffset); camera.lookAt(overviewTarget);
+  const fittedOverviewPosition = camera.position.clone();
   const controls = new OrbitControls(camera, canvas);
   controls.target.copy(overviewTarget); controls.enableDamping = webgl && motionActive(); controls.dampingFactor = 0.09;
   controls.screenSpacePanning = false; controls.minPolarAngle = Math.PI * 0.13; controls.maxPolarAngle = Math.PI * 0.43;
-  controls.minDistance = 12; controls.maxDistance = 1150; controls.rotateSpeed = 0.42; controls.panSpeed = 0.88;
+  controls.minDistance = 12; controls.maxDistance = WORLD_CAMERA.maxDistance; controls.rotateSpeed = 0.42; controls.panSpeed = 0.88;
   controls.zoomSpeed = 0.9;
   controls.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE };
   controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_PAN };
@@ -494,43 +501,7 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   for (const id of ['asphodel', 'persephone-garden', 'styx', 'cocytus', 'unburied-shore']) addRegion(id, () => {});
   // The royal precinct is authored at world scale so both thrones remain open.
   addRegion('palace', () => {});
-  addRegion('tartarus', (s) => {
-    const underground = (object, order = -8.1) => {
-      object.userData.preserveRenderOrder = true; object.renderOrder = order;
-      object.castShadow = false; return object;
-    };
-    const bottom = underground(cylinder(s, 35, 35, 0.1, M.void, 0, -38.65, 0, 28), -8.3);
-    bottom.scale.z = 0.79;
-    for (let i = 0; i < 25; i++) {
-      const angle = i / 25 * Math.PI * 2, radius = 42;
-      stone(s, 3.5 + i % 4, i % 3 ? M.rock : M.shade, Math.cos(angle) * radius, 34.7, Math.sin(angle) * radius * 0.79, [1.4, 0.9, 1]);
-      if (i % 2 === 0) {
-        underground(box(s, 0.4, 43, 0.5, M.ember, Math.cos(angle) * 39.5, 6, Math.sin(angle) * 39.5 * 0.79, [0.06 * Math.cos(angle), 0, -0.06 * Math.sin(angle)]));
-      }
-    }
-    // A distant bronze-barred threshold above a genuinely deep chasm.
-    for (const side of [-1, 1]) {
-      box(s, 3.3, 17, 3.3, M.woodEdge, -38.7, 39.5, side * 8.0);
-      cylinder(s, 0.6, 1.0, 10, M.woodEdge, -38.7, 45, side * 8.0, 6);
-    }
-    box(s, 3.9, 2.1, 20, M.stone, -38.7, 48.2, 0);
-    for (let z = -6.2; z <= 6.2; z += 2.05) box(s, 0.5, 13.2, 0.55, M.woodEdge, -38.7, 39.8, z);
-    for (let i = 0; i < 12; i++) {
-      const a = i * 2.399, r = 18 + i % 5 * 3;
-      underground(stone(s, 3, M.rock, Math.cos(a) * r, -36.2, Math.sin(a) * r * 0.73, [1.5, 1.2, 1]));
-    }
-  });
-  addRegion('elysium', (s) => {
-    const field = cylinder(s, 6.3, 7.3, 0.75, M.paleGround, 0, -0.1, 0, 18); field.scale.z = 0.82;
-    const clearing = cylinder(s, 4.9, 5.3, 0.12, M.stone, 0, 0.33, 0, 18); clearing.scale.z = 0.8;
-    for (const [x, z] of [[-4.3, -1.9], [3.7, -2.9], [4.3, 1.8], [-3.7, 2.4]]) {
-      cylinder(s, 0.15, 0.29, 2.0, M.shade, x, 1.25, z, 5);
-      stone(s, 1.1, M.leaf, x, 2.75, z, [1.35, 0.8, 1.1]);
-      stone(s, 0.75, M.pale, x + 0.45, 3.05, z - 0.2, [1.2, 0.7, 1.2]);
-    }
-    for (let i = 0; i < 12; i++) flower(s, Math.cos(i * 2.4) * (1.5 + i * 0.23), Math.sin(i * 2.4) * (1.3 + i * 0.19), 0.45, 0.7);
-    const pool = cylinder(s, 1.7, 1.8, 0.05, M.waterEdge, -0.3, 0.44, 0.3, 16); pool.scale.z = 0.65;
-  });
+  for(const id of ['tartarus','titan-prison','phlegethon','punishments','sisyphus-slope','tantalus-pool','elysium','isles-blessed']) addRegion(id,()=>{});
   addRegion('night-house', (s) => {
     for (const [x, z, scale] of [[-3, -0.8, 1.1], [3, -1.2, 1.25], [0, -3.2, 1.25]]) stone(s, 2.6, M.dark, x, 2.1, z, [0.95, scale * 1.6, 1.2]);
     stone(s, 3.1, M.rock, 0, 5.4, -1.2, [1.8, 0.65, 0.9]);
@@ -554,7 +525,10 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   occluders.push(...architecture.occluders);
   const shadesLandscape = createShadesLandscape({ parent: world, webgl });
   const shadesWaters = createShadesWaters({ parent: world, webgl });
-  for (const environment of [shadesLandscape, shadesWaters]) {
+  const depthsEnvironments = createDepthsEnvironments({parent:world,webgl});
+  const blessedEnvironments = createBlessedEnvironments({parent:world,webgl});
+  const punishmentLandscapes = createPunishmentLandscapes({parent:world,webgl});
+  for (const environment of [shadesLandscape, shadesWaters,depthsEnvironments,blessedEnvironments,punishmentLandscapes]) {
     motionRoots.push(...environment.motionRoots); occluders.push(...environment.occluders);
     animations.push(time => environment.update(time));
   }
@@ -582,6 +556,7 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     const entry = REGIONS[id]; ring.visible = Boolean(entry);
     if (!entry) return;
     const y = id === 'acheron' ? waterY + 0.08 : id === 'tartarus' ? 3.55 : entry.y + 0.16;
+    ring.renderOrder = id==='titan-prison' ? -8.05 : 0;
     ring.position.set(entry.x, y, entry.z); ring.scale.setScalar(entry.radius);
   }
   function select(id) { selected = REGIONS[id] ? id : null; ringAt(selectedRing, selected); hoverRing.visible = Boolean(REGIONS[hovered]) && hovered !== selected; invalidate(); }
@@ -617,7 +592,6 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     onLabels(labels);
   }
   let cameraFlight = null, lastCameraNotice = -Infinity;
-  const flightFromPosition = new THREE.Vector3(), flightFromTarget = new THREE.Vector3();
   const focusDirection = new THREE.Vector3(0.64, 0.69, 1).normalize();
   function emitCameraState(force = false) {
     if (!onCameraChange || (!force && performance.now() - lastCameraNotice < 85)) return;
@@ -634,17 +608,12 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     return arrivalTarget.clone().add(offset);
   }
   function overviewPosition() {
-    const offset = (mobile.matches ? mobileOffset : overviewOffset).clone();
-    // Portrait devices need the horizontal field to fit the continent as well.
-    const referenceAspect = mobile.matches ? 0.74 : 1.55;
-    offset.multiplyScalar(Math.max(1, referenceAspect / Math.max(0.35, width / height)));
-    if (offset.length() > controls.maxDistance) offset.setLength(controls.maxDistance);
-    return overviewTarget.clone().add(offset);
+    return fittedOverviewPosition.clone();
   }
   function pose(position, target, smooth = true) {
+    canvas.setAttribute('aria-busy', 'true');
     if (smooth && initialized && motionActive() && ready) {
-      flightFromPosition.copy(camera.position); flightFromTarget.copy(controls.target);
-      cameraFlight = { start: performance.now(), duration: 1100, position: position.clone(), target: target.clone() };
+      cameraFlight = { ...createWorldFlight({ fromPosition: camera.position, fromTarget: controls.target, position, target }), elapsed: 0, lastFrame: null };
     } else {
       cameraFlight = null; controls.target.copy(target); camera.position.copy(position);
       controls.update(); camera.updateMatrixWorld(); emitLabels(); emitCameraState(true);
@@ -722,13 +691,16 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
       const offset=position.clone().sub(target);
       // Portrait fitting retreats farther than the authored desktop pose.
       // Look down the ravine from above the intervening grove canopy.
-      if(id==='cocytus')offset.set(0,1.05,1);
+      if(view.portraitOffset)offset.set(...view.portraitOffset);
+      else if(id==='cocytus')offset.set(0,1.05,1);
       return fitPortraitMyth(bounds,offset,true);
     }
     camera.clearViewOffset();return {target,position};
   }
   function focusRegionView(id,index=0) {
     if(!REGIONS[id]||!regionView(id,index))return false;
+    const view=regionView(id,index);
+    if(view?.mythId)myths.seek(view.mythId,view.mythShot||0);
     const next=regionPose(id,index);if(!next)return false;
     mythView=null;regionViewIndex=index;focused=id;cameraView='region';select(id);hoverRing.visible=false;
     pose(next.position,next.target);onViewChange?.(id,index);return true;
@@ -799,14 +771,22 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     const rect = canvas.getBoundingClientRect(); width = Math.max(1, rect.width); height = Math.max(1, rect.height);
     const mode = mobile.matches ? 'mobile' : 'desktop', firstFrame = framingMode === null;
     camera.aspect = width / height;
+    const nextFov = worldCameraFov(camera.aspect), lensChanged = nextFov !== camera.fov;
+    camera.fov = nextFov;
+    const overview = fitWorldOverview({ bounds: WORLD_BOUNDS, target: overviewTarget,
+      offset: mobile.matches ? mobileOffset : overviewOffset, aspect: camera.aspect, fov: camera.fov });
+    fittedOverviewPosition.copy(overview.position);
+    controls.maxDistance = overview.maxDistance; camera.far = overview.far;
     if (cameraView==='myth'&&mythView) {
       const next=mythPose(mythView.id,mythView.shotIndex);if(next)pose(next.position,next.target,false);
     } else if (focused && regionViewIndex !== null) {
       const next=regionPose(focused,regionViewIndex);if(next)pose(next.position,next.target,false);
-    } else if (firstFrame || mode !== framingMode) {
-      if (focused) { const next = focusPose(focused); pose(next.position, next.target, false); }
-      else if (cameraView === 'arrival') setArrivalPose();
-      else if(cameraView==='overview')setOverviewPose();
+    } else if (focused) {
+      const next = focusPose(focused); pose(next.position, next.target, false);
+    } else if (cameraView==='overview') {
+      setOverviewPose();
+    } else if (firstFrame || mode !== framingMode || lensChanged) {
+      if (cameraView === 'arrival') setArrivalPose();
     }
     framingMode = mode;
     camera.updateProjectionMatrix(); controls.update(); renderer.setSize(width, height, false); vectorMotion?.setSize(width, height);
@@ -819,7 +799,8 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   let down = null, dragging = false;
   function pick(event) {
     const rect = canvas.getBoundingClientRect(); pointer.set((event.clientX - rect.left) / rect.width * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1);
-    raycaster.setFromCamera(pointer, camera); return raycaster.intersectObjects(hitTargets, false)[0]?.object.userData.id || null;
+    raycaster.setFromCamera(pointer, camera);
+    return pickWorldTarget(raycaster.intersectObjects(hitTargets, false), focused);
   }
   function hover(id) {
     if (hovered === id) return;
@@ -846,20 +827,22 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   canvas.style.touchAction = 'none'; canvas.style.cursor = 'grab';
 
   function getInfo() {
-    return { renderer: webgl ? 'webgl' : 'svg', webgl, revision: THREE.REVISION, regions: WORLD_PLACES.length, detailedRegions: WORLD_PLACES.filter(place=>place.status==='ready').length, souls: population.getInfo().total + 12, population: population.getInfo(), architecture:architecture.getInfo(),myths:myths.getInfo(),shadesLandscape:shadesLandscape.getInfo(),shadesWaters:shadesWaters.getInfo(), worldWidth: WORLD_METRICS.width, worldDepth: WORLD_METRICS.depth, humanHeight: WORLD_METRICS.ordinarySoulHeight, tartarusDepth: WORLD_METRICS.tartarusDepth, focused, view: cameraView,regionViewIndex,mythId:mythView?.id||null,shotIndex:mythView?.shotIndex??null, navigationMode, cameraDistance: Math.round(camera.position.distanceTo(controls.target)), motion: motionActive(), reducedMotion: reducedMotion.matches, staticPose: !motionActive(), renderMilliseconds: Math.round(renderMilliseconds), triangles: webgl ? renderer.info.render.triangles : renderer.info.render.faces, vectorMotion: vectorMotion?.getInfo() };
+    return { renderer: webgl ? 'webgl' : 'svg', webgl, revision: THREE.REVISION, regions: WORLD_PLACES.length, detailedRegions: WORLD_PLACES.filter(place=>place.status==='ready').length, souls: population.getInfo().total + 12, population: population.getInfo(), architecture:architecture.getInfo(),myths:myths.getInfo(),shadesLandscape:shadesLandscape.getInfo(),shadesWaters:shadesWaters.getInfo(),depths:depthsEnvironments.getInfo(),blessed:blessedEnvironments.getInfo(),punishmentLandscapes:punishmentLandscapes.getInfo(), worldWidth: WORLD_METRICS.width, worldDepth: WORLD_METRICS.depth, humanHeight: WORLD_METRICS.ordinarySoulHeight, tartarusDepth: WORLD_METRICS.tartarusDepth, focused, view: cameraView,regionViewIndex,mythId:mythView?.id||null,shotIndex:mythView?.shotIndex??null, navigationMode, cameraDistance: Math.round(camera.position.distanceTo(controls.target)), motion: motionActive(), reducedMotion: reducedMotion.matches, staticPose: !motionActive(), renderMilliseconds: Math.round(renderMilliseconds), triangles: webgl ? renderer.info.render.triangles : renderer.info.render.faces, vectorMotion: vectorMotion?.getInfo() };
   }
   function animate(now) {
     frame = 0; if (destroyed || paused || document.hidden) return;
     updatingFrame = true;
     if (cameraFlight) {
-      const progress = Math.min(1, (now - cameraFlight.start) / cameraFlight.duration);
-      const eased = progress * progress * (3 - 2 * progress);
-      camera.position.lerpVectors(flightFromPosition, cameraFlight.position, eased);
-      controls.target.lerpVectors(flightFromTarget, cameraFlight.target, eased);
+      if (cameraFlight.lastFrame !== null) cameraFlight.elapsed += Math.min(150, Math.max(0, now - cameraFlight.lastFrame));
+      cameraFlight.lastFrame = now;
+      const progress = Math.min(1, cameraFlight.elapsed / cameraFlight.duration);
+      sampleWorldFlight(cameraFlight, progress, camera.position, controls.target);
       dirty = true; cameraChangePending = true;
       if (progress === 1) cameraFlight = null;
     }
-    controls.update();
+    // Avoid polar-angle clamps or leftover damping bending an authored flight.
+    // A pointer interaction cancels it immediately and restores free controls.
+    if (!cameraFlight) controls.update();
     const x = THREE.MathUtils.clamp(controls.target.x, WORLD_BOUNDS.minX, WORLD_BOUNDS.maxX), z = THREE.MathUtils.clamp(controls.target.z, WORLD_BOUNDS.minZ, WORLD_BOUNDS.maxZ);
     camera.position.x += x - controls.target.x; camera.position.z += z - controls.target.z;
     controls.target.x = x; controls.target.z = z; camera.lookAt(controls.target);
@@ -870,7 +853,11 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     lastTick = moving ? now : null; animations.forEach((update) => update(elapsed));
     const started = performance.now();
     try {
-      if (webgl) renderer.render(scene, camera);
+      if (webgl) {
+        const fogOffset = worldFogOffset(camera.position.distanceTo(controls.target));
+        scene.fog.near = WORLD_CAMERA.fogNear + fogOffset; scene.fog.far = WORLD_CAMERA.fogFar + fogOffset;
+        renderer.render(scene, camera);
+      }
       else {
         if (staticDue) {
           const visibility = motionRoots.map((root) => root.visible); motionRoots.forEach((root) => { root.visible = false; });
@@ -881,16 +868,17 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
       }
     } catch (error) { updatingFrame = false; paused = true; onError?.(error); return; }
     renderMilliseconds = performance.now() - started; lastMovingFrame = now; dirty = false;
+    if (!cameraFlight) canvas.setAttribute('aria-busy', 'false');
     if (staticDue || !ready) emitLabels();
     if (cameraChangePending) emitCameraState();
     if (!ready) { ready = true; onReady?.(getInfo()); }
     updatingFrame = false; if (moving || dirty || cameraFlight) frame = requestAnimationFrame(animate);
   }
   function start() { if (!destroyed && !paused && !document.hidden && !frame) frame = requestAnimationFrame(animate); }
-  function setPaused(value) { paused = Boolean(value); lastTick = null; if (paused && frame) { cancelAnimationFrame(frame); frame = 0; } else start(); }
+  function setPaused(value) { paused = Boolean(value); lastTick = null; if (cameraFlight) cameraFlight.lastFrame = null; if (paused && frame) { cancelAnimationFrame(frame); frame = 0; } else start(); }
   function refreshMotion() { const enabled = motionActive(); if (!enabled && cameraFlight) { controls.target.copy(cameraFlight.target); camera.position.copy(cameraFlight.position); cameraFlight = null; } controls.enableDamping = webgl && enabled; lastTick = null; canvas.dataset.motion = enabled ? 'playing' : 'paused'; onMotionChange?.(enabled); invalidate(); }
   function setMotion(value) { motionOverride = typeof value === 'boolean' ? value : null; refreshMotion(); }
-  function visibilityChange() { lastTick = null; if (document.hidden) { if (frame) cancelAnimationFrame(frame); frame = 0; } else start(); }
+  function visibilityChange() { lastTick = null; if (cameraFlight) cameraFlight.lastFrame = null; if (document.hidden) { if (frame) cancelAnimationFrame(frame); frame = 0; } else start(); }
   function contextLost(event) { event.preventDefault(); setPaused(true); onError?.(new Error('The graphics context was interrupted. The codex and destinations remain available.')); }
   reducedMotion.addEventListener('change', refreshMotion); document.addEventListener('visibilitychange', visibilityChange);
   if (webgl) canvas.addEventListener('webglcontextlost', contextLost);
@@ -903,7 +891,7 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     reducedMotion.removeEventListener('change', refreshMotion); document.removeEventListener('visibilitychange', visibilityChange);
     canvas.removeEventListener('webglcontextlost', contextLost);
     Object.entries(pointerHandlers).forEach(([event, handler]) => canvas.removeEventListener(event, handler)); vectorMotion?.destroy();
-    population.dispose();myths.dispose();shadesLandscape.dispose();shadesWaters.dispose();
+    population.dispose();myths.dispose();shadesLandscape.dispose();shadesWaters.dispose();depthsEnvironments.dispose();blessedEnvironments.dispose();punishmentLandscapes.dispose();
     const disposedGeometries = new Set(), disposedMaterials = new Set();
     scene.traverse((object) => {
       if (object.geometry && !disposedGeometries.has(object.geometry)) { object.geometry.dispose(); disposedGeometries.add(object.geometry); }

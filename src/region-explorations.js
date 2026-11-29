@@ -1,8 +1,10 @@
+import { PHASE_THREE_EXPLORATIONS, DEPTHS_ROUTE } from './phase-three-explorations.js';
+export { DEPTHS_ROUTE };
 // Authored camera compositions and a suggested route through phase two.
 // Their order and coordinates are design decisions, not ancient geography.
 export const SHADES_ROUTE = Object.freeze(['asphodel','persephone-garden','cocytus','styx','unburied-shore','palace']);
 
-export const REGION_EXPLORATIONS = {
+export const SHADES_EXPLORATIONS = {
   asphodel: {
     icon:'flower', sourceIds:['geo-odyssey24','geo-odyssey11','met-charon'], characterIds:['hermes','shades'],
     views:[
@@ -45,6 +47,9 @@ export const REGION_EXPLORATIONS = {
   },
 };
 
+export const REGION_EXPLORATIONS = {...SHADES_EXPLORATIONS,...PHASE_THREE_EXPLORATIONS};
+export function regionChapter(id) { return regionExploration(id)?.chapter==='depths' ? {id:'depths',title:{fa:'ژرفا و نیک‌بختی',en:'DEPTHS & THE BLESSED'}} : {id:'shades',title:{fa:'فصل سایه‌ها',en:'THE SHADES'}}; }
+export function nextRegionPlace(id) { const route=DEPTHS_ROUTE.includes(id)?DEPTHS_ROUTE:SHADES_ROUTE;const index=route.indexOf(id);return index<0?null:route[index+1]||null; }
 export function regionExploration(id) { return Object.hasOwn(REGION_EXPLORATIONS,id) ? REGION_EXPLORATIONS[id] : null; }
 export function regionView(id,index=0) { return Number.isInteger(index) ? regionExploration(id)?.views[index] || null : null; }
 export function nextShadePlace(id) { const index=SHADES_ROUTE.indexOf(id); return index<0?null:SHADES_ROUTE[index+1] || null; }

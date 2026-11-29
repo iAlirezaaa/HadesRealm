@@ -27,7 +27,13 @@ Mikhak WOFF2 SHA-256: `18e507e1ae85db40fac1ae651655ebdf5b7ec990835328bdede753ce6
 
 The portfolio repository publishes `/HadesRealm/`. Its `realm` directory is a Git submodule pinned to a reviewed commit in this repository. Both portfolio publishing workflows check out submodules before `npm ci`, tests and build. Their path filters include the gitlink `realm` and `.gitmodules`.
 
-The root `HadesRealm/` and `site/public/HadesRealm/` folders in the portfolio are generated output. They are not alternative source repositories. The static branch-root publisher's stale-build guard includes the submodule pointer, preventing its generated commit from being rebased over a changed realm pin. The separate deploy-pages workflow retains its existing serialized deployment queue; each release must still be verified on the live URL.
+The root `HadesRealm/` and `site/public/HadesRealm/` folders in the portfolio are generated output. They are not alternative source repositories. The static branch-root publisher's stale-build guard includes the submodule pointer, preventing its generated commit from being rebased over a changed realm pin. The separate `portfolio.yml` workflow retains its existing serialized deployment queue; each release must still be verified on the live URL.
+
+## Version 4.4 scope
+
+Phase three adds eight detailed environments and 24 regional views while retaining the earlier scenes and their source records. Chapter itineraries and local place/view bookmarks support optional navigation; bookmark data does not count as reading, a place visit or an external-link choice. The three punishment stories return to their corresponding local environments. Long-distance camera paths, the connected Tartarus stair and shared atlas/island shorelines preserve spatial continuity across the expanded world. These are project design changes, not additions to the ancient-source catalogue.
+
+The catalogue remains 28 regions, 36 characters/groups, ten stories and 51 source records across 47 URLs. Phase four remains planned. This scope records implementation; runtime review and publication evidence belong in `VERIFICATION.md`.
 
 ## Release sequence
 

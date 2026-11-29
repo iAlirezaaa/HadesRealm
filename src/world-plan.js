@@ -5,8 +5,8 @@ export const WORLD_PLACES = [
   {id:'judgement', title:{fa:'دادگاه و دوراهی',en:'The Judgement Meadow'}, icon:'scales', phase:1, status:'ready'},
   {id:'asphodel', title:{fa:'دشت آسفودل',en:'Asphodel Meadows'}, icon:'flower', phase:2, status:'ready'},
   {id:'palace', title:{fa:'کاخ هادس و پرسفونه',en:'House of Hades & Persephone'}, icon:'citadel', phase:2, status:'ready'},
-  {id:'tartarus', title:{fa:'ژرفای تارتاروس',en:'Tartarus'}, icon:'abyss', phase:3, status:'planned'},
-  {id:'elysium', title:{fa:'الیزیوم',en:'Elysium'}, icon:'elysium', phase:3, status:'planned'},
+  {id:'tartarus', title:{fa:'ژرفای تارتاروس',en:'Tartarus'}, icon:'abyss', phase:3, status:'ready'},
+  {id:'elysium', title:{fa:'الیزیوم',en:'Elysium'}, icon:'elysium', phase:3, status:'ready'},
   {id:'night-house', title:{fa:'آستانهٔ شب',en:'The House of Night'}, icon:'moon', phase:4, status:'planned'},
   // New local cameras follow the original nine so the 1–9 shortcuts stay stable.
   // Parent is a navigation grouping, not an ancient containment claim.
@@ -14,20 +14,25 @@ export const WORLD_PLACES = [
   {id:'styx', title:{fa:'استیکس و جایگاه سوگند',en:'Styx and the Oath Sanctuary'}, icon:'boat', phase:2, status:'ready', local:true, parent:'palace'},
   {id:'cocytus', title:{fa:'رود کوکیتوس',en:'Cocytus'}, icon:'boat', phase:2, status:'ready', local:true, parent:'asphodel'},
   {id:'unburied-shore', title:{fa:'کرانهٔ ناآرامان',en:'Shore of the Unburied'}, icon:'soul', phase:2, status:'ready', local:true, parent:'acheron'},
+  {id:'titan-prison', title:{fa:'زندان تیتان‌ها',en:'Prison of the Titans'}, icon:'gates', phase:3, status:'ready', local:true, parent:'tartarus'},
+  {id:'phlegethon', title:{fa:'رود فلگتون',en:'Phlegethon'}, icon:'forge', phase:3, status:'ready', local:true, parent:'tartarus'},
+  {id:'punishments', title:{fa:'گذرگاه کیفرهای اسطوره‌ای',en:'The Punishment Promenade'}, icon:'theatre', phase:3, status:'ready', local:true, parent:'tartarus'},
+  {id:'sisyphus-slope', title:{fa:'شیب سیزیف',en:'The Slope of Sisyphus'}, icon:'abyss', phase:3, status:'ready', local:true, parent:'punishments'},
+  {id:'tantalus-pool', title:{fa:'برکهٔ تانتالوس',en:'The Pool of Tantalus'}, icon:'garden', phase:3, status:'ready', local:true, parent:'punishments'},
+  {id:'isles-blessed', title:{fa:'جزایر خجستگان',en:'Isles of the Blessed'}, icon:'elysium', phase:3, status:'ready', local:false, parent:'elysium'},
 ];
 export const FIRST_JOURNEY = ['threshold','acheron','cerberus-gate','judgement'];
 export const PHASES = [
   {id:1,title:{fa:'آستانه‌ها و انتخاب مسیر',en:'Thresholds & choices'},status:'ready',descriptionFa:'ورودی صخره‌ای، آکرون و خارون، دروازهٔ سربروس و دادگاه سه داور با محیط تفصیلی سه‌بعدی و حرکت‌های محیطی. سفر نخست از این چهار ایستگاه می‌گذرد.'},
   {id:2,title:{fa:'سرزمین سایه‌ها و خانهٔ فرمانروایان',en:'The shades & the royal house'},status:'ready',descriptionFa:'دشت آسفودل و هرمسِ راهبر، بیشهٔ مستقلِ سپیدار و بیدِ پرسفونه، سرچشمهٔ استیکس با ایریس، درهٔ کوکیتوس و کرانهٔ ناآرامان در کنار بارگاه تفصیلی آماده‌اند. پنج محیط تازه، پانزده نمای محلی، حرکتِ ساکنان و آب و مسیرِ اختیاریِ فصل دوم دارند؛ پژوهش و مقصدهای سایت از ابتدا در دسترس‌اند.'},
-  {id:3,title:{fa:'ژرفا و سرزمین نیک‌بختان',en:'The depths & the blessed'},status:'partial',descriptionFa:'سه صحنهٔ متحرک سیزیف، تانتالوس و ایکسیون با منابع و تفاوت روایت‌ها آماده‌اند. تکمیل سراسر تارتاروس، زندان تایتان‌ها و نگهبانان صد‌دست، الیزیوم و جزایر نیک‌بختان در فاز بعدی انجام می‌شود؛ این صحنه‌ها به معنی تکمیل قلمرو نیستند.'},
+  {id:3,title:{fa:'ژرفا و سرزمین نیک‌بختان',en:'The depths & the blessed'},status:'ready',descriptionFa:'هشت محیطِ ژرفای تارتاروس، زندان تیتان‌ها و صد‌دستان، فلگتون، گذرگاه کیفرها، شیب سیزیف، برکهٔ تانتالوس، الیزیوم و جزایر خجستگان با دوربین مستقل و بیست‌وچهار نمای ناحیه‌ای آماده‌اند. زندان کیهانی از کیفرهای انسانی جداست؛ روایت‌های هومر، هزیود، افلاطون و نویسندگان رومی در منابع تفکیک می‌شوند. این فصل اختیاری است و مقصدها به پیشروی در آن وابسته نیستند.'},
   {id:4,title:{fa:'حافظه، رؤیا و روایت‌های دیگر',en:'Memory, dreams & other traditions'},status:'planned',descriptionFa:'خانهٔ شب، سنگ سپید، دروازه‌های خورشید و سرزمین خواب‌ها، لته و آبِ یاد، دریاچهٔ آکروسیا، ورودی‌های جغرافیایی و خوانش‌های رومی. هیچ تاریخ انتشار قطعی برای این فازها اعلام نشده است.'},
 ];
 // Camera proxies are project navigation aids, not ancient adjacency or containment claims.
 export const REGION_GROUPS = {
   'charon-dock':'acheron',
-  'phlegethon':'tartarus','titan-prison':'tartarus','punishments':'tartarus',
-  'sisyphus-slope':'tartarus','tantalus-pool':'tartarus','mourning-fields':'asphodel',
-  'lethe':'elysium','mnemosyne':'elysium','isles-blessed':'elysium','acherousia':'acheron',
+  'mourning-fields':'asphodel',
+  'lethe':'elysium','mnemosyne':'elysium','acherousia':'acheron',
   'dream-gates':'night-house','oceanus':'threshold','taenarum':'threshold','avernus':'threshold',
 };
 export const REGION_PHASES = {

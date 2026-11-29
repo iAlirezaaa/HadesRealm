@@ -1,9 +1,23 @@
 // Spatial design in world metres: a project interpretation of the researched
 // traditions, never a canonical ancient map. Ordinary souls remain 1.7m tall.
-export const WORLD_BOUNDS = Object.freeze({ minX: -245, maxX: 245, minZ: -205, maxZ: 158, minY: -70, maxY: 112 });
-export const WORLD_METRICS = Object.freeze({ width: 490, depth: 363, ordinarySoulHeight: 1.7, tartarusDepth: 72, mainLandY: 3.4 });
+export const WORLD_BOUNDS = Object.freeze({ minX: -340, maxX: 245, minZ: -235, maxZ: 158, minY: -70, maxY: 112 });
+export const WORLD_METRICS = Object.freeze({ width: 585, depth: 393, ordinarySoulHeight: 1.7, tartarusDepth: 72, mainLandY: 3.4 });
 export const RIVER = Object.freeze({ minX: -245, maxX: 245, waterY: -1.2, halfWidth: 15 });
 export const riverCenterZ = (x) => 67 + Math.sin(x * 0.018) * 12;
+// The atlas and the native landforms share these exact shorelines. The three
+// islands and their positions are authored geography, not an ancient-map claim.
+export const ISLAND_LANDFORMS = Object.freeze([
+  { id: 'central-hero-island', x: -279, z: -147, radiusX: 25, radiusZ: 24, top: 9.2 },
+  { id: 'western-harvest-island', x: -310, z: -186, radiusX: 17, radiusZ: 17, top: 6.1 },
+  { id: 'northern-blessed-island', x: -256, z: -195, radiusX: 15, radiusZ: 17, top: 11.4 },
+].map(island => Object.freeze({
+  ...island,
+  outline: Object.freeze(Array.from({ length: 16 }, (_, i) => {
+    const angle = i * Math.PI / 8, radius = 1 + .075 * Math.sin(i * 2.9);
+    return Object.freeze([island.x + Math.cos(angle) * island.radiusX * radius,
+      island.z + Math.sin(angle) * island.radiusZ * radius]);
+  })),
+})));
 export const REGIONS = Object.freeze({
   threshold: { x: -130, z: 105, y: 0.6, height: 28, radius: 21, span: 68, scale: 3.5 },
   acheron: { x: -88, z: riverCenterZ(-88), y: -1.2, height: 6, radius: 23, span: 68, scale: 1 },
@@ -17,6 +31,12 @@ export const REGIONS = Object.freeze({
   'persephone-garden': { x: -199, z: -10, y: 3.4, height: 33, radius: 32, span: 90, scale: 1 },
   styx: { x: 103, z: -178, y: 3.4, height: 48, radius: 27, span: 100, scale: 1 },
   cocytus: { x: -214, z: -66, y: 3.4, height: 18, radius: 24, span: 75, scale: 1 },
+  'titan-prison': { x: 139, z: -7, y: -62, height: -18, radius: 31, span: 90, scale: 1 },
+  phlegethon: { x: 211, z: 13, y: 3.4, height: 23, radius: 25, span: 80, scale: 1 },
+  punishments: { x: 140, z: -46, y: 3.4, height: 18, radius: 54, span: 150, scale: 1 },
+  'sisyphus-slope': { x: 101, z: -53, y: 3.4, height: 14, radius: 16, span: 54, scale: 1 },
+  'tantalus-pool': { x: 155, z: -52, y: 3.4, height: 12, radius: 15, span: 50, scale: 1 },
+  'isles-blessed': { x: -281, z: -153, y: 8, height: 30, radius: 55, span: 160, scale: 1 },
   'unburied-shore': { x: -204, z: 113, y: 0.6, height: 10, radius: 26, span: 78, scale: 1 },
 });
 // These public routes also constrain the crowd simulation to existing ground.

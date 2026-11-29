@@ -36,7 +36,7 @@ export function createSovereignArchitecture({ parent, webgl = true }) {
     if (scale) stone.scale.set(...scale); return stone;
   };
   const group = name => { const result = new THREE.Group(); result.name = name; root.add(result); groups.push(result); return result; };
-  function batch(g) {
+  function batch(g, background = false) {
     g.updateWorldMatrix(true, true);
     const inverse = g.matrixWorld.clone().invert(), buckets = new Map(), originals = [];
     g.traverse(object => {
@@ -53,7 +53,18 @@ export function createSovereignArchitecture({ parent, webgl = true }) {
     originals.forEach(object => { object.removeFromParent(); object.geometry.dispose(); });
     for (const [mat, geometries] of buckets) {
       const geometry = mergeGeometries(geometries, false); geometries.forEach(item => item.dispose());
-      if (geometry) mesh(g, geometry, mat);
+      if (geometry) {
+        const object = mesh(g, geometry, mat);
+        // The host draws its ground/water in explicit negative painter layers.
+        // These outer cavern silhouettes must precede that ground in SVG:
+        // default order 0 otherwise paints their below-ground feet across
+        // nearer islands and meadows, leaving the residents visually afloat.
+        // Native WebGL retains ordinary depth testing and the default order.
+        if (background && !webgl) {
+          object.renderOrder = -8.6;
+          object.userData.preserveRenderOrder = true;
+        }
+      }
     }
     occluders.push(g);
   }
@@ -119,16 +130,16 @@ export function createSovereignArchitecture({ parent, webgl = true }) {
     rock(back,1,M.charcoal,x+5,h+28,z-8,[30,27,41]);
     if(i%3===0) rock(back,1,M.black,x,193,z+11,[13,63,19]);
   }
-  batch(back);
+  batch(back, true);
   for(const side of [-1,1]) {
     const cliffs=group(side<0?'cavern-west-escarpment':'cavern-east-escarpment');
     for(let i=0;i<13;i++) {
-      const z=-190+i*27, x=side*(269+((i*7)%21)), h=90+((i*29)%80);
+      const z=-190+i*27, x=side*((side<0?394:269)+((i*7)%21)), h=90+((i*29)%80);
       const p=rock(cliffs,1,i%3?M.basalt:M.charcoal,x,h*.36,z,[27,h*.62,22]);p.rotation.y=i*.29;
       box(cliffs,18,h*.8,15,M.cutStone,x-side*13,h*.34,z-5,[0,side*.23,.05*side]);
       if(i<8)rock(cliffs,1,M.black,x-side*7,195+(i%3)*14,z,[30,40,27]);
     }
-    batch(cliffs);
+    batch(cliffs, true);
   }
   const vault=group('hanging-vault-and-distant-depth');
   for(let i=0;i<10;i++) {
@@ -144,7 +155,7 @@ export function createSovereignArchitecture({ parent, webgl = true }) {
     for(let p=0;p<4;p++)box(vault,2.4,22+(i%3)*4,2.8,M.stone,x-12+p*8,37,z+8);
     box(vault,36,2.5,5,M.cutStone,x,49+(i%3)*2,z+8);
   }
-  batch(vault);
+  batch(vault, true);
 
   const palace=group('palace-of-the-two-sovereigns');
   // A strong stylobate and open central court make both seated rulers legible.

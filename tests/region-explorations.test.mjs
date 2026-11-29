@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { REGION_EXPLORATIONS, SHADES_ROUTE, regionExploration, regionView, nextShadePlace } from '../src/region-explorations.js';
+import { SHADES_EXPLORATIONS, SHADES_ROUTE, regionExploration, regionView, nextShadePlace } from '../src/region-explorations.js';
 import { SHADES_WATERS_VIEWS } from '../src/shades-waters.js';
 import { WORLD_PLACES, isDetailedRegion, regionPhase } from '../src/world-plan.js';
 import { REGIONS, WORLD_BOUNDS } from '../src/world-layout.js';
@@ -23,9 +23,9 @@ const vector = value => {
 };
 
 test('five phase-two environments provide fifteen sourced bilingual compositions', () => {
-  assert.deepEqual(Object.keys(REGION_EXPLORATIONS),regionIds);
-  assert.equal(Object.values(REGION_EXPLORATIONS).flatMap(entry => entry.views).length,15);
-  for (const [id,entry] of Object.entries(REGION_EXPLORATIONS)) {
+  assert.deepEqual(Object.keys(SHADES_EXPLORATIONS),regionIds);
+  assert.equal(Object.values(SHADES_EXPLORATIONS).flatMap(entry => entry.views).length,15);
+  for (const [id,entry] of Object.entries(SHADES_EXPLORATIONS)) {
     assert.equal(isDetailedRegion(id),true);
     assert.equal(regionPhase(id),2);
     assert.ok(REGIONS[id]);

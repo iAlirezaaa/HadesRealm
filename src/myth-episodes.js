@@ -72,7 +72,7 @@ export const MYTH_EPISODES = frozen([
   {
     id:'sisyphus', title:words('سنگِ سیزیف','The stone of Sisyphus'),
     subtitle:words('صعود، لغزش و آغاز دوباره','Ascent, reversal and another beginning'),
-    regionId:'tartarus', characterIds:['sisyphus'], sourceIds:['homer-od11'],
+    regionId:'sisyphus-slope', characterIds:['sisyphus'], sourceIds:['homer-od11'],
     tradition:words('اودیسهٔ هومر، ۱۱.۵۹۳–۶۰۰','Homer, Odyssey 11.593–600'),
     interpretation:words('شیب و حرکت سنگ از تصویر هومر الهام گرفته‌اند. قرارگیری این صحنه در کنار تارتاروس انتخابِ نقشهٔ پروژه است؛ هومر این بند را نقشهٔ تارتاروس معرفی نمی‌کند و در آن علتِ کیفر را شرح نمی‌دهد.','The slope and rolling stone draw on Homer’s image. Their placement beside Tartarus is this project’s arrangement; the passage is not a map of Tartarus and does not explain the reason for the punishment.'),
     shots:[
@@ -84,7 +84,7 @@ export const MYTH_EPISODES = frozen([
   {
     id:'tantalus', title:words('آبِ دست‌نیافتنی','Water beyond reach'),
     subtitle:words('تانتالوس؛ فراوانی در فاصلهٔ یک دست','Tantalus, abundance just beyond the hand'),
-    regionId:'tartarus', characterIds:['tantalus'], sourceIds:['homer-od11'],
+    regionId:'tantalus-pool', characterIds:['tantalus'], sourceIds:['homer-od11'],
     tradition:words('اودیسهٔ هومر، ۱۱.۵۸۲–۵۹۲','Homer, Odyssey 11.582–592'),
     interpretation:words('برکه، شاخه‌های متحرک و عقب‌نشینی آب بر پایهٔ تصویر هومری ساخته شده‌اند. نزدیکی مکانی به دیگر کیفرها طراحی پروژه است؛ علت‌های متأخرِ مجازات در این صحنه با متن هومر مخلوط نمی‌شوند.','The pool, moving branches and retreating water follow Homer’s image. Their proximity to other punishments is project design; later explanations of the punishment are not silently added to this passage.'),
     shots:[
@@ -96,7 +96,7 @@ export const MYTH_EPISODES = frozen([
   {
     id:'ixion', title:words('چرخِ ایکسیون','The wheel of Ixion'),
     subtitle:words('یک تصویر، دو جایگاه در روایت‌ها','One image, different settings in the accounts'),
-    regionId:'tartarus', characterIds:['ixion'], sourceIds:['apollodorus-epitome','ovid-met4'],
+    regionId:'punishments', characterIds:['ixion'], sourceIds:['apollodorus-epitome','ovid-met4'],
     tradition:words('اپیتومهٔ کتابخانه و بازخوانیِ اووید','The Library Epitome and Ovid’s reception'),
     interpretation:words('در اپیتومه، چرخ با بادها در هوا می‌گردد؛ اووید ایکسیون را میان کیفرشدگان جهان زیرین می‌آورد. نصب چرخ در این محوطه، انتخابِ نمایشی پروژه با اشاره به خوانش رومی است.','In the Epitome, the wheel turns with the winds in the air; Ovid places Ixion among the underworld’s punished. Installing the wheel here is project staging informed by the Roman reception.'),
     shots:[
