@@ -148,3 +148,17 @@ html body.immense-world #app :is(#world-canvas,.realm-svg-renderer,.realm-motion
 .minimap-stream { fill:none;stroke:#82998eaa;stroke-width:1.15;stroke-linejoin:round;stroke-linecap:round; }
 .minimap-stream.phlegethon { stroke:#bd5b41b0;stroke-width:1.65; }
 .minimap-stream.ameles { stroke:#b8c8b9b0;stroke-width:.85; }
+
+/* True-scale layered atlas; the adjacent select remains the keyboard and screen-reader route. */
+.minimap { aspect-ratio:240/184; }
+.minimap-river { fill:#748c8260; stroke:#9fb3a665;stroke-width:.4;stroke-linejoin:round; }
+.minimap-place { cursor:pointer; }
+.minimap-place:hover { stroke:#ef4b32;stroke-width:2; }
+#minimap-camera,.atlas-map-layer { pointer-events:none; }
+.atlas-map-layer.is-layer-hidden { display:none; }
+.minimap-route.is-bridge { stroke:#d4be91b5;stroke-dasharray:none;stroke-width:1.45; }
+.atlas-layers { display:flex;gap:4px; }
+.atlas-layer { flex:1;min-width:0;min-height:32px;padding:4px 3px;border:1px solid var(--line);border-radius:2px;background:#1a1814;color:var(--muted);font:inherit;font-size:12px;cursor:pointer; }
+.atlas-layer[aria-pressed="true"] { border-color:#a794775e;background:#423b2a;color:var(--bone); }
+.atlas-layer:focus-visible { outline:2px solid var(--verm);outline-offset:1px; }
+.atlas-elevation { color:var(--muted);font-size:11px;line-height:1.5;margin:5px 0 9px;min-height:16px; }

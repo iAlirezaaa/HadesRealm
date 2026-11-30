@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { WORLD_BOUNDS, RIVER, riverCenterZ } from '../src/world-layout.js';
 import { ACHEROUSIA_LAKE } from '../src/phase-four-layout.js';
-import { WORLD_LANDFORMS, PIT_OUTLINE, ACHERON_CENTRELINE, ACHERON_EXTENT, acheronHalfWidth, acheronSurfaceY, TERRAIN_APRONS, RELIEF_HILLS, WORLD_CONNECTIONS, RIVER_REACHES, ATLAS_WATER_REACHES, cocytusX, phlegethonX, amelesZ, stripSections, ringOutline, clearRelief } from '../src/world-geography.js';
+import { WORLD_LANDFORMS, PIT_OUTLINE, ACHERON_CENTRELINE, ACHERON_EXTENT, acheronHalfWidth, acheronSurfaceY, TERRAIN_APRONS, RELIEF_HILLS, WORLD_CONNECTIONS, RIVER_REACHES, ATLAS_WATER_REACHES, bridgePierAllowed, atlasProjection, acheronOutline, hillOutline, riverTravel, sampleRiver, cocytusX, phlegethonX, amelesZ, stripSections, ringOutline, clearRelief } from '../src/world-geography.js';
 import { stripVertices, reliefVertices } from '../src/world-relief.js';
 
 const inside=(p,polygon)=>{
@@ -76,4 +76,31 @@ test('atlas traces include each full regional channel and connected approach jun
   assert.deepEqual(route('asphodel-network-link').points.at(-1),route('western-network-link').points[0]);
   assert.deepEqual(route('south-bank-link').points.at(-1),route('acherousia-approach').points[0]);
   assert.deepEqual(route('west-bank-link').points[0],route('taenarum-coast-road').points[0]);
+});
+
+test('the Cocytus bridge leaves its channel open and joins the raised approach',()=>{
+  const road=WORLD_CONNECTIONS.find(r=>r.id==='western-network-link');
+  const bridge=WORLD_CONNECTIONS.find(r=>r.id==='oceanus-shore-bridge');
+  assert.deepEqual(road.points.at(-1),bridge.points[0]);assert.ok(bridge.bridge);
+  assert.ok(bridge.points[0][1]>=5.8&&bridge.points[1][1]>=5.8);
+  assert.equal(bridgePierAllowed(-218.65,-92.96),false);
+  assert.equal(bridgePierAllowed(-210,-92),true);
+});
+test('atlas projection has equal axis scale and a tapered river outline',()=>{
+  const p=atlasProjection(WORLD_BOUNDS,240,184,12);
+  assert.ok(Math.abs((p.x(10)-p.x(0))-(p.y(10)-p.y(0)))<1e-10);
+  const a=acheronOutline();assert.equal(a.length,ACHERON_CENTRELINE.length*2);
+  assert.ok(a.every(q=>q.every(Number.isFinite)));
+  assert.ok(p.x(WORLD_BOUNDS.minX)>=12-1e-8&&p.y(WORLD_BOUNDS.minZ)>=12-1e-8);
+});
+test('mounds retain both authored radii and river motion follows actual segment length',()=>{
+  for(const h of RELIEF_HILLS){
+    const outline=hillOutline(h),xs=outline.map(p=>p[0]),zs=outline.map(p=>p[1]);
+    assert.ok(Math.abs((Math.max(...xs)-Math.min(...xs))/2-h.rx)<h.rx*.06);
+    assert.ok(Math.abs((Math.max(...zs)-Math.min(...zs))/2-h.rz)<h.rz*.06);
+  }
+  const route=riverTravel([[0,6,0],[3,2,0],[3,2,7]]);
+  assert.equal(route.length,12);assert.deepEqual(sampleRiver(route,5).position,[3,2,0]);
+  assert.deepEqual(sampleRiver(route,8).position,[3,2,3]);assert.deepEqual(sampleRiver(route,12).position,[0,6,0]);
+  for(const r of RIVER_REACHES){const travel=riverTravel(r.points);for(let i=0;i<20;i++){const p=sampleRiver(travel,travel.length*i/20);assert.ok(p.position.every(Number.isFinite));}}
 });

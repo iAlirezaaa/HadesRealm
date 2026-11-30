@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { TERRAIN_APRONS, RELIEF_HILLS, WORLD_CONNECTIONS, RIVER_REACHES, stripSections, ringOutline, clearRelief } from './world-geography.js';
+import { TERRAIN_APRONS, RELIEF_HILLS, WORLD_CONNECTIONS, RIVER_REACHES, stripSections, ringOutline, clearRelief, hillOutline, bridgePierAllowed, riverTravel, sampleRiver } from './world-geography.js';
 
 const addQuad=(v,a,b,c,d)=>v.push(...a,...c,...b,...b,...c,...d);
 export function stripVertices(sections,select=s=>[s.left,s.right]){
@@ -19,7 +19,7 @@ export function reliefVertices(outline,reach,top,base){
   }
   return v;
 }
-export function createWorldRelief({world,roads,mesh,box,stone,mat,M,occluders}){
+export function createWorldRelief({world,roads,mesh,box,stone,mat,M,occluders,motionRoots,animations}){
   const material=(color)=>mat(color,{side:THREE.DoubleSide});
   const rock=material('#3b4036'),foot=material('#4b4d3f'),roadMat=material('#8a8773'),bed=material('#43473b');
   const waterMaterials={cocytus:material('#344541'),styx:material('#344541'),phlegethon:material('#5d2e24'),ameles:material('#9baca2')};
@@ -34,18 +34,20 @@ export function createWorldRelief({world,roads,mesh,box,stone,mat,M,occluders}){
   const slopes=[];
   for(const a of TERRAIN_APRONS)slopes.push(...reliefVertices(a.outline,a.reach,a.top-.025,a.base+.014));
   for(const h of RELIEF_HILLS){
-    const outline=Array.from({length:24},(_,i)=>{const a=i/24*Math.PI*2;return[h.x+Math.cos(a)*h.rx*.13,h.z+Math.sin(a)*h.rz*.13]});
-    slopes.push(...reliefVertices(outline,Math.min(h.rx,h.rz)*.87,h.top,h.base+.014));
-    // A small summit cap avoids a hole in the center of each mound.
-    const rim=ringOutline(outline,0);
-    for(let i=0;i<rim.length;i++){
-      const a=rim[i],b=rim[(i+1)%rim.length];slopes.push(h.x,clearRelief(h.x,h.top+.3,h.z,h.base),h.z,a[0],clearRelief(a[0],h.top,a[1],h.base),a[1],b[0],clearRelief(b[0],h.top,b[1],h.base),b[1]);
+    // True elliptical mounds, not a circular offset of a tiny core.
+    const rings=[.08,.24,.46,.70,1].map(t=>hillOutline(h,t).map(([x,z],i)=>{
+      const y=h.base+.014+(h.top-h.base)*(1-t*t)*(1-t*.23)+Math.sin(i*1.3)*Math.sin(t*Math.PI)*.65;
+      return [x,clearRelief(x,y,z,h.base+.014),z];
+    }));
+    for(let r=1;r<rings.length;r++)for(let i=0;i<rings[r].length;i++){
+      const j=(i+1)%rings[r].length;addQuad(slopes,rings[r-1][i],rings[r-1][j],rings[r][i],rings[r][j]);
     }
+    const rim=rings[0];for(let i=0;i<rim.length;i++)slopes.push(h.x,clearRelief(h.x,h.top+.014,h.z,h.base+.014),h.z,...rim[i],...rim[(i+1)%rim.length]);
   }
   const terrain=surface(world,'connected-terrain-relief',slopes,rock,-3.9);occluders.push(terrain);
   // Continuous ribbon with a continuous shoulder rather than horizontal
   // stepping blocks. The existing bridge retains its individual piers.
-  const decks=[],shoulders=[];
+  const decks=[],shoulders=[],bridgeRails=[];
   for(const route of WORLD_CONNECTIONS){
     const sections=stripSections(route.points,route.width,2.5);
     decks.push(...stripVertices(sections));
@@ -57,18 +59,43 @@ export function createWorldRelief({world,roads,mesh,box,stone,mat,M,occluders}){
       });
       shoulders.push(...stripVertices(profile));
     }
-    if(route.bridge)for(let i=0;i<sections.length;i+=6){
-      const [x,y,z]=sections[i].center;box(roads,route.width*.64,y-route.base,1.5,M.rock,x,(y+route.base)/2,z);
+    if(route.bridge){
+      for(let i=0;i<sections.length;i+=5){
+        const [x,y,z]=sections[i].center;
+        if(bridgePierAllowed(x,z))box(roads,route.width*.64,y-route.base,1.5,M.rock,x,(y+route.base)/2,z);
+      }
+      for(const side of ['left','right']){
+        const raised=sections.map(s=>({left:s[side].map((v,i)=>i===1?v+.68:v),right:s[side].map((v,i)=>i===1?v+.86:v)}));
+        bridgeRails.push(...stripVertices(raised));
+        for(let i=0;i<sections.length;i+=3){const [x,y,z]=sections[i][side];box(roads,.2,.9,.2,M.stone,x,y+.45,z);}
+      }
     }
   }
   surface(roads,'continuous-road-decks',decks,roadMat,0);
   surface(roads,'continuous-road-shoulders',shoulders,foot,0);
+  surface(roads,'bridge-parapets',bridgeRails,roadMat,0);
   // Water ribbons meet the actual regional surfaces. Slightly raised banks
   // mask the former flat terrain at the outside edges, and continuous skirts
   // support elevated headwaters. Water is never laid across lake interiors.
   for(const reach of RIVER_REACHES){
     const sections=stripSections(reach.points,reach.width,2);
     const water=surface(world,reach.id,stripVertices(sections),waterMaterials[reach.kind],-3.75);water.castShadow=false;
+    if(motionRoots&&animations){
+      const travel=riverTravel(reach.points),marks=[],count=Math.max(2,Math.min(7,Math.ceil(travel.length/15)));
+      const glint=mat(reach.kind==='phlegethon'?'#d57552':'#a2b3a5',{transparent:true,opacity:.45,depthWrite:false,side:THREE.DoubleSide},true);
+      for(let i=0;i<count;i++){
+        const root=new THREE.Group();root.name=reach.id+'-flow-'+i;root.userData.motionRadius=Math.min(2,reach.width*.45);world.add(root);motionRoots.push(root);
+        const streak=box(root,Math.min(4,reach.width*.8),.025,.09,glint);streak.castShadow=false;streak.renderOrder=-3.6;
+        marks.push({root,streak,offset:(i+.3)*travel.length/count,lane:(i%3-1)*reach.width*.21});
+      }
+      const update=time=>marks.forEach(({root,streak,offset,lane})=>{
+        const {position:p,direction:d,fraction:t}=sampleRiver(travel,offset+time*(reach.kind==='phlegethon'?1.5:1.9));
+        const horizontal=Math.hypot(d[0],d[2])||1;
+        root.position.set(p[0]-d[2]/horizontal*lane,p[1]+.085,p[2]+d[0]/horizontal*lane);
+        root.quaternion.setFromUnitVectors(new THREE.Vector3(1,0,0),new THREE.Vector3(...d).normalize());
+        streak.scale.x=Math.max(.015,Math.min(1,t*18,(1-t)*18));
+      });update(0);animations.push(update);
+    }
     const banks=[];
     for(const side of ['left','right']){
       const profile=sections.map(s=>{
