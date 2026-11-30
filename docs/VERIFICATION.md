@@ -185,3 +185,8 @@ The first candidate passed the repository workflow (run 46328028345: npm test an
 ## Geography and atlas refinement
 
 The previous geography release passed the source workflow (125 tests) and all three portfolio publishing workflows. The next revision moves the mainland bridge landing to the eastern bank of Cocytus, uses a raised span without piers in the channel, retains the actual elliptical hill profiles, animates the full Acheron and new tributary reaches with the shared clock, and adds a true-scale interactive map with optional water, road and relief layers. Reference elevations are scene design units, not historical heights. Added tests cover the bridge join, true-scale projection, mound radii and arc-length current sampling. This entry does not assert a new visual inspection or successful deployment.
+
+
+## Art-directed regional detail pass
+
+Adds site-specific native geometry for all 27 retained environments without moving their camera anchors, changing the water network or adding to the resident counts. New geometry is batched per cluster and material; decorative choices are not ancient-source claims. The new-location list is recorded separately in `NEXT-LOCATIONS.fa.md`. CI and actual browser checks are required; this entry does not assert their results.
