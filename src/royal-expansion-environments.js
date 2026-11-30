@@ -328,7 +328,9 @@ export function createRoyalExpansionEnvironments({parent,webgl=true}={}) {
   // a shelter, water and a lookout express life between the named stories.
   {
     const id='waystation',land=region(id);support(land,id,M.soil);
-    paving(land,[[0,.16,26],[0,.16,2],[0,.16,-24]],5.2);paving(land,[[-30,.16,9],[0,.16,9],[30,.16,9]],4.5);
+    paving(land,[[0,.16,26],[0,.16,2],[0,.16,-24]],5.2);
+    // A two-centimetre rise keeps the crossing courses from sharing a top plane.
+    paving(land,[[-30,.18,9],[0,.18,9],[30,.18,9]],4.5);
     const tower=landmark(land,'Waystation-stone-lookout',[-17,0,-10]);
     ashlar(tower,0,0,11,20,11);box(tower,14,.7,14,M.stone,0,20.4,0);
     for(const s of[-1,1]){box(tower,.9,3,13,M.cut,s*6.4,22.0,0);box(tower,13,3,.9,M.cut,0,22,s*6.4);}

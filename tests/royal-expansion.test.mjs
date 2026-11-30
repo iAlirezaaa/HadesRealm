@@ -130,6 +130,25 @@ test('near-view workers, owl, keeper and traveller stay visible in physical and 
   env.dispose();
 });
 
+test('waystation crossing courses have distinct physical upper planes',()=>{
+  for(const webgl of[true,false]){
+    const env=createRoyalExpansionEnvironments({parent:new THREE.Group(),webgl}),paving=[];
+    env.staticRoot.getObjectByName('royal-region-waystation').traverse(o=>{if(o.isMesh&&o.renderOrder===-3.1)paving.push(o);});
+    try{
+      // Both courses occupy these points. A real two-centimetre difference
+      // prevents competing coplanar faces without a renderer-only overlay.
+      for(const x of[-1.25,1.25])for(const z of[8,8.6,9.2]){
+        const hits=new THREE.Raycaster(world('waystation',[x,.5,z]),new THREE.Vector3(0,-1,0),0,1).intersectObjects(paving);
+        const tops=hits.filter(hit=>hit.face.normal.y>.99).map(hit=>hit.point.y-PHASE_FIVE_REGIONS.waystation.y);
+        const planes=[...new Set(tops.map(y=>Math.round(y*1e5)/1e5))].sort((a,b)=>b-a);
+        assert.equal(planes.length,2,`waystation ${webgl?'WebGL':'SVG'} at ${x}/${z}: crossing courses need separate top planes`);
+        assert.ok(Math.abs(planes[0]-.23)<.0001&&Math.abs(planes[1]-.21)<.0001);
+        assert.ok(planes[0]-planes[1]>.015&&planes[0]-planes[1]<.025);
+      }
+    }finally{env.dispose();}
+  }
+});
+
 test('SVG water and paving show their actual upper surfaces without closed-box undersides',()=>{
   const scene=new THREE.Scene(),env=createRoyalExpansionEnvironments({parent:scene,webgl:false});
   // The host renders its static pass separately. Remove moving actors from
@@ -137,7 +156,7 @@ test('SVG water and paving show their actual upper surfaces without closed-box u
   env.motionRoots.forEach(root=>{root.visible=false;});
   const probes=[
     ['waystation','action',[9,.895,10],1,1,'667c72'],
-    ['waystation','overview',[-18.75,.21,9],.6,1,'8e8370'],
+    ['waystation','overview',[-18.75,.23,9],.6,1,'8e8370'],
     ['charon-dock','overview',[0,.21,19],1.5,.6,'8e8370'],
     ['palace-halls','overview',[8,.29,1],.35,.35,'8e8370'],
   ];
