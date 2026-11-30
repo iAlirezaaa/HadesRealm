@@ -70,12 +70,14 @@ const road=(id,width,points,base=3.4)=>({id,width,points,base});
 // Each connector joins an existing path or a named stage approach. The
 // ferry and offshore islands deliberately have no artificial land crossing.
 export const WORLD_CONNECTIONS=Object.freeze([
-  ...PHASE_FOUR_APPROACHES.map(r=>({...r,base:r.bridge?-9:r.id==='acherousia-approach'||r.id==='taenarum-coast-road'?.6:3.4})),
+  ...PHASE_FOUR_APPROACHES.map(r=>({...r,base:r.bridge?-9:r.id==='acherousia-approach'||r.id==='taenarum-coast-road'?.6:3.4,
+    // Move the existing bridge's mainland landing east of Cocytus.
+    points:r.id==='oceanus-shore-bridge'?[[-210,5.9,-92],[-228,5.9,-93],[-250,3.55,-91],...r.points.slice(2)]:r.points})),
   road('south-bank-link',5,[[-130,.68,117],[-113,.70,127],[-79,.70,135],[-43,.70,131]],.6),
   road('west-bank-link',5,[[-232,.70,127],[-208,.70,135],[-172,.70,136],[-145,.70,128],[-130,.68,117]],.6),
   road('northern-network-link',5,[[156,18.15,-86],[174,18.12,-91],[187,18.12,-98],[209,14,-105],[217,8,-125],[214,3.53,-164],[185,3.53,-189],[160,3.47,-190]]),
   road('asphodel-network-link',4,[[-92,3.48,-48],[-108,3.53,-55],[-132,3.53,-61]]),
-  road('western-network-link',5,[[-132,3.53,-61],[-157,3.53,-72],[-183,3.53,-82],[-203,3.53,-91],[-219,3.55,-93]]),
+  road('western-network-link',5,[[-132,3.53,-61],[-157,3.53,-72],[-183,3.53,-82],[-194,3.9,-88],[-210,5.9,-92]]),
   road('west-to-mourning',5,[[-132,3.53,-61],[-108,3.53,-83],[-100,3.53,-124],[-101,3.53,-159],[-105,3.47,-191]]),
   road('garden-approach',4,[[-132,3.53,-61],[-153,3.53,-52],[-174,3.53,-32],[-181,3.53,-14]]),
   road('cocytus-approach',4,[[-183,3.53,-82],[-193,3.53,-72],[-201,3.55,-56],[-207,3.60,-47],[-211.9,3.58,-48]]),
@@ -107,6 +109,41 @@ export const ATLAS_WATER_REACHES=Object.freeze([
   {id:'ameles-local',kind:'ameles',width:2.9,points:Array.from({length:33},(_,i)=>{const x=-34+i*68/32;return[310+x,4.275,amelesZ(x)];})},
   {id:'styx-local-pool',kind:'styx',width:4.6,points:[[103,3.52,-180],[103,3.52,-173],[94,3.52,-173]]},
 ]);
+// A top-view projection uses one scale for both axes.
+export function atlasProjection(bounds,width,height,margin=14){
+  const scale=Math.min((width-2*margin)/(bounds.maxX-bounds.minX),(height-2*margin)/(bounds.maxZ-bounds.minZ));
+  const ox=(width-(bounds.maxX-bounds.minX)*scale)/2,oz=(height-(bounds.maxZ-bounds.minZ)*scale)/2;
+  return {scale,x:value=>ox+(value-bounds.minX)*scale,y:value=>oz+(value-bounds.minZ)*scale};
+}
+export function acheronOutline(){
+  const bank=side=>ACHERON_CENTRELINE.map(([x,y,z])=>[x,y,z+side*acheronHalfWidth(x)]);
+  return [...bank(-1),...bank(1).reverse()];
+}
+export function hillOutline(h,fraction=1,segments=32){
+  return Array.from({length:segments},(_,i)=>{
+    const a=i/segments*Math.PI*2,r=1+.025*Math.cos(a*5);
+    return [h.x+Math.cos(a)*h.rx*fraction*r,h.z+Math.sin(a)*h.rz*fraction*r];
+  });
+}
+export function riverTravel(points){
+  const distances=[0];
+  for(let i=1;i<points.length;i++){
+    const a=points[i-1],b=points[i];distances.push(distances.at(-1)+Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]));
+  }
+  return {points,distances,length:distances.at(-1)};
+}
+// Motion follows actual 3D arc length and downhill direction.
+export function sampleRiver(travel,distance){
+  const {points,distances,length}=travel;
+  if(!length)return {position:[...points[0]],direction:[1,0,0],fraction:0};
+  const d=((distance%length)+length)%length;
+  let i=1;while(i<distances.length-1&&distances[i]<d)i++;
+  const a=points[i-1],b=points[i],span=distances[i]-distances[i-1]||1,t=(d-distances[i-1])/span;
+  return {position:a.map((v,j)=>v+(b[j]-v)*t),direction:b.map((v,j)=>(v-a[j])/span),fraction:d/length};
+}
+export function bridgePierAllowed(x,z,clearance=2){
+  return ATLAS_WATER_REACHES.every(r=>nearestOnPath(x,z,r.points).distance>r.width/2+clearance);
+}
 // Horizontal-distance closest point, with height interpolated at that point.
 export function nearestOnPath(x,z,points) {
   let closest={distance:Infinity,y:0};

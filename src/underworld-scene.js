@@ -18,7 +18,7 @@ import { createPunishmentLandscapes } from './punishment-landscapes.js';
 import { createMemoryEnvironments } from './memory-environments.js';
 import { createBoundaryEnvironments } from './boundary-environments.js';
 import { PHASE_FOUR_REGIONS } from './phase-four-layout.js';
-import { WORLD_LANDFORMS, PALACE_TERRACE, BLESSED_TERRACE, ACHERON_CENTRELINE, acheronHalfWidth } from './world-geography.js';
+import { WORLD_LANDFORMS, PALACE_TERRACE, BLESSED_TERRACE, ACHERON_CENTRELINE, ACHERON_EXTENT, acheronHalfWidth, acheronSurfaceY } from './world-geography.js';
 import { createWorldRelief } from './world-relief.js';
 import { regionExploration, regionView } from './region-explorations.js';
 import { MYTH_EPISODES, MYTH_LAYOUTS, mythEpisode } from './myth-episodes.js';
@@ -260,7 +260,7 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     }
   }
   path([[67, 3.48, 29], [56, 3.48, 14], [41, 3.48, 0]], 6.2, M.stone);
-  createWorldRelief({world,roads:staticTerrain,mesh,box,stone,mat,M,occluders});
+  createWorldRelief({world,roads:staticTerrain,mesh,box,stone,mat,M,occluders,motionRoots,animations});
   // Repeated paving, stelae, pillars and ruined perimeter architecture create a
   // human scale along long processional avenues without inventing new myths.
   for (let i = 0; i < 14; i++) {
@@ -391,12 +391,17 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     }
   });
   const currents = [];
-  for (let i = 0; i < 18; i++) {
+  for (let i = 0; i < 27; i++) {
     const root = new THREE.Group(); root.name = 'acheron-current-' + i; root.userData.motionRadius = 0.8; scene.add(root); motionRoots.push(root);
     const stripe = box(root, 8.8 + i % 3 * 3, 0.01, 0.13, M.stream); stripe.castShadow = false; stripe.renderOrder = -6;
-    currents.push({ root, offset: i * 27.2, lane: i % 2 ? 8.4 : -8.4 });
+    currents.push({ root, stripe, offset: i * (ACHERON_EXTENT.maxX-ACHERON_EXTENT.minX)/27, lane: i % 2 ? .54 : -.54 });
   }
-  animations.push((time) => { currents.forEach(({ root, offset, lane }) => { const x = -240 + ((offset + time * 1.72) % 480); root.position.set(x, waterY + 0.06, riverZ(x) + lane); root.rotation.y = -Math.atan(Math.cos(x * 0.018) * 0.216); }); });
+  animations.push(time=>currents.forEach(({root,stripe,offset,lane})=>{
+    const span=ACHERON_EXTENT.maxX-ACHERON_EXTENT.minX,d=(offset+time*1.72)%span,x=ACHERON_EXTENT.maxX-d;
+    root.position.set(x,acheronSurfaceY(x)+.06,riverZ(x)+lane*acheronHalfWidth(x));
+    root.rotation.y=-Math.atan(Math.cos(x*.018)*.216);
+    stripe.scale.x=Math.max(.015,Math.min(1,d/12,(span-d)/12,acheronHalfWidth(x)/15.3));
+  }));
 
   addRegion('cerberus-gate', (s, a) => {
     const floor = steps(s, 10.1, 5.3, 3);
