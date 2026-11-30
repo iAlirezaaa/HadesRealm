@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { WORLD_BOUNDS } from './world-layout.js';
 
 // A designed chthonic palace and landscape, informed by the columned royal
 // precincts on South Italian underworld vessels. These dimensions and this
@@ -120,11 +121,16 @@ export function createSovereignArchitecture({ parent, webgl = true }) {
     beam(g,[x+.58*size,y+1.9*size,z],[x+.51*size,y+1.45*size,z],.11*size,pale?M.bone:M.clay);
   }
 
-  // The enclosing land is built from enormous separate rock buttresses. The
-  // high rear vault leaves the navigable valley and all narrative cameras open.
+  // The enclosing land is built from enormous separate rock buttresses. Move
+  // the perimeter when the country grows; never enlarge the palace, people or
+  // individual cliffs. The former literal -410 / +410 lines cut through the
+  // fifth chapter's northern and eastern locations in actual WebGL views.
+  // Clearance includes the rotated buttresses, front masonry and overhangs.
+  const countryWidth=WORLD_BOUNDS.maxX-WORLD_BOUNDS.minX;
+  const rearLine=WORLD_BOUNDS.minZ-110;
   const back = group('cavern-royal-backwall');
   for(let i=0;i<22;i++) {
-    const x=-445+i*40, h=108+((i*37)%86), z=-410-((i*11)%29);
+    const x=WORLD_BOUNDS.minX-15+i*(countryWidth+30)/21, h=108+((i*37)%86), z=rearLine-((i*11)%29);
     const p=rock(back,1,i%3?M.charcoal:M.basalt,x,h*.47,z,[23,h*.65,27]); p.rotation.y=i*.37;
     box(back,15+(i%3)*5,h*.78,17,M.cutStone,x-8,h*.35,z+17,[0,.15*Math.sin(i),.03*Math.sin(i*1.3)]);
     rock(back,1,M.charcoal,x+5,h+28,z-8,[30,27,41]);
@@ -134,10 +140,17 @@ export function createSovereignArchitecture({ parent, webgl = true }) {
   for(const side of [-1,1]) {
     const cliffs=group(side<0?'cavern-west-escarpment':'cavern-east-escarpment');
     for(let i=0;i<20;i++) {
-      const z=-370+i*30, x=side*((side<0?506:410)+((i*7)%21)), h=90+((i*29)%80);
       // Oceanus has no opposing western bank. The cavern resumes beyond the
       // northern and southern coastal districts, leaving this vista open.
-      if(side<0&&z>-240&&z<40)continue;
+      // Keep the same eleven western buttresses, distributing them into two
+      // bands with clearance for their complete rotated primitive footprints.
+      if(side<0&&i>=5&&i<=13)continue;
+      const z=side>0
+        ? WORLD_BOUNDS.minZ+5+i*(WORLD_BOUNDS.maxZ-WORLD_BOUNDS.minZ+15)/19
+        : i<5
+          ? WORLD_BOUNDS.minZ+5+i*(-290-(WORLD_BOUNDS.minZ+5))/4
+          : 85+(i-14)*(WORLD_BOUNDS.maxZ+20-85)/5;
+      const x=(side<0?WORLD_BOUNDS.minX-110:WORLD_BOUNDS.maxX+110)+side*((i*7)%21), h=90+((i*29)%80);
       const p=rock(cliffs,1,i%3?M.basalt:M.charcoal,x,h*.36,z,[27,h*.62,22]);p.rotation.y=i*.29;
       box(cliffs,18,h*.8,15,M.cutStone,x-side*13,h*.34,z-5,[0,side*.23,.05*side]);
       if(i<8)rock(cliffs,1,M.black,x-side*7,195+(i%3)*14,z,[30,40,27]);
@@ -146,14 +159,14 @@ export function createSovereignArchitecture({ parent, webgl = true }) {
   }
   const vault=group('hanging-vault-and-distant-depth');
   for(let i=0;i<10;i++) {
-    const x=-380+i*85, z=-455-(i%3)*15;
+    const x=WORLD_BOUNDS.minX+85+i*(countryWidth-170)/9, z=WORLD_BOUNDS.minZ-155-(i%3)*15;
     rock(vault,1,M.black,x,238+(i%4)*13,z,[72,35,75]);
     cylinder(vault,17,1,57+(i%4)*18,i%2?M.charcoal:M.basalt,x,184,z+30,5,[0,0,.12*Math.sin(i)]);
   }
   // Far-facing stepped terraces provide a layered horizon in a cavern rather
   // than a solitary floating plinth. These remain environmental silhouettes.
   for(let i=0;i<8;i++) {
-    const x=-310+i*87,z=-389-(i%2)*14;
+    const x=WORLD_BOUNDS.minX+100+i*(countryWidth-200)/7,z=WORLD_BOUNDS.minZ-85-(i%2)*14;
     box(vault,39,9,27,M.charcoal,x,21,z);
     for(let p=0;p<4;p++)box(vault,2.4,22+(i%3)*4,2.8,M.stone,x-12+p*8,37,z+8);
     box(vault,36,2.5,5,M.cutStone,x,49+(i%3)*2,z+8);

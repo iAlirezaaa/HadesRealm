@@ -41,7 +41,7 @@ test('nine independent phase-four places provide twenty-seven sourced bilingual 
   assert.deepEqual(Object.keys(PHASE_FOUR_EXPLORATIONS).sort(), [...expectedRoute].sort());
   assert.deepEqual(WORLD_PLACES.filter(place => place.phase === 4).map(place => place.id).sort(), [...expectedRoute].sort());
   assert.equal(Object.values(PHASE_FOUR_EXPLORATIONS).flatMap(entry => entry.views).length, 27);
-  assert.equal(Object.values(REGION_EXPLORATIONS).flatMap(entry => entry.views).length, 66, 'retained regional views are additional to this chapter');
+  assert.equal(Object.values(REGION_EXPLORATIONS).flatMap(entry => entry.views).length, 111, 'all sixty-six earlier views remain alongside forty-five new views');
   assert.equal(new Set(expectedRoute.map(id => `${REGIONS[id].x}/${REGIONS[id].z}`)).size, 9, 'the traditions must not share one relabelled camera location');
   for (const [id, entry] of Object.entries(PHASE_FOUR_EXPLORATIONS)) {
     const place = mapPlaceForRegion(id), record = regions.get(id);
@@ -101,7 +101,7 @@ test('Hesiodic, Homeric, Platonic, initiatory and Roman labels keep the accounts
   assert.match(detail('mourning-fields'), /distinct from Homeric Asphodel/);
   assert.match(detail('oceanus'), /distinct from the local Acheron, Cocytus and Phlegethon/);
   for (const [id,expected] of [['aeneas',['avernus','mourning-fields']],['cumaean-sibyl',['avernus']],['dido',['mourning-fields']]]) {
-    assert.deepEqual(characters.get(id).regionIds, expected);
+    assert.deepEqual(characters.get(id).regionIds.filter(place=>expectedRoute.includes(place)), expected);
     for (const place of expected) assert.ok(PHASE_FOUR_EXPLORATIONS[place].characterIds.includes(id));
   }
 });

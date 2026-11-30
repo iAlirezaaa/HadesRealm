@@ -20,7 +20,7 @@ test('a bookmark resumes an exact authored view without recording visits or chos
 
 test('every chapter stop and every authored camera view can be resumed by stable ID',()=>{
   const store=createChapterBookmarks();
-  assert.deepEqual(Object.keys(CHAPTER_ROUTES).sort(),['depths','memory','shades']);
+  assert.deepEqual(Object.keys(CHAPTER_ROUTES).sort(),['depths','memory','remaining','shades']);
   assert.equal(CHAPTER_ROUTES.memory,MEMORY_ROUTE);
   for(const [chapter,route]of Object.entries(CHAPTER_ROUTES))for(const regionId of route){
     assert.equal(chapterForPlace(regionId),chapter);
@@ -53,10 +53,11 @@ test('two tabs preserve the other chapter and refresh explicit external resets',
   second.clear();first.refresh();for(const chapter of Object.keys(CHAPTER_ROUTES))assert.equal(first.get(chapter),null);
 });
 
-test('blocked or full storage keeps all three chapters independently usable in this session',()=>{
+test('blocked or full storage keeps all four chapters independently usable in this session',()=>{
   for(const storage of [{getItem(){throw new Error('blocked');}},{getItem:()=>null,setItem(){throw new Error('quota');}}]){
     const store=createChapterBookmarks({storage});
-    store.remember('tartarus',1);store.remember('cocytus',2);store.remember('mnemosyne',2);store.refresh();
+    store.remember('tartarus',1);store.remember('cocytus',2);store.remember('mnemosyne',2);store.remember('forgetfulness-seats',1);store.refresh();
+    assert.deepEqual(store.get('remaining'),{regionId:'forgetfulness-seats',viewId:'action',index:1});
     assert.equal(store.get('depths').viewId,'descent');assert.equal(store.get('shades').viewId,'echoes');
     assert.deepEqual(store.get('memory'),{regionId:'mnemosyne',viewId:'detail',index:2});
     store.remember('lethe',1);store.refresh();

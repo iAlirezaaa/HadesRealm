@@ -1,7 +1,8 @@
-import { PHASE_FOUR_BOUNDS, PHASE_FOUR_REGIONS } from './phase-four-layout.js';
+import { PHASE_FOUR_REGIONS } from './phase-four-layout.js';
+import { PHASE_FIVE_BOUNDS, PHASE_FIVE_REGIONS } from './phase-five-layout.js';
 // Authored design units, never a canonical ancient map or historical distance.
 // Ordinary souls retain their 1.7-unit human scale as the country expands.
-export const WORLD_BOUNDS = PHASE_FOUR_BOUNDS;
+export const WORLD_BOUNDS = PHASE_FIVE_BOUNDS;
 export const WORLD_METRICS = Object.freeze({ width: WORLD_BOUNDS.maxX-WORLD_BOUNDS.minX, depth: WORLD_BOUNDS.maxZ-WORLD_BOUNDS.minZ, ordinarySoulHeight: 1.7, tartarusDepth: 72, mainLandY: 3.4 });
 export const RIVER = Object.freeze({ minX: -245, maxX: 245, waterY: -1.2, halfWidth: 15 });
 export const riverCenterZ = (x) => 67 + Math.sin(x * 0.018) * 12;
@@ -40,6 +41,7 @@ export const REGIONS = Object.freeze({
   'isles-blessed': { x: -281, z: -153, y: 8, height: 30, radius: 55, span: 160, scale: 1 },
   'unburied-shore': { x: -204, z: 113, y: 0.6, height: 10, radius: 26, span: 78, scale: 1 },
   ...PHASE_FOUR_REGIONS,
+  ...PHASE_FIVE_REGIONS,
 });
 // These public routes also constrain the crowd simulation to existing ground.
 export const PROCESSION_ROUTES = Object.freeze([

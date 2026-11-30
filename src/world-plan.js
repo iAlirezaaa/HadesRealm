@@ -1,3 +1,5 @@
+import { PHASE_FIVE_PLACES } from './phase-five-layout.js';
+
 export const WORLD_PLACES = [
   {id:'threshold', title:{fa:'آستانهٔ جهان زیرین',en:'The Threshold'}, icon:'gates', phase:1, status:'ready'},
   {id:'acheron', title:{fa:'کرانهٔ آکرون',en:'Acheron Crossing'}, icon:'boat', phase:1, status:'ready'},
@@ -28,6 +30,7 @@ export const WORLD_PLACES = [
   {id:'oceanus',title:{fa:'مرز اوکئانوس',en:'The Oceanus Boundary'},icon:'boat',phase:4,status:'ready'},
   {id:'avernus',title:{fa:'آوِرنوس',en:'Avernus'},icon:'gates',phase:4,status:'ready'},
   {id:'mourning-fields',title:{fa:'دشت‌های سوگ',en:'The Mourning Fields'},icon:'garden',phase:4,status:'ready'},
+  ...PHASE_FIVE_PLACES,
 ];
 export const FIRST_JOURNEY = ['threshold','acheron','cerberus-gate','judgement'];
 export const PHASES = [
@@ -35,19 +38,19 @@ export const PHASES = [
   {id:2,title:{fa:'سرزمین سایه‌ها و خانهٔ فرمانروایان',en:'The shades & the royal house'},status:'ready',descriptionFa:'دشت آسفودل و هرمسِ راهبر، بیشهٔ مستقلِ سپیدار و بیدِ پرسفونه، سرچشمهٔ استیکس با ایریس، درهٔ کوکیتوس و کرانهٔ ناآرامان در کنار بارگاه تفصیلی آماده‌اند. پنج محیط تازه، پانزده نمای محلی، حرکتِ ساکنان و آب و مسیرِ اختیاریِ فصل دوم دارند؛ پژوهش و مقصدهای سایت از ابتدا در دسترس‌اند.'},
   {id:3,title:{fa:'ژرفا و سرزمین نیک‌بختان',en:'The depths & the blessed'},status:'ready',descriptionFa:'هشت محیطِ ژرفای تارتاروس، زندان تیتان‌ها و صد‌دستان، فلگتون، گذرگاه کیفرها، شیب سیزیف، برکهٔ تانتالوس، الیزیوم و جزایر خجستگان با دوربین مستقل و بیست‌وچهار نمای ناحیه‌ای آماده‌اند. زندان کیهانی از کیفرهای انسانی جداست؛ روایت‌های هومر، هزیود، افلاطون و نویسندگان رومی در منابع تفکیک می‌شوند. این فصل اختیاری است و مقصدها به پیشروی در آن وابسته نیستند.'},
   {id:4,title:{fa:'حافظه، رؤیا و روایت‌های دیگر',en:'Memory, dreams & other traditions'},status:'ready',descriptionFa:'نه محیطِ خانهٔ شب، دروازه‌های خورشید و رؤیا، چشمهٔ یاد، لته و آمِلِس، آکروسیا، تاینارون، اوکئانوس، آوِرنوس و دشت‌های سوگ با بیست‌وهفت نمای ناحیه‌ای آماده‌اند. سرزمین در شمال، شرق و جنوب گسترش یافته و مقیاس انسانیِ محیط‌های پیشین حفظ شده است. سنت‌های هومری، هزیودی، افلاطونی، لوح‌های زرین و روایت رومی با برچسب و منابعِ جدا خوانده می‌شوند. مسیرِ اختیاریِ فصل، جای مکان و نمای آخر را مستقل از فصل‌های دیگر نگه می‌دارد.'},
+  {id:5,title:{fa:'سرزمین‌های گمشده و راه‌های بازگشت',en:'Lost places & paths of return'},status:'ready',descriptionFa:'تمام پانزده محیطِ برنامهٔ گسترش، از خزانه و تالارهای کاخ تا بندر مستقل خارون، صندلی‌های فراموشی، دانائیدها، تیتوئوس، تیرسیاس، ارینی‌ها، چراگاه، باغ آسکالافوس و راه‌های اورفئوس و پسوخه ساخته شده‌اند. دروازه‌های شاخ و عاج از دروازه‌های خورشید جدا هستند و چمنزار جنگجویان روایت رومی خود را دارد. چهل‌وپنج نمای تازه، راه‌های متصل و فصل پانزده‌ایستگاهی اختیاری در نقشه در دسترس‌اند.'},
 ];
 // Camera proxies are project navigation aids, not ancient adjacency or containment claims.
-export const REGION_GROUPS = {
-  'charon-dock':'acheron',
-};
+export const REGION_GROUPS = {};
 export const REGION_PHASES = {
-  threshold:1, acheron:1, 'charon-dock':1, 'cerberus-gate':1, judgement:1,
+  threshold:1, acheron:1, 'cerberus-gate':1, judgement:1,
   asphodel:2, palace:2, 'persephone-garden':2, styx:2, cocytus:2, 'unburied-shore':2,
   tartarus:3, 'titan-prison':3, punishments:3, 'sisyphus-slope':3, 'tantalus-pool':3, phlegethon:3, elysium:3, 'isles-blessed':3,
   'night-house':4, 'dream-gates':4, lethe:4, mnemosyne:4, acherousia:4, taenarum:4, oceanus:4, avernus:4, 'mourning-fields':4,
+  ...Object.fromEntries(PHASE_FIVE_PLACES.map(place=>[place.id,5])),
 };
 export function mapPlaceForRegion(id) {
   return WORLD_PLACES.find(place=>place.id===id) || WORLD_PLACES.find(place=>place.id===REGION_GROUPS[id]) || null;
 }
 export function regionPhase(id) { return REGION_PHASES[id] || null; }
-export function isDetailedRegion(id) { return id==='charon-dock' || WORLD_PLACES.some(place=>place.id===id && place.status==='ready'); }
+export function isDetailedRegion(id) { return WORLD_PLACES.some(place=>place.id===id && place.status==='ready'); }

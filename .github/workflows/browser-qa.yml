@@ -6,8 +6,12 @@ permissions:
   contents: read
 jobs:
   browser:
-    timeout-minutes: 12
+    timeout-minutes: 20
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        renderer: [webgl-desktop, svg-mobile]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -19,9 +23,11 @@ jobs:
       - run: npm install --no-save --package-lock=false playwright@latest
       - run: npx playwright install --with-deps chromium
       - run: node scripts/realm-browser-smoke.mjs
+        env:
+          REALM_QA_MODE: ${{ matrix.renderer }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: realm-browser-qa
+          name: realm-browser-qa-${{ matrix.renderer }}
           path: browser-qa/
           retention-days: 14

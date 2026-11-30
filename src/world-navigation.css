@@ -150,7 +150,7 @@ html body.immense-world #app :is(#world-canvas,.realm-svg-renderer,.realm-motion
 .minimap-stream.ameles { stroke:#b8c8b9b0;stroke-width:.85; }
 
 /* True-scale layered atlas; the adjacent select remains the keyboard and screen-reader route. */
-.minimap { aspect-ratio:240/184; }
+.minimap { aspect-ratio:240/210; }
 .minimap-river { fill:#748c8260; stroke:#9fb3a665;stroke-width:.4;stroke-linejoin:round; }
 .minimap-place { cursor:pointer; }
 .minimap-place:hover { stroke:#ef4b32;stroke-width:2; }
@@ -162,3 +162,10 @@ html body.immense-world #app :is(#world-canvas,.realm-svg-renderer,.realm-motion
 .atlas-layer[aria-pressed="true"] { border-color:#a794775e;background:#423b2a;color:var(--bone); }
 .atlas-layer:focus-visible { outline:2px solid var(--verm);outline-offset:1px; }
 .atlas-elevation { color:var(--muted);font-size:11px;line-height:1.5;margin:5px 0 9px;min-height:16px; }
+.atlas-search { width:100%;min-height:44px;margin-bottom:9px;padding:8px 10px;background:#211e19;color:var(--bone);border:1px solid var(--line);border-radius:2px;font:inherit;font-size:14px; }
+.atlas-search:focus-visible { outline:2px solid var(--verm);outline-offset:2px; }
+.atlas-search-results { max-height:230px;overflow:auto;overscroll-behavior:contain;border:1px solid var(--line);margin:-4px 0 12px;padding:5px;scrollbar-width:thin; }
+.atlas-search-results p { color:var(--muted);font-size:12px;line-height:1.7;margin:4px 6px 8px; }
+.atlas-search-results button { display:flex;align-items:center;gap:8px;min-height:44px;width:100%;padding:8px;text-align:start;color:var(--bone);background:transparent;font-size:14px;line-height:1.7;border-radius:2px; }
+.atlas-search-results button:hover,.atlas-search-results button:focus-visible { background:#ef4b321a;outline:1px solid var(--verm); }
+.atlas-search-results .icon { width:18px;height:18px;flex:none;color:var(--muted); }

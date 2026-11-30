@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "researchedAt": "2026-11-30",
+  "researchedAt": "2026-12-01",
   "scope": {
     "fa": "اطلس مستندِ مکان‌ها، شخصیت‌ها و روایت‌های اصلی جهان زیرین؛ با تفکیک سنت‌های هومری، هزیودی، افلاطونی، آیینی و رومی. نقشهٔ اجرایی اقتباس پروژه است و ادعای وجود نقشهٔ قطعی یا پوشش همهٔ نسخه‌های محلی ندارد.",
     "en": "A sourced atlas of major places, inhabitants and stories, distinguishing Homeric, Hesiodic, Platonic, initiatory and Roman traditions. The navigable map is a project interpretation, not a single ancient canon."
@@ -200,7 +200,7 @@
       "title": "Metamorphoses 10: Orpheus before the rulers of the underworld",
       "author": "Ovid",
       "work": "Metamorphoses",
-      "passage": "10.11–48",
+      "passage": "10.11–63",
       "url": "https://www.theoi.com/Text/OvidMetamorphoses10.html",
       "tradition": "Roman literary reception"
     },
@@ -491,6 +491,24 @@
       "passage": "6.440–476",
       "url": "https://dcc.dickinson.edu/vergil-aeneid/vergil-aeneid-vi-426-476",
       "tradition": "Roman literary reception"
+    },
+    {
+      "id": "geo-odyssey19",
+      "title": "Odyssey 19: Penelope on the gates of horn and ivory",
+      "author": "Homer",
+      "work": "Odyssey",
+      "passage": "19.560–569",
+      "url": "https://beta.perseus.tufts.edu/urn:cts:greekLit:tlg0012.tlg002.perseus-eng3:19.544/",
+      "tradition": "Homeric"
+    },
+    {
+      "id": "geo-aeneid-warriors",
+      "title": "Aeneid 6: the fields of those renowned in war",
+      "author": "Virgil",
+      "work": "Aeneid",
+      "passage": "6.477–493",
+      "url": "https://dcc.dickinson.edu/vergil-aeneid/vergil-aeneid-vi-477-493",
+      "tradition": "Roman literary reception"
     }
   ],
   "regions": [
@@ -516,7 +534,9 @@
         "taenarum",
         "oceanus",
         "acheron",
-        "cerberus-gate"
+        "cerberus-gate",
+        "orpheus-ascent",
+        "waystation"
       ],
       "sources": [
         {
@@ -555,7 +575,8 @@
       ],
       "visualIdentityFa": "پیشنهاد طراحی: ساحل سنگی، دهانهٔ باریک و نشانه‌ای کوچک از پرستشگاه ساحلی. فضای بیرونی را با نور کم‌رنگ و سطحی متفاوت از سنگ‌های درونی مشخص کن تا تغییر جهان محسوس باشد.",
       "connections": [
-        "threshold"
+        "threshold",
+        "psyche-descent"
       ],
       "sources": [
         {
@@ -595,7 +616,8 @@
       "connections": [
         "threshold",
         "persephone-garden",
-        "dream-gates"
+        "dream-gates",
+        "tiresias-precinct"
       ],
       "sources": [
         {
@@ -635,7 +657,8 @@
       "connections": [
         "oceanus",
         "asphodel",
-        "night-house"
+        "night-house",
+        "horn-ivory-gates"
       ],
       "sources": [
         {
@@ -695,35 +718,46 @@
     {
       "id": "charon-dock",
       "title": {
-        "fa": "گذرگاه خارون",
-        "en": "Charon's Crossing"
+        "fa": "بندرگاه بزرگ خارون",
+        "en": "The Harbour of Charon"
       },
       "summary": {
-        "fa": "مکان انتظار، سوارشدن و گذشتن از آب.",
-        "en": "A place of waiting, boarding and passage across the water."
+        "fa": "بندر و جایگاه انتظارِ مستقل در امتداد آکرون؛ با هویتِ قایقران و عبور.",
+        "en": "An independent harbour and waiting place along Acheron, shaped around the ferryman’s work."
       },
-      "descriptionFa": "پاوسانیاس خارون را در قایق و بر آکرون توصیف می‌کند. «اسکله» به معنای سازهٔ مشخصی که در بازی می‌بینیم، تعبیر اجرایی پروژه از این عبور است.",
+      "descriptionFa": "پاوسانیاس در توصیفِ نقاشیِ پولیگنوتوس، خارون و قایق را بر آکرون قرار می‌دهد. بندرگاهِ گسترده، چند سکوی پهلوگیری، بارانداز و محلِ انتظارِ این اطلس تألیفِ اجرایی‌اند؛ مدخلِ پیشینِ گذرگاه خارون با همان شناسه حفظ شده و اکنون جای مستقل روی نقشه دارد.",
       "tradition": "Greek visual testimony; project staging",
-      "statusNote": "کنش و شخصیت مستندند؛ سازهٔ اسکله بازسازی طراحی است.",
+      "statusNote": "قایقران و عبور شاهد دارند؛ بندر و ظرفیت آن، بازسازیِ معماریِ کشف‌شده نیستند.",
       "inhabitants": [
         "خارون",
         "روان‌های در حال عبور"
       ],
-      "visualIdentityFa": "پیشنهاد طراحی: قایقی باریک با بدنهٔ فرسوده، یک پارو یا تیرک بلند، سکوی سنگی کوتاه و طناب مهار. مکث کوتاه قایق در کنار ساحل، سپس فاصله‌گرفتنش، حرکت را قابل فهم‌تر از چرخش بی‌وقفه می‌کند.",
+      "visualIdentityFa": "پیشنهاد طراحی: کرانهٔ پلکانی، اسکله‌های هم‌سطح آب، طناب و تیرک، قایق و گروه‌های منتظر. آب آکرون باید پیوسته دیده شود و قایق در زمین یا سکوی سنگی فرو نرود.",
       "connections": [
         "acheron",
         "unburied-shore",
-        "cerberus-gate"
+        "cerberus-gate",
+        "psyche-descent"
       ],
       "sources": [
         {
           "id": "geo-pausanias10",
           "passage": "10.28.1–2"
+        },
+        {
+          "id": "met-charon",
+          "passage": "شیء 21.88.17؛ لباس کار، کلاه و قایقران"
         }
       ],
-      "designNoteFa": "حرکت قایق می‌تواند بازدیدکننده را به فصل بعدی ببرد، ولی همهٔ مقصدها باید از فهرست نیز در دسترس بمانند. انتظار نمایشی نباید به تایمر اجباری تبدیل شود.",
+      "designNoteFa": "این گسترش، مدخل تازه‌ای هم‌نامِ خارون نمی‌سازد؛ شناسه و منابع قبلی حفظ می‌شوند. قایق و انتظار کنش محیط‌اند و هیچ کرایه، جمع‌آوری سکه یا تایمرِ اجباری برای بازکردن لینک‌ها وجود ندارد.",
       "kind": "project-landmark",
-      "aliases": []
+      "aliases": [
+        "Charon",
+        "Harbour",
+        "Harbor",
+        "اسکله خارون",
+        "گذرگاه خارون"
+      ]
     },
     {
       "id": "unburied-shore",
@@ -789,7 +823,9 @@
         "charon-dock",
         "asphodel",
         "judgement",
-        "palace"
+        "palace",
+        "forgetfulness-seats",
+        "psyche-descent"
       ],
       "sources": [
         {
@@ -836,7 +872,9 @@
         "judgement",
         "palace",
         "dream-gates",
-        "elysium"
+        "elysium",
+        "tiresias-precinct",
+        "menoetes-pasture"
       ],
       "sources": [
         {
@@ -877,7 +915,8 @@
         "palace",
         "tartarus",
         "elysium",
-        "isles-blessed"
+        "isles-blessed",
+        "erinyes-sanctuary"
       ],
       "sources": [
         {
@@ -917,7 +956,12 @@
         "cerberus-gate",
         "asphodel",
         "persephone-garden",
-        "styx"
+        "styx",
+        "hades-treasury",
+        "palace-halls",
+        "orpheus-ascent",
+        "ascalaphus-orchard",
+        "menoetes-pasture"
       ],
       "sources": [
         {
@@ -966,7 +1010,8 @@
       "connections": [
         "oceanus",
         "acheron",
-        "palace"
+        "palace",
+        "ascalaphus-orchard"
       ],
       "sources": [
         {
@@ -1158,7 +1203,8 @@
       "connections": [
         "acherousia",
         "mnemosyne",
-        "elysium"
+        "elysium",
+        "forgetfulness-seats"
       ],
       "sources": [
         {
@@ -1198,7 +1244,8 @@
       "connections": [
         "lethe",
         "asphodel",
-        "persephone-garden"
+        "persephone-garden",
+        "horn-ivory-gates"
       ],
       "sources": [
         {
@@ -1408,7 +1455,10 @@
       "connections": [
         "tartarus",
         "sisyphus-slope",
-        "tantalus-pool"
+        "tantalus-pool",
+        "danaid-court",
+        "tityos-rock",
+        "erinyes-sanctuary"
       ],
       "sources": [
         {
@@ -1515,7 +1565,8 @@
       "connections": [
         "dream-gates",
         "styx",
-        "tartarus"
+        "tartarus",
+        "horn-ivory-gates"
       ],
       "sources": [
         {
@@ -1548,7 +1599,8 @@
       "connections": [
         "threshold",
         "charon-dock",
-        "mourning-fields"
+        "mourning-fields",
+        "warriors-meadow"
       ],
       "sources": [
         {
@@ -1593,7 +1645,8 @@
       "connections": [
         "avernus",
         "asphodel",
-        "elysium"
+        "elysium",
+        "warriors-meadow"
       ],
       "sources": [
         {
@@ -1608,6 +1661,580 @@
       "designNoteFa": "کاربرد پیشنهادی، دسترسی به داستان‌ها، سینما و روایت‌های شخصی است. این کاربردِ سایت، بخشی از متن باستانی شمرده نشود.",
       "kind": "roman-region",
       "aliases": []
+    },
+    {
+      "id": "hades-treasury",
+      "title": {
+        "fa": "خزانه و معادن هادس",
+        "en": "Treasury and Mines of Hades"
+      },
+      "summary": {
+        "fa": "ثروتِ پنهان در زمین، در یک مجموعهٔ معدنی و خزانهٔ تألیفی.",
+        "en": "An authored treasury and quarry give visible form to the earth’s hidden wealth."
+      },
+      "descriptionFa": "کراتیلوس نام پلوتون را به فراوانیِ برخاسته از زمین پیوند می‌دهد؛ سرود پلوتون نیز از محصول سالانه می‌گوید. معدن، تونل و خزانهٔ این اطلس از این مضمون الهام گرفته‌اند و پلانِ گواهی‌شدهٔ یک بنای باستانی نیستند.",
+      "tradition": "یونانی؛ تفسیر فلسفیِ نام و سرود آیینی، با معماری تألیفی",
+      "statusNote": "پیوند با ثروت مستند است؛ صنعت معدن، ابزار، کارکنان و ذخیره‌گاه ساختهٔ پروژه‌اند.",
+      "inhabitants": [
+        "هادس / پلوتون در پیوند موضوعی",
+        "کارکنانِ تألیفی خزانه"
+      ],
+      "visualIdentityFa": "پیشنهاد طراحی: دهانهٔ تیرهٔ معدن، رگه‌های کم‌اشباع فلز، سکوهای نگهداری و ابزار در مقیاس دست. مسیر استخراج از فضای مرتب خزانه جدا خوانده شود؛ میوه و غله نیز در کنار فلز یادآور فراوانی باشند.",
+      "connections": [
+        "palace",
+        "palace-halls",
+        "waystation"
+      ],
+      "sources": [
+        {
+          "id": "plato-cratylus",
+          "passage": "403a–404b"
+        },
+        {
+          "id": "orphic-plouton",
+          "passage": "18.4–7؛ در ترجمهٔ Taylor بخش XVII"
+        }
+      ],
+      "designNoteFa": "این محیط مسیر کشف آرشیو و آثار است. ثروت یک مضمون محیطی است؛ هیچ موجودی، سکه یا خریدی برای دسترسی لازم نمی‌شود.",
+      "kind": "project-landmark",
+      "aliases": [
+        "Treasury",
+        "Plouton",
+        "معادن",
+        "خزانه"
+      ]
+    },
+    {
+      "id": "palace-halls",
+      "title": {
+        "fa": "تالارهای داخلی کاخ",
+        "en": "The Inner Palace Halls"
+      },
+      "summary": {
+        "fa": "فضای داخلیِ تألیفی برای خواندنِ شکوه بارگاه و حضور برابر دو فرمانروا.",
+        "en": "An authored palace interior extends the shared court of both rulers."
+      },
+      "descriptionFa": "تالارهای هادس و پرسفونه در تئوگونی و دیدارِ هرمس با آنان در سرود دمتر آمده است. تصویر کراتر آلتامورا نیز دو فرمانروا را در کاخ نشان می‌دهد. نقشهٔ اتاق‌ها، ستون‌بندی و راهروهای این محیط بازسازیِ مستندِ یک پلان نیست.",
+      "tradition": "Hesiodic; Homeric hymn",
+      "statusNote": "اصلِ بارگاه شاهد دارد؛ ترتیب اتاق‌ها و وسایل، طراحی HadesRealm است.",
+      "inhabitants": [
+        "هادس",
+        "پرسفونه",
+        "فرستادگان و روان‌های تألیفی"
+      ],
+      "visualIdentityFa": "پیشنهاد طراحی: تالار ستون‌دار، دو جایگاه هم‌وزن، مسیرِ خالی میان آن‌ها و رواق جانبی. پوشش سقف برای دوربینِ داخل قابل خواندن باشد و دو فرمانروا پشت ستون‌ها یا دیوار پنهان نشوند.",
+      "connections": [
+        "palace",
+        "hades-treasury",
+        "forgetfulness-seats",
+        "psyche-descent"
+      ],
+      "sources": [
+        {
+          "id": "geo-theogony",
+          "passage": "767–774"
+        },
+        {
+          "id": "geo-hymn-demeter",
+          "passage": "334–385"
+        },
+        {
+          "id": "getty-underworld-krater",
+          "passage": "بخش ۱؛ هادس و پرسفونه در کاخ"
+        }
+      ],
+      "designNoteFa": "تالار، امتدادِ معماری بارگاه است. دیدن تخت‌ها یا انتخاب فرمانروا امتیاز اخلاقی یا مالکیت کاربر ایجاد نمی‌کند.",
+      "kind": "project-landmark",
+      "aliases": [
+        "Palace interior",
+        "تالار کاخ"
+      ]
+    },
+    {
+      "id": "orpheus-ascent",
+      "title": {
+        "fa": "گذرگاه بازگشت اورفئوس",
+        "en": "The Ascent of Orpheus"
+      },
+      "summary": {
+        "fa": "راهِ سربالاییِ بازگشتِ ناتمام؛ فاصلهٔ دو همراه محور صحنه است.",
+        "en": "A rising passage stages the unfinished return of Orpheus and Eurydice."
+      },
+      "descriptionFa": "کتابخانه بازگرداندن اورودیکه را به شرط نگاه‌نکردنِ اورفئوس و شکستن آن شرط پیوند می‌دهد. این گذرگاه ترجمهٔ فضاییِ راهِ بازگشت است؛ پیچ‌ها و درگاهِ روشن آن از متن استخراج نشده‌اند. روایت اووید در مدخل منبع جدا قابل خواندن است.",
+      "tradition": "اسطوره‌نگاری یونانی؛ بازخوانی ادبی رومیِ جدا",
+      "statusNote": "داستان مستند است؛ مسیر، فاصلهٔ پیکره‌ها و لحظهٔ نمایش انتخاب پروژه‌اند.",
+      "inhabitants": [
+        "اورفئوس",
+        "اورودیکه"
+      ],
+      "visualIdentityFa": "پیشنهاد طراحی: رمپِ طولانی با اختلاف تراز، شکافِ نور در بالا، دو پیکره با فاصله و ساز زهیِ کوچک. کنش با چرخش محدود سر و فاصلهٔ همراه خوانده شود، نه با نوشته‌ای به‌جای شخصیت.",
+      "connections": [
+        "threshold",
+        "palace",
+        "waystation"
+      ],
+      "sources": [
+        {
+          "id": "apollodorus-1",
+          "passage": "1.3.2"
+        },
+        {
+          "id": "geo-ovid10",
+          "passage": "10.49–63؛ بازگشت و نگاهِ اورفئوس"
+        }
+      ],
+      "designNoteFa": "چرخاندن دوربین هیچ جریمه یا حذف پیشرفت ندارد. روایتِ افسانه‌ای موجود و محیطِ مسیر دو قاب برای یک داستان‌اند، نه دو اورفئوس مستقل.",
+      "kind": "tradition-specific-region",
+      "aliases": [
+        "Orpheus",
+        "Eurydice",
+        "راه اورفئوس"
+      ]
+    },
+    {
+      "id": "forgetfulness-seats",
+      "title": {
+        "fa": "تالار صندلی‌های فراموشی",
+        "en": "The Seats of Forgetfulness"
+      },
+      "summary": {
+        "fa": "جایگاه تسئوس و پیریتوس، با بندهای مارسان و سرنوشت‌های متفاوت.",
+        "en": "A chamber for Theseus and Pirithous, their serpent bonds and unequal release."
+      },
+      "descriptionFa": "اپیتومه می‌گوید هادس تسئوس و پیریتوس را بر صندلیِ فراموشی نشاند و بندهای مارسان نگهشان داشت. رهاییِ تسئوس و ماندنِ پیریتوس یکسان نیست. دو صندلی و تالارِ مستقل، صورت‌بندیِ نمایشیِ این روایت‌اند.",
+      "tradition": "Greek mythographic",
+      "statusNote": "متن از صندلیِ فراموشی سخن می‌گوید؛ دو جایگاهِ جدا و پلان تالار، طراحی‌اند.",
+      "inhabitants": [
+        "تسئوس و پیریتوس",
+        "هراکلس در روایت رهایی"
+      ],
+      "visualIdentityFa": "پیشنهاد طراحی: دو جایگاه سنگی با وضعیت‌های متفاوت، بندهای خمیده و راهِ خروج قابل مشاهده. از تکثیر تخت سلطنتی پرهیز شود؛ مقیاس انسان در برابر دیوارِ سنگی بماند.",
+      "connections": [
+        "cerberus-gate",
+        "palace-halls",
+        "lethe"
+      ],
+      "sources": [
+        {
+          "id": "apollodorus-epitome",
+          "passage": "E.1.23–24"
+        },
+        {
+          "id": "apollodorus-2",
+          "passage": "2.5.12"
+        }
+      ],
+      "designNoteFa": "فراموشی فقط موضوع روایت است؛ هیچ نشان سفر، کوله‌بار یا داده‌ای از مرورگر پاک نمی‌شود. پیوند با لته مقایسهٔ موضوعی است، نه ادعای یکی‌بودن دو روایت.",
+      "kind": "punishment-scene",
+      "aliases": [
+        "Chair of Forgetfulness",
+        "Theseus",
+        "Pirithous",
+        "صندلی فراموشی"
+      ]
+    },
+    {
+      "id": "danaid-court",
+      "title": {
+        "fa": "محوطهٔ دانائیدها",
+        "en": "The Court of the Danaids"
+      },
+      "summary": {
+        "fa": "آب‌بردنِ بی‌فرجام در حوضی مستقل، با توضیحِ تفاوت شاهدها.",
+        "en": "A separate water-bearing court, with the different witnesses kept visible."
+      },
+      "descriptionFa": "اووید دختران دانائوس را در حال آب‌بردنِ بی‌ثمر در جهان زیرین یاد می‌کند. کتابخانه روایت خانوادگی و استثنای هیپرمنسترا را جدا نقل می‌کند. آب‌برانِ تصویر دلفی در گزارش پاوسانیاس لزوماً همین گروه نیستند.",
+      "tradition": "Roman literary reception",
+      "statusNote": "کیفر این محیط بر شاهد رومی تکیه دارد؛ همهٔ زنانِ ظرف‌به‌دست یا همهٔ دختران دانائوس یکسان فرض نمی‌شوند.",
+      "inhabitants": [
+        "گروهی نماینده از دانائیدها"
+      ],
+      "visualIdentityFa": "پیشنهاد طراحی: مسیر کوتاه میان آب و مخزن، ظرف‌های قابل تشخیص و آبِ جاری که انباشته نمی‌شود. پیکره‌های نمایشی نمایندهٔ گروه‌اند؛ شمارشان ادعای نمایش تمام دختران نیست.",
+      "connections": [
+        "punishments",
+        "tityos-rock",
+        "erinyes-sanctuary"
+      ],
+      "sources": [
+        {
+          "id": "ovid-met4",
+          "passage": "4.462–463"
+        },
+        {
+          "id": "apollodorus-2",
+          "passage": "2.1.4–5"
+        },
+        {
+          "id": "pausanias-10",
+          "passage": "10.31.9"
+        }
+      ],
+      "designNoteFa": "چرخهٔ آب حرکت محیط است و وظیفهٔ تکراری برای کاربر نمی‌سازد. این دادگاه با زندان تیتان‌ها یا چشمهٔ یاد یکی نمی‌شود.",
+      "kind": "punishment-scene",
+      "aliases": [
+        "Danaids",
+        "Danaides",
+        "حوض دانائیدها"
+      ]
+    },
+    {
+      "id": "tityos-rock",
+      "title": {
+        "fa": "صخرهٔ تیتوئوس",
+        "en": "The Rock of Tityos"
+      },
+      "summary": {
+        "fa": "پیکرِ بزرگ و دو کرکس، در فضایی مستقل از زندان تیتان‌ها.",
+        "en": "A vast reclining figure and two vultures, separate from the Titan prison."
+      },
+      "descriptionFa": "اودیسه تیتوئوس را بر زمین و با دو کرکس نشان می‌دهد و تعدی به لتو را علتِ این کیفر می‌داند. او تیتانِ زندانی یا پرومتئوس نیست. صخره، دیواره‌ها و اندازهٔ اجراییِ پیکر از طراحی صحنه می‌آیند.",
+      "tradition": "Homeric",
+      "statusNote": "پیکر بزرگ و دو پرنده شاهد متنی دارند؛ نمایش غیرگرافیکی و شکل زمین انتخاب هنری‌اند.",
+      "inhabitants": [
+        "تیتوئوس",
+        "دو کرکس"
+      ],
+      "visualIdentityFa": "پیشنهاد طراحی: بدنِ کشیده و عظیم روی بستری سنگی، دو سیلوئت پرنده و مسیرِ دیدن از کنار. قد روان‌های انسانیِ پیرامون، مقیاس بدن را روشن کند؛ نمایش جراحت برای شناخت صحنه لازم نیست.",
+      "connections": [
+        "punishments",
+        "danaid-court"
+      ],
+      "sources": [
+        {
+          "id": "homer-od11",
+          "passage": "11.576–581"
+        }
+      ],
+      "designNoteFa": "این محیط جای مستقلِ یک شخصیتِ موجود در دانشنامه است. حرکت پرندگان و قاب نزدیک، جای یک بازی آزار یا پاداشِ خشونت را نمی‌گیرند.",
+      "kind": "punishment-scene",
+      "aliases": [
+        "Tityos",
+        "Tityus",
+        "تیتیوس"
+      ]
+    },
+    {
+      "id": "tiresias-precinct",
+      "title": {
+        "fa": "جایگاه پیشگویی تیرسیاس",
+        "en": "The Meeting with Tiresias"
+      },
+      "summary": {
+        "fa": "جای ملاقات اودیسئوس با پیشگو، در پیوند با سفرِ مرزی هومری.",
+        "en": "An encounter with the seer beside the Homeric journey’s outer boundary."
+      },
+      "descriptionFa": "در اودیسه، اودیسئوس برای پرسیدن راه بازگشت به سراغ تیرسیاس می‌رود؛ پیشگو با عصای زرین ظاهر می‌شود. این جایگاه یک صحنهٔ ملاقات است، نه معبد یا اقامتگاه دائمیِ اثبات‌شدهٔ تیرسیاس.",
+      "tradition": "Homeric",
+      "statusNote": "ملاقات و عصا مستندند؛ کرانه، سنگ‌های پیرامونی و جاگذاری در نقشه تألیف‌اند.",
+      "inhabitants": [
+        "تیرسیاس",
+        "اودیسئوس",
+        "سایه‌های پیرامون ملاقات"
+      ],
+      "visualIdentityFa": "پیشنهاد طراحی: فضای بازِ کم‌ارتفاع، گودیِ آیینیِ ساده، پیشگوی عصابه‌دست و مخاطبِ ایستاده با فاصله. آبِ مرزی در پس‌زمینه باقی بماند و جایگاه به بارگاهی عظیم تبدیل نشود.",
+      "connections": [
+        "oceanus",
+        "asphodel",
+        "waystation"
+      ],
+      "sources": [
+        {
+          "id": "homer-od10",
+          "passage": "10.487–540"
+        },
+        {
+          "id": "homer-od11",
+          "passage": "11.90–151"
+        }
+      ],
+      "designNoteFa": "منبع و راه‌های مرتبط در دسترس‌اند. تیرسیاس برای زندگی واقعیِ کاربر پیشگویی نمی‌کند؛ کنش او بازآفرینیِ یک دیدار ادبی است.",
+      "kind": "tradition-specific-region",
+      "aliases": [
+        "Tiresias",
+        "Teiresias",
+        "پیشگو"
+      ]
+    },
+    {
+      "id": "erinyes-sanctuary",
+      "title": {
+        "fa": "جایگاه ارینی‌ها",
+        "en": "The Precinct of the Erinyes"
+      },
+      "summary": {
+        "fa": "سه جایگاه برای نیروهای پیگیری و خون‌خواهی؛ با روایت و معماریِ تفکیک‌شده.",
+        "en": "A designed precinct for the Erinyes, with their accounts kept distinct from its architecture."
+      },
+      "descriptionFa": "ائومنیدس ارینی‌ها را نیروهای تعقیبِ اورستس نشان می‌دهد؛ نقششان به مأموران بی‌نامِ هادس محدود نیست. نام‌های آلکتو، تیسیفونه و مگایرا در کتابخانه آمده‌اند. جایگاه زیرزمینیِ این نقشه بازسازیِ مکانِ پایانیِ نمایش در آتن نیست.",
+      "tradition": "یونانی؛ تراژدی و اسطوره‌نگاری با معماری تألیفی",
+      "statusNote": "هویت و نقش شاهد دارند؛ سه محراب و اتصالِ این محیط به دادگاه طراحی پروژه‌اند. مارهای مو به شاهد رومیِ اووید مربوط‌اند؛ پیکرهٔ بی‌بال از توصیف آغازینِ ائومنیدس می‌آید.",
+      "inhabitants": [
+        "آلکتو",
+        "مگایرا",
+        "تیسیفونه"
+      ],
+      "visualIdentityFa": "پیشنهاد طراحی: سه جایگاهِ متمایز، پیکره‌های جامه‌تیره و فضای خالی میانشان. حرکتِ توجه و دست محدود باشد؛ نه هیولاهای یکسان و نه دربانِ جمع‌آوری امتیاز.",
+      "connections": [
+        "judgement",
+        "punishments",
+        "danaid-court"
+      ],
+      "sources": [
+        {
+          "id": "aeschylus-eumenides",
+          "passage": "46–56؛ 321–396؛ 1021–1047"
+        },
+        {
+          "id": "apollodorus-1",
+          "passage": "1.1.4"
+        },
+        {
+          "id": "ovid-met4",
+          "passage": "4.447–454؛ مارهای مو در بازخوانی رومی"
+        }
+      ],
+      "designNoteFa": "پیوند با دادگاه یک راهِ موضوعی در اطلس است. تفاوت تبار و بازخوانی‌ها در پروندهٔ شخصیت حفظ می‌شود؛ شکل معماری سندِ آیینِ واحدِ یونانی نیست.",
+      "kind": "project-landmark",
+      "aliases": [
+        "Erinyes",
+        "Furies",
+        "ارینی‌ها"
+      ]
+    },
+    {
+      "id": "ascalaphus-orchard",
+      "title": {
+        "fa": "محوطهٔ آسکالافوس",
+        "en": "The Enclosure of Ascalaphus"
+      },
+      "summary": {
+        "fa": "سنگ، انار و جغد؛ نشانه‌های یک روایت با نسخه‌های متفاوت.",
+        "en": "Stone, pomegranate and owl mark an account with distinct variants."
+      },
+      "descriptionFa": "در کتابخانه، هراکلس سنگِ آسکالافوس را کنار می‌زند و دمتر او را به جغد بدل می‌کند. در روایت اووید، عاملِ دگردیسی پرسفونه است. محوطهٔ انارِ پروژه این تفاوت را کنار هم توضیح می‌دهد و او را باغبانِ رسمیِ اثبات‌شده نمی‌نامد.",
+      "tradition": "اسطوره‌نگاری یونانی؛ روایت رومیِ جدا",
+      "statusNote": "سنگ و جغد به روایت مربوط‌اند؛ باغچه و محوطهٔ مستقل تعبیر هنری‌اند.",
+      "inhabitants": [
+        "آسکالافوس در صورت جغد"
+      ],
+      "visualIdentityFa": "پیشنهاد طراحی: درخت انارِ محدود، سنگِ کناررفته و جغدِ خوانا روی نشیمن. این فضای کوچک از بیشهٔ هومریِ سپیدار و بید متمایز بماند؛ تفاوت دو شاهد را UI بیان کند.",
+      "connections": [
+        "persephone-garden",
+        "palace",
+        "menoetes-pasture"
+      ],
+      "sources": [
+        {
+          "id": "apollodorus-1",
+          "passage": "1.5.3"
+        },
+        {
+          "id": "apollodorus-2",
+          "passage": "2.5.12"
+        },
+        {
+          "id": "ovid-met5",
+          "passage": "5.533–550"
+        }
+      ],
+      "designNoteFa": "یک صحنهٔ نشانه‌ای برای خواندنِ نسخه‌هاست؛ جغدِ حاضر شاهد همهٔ زمان‌های داستان به‌طور هم‌زمان نیست. شمار دانه‌ها از روایت مشخص جدا توضیح داده می‌شود.",
+      "kind": "tradition-specific-region",
+      "aliases": [
+        "Ascalaphus",
+        "Askalaphos",
+        "سنگ آسکالافوس"
+      ]
+    },
+    {
+      "id": "menoetes-pasture",
+      "title": {
+        "fa": "چراگاه و جایگاه منویتس",
+        "en": "The Pasture of Menoetes"
+      },
+      "summary": {
+        "fa": "گاوهای هادس و گله‌بان، در پهنه‌ای باز با مقیاس انسانی.",
+        "en": "The cattle of Hades and their keeper in an open, human-scaled landscape."
+      },
+      "descriptionFa": "کتابخانه منویتس را گله‌بانِ گاوهای هادس معرفی می‌کند. این منویتس با تیتانِ هم‌نام یکی نیست. شکل چراگاه و سکونِ روزمرهٔ نمایش، انتخابِ پروژه برای تنوعِ محیط است.",
+      "tradition": "Greek mythographic",
+      "statusNote": "گاوها و گله‌بان مستندند؛ حصار، شمار دام‌ها و محل چراگاه تألیفی‌اند.",
+      "inhabitants": [
+        "منویتس",
+        "گاوهای هادس"
+      ],
+      "visualIdentityFa": "پیشنهاد طراحی: مرتع با ارتفاعِ گیاه کم، گاوهایی با شاخ و اندامِ خوانا، گله‌بان در کنار مسیر و محوطهٔ نگهداری. فاصلهٔ دام‌ها و سکون بخش‌هایی از دشت، تفاوت با صف روان‌ها را نشان دهد.",
+      "connections": [
+        "asphodel",
+        "palace",
+        "ascalaphus-orchard"
+      ],
+      "sources": [
+        {
+          "id": "apollodorus-2",
+          "passage": "2.5.12"
+        }
+      ],
+      "designNoteFa": "این مکان شغلی روایی و فضای زیست را نشان می‌دهد. دام‌ها کالا یا مأموریت شکارِ کاربر نیستند؛ درگیریِ هراکلس فقط در پروندهٔ منبع شرح داده می‌شود.",
+      "kind": "tradition-specific-region",
+      "aliases": [
+        "Menoetes",
+        "Menoitēs",
+        "مرتع گاوهای هادس"
+      ]
+    },
+    {
+      "id": "horn-ivory-gates",
+      "title": {
+        "fa": "دروازه‌های شاخ و عاج",
+        "en": "The Gates of Horn and Ivory"
+      },
+      "summary": {
+        "fa": "دو دروازهٔ رؤیا در گفتار پنلوپه؛ مستقل از دروازه‌های خورشید.",
+        "en": "Penelope’s two dream gates, distinct from the Gates of the Sun."
+      },
+      "descriptionFa": "پنلوپه در اودیسهٔ ۱۹، رؤیاهایِ دروازهٔ عاج را فریبنده و رؤیاهایِ دروازهٔ شاخ را تحقق‌یابنده توصیف می‌کند. این گفتار با مسیرِ هرمس و دروازه‌های خورشید در اودیسهٔ ۲۴ یکی نیست. دو آستانهٔ ساخته‌شده، صورتِ تصویری این تمایزند.",
+      "tradition": "Homeric",
+      "statusNote": "دو ماده و تمایز رؤیاها در متن آمده‌اند؛ جای آن‌ها در سرزمینِ قابل پیمایش تألیف است.",
+      "inhabitants": [
+        "سایه‌های رؤیا؛ نمایش تألیفی"
+      ],
+      "visualIdentityFa": "پیشنهاد طراحی: دو دهانه با سیلوئت و مادهٔ متفاوت، شاخِ تیره و عاجِ استخوانی، با فضای بازِ میانشان. گردشِ آرامِ نشانه‌های رؤیا دو جریان را نشان دهد و با ستون‌های دروازهٔ خورشید اشتباه نشود.",
+      "connections": [
+        "dream-gates",
+        "night-house",
+        "mnemosyne"
+      ],
+      "sources": [
+        {
+          "id": "geo-odyssey19",
+          "passage": "19.560–569"
+        },
+        {
+          "id": "geo-odyssey24",
+          "passage": "24.1–18؛ برای مقایسهٔ دروازه‌های خورشید"
+        }
+      ],
+      "designNoteFa": "هیچ دکمه یا محتوایی بر اساس راست یا دروغ بودنِ خوابِ کاربر قفل نمی‌شود. پنلوپه گویندهٔ متن است و از این شاهد به ساکنِ جهان زیرین تبدیل نمی‌شود.",
+      "kind": "mythic-gateway",
+      "aliases": [
+        "Horn and ivory",
+        "Penelope",
+        "شاخ",
+        "عاج"
+      ]
+    },
+    {
+      "id": "warriors-meadow",
+      "title": {
+        "fa": "چمنزار جنگجویان",
+        "en": "The Fields of the Warriors"
+      },
+      "summary": {
+        "fa": "گردهماییِ مردگانِ نامدارِ جنگ در مسیر رومیِ آئنیاس.",
+        "en": "A gathering of those renowned in war along Aeneas’s Roman literary journey."
+      },
+      "descriptionFa": "انه‌اید از پهنهٔ جداگانهٔ نام‌آورانِ جنگ می‌گوید. ترواییان گردِ آئنیاس می‌آیند و یونانیان واکنشی هراسان دارند. این صحنه را نباید با الیزیوم یا همهٔ دشتِ آسفودل برابر گرفت.",
+      "tradition": "Roman literary reception",
+      "statusNote": "پهنه و دیدار به ویرژیل تعلق دارند؛ چمنزار، چیدمانِ سپرها و یادمان‌ها اقتباسِ بصری‌اند.",
+      "inhabitants": [
+        "سایه‌های جنگجویان در روایت انه‌اید",
+        "آئنیاس در مسیر سفر"
+      ],
+      "visualIdentityFa": "پیشنهاد طراحی: صف‌های گسستهٔ سپر و نیزه، گروه‌های انسانیِ متفاوت و مسیر میان آن‌ها. این محیط میدان نبردِ در حال اجرا نیست؛ سکون و فاصله روایتِ پس از جنگ را می‌سازند.",
+      "connections": [
+        "avernus",
+        "mourning-fields",
+        "psyche-descent"
+      ],
+      "sources": [
+        {
+          "id": "geo-aeneid-warriors",
+          "passage": "6.477–493"
+        }
+      ],
+      "designNoteFa": "برچسب رومی در راهنما باقی می‌ماند. پیکره‌های نمایندهٔ گروه به‌عنوان پرترهٔ دقیق همهٔ نام‌های متن معرفی نمی‌شوند و پیوند با پسوخه مقایسهٔ ادبی است.",
+      "kind": "roman-region",
+      "aliases": [
+        "Warriors",
+        "Aeneid",
+        "جنگجویان"
+      ]
+    },
+    {
+      "id": "psyche-descent",
+      "title": {
+        "fa": "مسیر حمل امانت پسوخه",
+        "en": "Psyche’s Passage with the Casket"
+      },
+      "summary": {
+        "fa": "فرود و بازگشتِ حاملِ صندوق در روایتِ رومیِ آپولیوس.",
+        "en": "A casket-bearing journey through Apuleius’s Roman tale."
+      },
+      "descriptionFa": "در خر زرین، پسوخه از راه تاینارون به پروسرپینا می‌رسد و صندوقی می‌گیرد. گشودن آن پس از بازگشت، خوابِ مرگ‌مانند به همراه می‌آورد. این مسیرِ نمایشی یک زیرمکان برای خواندن داستان است، نه ورودیِ باستانیِ تازه‌ای جدا از تاینارون.",
+      "tradition": "Roman literary reception",
+      "statusNote": "سفر و صندوق مستندند؛ سکو، نشانه‌های راه و جای دوربین به پروژه تعلق دارند.",
+      "inhabitants": [
+        "پسوخه",
+        "پروسرپینا در روایتِ ملاقات"
+      ],
+      "visualIdentityFa": "پیشنهاد طراحی: مسیر فرودِ قابل دنبال‌کردن، پیکرهٔ حاملِ صندوق بسته و سکو برای مکث. اندازهٔ صندوق در برابر دست‌ها خوانا باشد و به صندوق گنجِ عظیم تبدیل نشود.",
+      "connections": [
+        "taenarum",
+        "charon-dock",
+        "cerberus-gate",
+        "palace-halls",
+        "warriors-meadow"
+      ],
+      "sources": [
+        {
+          "id": "apuleius-ass6",
+          "passage": "6.18–21"
+        }
+      ],
+      "designNoteFa": "دو سکه و دو خوراک متعلق به روایت ادبی‌اند؛ کاربر پول جمع نمی‌کند، خوراک تهیه نمی‌کند و با بازکردن آرشیو بی‌حرکت یا محروم نمی‌شود. پسوخه ساکن دائمیِ نسخهٔ هومری معرفی نمی‌شود.",
+      "kind": "roman-region",
+      "aliases": [
+        "Psyche",
+        "سایکی",
+        "صندوق پسوخه"
+      ]
+    },
+    {
+      "id": "waystation",
+      "title": {
+        "fa": "پاسگاه و ایستگاه بین‌راهی",
+        "en": "The Waystation"
+      },
+      "summary": {
+        "fa": "زیرساختی تألیفی برای خواندن فاصله و انتخاب راه‌های جهان.",
+        "en": "An authored waystation makes distance and routes legible."
+      },
+      "descriptionFa": "این پاسگاه بنای نام‌برده در منبع باستانی نیست. نقشِ راهبریِ هرمس در اودیسهٔ ۲۴ تنها زمینهٔ موضوعیِ سفر است؛ سرپناه، دیده‌بانی و تابلوهای راهِ این مکان طراحی HadesRealm هستند.",
+      "tradition": "طراحی پروژه؛ با اشارهٔ موضوعی به سفر هومری",
+      "statusNote": "هیچ ادعای کشف، بازسازی تاریخی یا استقرارِ نگهبان باستانی برای این بنا وجود ندارد.",
+      "inhabitants": [
+        "مسافران و راهنمایانِ تألیفی"
+      ],
+      "visualIdentityFa": "پیشنهاد طراحی: سرپناهِ کم‌ارتفاع، برج دیدبانی در نسبتِ بزرگ‌تر از انسان، محل مکث و چند خروجیِ باز. نشانه‌های مسیر به مقصدهای واقعی نقشه اشاره کنند و آذینِ یک بنای مذهبی نباشند.",
+      "connections": [
+        "threshold",
+        "orpheus-ascent",
+        "hades-treasury",
+        "tiresias-precinct"
+      ],
+      "sources": [
+        {
+          "id": "geo-odyssey24",
+          "passage": "24.1–18؛ فقط مضمونِ راهبری، نه شاهدِ بنای پاسگاه"
+        }
+      ],
+      "designNoteFa": "ایستگاه برای انتخاب مستقیم و بازگشت آسان است؛ پاسپورت، آزمون، عوارض یا توقف اجباری ندارد. منابع، مضمون راهبری را پشتیبانی می‌کنند و شکل بنا صریحاً تألیف است.",
+      "kind": "project-landmark",
+      "aliases": [
+        "Waystation",
+        "پاسگاه",
+        "ایستگاه"
+      ]
     }
   ],
   "characters": [
@@ -1660,7 +2287,9 @@
       ],
       "designNoteFa": "هادس میزبان و صاحب اقتدار قلمرو باشد: جامهٔ سنگین، تخت، عصای فرمانروایی و شاخ فراوانی با میوه و خوشه. رگه‌های زر در سنگ و تالارِ ثروت، ترجمهٔ بصریِ امروزی از فراوانیِ زیرِ زمین‌اند؛ متون یادشده پلان معدن یا خزانهٔ معینی ارائه نمی‌کنند. بزرگیِ نقش او به شکوه یک فرمانروای ایزدی مربوط است؛ قلمرو تاریکش را نباید به اقامتگاه آسمانیِ المپ تبدیل کرد. شاخ، چنگال، پوست سرخ یا شخصیت شیطان برای او پشتوانهٔ این منابع را ندارد. ورمیلیون از برند پروژه می‌آید؛ زر محدود، نقش مادی و روایی دارد.",
       "regionIds": [
-        "palace"
+        "palace",
+        "hades-treasury",
+        "palace-halls"
       ],
       "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
     },
@@ -1700,7 +2329,10 @@
       "designNoteFa": "دو جایگاه هم‌ارزش و کنش مستقل برای هادس و پرسفونه در کاخ در نظر گرفته شود. انار، راه صعود و تغییر محدودِ گیاهان می‌توانند بازگشت فصلی را دیدنی کنند؛ تعداد دانه‌های مدل قانون روایت نیست. سهم یک‌سومِ اقامت در سرود هومری با تقسیم شش‌ماههٔ اووید جدا بماند. باغِ انار کنار کاخ انتخاب هنری است و جایگزین بیشهٔ سپیدار و بیدِ اودیسه نمی‌شود. کاربر با خوردن یا کلیک در دام نیفتد.",
       "regionIds": [
         "palace",
-        "persephone-garden"
+        "persephone-garden",
+        "palace-halls",
+        "ascalaphus-orchard",
+        "psyche-descent"
       ],
       "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
     },
@@ -1812,7 +2444,8 @@
       "designNoteFa": "قایق با تکیه و فشار پارو حرکت کند. اگر سکه باقی می‌ماند یادبود اکتشاف باشد؛ دسترسی به لینک‌ها نیازمند جمع‌کردن پول نشود.",
       "regionIds": [
         "charon-dock",
-        "acheron"
+        "acheron",
+        "psyche-descent"
       ],
       "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
     },
@@ -2105,7 +2738,8 @@
       "designNoteFa": "در حاشیه عدالت و پیمان قرار گیرند، با کنش مشخص و شخصیت مستقل؛ دشمنان تصادفی برای جمع‌کردن امتیاز نباشند.",
       "regionIds": [
         "judgement",
-        "punishments"
+        "punishments",
+        "erinyes-sanctuary"
       ],
       "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
     },
@@ -2251,7 +2885,10 @@
       "regionIds": [
         "asphodel",
         "unburied-shore",
-        "acheron"
+        "acheron",
+        "charon-dock",
+        "waystation",
+        "tiresias-precinct"
       ],
       "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
     },
@@ -2282,7 +2919,8 @@
       "designNoteFa": "به راهنمای کشف محتوای مرتبط تبدیل شود؛ پاسخ‌ها توصیه‌های واقعی و روشن باشند و ادعای پیشگویی شخصی برای کاربر نکنند.",
       "regionIds": [
         "asphodel",
-        "oceanus"
+        "oceanus",
+        "tiresias-precinct"
       ],
       "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
     },
@@ -2341,7 +2979,8 @@
       "designNoteFa": "الگوی سناریو برای بازدیدکننده‌ای باشد که به‌قصد شناخت وارد می‌شود. کاربر نقش مرده محکوم یا جنگجوی فرار از زندان را ناخواسته نپذیرد.",
       "regionIds": [
         "oceanus",
-        "persephone-garden"
+        "persephone-garden",
+        "tiresias-precinct"
       ],
       "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
     },
@@ -2368,7 +3007,8 @@
       "designNoteFa": "مناسب گالری انیمیشن، صدا و روایت است. اثر هنری باعث گشوده‌شدن یک داستان اختیاری شود؛ از شرط نگاه‌نکردن برای تنبیه کنترل دوربین استفاده نشود.",
       "regionIds": [
         "palace",
-        "threshold"
+        "threshold",
+        "orpheus-ascent"
       ],
       "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
     },
@@ -2395,7 +3035,8 @@
       "designNoteFa": "اگر داستان تعاملی می‌شود، سهم و نگاه او نیز نوشته شود؛ این افزوده معاصر را شفاف از گفته متن جدا کنید.",
       "regionIds": [
         "asphodel",
-        "threshold"
+        "threshold",
+        "orpheus-ascent"
       ],
       "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
     },
@@ -2429,7 +3070,10 @@
       "regionIds": [
         "taenarum",
         "cerberus-gate",
-        "palace"
+        "palace",
+        "forgetfulness-seats",
+        "menoetes-pasture",
+        "ascalaphus-orchard"
       ],
       "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
     },
@@ -2460,7 +3104,8 @@
       "designNoteFa": "یک صحنه روایی با دو جایگاه متفاوت بسازید؛ فراموشی نباید باعث حذف واقعی پیشرفت یا ذخیره‌های کاربر شود.",
       "regionIds": [
         "cerberus-gate",
-        "palace"
+        "palace",
+        "forgetfulness-seats"
       ],
       "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
     },
@@ -2521,7 +3166,9 @@
         "taenarum",
         "charon-dock",
         "cerberus-gate",
-        "palace"
+        "palace",
+        "psyche-descent",
+        "palace-halls"
       ],
       "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
     },
@@ -2601,7 +3248,8 @@
       ],
       "designNoteFa": "صحنه دوردست یا نقش‌برجسته با توضیح اختیاری، هویت را حفظ می‌کند و لحن گرافیکیِ برند را به نمایش آزار وابسته نمی‌سازد.",
       "regionIds": [
-        "punishments"
+        "punishments",
+        "tityos-rock"
       ],
       "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
     },
@@ -2665,7 +3313,8 @@
       ],
       "designNoteFa": "استثنای هیپرمنسترا در دفتر دانش ذکر شود. چرخه آب برای حرکت محیط مناسب است و نباید نقش وظیفه تکراری کاربر را بگیرد.",
       "regionIds": [
-        "punishments"
+        "punishments",
+        "danaid-court"
       ],
       "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
     },
@@ -2700,7 +3349,8 @@
       ],
       "designNoteFa": "برای اشاره به یادداشت‌های منبع و اختلاف روایت مناسب است؛ دو نسخه را در یک شرح‌حال قطعی با دو مادر یا دو تنبیه‌کننده ادغام نکنید.",
       "regionIds": [
-        "persephone-garden"
+        "persephone-garden",
+        "ascalaphus-orchard"
       ],
       "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
     },
@@ -2725,7 +3375,8 @@
       ],
       "designNoteFa": "مرتع خاموش به تنوع لوکیشن کمک می‌کند. شیوه شغل و حفاظت از دارایی، از ساختن دشمن تصادفی در این بخش مناسب‌تر است.",
       "regionIds": [
-        "asphodel"
+        "asphodel",
+        "menoetes-pasture"
       ],
       "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
     },
@@ -2786,7 +3437,8 @@
       "designNoteFa": "حضور او در دو محیط، دو لحظهٔ جدا از سفر است و دو شخصیتِ متفاوت نیست. حملِ شاخه در قابِ ورودی، ترکیبِ تصویریِ چند بند از کتاب ششم است. مسیرهای اطلس یا لینک‌های کاربر به گرفتن شاخه وابسته نیستند.",
       "regionIds": [
         "avernus",
-        "mourning-fields"
+        "mourning-fields",
+        "warriors-meadow"
       ],
       "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
     },
@@ -2843,6 +3495,31 @@
         "mourning-fields"
       ],
       "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+    },
+    {
+      "id": "warrior-shades",
+      "title": {
+        "fa": "سایه‌های جنگجویانِ انه‌اید",
+        "en": "Warrior Shades of the Aeneid"
+      },
+      "roleFa": "گروه مردگانِ نامدار جنگ در مسیر آئنیاس",
+      "descriptionFa": "ویرژیل در انه‌اید ۶.۴۷۷–۴۹۳ گروه‌هایی از ترواییان و یونانیان را با واکنش‌های متفاوت به دیدار آئنیاس نشان می‌دهد. این مدخلِ جمعی، برای خواندن همین شاهد رومی است و فهرست همهٔ قهرمانان یا تصویری واحد از سرنوشت همهٔ کشته‌شدگان جنگ نیست.",
+      "appearanceFa": "گروه انسانی، ابزار رزمی و فاصلهٔ میان دسته‌ها مبنای صحنه‌اند؛ چهره و پوششِ پیکره‌های نمونه طراحی پروژه است.",
+      "tradition": "Roman literary reception",
+      "locations": [
+        "پهنهٔ جداگانهٔ نام‌آوران جنگ در انه‌اید"
+      ],
+      "sources": [
+        {
+          "id": "geo-aeneid-warriors",
+          "passage": "6.477–493"
+        }
+      ],
+      "designNoteFa": "چند پیکره نمایندهٔ گروه‌اند. حرکتِ صحنه ملاقات و مکث است؛ نبرد تازه، مأموریت کشتن یا پاداشِ جنگ برای کاربر ایجاد نمی‌شود.",
+      "regionIds": [
+        "warriors-meadow"
+      ],
+      "regionLinkNoteFa": "این پیوند فقط همین صحنهٔ رومی را در اطلس قابل دسترس می‌کند؛ با روان‌های همهٔ روایت‌های یونانی یکسان نیست."
     }
   ],
   "stories": [

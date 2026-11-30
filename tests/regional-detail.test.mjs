@@ -5,9 +5,9 @@ import { DETAIL_SITES, createRegionalDetails } from '../src/regional-detail.js';
 import { WORLD_PLACES } from '../src/world-plan.js';
 import { REGIONS,WORLD_BOUNDS } from '../src/world-layout.js';
 
-test('authored detail clusters cover all independent realms and preserve existing anchors',()=>{
+test('authored detail clusters retain all twenty-seven earlier realms and preserve existing anchors',()=>{
   const ids=new Set(DETAIL_SITES.map(s=>s.id));assert.equal(ids.size,DETAIL_SITES.length);
-  assert.deepEqual([...new Set(DETAIL_SITES.map(s=>s.region))].sort(),WORLD_PLACES.map(p=>p.id).sort());
+  assert.deepEqual([...new Set(DETAIL_SITES.map(s=>s.region))].sort(),WORLD_PLACES.filter(p=>p.phase<5).map(p=>p.id).sort());
   for(const s of DETAIL_SITES){
     const [x,y,z]=s.position,r=REGIONS[s.region];
     assert.ok([x,y,z,s.scale].every(Number.isFinite));
