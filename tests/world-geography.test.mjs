@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { WORLD_BOUNDS, RIVER, riverCenterZ } from '../src/world-layout.js';
 import { ACHEROUSIA_LAKE } from '../src/phase-four-layout.js';
-import { WORLD_LANDFORMS, PIT_OUTLINE, ACHERON_CENTRELINE, ACHERON_EXTENT, acheronHalfWidth, acheronSurfaceY, TERRAIN_APRONS, RELIEF_HILLS, WORLD_CONNECTIONS, RIVER_REACHES, cocytusX, phlegethonX, amelesZ, stripSections, ringOutline, clearRelief } from '../src/world-geography.js';
+import { WORLD_LANDFORMS, PIT_OUTLINE, ACHERON_CENTRELINE, ACHERON_EXTENT, acheronHalfWidth, acheronSurfaceY, TERRAIN_APRONS, RELIEF_HILLS, WORLD_CONNECTIONS, RIVER_REACHES, ATLAS_WATER_REACHES, cocytusX, phlegethonX, amelesZ, stripSections, ringOutline, clearRelief } from '../src/world-geography.js';
 import { stripVertices, reliefVertices } from '../src/world-relief.js';
 
 const inside=(p,polygon)=>{
@@ -66,4 +66,14 @@ test('foothills taper to the regional floor and cut relief around road and river
     const [x,y,z]=r.points[0];assert.ok(clearRelief(x,y+20,z,r.base)<=Math.max(r.base,y)+.001,r.id);
   }
   assert.ok(RELIEF_HILLS.every(h=>h.top>h.base));
+});
+
+test('atlas traces include each full regional channel and connected approach junction',()=>{
+  for(const kind of ['cocytus','styx','phlegethon','ameles'])assert.ok(ATLAS_WATER_REACHES.some(r=>r.kind===kind&&r.id.includes('local')),kind);
+  const route=id=>WORLD_CONNECTIONS.find(r=>r.id===id);
+  assert.deepEqual(route('night-approach').points.at(-1),route('northern-network-link').points[0]);
+  assert.deepEqual(route('northern-network-link').points.at(-1),route('memory-approach').points[0]);
+  assert.deepEqual(route('asphodel-network-link').points.at(-1),route('western-network-link').points[0]);
+  assert.deepEqual(route('south-bank-link').points.at(-1),route('acherousia-approach').points[0]);
+  assert.deepEqual(route('west-bank-link').points[0],route('taenarum-coast-road').points[0]);
 });

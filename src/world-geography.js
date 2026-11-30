@@ -28,7 +28,7 @@ export const BLESSED_TERRACE=[[-211,-106],[-205,-157],[-173,-176],[-127,-172],[-
 // coplanar tops or unsupported eastern bank. Preserve the pit and lake holes.
 export const WORLD_LANDFORMS=Object.freeze([
   {id:'unified-mainland',top:3.4,bottom:-94,material:'ground',outline:[
-    [-351,-350],[-188,-371],[145,-365],[333,-356],[354,-239],[350,-106],[360,-38],
+    [-351,-350],[-188,-371],[145,-365],[333,-356],[365,-239],[365,-106],[366,-38],
     ...bank(368,-230,-1),[-230,-81],[-216,-145],[-179,-185],[-164,-208],[-182,-247],[-328,-247]
   ],holes:[PIT_OUTLINE],holeBottom:-68.6,waterline:NORTHERN_COAST_WATERLINE},
   {id:'unified-southern-country',top:.6,bottom:-30,material:'ash',outline:[
@@ -47,7 +47,7 @@ export const TERRAIN_APRONS=Object.freeze([
   {id:'dream-foothills',outline:local('dream-gates',[[-35,21],[-32,-28],[-10,-39],[18,-35],[34,-21],[35,17],[13,29],[-14,28]]),top:10.04,base:3.4,reach:13},
   {id:'memory-foothills',outline:local('mnemosyne',[[-28,22],[-28,-19],[-12,-29],[16,-27],[29,-12],[27,22],[7,28],[-16,26]]),top:12.04,base:3.4,reach:13},
   {id:'lethe-foothills',outline:local('lethe',[[-39,22],[-37,-22],[-17,-33],[22,-30],[39,-16],[38,23],[16,33],[-21,31]]),top:4.24,base:3.4,reach:5},
-  {id:'avernus-foothills',outline:local('avernus',ellipse(35,34)),top:6.30,base:3.4,reach:8},
+  {id:'avernus-foothills',outline:local('avernus',ellipse(35,34).map((p,i)=>i===5?[26,29]:p)),top:6.30,base:3.4,reach:8},
   {id:'mourning-foothills',outline:local('mourning-fields',[[-46,-11],[-40,-34],[-20,-43],[17,-42],[39,-29],[46,-3],[40,33],[14,39],[-21,35],[-42,20]]),top:10,base:3.4,reach:12},
 ]);
 // Interstitial hills give the expanded country continuous changes of relief
@@ -61,6 +61,8 @@ export const RELIEF_HILLS=Object.freeze([
   {id:'dream-hinterland',x:321,z:-322,rx:23,rz:22,base:3.4,top:19},
   {id:'eastern-ridge',x:321,z:-230,rx:26,rz:22,base:3.4,top:17},
   {id:'eastern-low-ridge',x:320,z:-43,rx:23,rz:25,base:3.4,top:12},
+  {id:'fire-valley-foothills',x:272,z:-45,rx:27,rz:19,base:3.4,top:13},
+  {id:'arrival-country-ridge',x:-76,z:147,rx:24,rz:12,base:.6,top:5.8},
   {id:'southern-ridge',x:150,z:145,rx:34,rz:22,base:.6,top:12},
   {id:'southern-foothills',x:245,z:125,rx:38,rz:26,base:.6,top:9},
 ]);
@@ -71,14 +73,16 @@ export const WORLD_CONNECTIONS=Object.freeze([
   ...PHASE_FOUR_APPROACHES.map(r=>({...r,base:r.bridge?-9:r.id==='acherousia-approach'||r.id==='taenarum-coast-road'?.6:3.4})),
   road('south-bank-link',5,[[-130,.68,117],[-113,.70,127],[-79,.70,135],[-43,.70,131]],.6),
   road('west-bank-link',5,[[-232,.70,127],[-208,.70,135],[-172,.70,136],[-145,.70,128],[-130,.68,117]],.6),
-  road('northern-network-link',5,[[196,18.12,-91],[209,14,-100],[217,8,-125],[214,3.53,-164],[185,3.53,-189],[160,3.47,-190]]),
+  road('northern-network-link',5,[[156,18.15,-86],[174,18.12,-91],[187,18.12,-98],[209,14,-105],[217,8,-125],[214,3.53,-164],[185,3.53,-189],[160,3.47,-190]]),
+  road('asphodel-network-link',4,[[-92,3.48,-48],[-108,3.53,-55],[-132,3.53,-61]]),
   road('western-network-link',5,[[-132,3.53,-61],[-157,3.53,-72],[-183,3.53,-82],[-203,3.53,-91],[-219,3.55,-93]]),
   road('west-to-mourning',5,[[-132,3.53,-61],[-108,3.53,-83],[-100,3.53,-124],[-101,3.53,-159],[-105,3.47,-191]]),
   road('garden-approach',4,[[-132,3.53,-61],[-153,3.53,-52],[-174,3.53,-32],[-181,3.53,-14]]),
-  road('cocytus-approach',4,[[-183,3.53,-82],[-193,3.53,-72],[-201,3.55,-56],[-207,3.60,-47]]),
+  road('cocytus-approach',4,[[-183,3.53,-82],[-193,3.53,-72],[-201,3.55,-56],[-207,3.60,-47],[-211.9,3.58,-48]]),
   road('styx-approach',4,[[20,3.48,-60],[50,3.53,-72],[78,3.53,-110],[95,3.53,-141],[112.3,3.54,-158]]),
   road('judgement-to-east',5,[[47,3.48,-10],[67,3.53,-18],[83,3.53,-27],[89,3.53,-77],[101,3.53,-86],[143,3.53,-79],[181,3.53,-66],[206,3.47,-60]]),
   road('phlegethon-approach',4,[[206,3.47,-60],[200,3.53,-42],[194,3.53,-18],[194,3.53,11],[201,3.53,29]]),
+  road('phlegethon-east-bank',4,[[206,3.47,-60],[234,3.53,-37],[241,3.53,-15],[230,3.53,1],[218,3.60,13]]),
   road('punishment-approach',4,[[83,3.53,-27],[87,3.53,-43],[95,3.53,-49]]),
 ]);
 // Exact local join equations are also used by the existing regional scenes.
@@ -93,6 +97,15 @@ export const RIVER_REACHES=Object.freeze([
   reach('phlegethon-downstream','phlegethon',6.4,[[phlegethonX(.985),3.54,36.28],[phlegethonX(1),3.54,37],[215,3.54,38],[230,3.54,35],[250,3.53,26],[276,3.53,12],[301,3.52,12],[322,3.52,22]],'sink'),
   reach('ameles-headwaters','ameles',2.9,[[331,6.2,-188],[340,5.3,-173],[348,4.4,-153],[349.5,4.275,-137],[347,4.275,amelesZ(34)],[344,4.275,amelesZ(34)],[343.6,4.275,amelesZ(33.6)]],'spring'),
   reach('ameles-downstream','ameles',2.9,[[276.4,4.275,amelesZ(-33.6)],[276,4.275,amelesZ(-34)],[270,4.275,amelesZ(-34)],[264,3.56,-127],[252,3.54,-116],[249,3.53,-95],[257,3.52,-75]],'sink'),
+]);
+// The small map also includes the water inside the existing local stages,
+// not just their added extensions, so the map cannot show a false break.
+export const ATLAS_WATER_REACHES=Object.freeze([
+  ...RIVER_REACHES,
+  {id:'cocytus-local',kind:'cocytus',width:4.2,points:Array.from({length:49},(_,i)=>[cocytusX(i/48),3.53,-83+36*i/48])},
+  {id:'phlegethon-local',kind:'phlegethon',width:6.4,points:Array.from({length:49},(_,i)=>[phlegethonX(i/48),3.54,-11+48*i/48])},
+  {id:'ameles-local',kind:'ameles',width:2.9,points:Array.from({length:33},(_,i)=>{const x=-34+i*68/32;return[310+x,4.275,amelesZ(x)];})},
+  {id:'styx-local-pool',kind:'styx',width:4.6,points:[[103,3.52,-180],[103,3.52,-173],[94,3.52,-173]]},
 ]);
 // Horizontal-distance closest point, with height interpolated at that point.
 export function nearestOnPath(x,z,points) {

@@ -89,6 +89,9 @@ export function createWorldRelief({world,roads,mesh,box,stone,mat,M,occluders}){
       const dx=p[0]-q[0],dz=p[2]-q[2],d=Math.hypot(dx,dz)||1,ux=dx/d,uz=dz/d;
       const radius=Math.max(2,reach.width*.68);
       // Round terminal pool meets a dark fissure, not a squared-off ribbon.
+      const supportHeight=Math.max(.12,p[1]-3.4-.02);
+      const support=mesh(world,new THREE.CylinderGeometry(radius*1.1,radius*1.6,supportHeight,20),bed,p[0],p[1]-.02-supportHeight/2,p[2]);
+      support.name=reach.id+'-terminal-ground';support.renderOrder=-3.85;occluders.push(support);
       const pool=new THREE.CircleGeometry(radius,20);pool.rotateX(-Math.PI/2);
       const basin=mesh(world,pool,waterMaterials[reach.kind],p[0],p[1]-.006,p[2]);basin.name=reach.id+'-terminal-pool';basin.renderOrder=-3.76;basin.castShadow=false;
       const g=new THREE.Group();g.name=reach.id+'-rock-terminal';world.add(g);

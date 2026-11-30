@@ -3,7 +3,7 @@ import { REGIONS, WORLD_BOUNDS, PROCESSION_ROUTES, ISLAND_LANDFORMS } from './wo
 import { MYTH_EPISODES } from './myth-episodes.js';
 import { CHAPTER_ROUTES } from './chapter-bookmarks.js';
 import { EXPLORATION_CHAPTERS } from './region-explorations.js';
-import { WORLD_LANDFORMS, WORLD_CONNECTIONS, ACHERON_CENTRELINE, RIVER_REACHES, TERRAIN_APRONS, ringOutline } from './world-geography.js';
+import { WORLD_LANDFORMS, WORLD_CONNECTIONS, ACHERON_CENTRELINE, ATLAS_WATER_REACHES, TERRAIN_APRONS, ringOutline } from './world-geography.js';
 
 // A navigation aid for this designed geography, not a second renderer or an
 // ancient-map claim. Camera updates only move the small marker in the SVG.
@@ -37,7 +37,7 @@ export function createWorldNavigation({ element, tr, local, esc, number, icon, o
           ${TERRAIN_APRONS.map(a=>`<path class="minimap-relief" d="${path(ringOutline(a.outline,a.reach).map(([px,pz])=>[px,0,pz]))}Z"/>`).join('')}
           <path class="minimap-ocean" d="${path([[-461,0,-174],[-344,0,-174],[-344,0,-35],[-461,0,-35]])}Z"/>
           <path class="minimap-river" d="${path(river)}"/>
-          ${RIVER_REACHES.map(reach=>`<path class="minimap-stream ${reach.kind}" d="${path(reach.points)}"/>`).join('')}
+          ${ATLAS_WATER_REACHES.map(reach=>`<path class="minimap-stream ${reach.kind}" d="${path(reach.points)}"/>`).join('')}
           ${PROCESSION_ROUTES.map(route=>`<path class="minimap-route" d="${path(route.points)}"/>`).join('')}
           ${WORLD_CONNECTIONS.map(route=>`<path class="minimap-route" d="${path(route.points)}"/>`).join('')}
           ${WORLD_PLACES.map(place => {
