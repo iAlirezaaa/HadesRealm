@@ -29,7 +29,9 @@ export const STORY_EXPANSION_VIEWS=freeze({
     detail:view('orpheus-ascent',[0,15,-20],[17,27,15],[[-10,8,-25],[10,26,-15]],[.15,.85,1]),
   },
   'forgetfulness-seats':{
-    overview:view('forgetfulness-seats',[0,7,-2],[47,42,73],[[-27,0,-25],[27,19,28]],[.32,1.2,1]),
+    // The southwest approach clears the retained palace's west pylon.
+    // A steeper western portrait bearing also stays above Elysium's edge.
+    overview:view('forgetfulness-seats',[0,7,-2],[-58,58,62],[[-27,0,-25],[27,19,28]],[-.6,1.4,.6]),
     action:view('forgetfulness-seats',[7,2.9,-4],[19,12,22],[[3.7,.2,-7],[10.3,5.5,1]],[.16,.8,1]),
     detail:view('forgetfulness-seats',[-8.8,2.2,1],[-23,12,23],[[-14,.1,-7],[-4,4.7,7]],[-.25,.9,1]),
   },

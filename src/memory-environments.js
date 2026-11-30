@@ -22,6 +22,18 @@ export function createMemoryEnvironments({ parent, webgl = true } = {}) {
     const value = webgl ? new THREE.MeshStandardMaterial({ roughness: .94, flatShading: true, ...options }) : new THREE.MeshLambertMaterial(options);
     materials.add(value); return value;
   };
+  const boxMaterials = new Map();
+  const boxMaterial = source => {
+    if (!boxMaterials.has(source)) {
+      // A closed slab's lower triangles must not paint over its upper face in
+      // SVG. Keep separate, cached box materials so open walls, rings and veils
+      // retain their two-sided surfaces; WebGL keeps its original material side.
+      const value = source.clone();
+      if (!webgl) value.side = THREE.FrontSide;
+      materials.add(value); boxMaterials.set(source, value);
+    }
+    return boxMaterials.get(source);
+  };
   const M = {
     rock: material('#302e2a'), cut: material('#5e594f'), dark: material('#171615'),
     stone: material('#837a68'), bone: material('#d2c5ad'), ivory: material('#e6d9c7'),
@@ -61,7 +73,7 @@ export function createMemoryEnvironments({ parent, webgl = true } = {}) {
     const object = new THREE.Mesh(geometry, mat); object.position.set(x, y, z); object.scale.set(...scale);
     object.castShadow = object.receiveShadow = webgl; object.renderOrder = order; object.userData.preserveRenderOrder = true; p.add(object); return object;
   }
-  const box = (p, w, h, d, mat, x = 0, y = 0, z = 0, order = 0) => mesh(p, G.box, mat, x, y, z, [w, h, d], order);
+  const box = (p, w, h, d, mat, x = 0, y = 0, z = 0, order = 0) => mesh(p, G.box, boxMaterial(mat), x, y, z, [w, h, d], order);
   const cylinder = (p, r, h, mat, x = 0, y = 0, z = 0, order = 0) => mesh(p, G.cylinder, mat, x, y, z, [r, h, r], order);
   const rock = (p, mat, x, y, z, size, order = 0) => mesh(p, G.rock, mat, x, y, z, size, order);
   function beam(p, a, b, radius, mat, tapered = false, order = 0) {
@@ -95,7 +107,7 @@ export function createMemoryEnvironments({ parent, webgl = true } = {}) {
   function paving(p, points, width, mat = M.stone, spacing = 2.4) {
     for (let i = 1; i < points.length; i++) {
       const a = new THREE.Vector3(...points[i - 1]), b = new THREE.Vector3(...points[i]), delta = b.clone().sub(a), n = Math.ceil(delta.length() / spacing);
-      for (let j = 0; j < n; j++) { const v = a.clone().lerp(b, (j + .5) / n); box(p, width, .10, delta.length() / n * .90, mat, v.x, v.y, v.z, -3.1).rotation.y = Math.atan2(delta.x, delta.z); }
+      for (let j = 0; j < n; j++) { const v = a.clone().lerp(b, (j + .5) / n); box(p, width, .10, delta.length() / n * .90, mat, v.x, v.y, v.z).rotation.y = Math.atan2(delta.x, delta.z); }
     }
   }
   function batch(container, includeOccluder = true) {

@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
+import { Projector } from 'three/addons/renderers/Projector.js';
+import { createSovereignArchitecture } from '../src/underworld-architecture.js';
+import { createBlessedEnvironments } from '../src/blessed-environments.js';
 import { createStoryExpansionEnvironments, STORY_EXPANSION_VIEWS } from '../src/story-expansion-environments.js';
 import { STORY_EXPANSION_FOOTPRINTS, STORY_EXPANSION_VIEWS as CAMERA_VIEWS } from '../src/story-expansion-cameras.js';
 import { STORY_EXPANSION_EXPLORATIONS } from '../src/story-expansion-explorations.js';
@@ -23,6 +26,23 @@ function cameraFor(view,width=1363,height=936){
     camera.position.copy(target).addScaledVector(back,distance*1.045);camera.lookAt(target);camera.setViewOffset(width,height,0,height/2-(top+bottom)/2,width,height);
   }
   camera.updateMatrixWorld(true);return camera;
+}
+
+const world=(id,[x,y,z])=>{const p=PHASE_FIVE_REGIONS[id];return new THREE.Vector3(p.x+x,p.y+y,p.z+z);};
+const descendant=(object,ancestor)=>{for(let o=object;o;o=o.parent)if(o===ancestor)return true;return false;};
+const cross=(a,b,p)=>(b.x-a.x)*(p.y-a.y)-(b.y-a.y)*(p.x-a.x);
+function covers(face,point){
+  if(!face.v1)return false;
+  const vertices=[face.v1.positionScreen,face.v2.positionScreen,face.v3.positionScreen];
+  const signs=vertices.map((a,i)=>cross(a,vertices[(i+1)%3],point));
+  return signs.every(n=>n>=-1e-8)||signs.every(n=>n<=1e-8);
+}
+function surfaceSample(camera,point,faces,physicalRoot){
+  const ray=new THREE.Raycaster(camera.position,point.clone().sub(camera.position).normalize());
+  const actual=ray.intersectObject(physicalRoot,true)[0],projected=point.clone().project(camera);
+  const painted=faces.filter(face=>covers(face,projected)).at(-1);
+  const paintedPoint=painted&&ray.ray.intersectTriangle(painted.v1.positionWorld,painted.v2.positionWorld,painted.v3.positionWorld,false,new THREE.Vector3());
+  return {actual,projected,painted,paintedPoint};
 }
 
 const subjects={
@@ -69,6 +89,12 @@ test('every story approach lands on the exact shared floor and the models retain
   const seatProbe=new THREE.Vector3(PHASE_FIVE_REGIONS['forgetfulness-seats'].x+7,PHASE_FIVE_REGIONS['forgetfulness-seats'].y+2.5,PHASE_FIVE_REGIONS['forgetfulness-seats'].z-4);
   const seatHit=new THREE.Raycaster(seatProbe,new THREE.Vector3(0,-1,0)).intersectObject(e.staticRoot,true)[0];
   assert.ok(seatHit&&Math.abs(seatedBody.min.y-seatHit.point.y)<.03,'Pirithous must sit on the seat, not hover above it');
+  for(const side of[-1,1]){
+    const foot=e.root.getObjectByName('Pirithous-still-bound-foot-'+side),bounds=new THREE.Box3().setFromObject(foot);
+    const probe=bounds.getCenter(new THREE.Vector3());probe.y=bounds.min.y+.05;
+    const support=new THREE.Raycaster(probe,new THREE.Vector3(0,-1,0)).intersectObject(e.staticRoot,true)[0];
+    assert.ok(support&&support.normal.y>.99&&Math.abs(bounds.min.y-support.point.y)<.005,'both seated feet must rest on the visible chair plinth');
+  }
   const pit=e.anchors['Tiresias-ritual-recess'];assert.ok(pit.bounds[1][1]-pit.bounds[0][1]>.8);
   assert.ok(e.anchors['Tityos-recumbent'].bounds[1][0]-e.anchors['Tityos-recumbent'].bounds[0][0]>30);
   e.dispose();
@@ -121,4 +147,75 @@ test('every new story view carries its own tradition and passage-source links',(
   assert.deepEqual(STORY_EXPANSION_EXPLORATIONS['tityos-rock'].characterIds,['tityus']);
   assert.ok(STORY_EXPANSION_EXPLORATIONS['erinyes-sanctuary'].sourceIds.includes('ovid-met4'));
   assert.ok(STORY_EXPANSION_EXPLORATIONS['warriors-meadow'].sourceIds.includes('geo-aeneid-warriors'));
+});
+
+test('Seats chairs, bindings and full figures remain visible in the two SVG passes',()=>{
+  const scene=new THREE.Scene(),e=createStoryExpansionEnvironments({parent:scene,webgl:false});
+  for(const key of['action','detail'])for(const[width,height]of[[1363,936],[390,844],[320,568]]){
+    const camera=cameraFor(STORY_EXPANSION_VIEWS['forgetfulness-seats'][key],width,height);
+    // Match the host: static furniture first, then the native moving models.
+    // Raycaster ignores visibility, so each physical root is explicit below.
+    e.motionRoots.forEach(root=>{root.visible=false;});
+    const staticFaces=new Projector().projectScene(scene,camera,true,true).elements;
+    e.motionRoots.forEach(root=>{root.visible=true;});e.staticRoot.visible=false;
+    const movingFaces=new Projector().projectScene(scene,camera,true,true).elements;
+    e.staticRoot.visible=true;
+    const x=key==='action'?7:-7,probes=[];
+    for(const dx of[-1.1,.8])for(const y of[1.05,2.1,3.4,4.4])probes.push(['chair back',[x+dx,y,-4.775]]);
+    for(const dx of[-1.45,1.45])for(const y of[1.2,2.4])probes.push(['chair arm',[x+dx,y,-2.65]]);
+    for(const dx of[-.8,.8])probes.push(['seat front',[x+dx,1.45,-2.65]]);
+    for(const dx of[-1,1])probes.push(['chair plinth',[x+dx,.625,-2.3]]);
+    for(const floorX of[-8,-2,4,10])for(const z of[-10,-2,6])probes.push(['court',[floorX,.4,z]]);
+    const checked={chair:0,court:0};
+    for(const[name,local]of probes){
+      const point=world('forgetfulness-seats',local),s=surfaceSample(camera,point,staticFaces,e.staticRoot);
+      if(Math.abs(s.projected.x)>.98||Math.abs(s.projected.y)>.98||!s.actual||s.actual.point.distanceTo(point)>.4)continue;
+      checked[name==='court'?'court':'chair']++;
+      assert.ok(s.paintedPoint&&s.actual.point.distanceTo(s.paintedPoint)<.03,`${key}/${width}px: SVG paints across the ${name}`);
+      assert.ok(s.painted.normalModel.dot(s.actual.normal)>.99,`${key}/${width}px: a hidden reverse face paints across the ${name}`);
+    }
+    assert.ok(checked.chair>=12&&checked.court>=4,`${key}/${width}px: furniture or its supporting court left the view`);
+
+    if(key==='action')for(let j=0;j<3;j++){
+      const binding=e.root.getObjectByName('Pirithous-serpent-binding-'+j);
+      const s=surfaceSample(camera,world('forgetfulness-seats',[7,2+j*.4,-2.35]),movingFaces,e.root);
+      assert.equal(s.actual?.object,binding,`binding ${j} must physically cross in front of Pirithous`);
+      assert.equal(scene.getObjectById(s.painted?.id),binding,`binding ${j} is overpainted by the SVG actor at ${width}px`);
+    }
+
+    const names=key==='action'?['Pirithous-still-bound']:['Theseus-rising-from-the-seat','Heracles-helping-Theseus'];
+    for(const name of names){
+      const actor=e.root.getObjectByName(name),seated=name==='Pirithous-still-bound';
+      const bodyPoints=seated?[[0,1.52,0],[0,1.1,.1],[0,.95,.1],[-.18,.37,.9],[.18,.37,.9],[-.18,.054,.94],[.18,.054,.94]]:
+        [[0,1.46,0],[0,1.1,.1],[0,.3,.1],[.14,.06,.08]];
+      for(const local of bodyPoints){
+        const point=actor.localToWorld(new THREE.Vector3(...local)),s=surfaceSample(camera,point,movingFaces,e.root);
+        assert.ok(descendant(s.actual?.object,actor),`${name}/${width}px: the chair or court cuts into the body`);
+        assert.ok(descendant(scene.getObjectById(s.painted?.id),actor),`${name}/${width}px: SVG hides part of the figure`);
+        assert.ok(Math.abs(s.projected.x)<.98&&Math.abs(s.projected.y)<.98,`${name}/${width}px: the full figure is cropped`);
+        if(width<height){const y=(1-s.projected.y)*height/2;assert.ok(y>=Math.min(190,height*.34)&&y<=height*.5,`${name}: the full figure overlaps the mobile guide`);}
+      }
+    }
+  }
+  e.dispose();
+});
+
+
+test('Seats overview clears the retained palace pylons in landscape and both portrait sizes',()=>{
+  const parent=new THREE.Group(),architecture=createSovereignArchitecture({parent,webgl:true});
+  const stories=createStoryExpansionEnvironments({parent,webgl:true}),blessed=createBlessedEnvironments({parent,webgl:true});
+  parent.updateMatrixWorld(true);
+  const p=PHASE_FIVE_REGIONS['forgetfulness-seats'];
+  const points=[[-20,.6,-14],[20,.6,-14],[-20,.6,16],[20,.6,16],[0,.2,25],[-22,13,-18],[0,17,-18],[22,13,-18]].map(([x,y,z])=>new THREE.Vector3(p.x+x,p.y+y,p.z+z));
+  for(const name of['Pirithous-still-bound','Theseus-rising-from-the-seat','Heracles-helping-Theseus'])points.push(stories.root.getObjectByName(name+'-head').getWorldPosition(new THREE.Vector3()));
+  for(const size of[[1363,936],[390,844],[320,568]]){
+    const camera=cameraFor(STORY_EXPANSION_VIEWS['forgetfulness-seats'].overview,...size);
+    for(const point of points){
+      const distance=camera.position.distanceTo(point),hit=new THREE.Raycaster(camera.position,point.clone().sub(camera.position).normalize()).intersectObjects([architecture.root,blessed.root],true).find(h=>h.distance<distance-.12);
+      assert.ok(!hit,`retained ${hit?.object.parent.name} hides Seats overview at ${size[0]}px`);
+    }
+  }
+  stories.dispose();blessed.dispose();
+  const geometries=new Set(),materials=new Set();architecture.root.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)materials.add(o.material);});
+  architecture.root.removeFromParent();geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());
 });

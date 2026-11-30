@@ -11,7 +11,7 @@ export function createRoyalExpansionEnvironments({parent,webgl=true}={}) {
   if (!parent?.isObject3D) throw new TypeError('Royal expansion needs a Three.js parent.');
   const root=new THREE.Group();root.name='royal-expansion-environments';parent.add(root);
   const staticRoot=new THREE.Group();staticRoot.name='royal-expansion-static';root.add(staticRoot);
-  const geometries=new Set(),materials=new Set(),motionRoots=[],occluders=[],animations=[],anchors={};
+  const geometries=new Set(),materials=new Set(),boxMaterials=new Map(),motionRoots=[],occluders=[],animations=[],anchors={};
   const counts={landforms:0,namedCharacters:0,authoredResidents:0,cattle:0,trees:0,boats:0};
   let disposed=false,clock=0;
   const own=g=>{geometries.add(g);return g;};
@@ -43,7 +43,14 @@ export function createRoyalExpansionEnvironments({parent,webgl=true}={}) {
     const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.scale.set(...scale);o.renderOrder=order;o.userData.preserveRenderOrder=true;
     o.castShadow=o.receiveShadow=webgl;p.add(o);return o;
   }
-  const box=(p,w,h,d,m,x=0,y=0,z=0,order=0)=>mesh(p,G.box,m,x,y,z,[w,h,d],order);
+  // A closed box needs only its outward faces. In SVG, DoubleSide allows the
+  // underside of a shallow water/slab box to sort over its top as a dark
+  // diagonal. Keep deliberate open hulls and sheet surfaces double-sided.
+  const boxMaterial=m=>{
+    if(!boxMaterials.has(m)){const front=m.clone();front.side=THREE.FrontSide;materials.add(front);boxMaterials.set(m,front);}
+    return boxMaterials.get(m);
+  };
+  const box=(p,w,h,d,m,x=0,y=0,z=0,order=0)=>mesh(p,G.box,boxMaterial(m),x,y,z,[w,h,d],order);
   const cylinder=(p,r,h,m,x=0,y=0,z=0,order=0)=>mesh(p,G.cylinder,m,x,y,z,[r,h,r],order);
   const rock=(p,m,x,y,z,size,order=0)=>mesh(p,G.rock,m,x,y,z,size,order);
   function beam(p,a,b,r,m,order=0){

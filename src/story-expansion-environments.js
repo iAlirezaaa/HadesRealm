@@ -14,7 +14,10 @@ export function createStoryExpansionEnvironments({parent,webgl=true}={}) {
   const counts={landforms:0,namedCharacters:0,authoredResidents:0,vultures:0,representativeDanaids:0,trees:0};
   let disposed=false,clock=0;
   const own=g=>{geometries.add(g);return g;};
-  const material=(color,extra={})=>{const options={color,side:THREE.DoubleSide,...extra};const m=webgl?new THREE.MeshStandardMaterial({roughness:.94,flatShading:true,...options}):new THREE.MeshLambertMaterial(options);materials.add(m);return m;};
+  // Closed solids and the outward-wound land surfaces need only their front
+  // faces. SVG has no depth buffer: drawing hidden undersides can put a dark
+  // diagonal across paving or cover the furniture above a raised court.
+  const material=(color,extra={})=>{const options={color,side:THREE.FrontSide,...extra};const m=webgl?new THREE.MeshStandardMaterial({roughness:.94,flatShading:true,...options}):new THREE.MeshLambertMaterial(options);materials.add(m);return m;};
   const M={rock:material('#33332f'),dark:material('#191b1b'),cut:material('#5d5b50'),stone:material('#8d8774'),bone:material('#c8bdA5'),ivory:material('#e0d5bd'),earth:material('#66664d'),grass:material('#777b58'),leaf:material('#64694f'),bark:material('#545344'),robe:material('#a29e8d'),pale:material('#c2bba6'),red:material('#984b39'),ember:material('#ef4b32'),gold:material('#b89d60'),bronze:material('#87744f'),water:material('#536e68'),glint:material('#b0c2ac'),night:material('#3c3b40'),feather:material('#4b4942')};
   const G={box:own(new THREE.BoxGeometry()),cylinder:own(new THREE.CylinderGeometry(1,1,1,8)),taper:own(new THREE.CylinderGeometry(.7,1,1,8)),robe:own(new THREE.CylinderGeometry(.36,.67,1,7)),rock:own(new THREE.IcosahedronGeometry(1,0)),head:own(new THREE.OctahedronGeometry(1,0))};
   const group=(name,p=staticRoot,position=[0,0,0])=>{const g=new THREE.Group();g.name=name;g.position.set(...position);p.add(g);return g;};
@@ -31,7 +34,9 @@ export function createStoryExpansionEnvironments({parent,webgl=true}={}) {
   function paving(p,points,width=4,m=M.stone){for(let i=1;i<points.length;i++){const a=new THREE.Vector3(...points[i-1]),b=new THREE.Vector3(...points[i]),d=b.clone().sub(a),n=Math.ceil(d.length()/2.3);for(let j=0;j<n;j++){const v=a.clone().lerp(b,(j+.5)/n);const o=box(p,width,.09,d.length()/n*.93,m,v.x,v.y,v.z,-3.1);o.rotation.y=Math.atan2(d.x,d.z);}}}
   function pillar(p,x,z,height=12,r=.8,y=.05){cylinder(p,r*1.5,.35,M.cut,x,y+.175,z);mesh(p,G.taper,M.stone,x,y+.35+height/2,z,[r,height,r]);box(p,r*2.5,.5,r*2.5,M.bone,x,y+height+.6,z);for(let j=0;j<5;j++)box(p,r*1.8,.07,.06,M.cut,x,y+.8+j*(height-1)/4,z+r*.78);}
   function urn(p,x,y,z,scale=1,m=M.bronze){const g=group('vessel',p,[x,y,z]);g.scale.setScalar(scale);cylinder(g,.22,.1,M.cut,0,.05);mesh(g,G.taper,m,0,.4,0,[.36,.68,.36]);cylinder(g,.19,.25,m,0,.84);cylinder(g,.27,.09,M.bone,0,1);for(const s of[-1,1])tube(g,[[s*.23,.76,0],[s*.45,.7,0],[s*.46,.39,0],[s*.27,.34,0]],.045,m);return g;}
-  function person(p,name,[x,y,z],height=1.7,m=M.robe,facing=0,named=false,seated=false){counts[named?'namedCharacters':'authoredResidents']++;const a=mark(p,name,[x,y,z],named?'named-character':'resident');a.scale.setScalar(height/1.7);a.rotation.y=facing;const body=group(name+'-body',a);mesh(body,G.robe,m,0,seated?.85:.60,0,[.50,seated?.70:1.13,.43]);box(body,.62,.25,.38,m,0,seated?1.17:1.12,0);const head=group(name+'-head',a,[0,seated?1.52:1.46,0]);mesh(head,G.head,M.bone,0,0,0,[.20,.245,.19]);box(head,.055,.10,.08,M.bone,0,-.015,.18);rock(head,m,0,.085,-.055,[.22,.21,.20]);for(const s of[-1,1]){if(seated){beam(a,[s*.18,.61,0],[s*.18,.54,.48],.12,m);beam(a,[s*.18,.54,.48],[s*.18,.08,.52],.10,m);box(a,.18,.13,.31,M.rock,s*.18,.06,.62);}else{box(a,.16,.12,.29,M.rock,s*.14,.06,.08);}}const arms=[-1,1].map(s=>{const arm=group(name+'-arm-'+s,a,[s*.3,seated?1.14:1.11,0]);beam(arm,[0,0,0],[s*.07,-.45,.07],.075,m);rock(arm,M.bone,s*.07,-.49,.08,[.075,.10,.075]);return arm;});anchors[name].height=height;return{actor:a,body,head,arms};}
+  // A seated thigh reaches the chair's front edge; the lower legs are outside
+  // the cushion and the feet can make actual contact with its low plinth.
+  function person(p,name,[x,y,z],height=1.7,m=M.robe,facing=0,named=false,seated=false){counts[named?'namedCharacters':'authoredResidents']++;const a=mark(p,name,[x,y,z],named?'named-character':'resident');a.scale.setScalar(height/1.7);a.rotation.y=facing;const body=group(name+'-body',a);mesh(body,G.robe,m,0,seated?.85:.60,0,[.50,seated?.70:1.13,.43]);box(body,.62,.25,.38,m,0,seated?1.17:1.12,0);const head=group(name+'-head',a,[0,seated?1.52:1.46,0]);mesh(head,G.head,M.bone,0,0,0,[.20,.245,.19]);box(head,.055,.10,.08,M.bone,0,-.015,.18);rock(head,m,0,.085,-.055,[.22,.21,.20]);for(const s of[-1,1]){if(seated){beam(a,[s*.18,.62,0],[s*.18,.62,.90],.12,m);beam(a,[s*.18,.62,.90],[s*.18,.08,.90],.10,m);box(a,.18,.13,.31,M.rock,s*.18,.054,.94).name=name+'-foot-'+s;}else{box(a,.16,.12,.29,M.rock,s*.14,.06,.08);}}const arms=[-1,1].map(s=>{const arm=group(name+'-arm-'+s,a,[s*.3,seated?1.14:1.11,0]);beam(arm,[0,0,0],[s*.07,-.45,.07],.075,m);rock(arm,M.bone,s*.07,-.49,.08,[.075,.10,.075]);return arm;});anchors[name].height=height;return{actor:a,body,head,arms};}
   function tree(p,x,z,h=10){counts.trees++;beam(p,[x,.1,z],[x,h*.9,z],.3,M.bark);for(let i=0;i<4;i++)rock(p,i%2?M.leaf:M.grass,x,yTree(h,i),z,[h*(.19-i*.025),h*.27,h*(.16-i*.02)]);}
   const yTree=(h,i)=>h*(.34+i*.18);
   function torch(p,x,y,z){beam(p,[x,y,z],[x,y+2.2,z],.12,M.bronze);rock(p,M.ember,x,y+2.5,z,[.25,.5,.22]);}
@@ -62,13 +67,20 @@ export function createStoryExpansionEnvironments({parent,webgl=true}={}) {
   // contrasting fates readable without turning forgetfulness into a feature.
   {
     const id='forgetfulness-seats',land=region(id);
-    box(land,42,.35,29,M.stone,0,.225,-3);box(land,43,.15,2,M.bone,0,.475,12);
+    // Keep the same solid slab, but draw its broad top before the chairs.
+    // Face-centroid sorting alone lets a floor triangle paint over a seat.
+    box(land,42,.35,29,M.stone,0,.225,-3,-3.2);box(land,43,.15,2,M.bone,0,.475,12,-3.2);
     for(const x of[-22,-14,0,14,22]){pillar(land,x,-18,x===0?16:12,.85,.4);}
     box(land,44,1.1,2.5,M.cut,0,14,-18);for(const x of[-22,22])box(land,1.5,5,24,M.rock,x,2.9,-3);
-    for(const x of[-7,7]){const throne=mark(land,x<0?'Theseus-vacated-seat':'Pirithous-bound-seat',[x,.4,-4]);box(throne,3.5,.45,3.4,M.cut,0,.225,0);box(throne,2.8,.6,2.7,M.stone,0,1.05,0);box(throne,2.9,4,.65,M.rock,0,2.3,-1.1);box(throne,2.5,.22,.75,M.bone,0,4.3,-1.1);for(const s of[-1,1]){box(throne,.35,1.6,2.7,M.bronze,s*1.45,1.4,0);rock(throne,M.gold,s*1.45,2.3,.9,[.3,.22,.35]);}}
+    // The cushion ends at the backrest's front face. Its former rear .575
+    // units were entirely inside the backrest; removing that hidden overlap
+    // preserves the chair's exterior and prevents SVG from painting through it.
+    for(const x of[-7,7]){const throne=mark(land,x<0?'Theseus-vacated-seat':'Pirithous-bound-seat',[x,.4,-4]);box(throne,3.5,.45,3.4,M.cut,0,.225,0);box(throne,2.8,.6,2.125,M.stone,0,1.05,.2875);box(throne,2.9,4,.65,M.rock,0,2.3,-1.1);box(throne,2.5,.22,.75,M.bone,0,4.3,-1.1);for(const s of[-1,1]){box(throne,.35,1.6,2.7,M.bronze,s*1.45,1.4,0);rock(throne,M.gold,s*1.45,2.3,.9,[.3,.22,.35]);}}
     const motion=moving(id,'seats-separate-fates');
     const bound=person(motion,'Pirithous-still-bound',[7,.87,-4],3,M.night,0,true,true);
-    for(let j=0;j<3;j++)tube(land,[[5.4,.8+j*.4,-3.6],[5.6,1.8+j*.4,-2.7],[7,2+j*.4,-2.35],[8.4,1.7+j*.4,-2.8],[8.6,.8+j*.4,-4.1]],.11,M.bronze);
+    // Share the actor's SVG pass so the bindings remain in front of his body.
+    // Their geometry itself stays still, in the same regional coordinates.
+    for(let j=0;j<3;j++)tube(motion,[[5.4,.8+j*.4,-3.6],[5.6,1.8+j*.4,-2.7],[7,2+j*.4,-2.35],[8.4,1.7+j*.4,-2.8],[8.6,.8+j*.4,-4.1]],.11,M.bronze).name='Pirithous-serpent-binding-'+j;
     tube(land,[[-8.5,.51,-4],[-9.3,.55,-1],[-7.8,.58,1],[-5.5,.54,.3],[-6,.52,-1]],.11,M.bronze);
     const theseus=person(motion,'Theseus-rising-from-the-seat',[-7.8,.4,2.6],2.5,M.robe,-.4,true);
     const heracles=person(motion,'Heracles-helping-Theseus',[-11,.4,4.2],3.3,M.earth,.7,true);

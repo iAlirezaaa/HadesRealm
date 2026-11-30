@@ -24,6 +24,17 @@ export function createBoundaryEnvironments({ parent, webgl = true } = {}) {
       : new THREE.MeshLambertMaterial({...options,flatShading:true});
     materials.add(m);return m;
   };
+  const boxMaterials=new Map();
+  const boxMaterial=source=>{
+    if(!boxMaterials.has(source)){
+      // SVG sorts whole triangles. Cull the hidden underside of closed boxes
+      // without changing open land walls, water planes or the two-sided sail.
+      // Cache the same grouping in WebGL while retaining its original side.
+      const m=source.clone();if(!webgl)m.side=THREE.FrontSide;
+      materials.add(m);boxMaterials.set(source,m);
+    }
+    return boxMaterials.get(source);
+  };
   const M={
     stone:material('#77796b'), cut:material('#a4a18a'), dark:material('#292d28'), rock:material('#484f45'),
     ash:material('#65695b'), earth:material('#4d5549'), bone:material('#d1c8b2'), ivory:material('#e6d9c7'),
@@ -45,7 +56,7 @@ export function createBoundaryEnvironments({ parent, webgl = true } = {}) {
     const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.scale.set(...s);o.renderOrder=order;
     o.castShadow=o.receiveShadow=webgl;p.add(o);return o;
   };
-  const box=(p,w,h,d,m,x=0,y=0,z=0,order=0)=>mesh(p,G.box,m,x,y,z,[w,h,d],order);
+  const box=(p,w,h,d,m,x=0,y=0,z=0,order=0)=>mesh(p,G.box,boxMaterial(m),x,y,z,[w,h,d],order);
   const rock=(p,m,x,y,z,s,order=0)=>mesh(p,G.rock,m,x,y,z,s,order);
   const cylinder=(p,r,h,m,x=0,y=0,z=0)=>mesh(p,G.cylinder,m,x,y,z,[r,h,r]);
   function beam(p,a,b,width,m,taper=false) {

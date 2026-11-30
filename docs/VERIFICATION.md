@@ -1,3 +1,29 @@
+# Version 4.6 verification
+
+Review: 1 December 2026 (Asia/Tehran). This is the complete fifteen-entry remaining-location programme. Release gates and the reviewed source are recorded separately from implementation counts. Previous-version records remain below.
+
+## Implemented scope and local validation
+
+The requested fifteen entries in NEXT-LOCATIONS are implemented as actual independent environments. The map has 42 anchors and the catalogue has 42 region records; charon-dock reuses its previous stable ID and gains an independent harbour. The original ferry, 27 earlier anchors and 1–9 shortcut ordering remain unchanged. All 45 new regional views have bilingual names, tradition labels and passage-linked sources. The complete regional-view set has 111 views, separate from the retained six myth tableaux and eighteen myth views.
+
+The authored country expands to 1060 × 870 units without rescaling the 1.7-unit reference soul, earlier architecture or population. The fifteen stage floors, their terrain aprons and eighteen road connections share exact data. Independent one-unit sampling found no unsupported road-deck edge, unsupported apron perimeter or floor overlapping a retained river ribbon after correcting the Psyche/Tiresias routes and moving the Styx tail east of the palace halls. Taenarum water remains as open as the prior release and the Blessed Islands remain offshore.
+
+The two new environment modules contain 69,865 triangles: 34,616 royal/daily-life and 35,249 story-location triangles. Their 17 motion roots use the host clock; pause and deterministic repeated-time behavior are checked in both WebGL and SVG variants. The 4,800 environmental placements and twelve close river shades are unchanged. The new local residents and named figure representations are separate counts, not unique simulated lives. Waterline and seated-contact regressions corrected a floating harbour boat and Pirithous above his chair.
+
+Local validation: 158 tests passed, zero failures; production build and codex generation passed. The generated codex has 42 regions, 40 characters/groups, ten stories, 56 passage-source records, 52 source URLs and seven complete research papers. All 35 outbound destination IDs/URLs and original brand/archive assets remain preserved.
+
+The managed preview was occupied by another project, so it was not replaced. The expanded browser CI runs WebGL desktop and SVG mobile as separate jobs, visiting every anchor, all 45 new views, all 27 phase-four views and the six retained myths. It also exercises map layers, Persian/English atlas search and phase-five bookmark restoration after reload. Runtime screenshots and reports are attached to the PR workflow artifacts; source completion is not itself a deployment claim. Publication follows only after these jobs pass, then an exact realm gitlink update in the portfolio and live asset verification.
+
+## Integrated browser review
+
+The first candidate, `5136705bb1b2d074325c7e8540fbef468d9f2565`, passed source validation run `46523633028` and real-renderer run `46523632981`. Both renderer jobs reported 97 rendered views, 42 anchors, search, map layers, bookmark restoration, paused state and no horizontal overflow. The artifact capture sizes are 1280 × 800 for WebGL and 390 × 844 for SVG. SwiftShader is a real WebGL renderer; these checks are not a hardware GPU frame-rate measurement.
+
+Actual image review still blocked that candidate: the old northern/eastern cavern envelope obstructed new districts in WebGL, and the Seats overview camera sat behind the retained palace. The backdrop now follows the expanded bounds without rescaling its individual rocks or the original palace. The Seats overview approaches from the high west. Regressions cover the actual global backdrop across all 45 new views in three viewport sizes and the real retained palace/Elysium around the Seats. These findings demonstrate why rendering completion and isolated model tests do not establish visual correctness.
+
+SVG image review also found hidden box undersides painting dark diagonals across paving and the waystation basin, plus the Seats court painting over its furniture. Closed-solid culling now removes those underside faces without changing the solid shapes; open walls, veils, hull strips and water planes retain their required sides. The raised court draws before its furniture. A cushion overlap fully inside the backrest was removed without changing the chair exterior. Pirithous’s knees and feet now clear the cushion, with both soles supported by the chair base within 0.001 scene units; his actor root and pelvis contact remain fixed. The three binding meshes share his existing motion root so the SVG figure cannot overpaint them. The story module retains 35,249 triangles (25,913 static and 9,336 moving), 84 static meshes, 344 moving meshes and eight motion roots. Memory roads use normal depth sorting so a nearby plinth cannot paint over physically visible foreground paving. Regressions compare the final projected face colour and normal with physical ray hits, rather than accepting a shared batched-mesh ID. Triangle totals remain unchanged; the additional cached material groups preserve resource ownership and disposal. The corrected source requires fresh browser images before release.
+
+---
+
 # Version 4.5 verification
 
 Local review: 30 November 2026 (Asia/Tehran). Version 4.4 was released and verified before this work continued into the defined fourth-phase scope. This record distinguishes implemented geography, observed browser behavior and release checks. The historical 4.4 and 4.3 records remain below.
@@ -190,16 +216,3 @@ The previous geography release passed the source workflow (125 tests) and all th
 ## Art-directed regional detail pass
 
 Adds site-specific native geometry for all 27 retained environments without moving their camera anchors, changing the water network or adding to the resident counts. New geometry is batched per cluster and material; decorative choices are not ancient-source claims. The new-location list is recorded separately in `NEXT-LOCATIONS.fa.md`. CI and actual browser checks are required; this entry does not assert their results.
-
-
-## Complete remaining-location programme — 4.6 candidate
-
-The requested fifteen entries in NEXT-LOCATIONS are implemented as actual independent environments. The map has 42 anchors and the catalogue has 42 region records; charon-dock reuses its previous stable ID and gains an independent harbour. The original ferry, 27 earlier anchors and 1–9 shortcut ordering remain unchanged. All 45 new regional views have bilingual names, tradition labels and passage-linked sources. The complete regional-view set has 111 views, separate from the retained six myth tableaux and eighteen myth views.
-
-The authored country expands to 1060 × 870 units without rescaling the 1.7-unit reference soul, earlier architecture or population. The fifteen stage floors, their terrain aprons and eighteen road connections share exact data. Independent one-unit sampling found no unsupported road-deck edge, unsupported apron perimeter or floor overlapping a retained river ribbon after correcting the Psyche/Tiresias routes and moving the Styx tail east of the palace halls. Taenarum water remains as open as the prior release and the Blessed Islands remain offshore.
-
-The two new environment modules contain 69,865 triangles: 34,616 royal/daily-life and 35,249 story-location triangles. Their 17 motion roots use the host clock; pause and deterministic repeated-time behavior are checked in both WebGL and SVG variants. The 4,800 environmental placements and twelve close river shades are unchanged. The new local residents and named figure representations are separate counts, not unique simulated lives. Waterline and seated-contact regressions corrected a floating harbour boat and Pirithous above his chair.
-
-Local validation: 148 tests passed, zero failures; production build and codex generation passed. The generated codex has 42 regions, 40 characters/groups, ten stories, 56 passage-source records, 52 source URLs and seven complete research papers. All 35 outbound destination IDs/URLs and original brand/archive assets remain preserved.
-
-The managed preview was occupied by another project, so it was not replaced. The expanded browser CI runs WebGL desktop and SVG mobile as separate jobs, visiting every anchor, all 45 new views, all 27 phase-four views and the six retained myths. It also exercises map layers, Persian/English atlas search and phase-five bookmark restoration after reload. Runtime screenshots and reports are attached to the PR workflow artifacts; source completion is not itself a deployment claim. Publication follows only after these jobs pass, then an exact realm gitlink update in the portfolio and live asset verification.

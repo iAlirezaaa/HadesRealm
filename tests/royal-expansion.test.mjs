@@ -39,7 +39,9 @@ test('seven royal expansion environments have matching native WebGL/SVG placemen
   for(const env of[a,b]){
     const info=env.getInfo();assert.deepEqual(info.regions,Object.keys(ROYAL_EXPANSION_FOOTPRINTS));
     assert.equal(info.landforms,7);assert.equal(info.namedCharacters,2);assert.equal(info.cattle,9);assert.equal(info.boats,1);
-    assert.ok(info.triangles<40000&&info.movingTriangles<4000&&info.staticMeshes<130&&info.movingRoots<=10);
+    // Closed-box face culling uses separate cached material batches from the
+    // deliberately two-sided open surfaces; triangle and motion budgets hold.
+    assert.ok(info.triangles<40000&&info.movingTriangles<4000&&info.staticMeshes<150&&info.movingRoots<=10);
     const bounds=new THREE.Box3().setFromObject(env.root);
     assert.ok(bounds.min.x>PHASE_FIVE_BOUNDS.minX&&bounds.max.x<PHASE_FIVE_BOUNDS.maxX);
     assert.ok(bounds.min.z>PHASE_FIVE_BOUNDS.minZ&&bounds.max.z<PHASE_FIVE_BOUNDS.maxZ);
@@ -126,6 +128,33 @@ test('near-view workers, owl, keeper and traveller stay visible in physical and 
     assert.ok(descendant(scene.getObjectById(face?.id),actor),`${name} ${w}: actor painted over`);
   }
   env.dispose();
+});
+
+test('SVG water and paving show their actual upper surfaces without closed-box undersides',()=>{
+  const scene=new THREE.Scene(),env=createRoyalExpansionEnvironments({parent:scene,webgl:false});
+  // The host renders its static pass separately. Remove moving actors from
+  // these surface probes, so a traveller legitimately in front is not a failure.
+  env.motionRoots.forEach(root=>{root.visible=false;});
+  const probes=[
+    ['waystation','action',[9,.895,10],1,1,'667c72'],
+    ['waystation','overview',[-18.75,.21,9],.6,1,'8e8370'],
+    ['charon-dock','overview',[0,.21,19],1.5,.6,'8e8370'],
+    ['palace-halls','overview',[8,.29,1],.35,.35,'8e8370'],
+  ];
+  try{
+    for(const[id,key,center,dx,dz,color]of probes)for(const[w,h]of[[1280,800],[390,844],[320,568]]){
+      const camera=cameraFor(ROYAL_EXPANSION_VIEWS[id][key],w,h),faces=new Projector().projectScene(scene,camera,true,true).elements;
+      for(const ox of[-dx,0,dx])for(const oz of[-dz,0,dz]){
+        const point=world(id,[center[0]+ox,center[1],center[2]+oz]);
+        const physical=new THREE.Raycaster(camera.position,point.clone().sub(camera.position).normalize()).intersectObject(env.staticRoot,true)[0];
+        assert.ok(physical&&physical.point.distanceTo(point)<.002,`${id}/${key} ${w} at ${ox}/${oz}: intended top must be physically visible (distance ${physical?.point.distanceTo(point)}, material ${physical?.object.material.color.getHexString()})`);
+        assert.equal(physical.object.material.color.getHexString(),color);
+        const screen=point.project(camera),painted=faces.filter(face=>covers(face,screen)).at(-1);
+        assert.equal(painted?.id,physical.object.id,`${id}/${key} ${w}: unrelated face paints over the surface`);
+        assert.ok(painted.normalModel.y>.99,`${id}/${key} ${w}: downward-facing box underside paints over its top`);
+      }
+    }
+  }finally{env.dispose();}
 });
 
 test('teardown releases every owned live resource once without touching the caller',()=>{
