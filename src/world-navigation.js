@@ -3,18 +3,21 @@ import { REGIONS, WORLD_BOUNDS, PROCESSION_ROUTES, ISLAND_LANDFORMS } from './wo
 import { MYTH_EPISODES } from './myth-episodes.js';
 import { CHAPTER_ROUTES } from './chapter-bookmarks.js';
 import { EXPLORATION_CHAPTERS } from './region-explorations.js';
-import { WORLD_LANDFORMS, WORLD_CONNECTIONS, ACHERON_CENTRELINE, ATLAS_WATER_REACHES, TERRAIN_APRONS, ringOutline } from './world-geography.js';
+import { WORLD_LANDFORMS, WORLD_CONNECTIONS, ATLAS_WATER_REACHES, TERRAIN_APRONS, RELIEF_HILLS, ringOutline, hillOutline, acheronOutline, atlasProjection } from './world-geography.js';
 
 // A navigation aid for this designed geography, not a second renderer or an
 // ancient-map claim. Camera updates only move the small marker in the SVG.
 export function createWorldNavigation({ element, tr, local, esc, number, icon, onTravel, onOverview, getBookmark = () => null }) {
   let expanded = !window.matchMedia('(max-width: 900px)').matches;
   let focused = null, population = 0, cameraState = null;
-  const width = 240, height = 152, margin = 14;
-  const x = value => margin + (value - WORLD_BOUNDS.minX) / (WORLD_BOUNDS.maxX - WORLD_BOUNDS.minX) * (width - margin * 2);
-  const y = value => margin + (value - WORLD_BOUNDS.minZ) / (WORLD_BOUNDS.maxZ - WORLD_BOUNDS.minZ) * (height - margin * 2);
+  const layers={water:true,roads:true,relief:true};
+  const width=240,height=184,margin=12;
+  const {x,y,scale}=atlasProjection(WORLD_BOUNDS,width,height,margin);
   const path = points => points.map((point, i) => `${i ? 'L' : 'M'}${x(point[0]).toFixed(1)},${y(point[2]).toFixed(1)}`).join(' ');
-  const river = ACHERON_CENTRELINE;
+  const river = acheronOutline();
+  const layerButton=(key,label)=>`<button type="button" class="atlas-layer" data-atlas-layer="${key}" aria-pressed="${layers[key]}">${esc(label)}</button>`;
+  const visible=key=>layers[key]?'':' is-layer-hidden';
+  function elevationText(){const r=REGIONS[focused];return r?tr('تراز مرجع: ','Reference elevation: ')+number(r.y)+' '+tr('واحد','units'):tr('شمال بالا · مقیاس افقی یکسان','North up · equal horizontal scale');}
 
   function chapterButton(chapter) {
     const bookmark=getBookmark(chapter),definition=EXPLORATION_CHAPTERS[chapter],title=local(definition.title);
@@ -34,18 +37,27 @@ export function createWorldNavigation({ element, tr, local, esc, number, icon, o
         <div class="minimap" aria-hidden="true"><svg viewBox="0 0 ${width} ${height}" fill="none">
           ${WORLD_LANDFORMS.map(landform=>`<path class="minimap-contour" fill-rule="evenodd" d="${[landform.outline,...landform.holes].map(outline=>path(outline.map(([px,pz])=>[px,0,pz]))+'Z').join(' ')}"/>`).join('')}
           ${ISLAND_LANDFORMS.map(island=>`<path class="minimap-contour" d="${path(island.outline.map(([px,pz])=>[px,0,pz]))}Z"/>`).join('')}
-          ${TERRAIN_APRONS.map(a=>`<path class="minimap-relief" d="${path(ringOutline(a.outline,a.reach).map(([px,pz])=>[px,0,pz]))}Z"/>`).join('')}
+          <g data-layer="relief" class="atlas-map-layer${visible('relief')}">
+          ${TERRAIN_APRONS.map(a=>[.3,.65,1].map(t=>`<path class="minimap-relief" d="${path(ringOutline(a.outline,a.reach*t).map(([px,pz])=>[px,0,pz]))}Z"/>`).join('')).join('')}
+          ${RELIEF_HILLS.map(h=>[.35,.67,1].map(t=>`<path class="minimap-relief" d="${path(hillOutline(h,t).map(([px,pz])=>[px,0,pz]))}Z"/>`).join('')).join('')}
+          </g>
+          <g data-layer="water" class="atlas-map-layer${visible('water')}">
           <path class="minimap-ocean" d="${path([[-461,0,-174],[-344,0,-174],[-344,0,-35],[-461,0,-35]])}Z"/>
-          <path class="minimap-river" d="${path(river)}"/>
-          ${ATLAS_WATER_REACHES.map(reach=>`<path class="minimap-stream ${reach.kind}" d="${path(reach.points)}"/>`).join('')}
+          <path class="minimap-river" d="${path(river)}Z"/>
+          ${ATLAS_WATER_REACHES.map(reach=>`<path class="minimap-stream ${reach.kind}" style="stroke-width:${Math.max(.7,reach.width*scale).toFixed(2)}" d="${path(reach.points)}"/>`).join('')}
+          </g>
+          <g data-layer="roads" class="atlas-map-layer${visible('roads')}">
           ${PROCESSION_ROUTES.map(route=>`<path class="minimap-route" d="${path(route.points)}"/>`).join('')}
-          ${WORLD_CONNECTIONS.map(route=>`<path class="minimap-route" d="${path(route.points)}"/>`).join('')}
+          ${WORLD_CONNECTIONS.map(route=>`<path class="minimap-route${route.bridge?' is-bridge':''}" d="${path(route.points)}"/>`).join('')}
+          </g>
           ${WORLD_PLACES.map(place => {
             const region = REGIONS[place.id];
-            return `<circle data-map-region="${place.id}" class="minimap-place${place.local ? ' is-local' : ''}${place.status === 'ready' ? ' is-ready' : ''}${place.id === focused ? ' is-current' : ''}" cx="${x(region.x).toFixed(1)}" cy="${y(region.z).toFixed(1)}" r="${place.id === 'palace' || place.id === 'tartarus' ? 5 : place.local ? 2.6 : 3.5}"/>`;
+            return `<circle data-map-region="${place.id}" class="minimap-place${place.local ? ' is-local' : ''}${place.status === 'ready' ? ' is-ready' : ''}${place.id === focused ? ' is-current' : ''}" cx="${x(region.x).toFixed(1)}" cy="${y(region.z).toFixed(1)}" r="${place.id === 'palace' || place.id === 'tartarus' ? 5 : place.local ? 2.6 : 3.5}"><title>${esc(local(place.title))}</title></circle>`;
           }).join('')}
           <g id="minimap-camera"><circle r="9"/><path d="M-5 13 0 19 5 13"/></g>
         </svg><span class="minimap-north" lang="en">N</span></div>
+        <div class="atlas-layers" role="group" aria-label="${esc(tr('لایه‌های نقشه','Map layers'))}">${layerButton('water',tr('آب','Water'))}${layerButton('roads',tr('راه','Roads'))}${layerButton('relief',tr('ارتفاع','Relief'))}</div>
+        <p class="atlas-elevation" data-atlas-elevation>${esc(elevationText())}</p>
         <label class="navigator-label" for="realm-travel">${esc(tr('سفر به قلمرو', 'Travel to a realm'))}</label>
         <div class="navigator-select"><select id="realm-travel"><option value="" disabled ${!focused && cameraState?.view !== 'overview' ? 'selected' : ''}>${esc(tr('انتخاب قلمرو…', 'Choose a realm…'))}</option><option value="overview" ${!focused && cameraState?.view === 'overview' ? 'selected' : ''}>${esc(tr('نمای سراسر جهان', 'The whole world'))}</option>${WORLD_PLACES.map(place => `<option value="${place.id}" ${focused === place.id ? 'selected' : ''}>${esc(local(place.title))}${place.status === 'ready' ? '' : ' · ' + esc(tr('به‌زودی', 'Coming soon'))}</option>`).join('')}</select>${icon('chevron')}</div>
         <div class="navigator-population">${icon('soul')}<span>${population ? `${number(population)} ${esc(tr('روح در جهان', 'souls across the world'))}` : esc(tr('سرزمینِ سایه‌ها', 'The land of shades'))}</span></div>
@@ -58,6 +70,10 @@ export function createWorldNavigation({ element, tr, local, esc, number, icon, o
   }
 
   function click(event) {
+    const layer=event.target.closest('[data-atlas-layer]');
+    if(layer){const key=layer.dataset.atlasLayer;if(!(key in layers))return;layers[key]=!layers[key];layer.setAttribute('aria-pressed',String(layers[key]));element.querySelector('[data-layer="'+key+'"]').classList.toggle('is-layer-hidden',!layers[key]);return;}
+    const marker=event.target.closest('[data-map-region]');
+    if(marker&&REGIONS[marker.dataset.mapRegion]){onTravel(marker.dataset.mapRegion);if(window.matchMedia('(max-width: 900px)').matches){expanded=false;render();element.querySelector('.navigator-toggle').focus({preventScroll:true});}return;}
     if(event.target.closest('.navigator-chapter') && window.matchMedia('(max-width: 900px)').matches) {
       expanded=false; element.classList.remove('is-expanded');
       element.querySelector('#navigator-body').hidden=true;
@@ -98,6 +114,7 @@ export function createWorldNavigation({ element, tr, local, esc, number, icon, o
     const select = element.querySelector('#realm-travel');
     if (select) select.value = focused || (cameraState?.view === 'overview' ? 'overview' : '');
     element.querySelectorAll('[data-map-region]').forEach(node => node.classList.toggle('is-current', node.dataset.mapRegion === focused));
+    const elevation=element.querySelector('[data-atlas-elevation]');if(elevation)elevation.textContent=elevationText();
   }
   function setPopulation(value) {
     if (!Number.isFinite(value) || value < 0 || population === value) return;

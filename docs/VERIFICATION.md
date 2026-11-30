@@ -180,3 +180,8 @@ Replaces the internal mainland seams with two shared outlines, preserving the Ta
 New automated tests cover the joined country, river banks, endpoint levels, continuous strip geometry and relief. Browser inspection of the new native terrain and SVG fallback remains required before calling it visually verified. No new browser or CI results are claimed in this entry.
 
 The first candidate passed the repository workflow (run 46328028345: npm test and npm run build); the follow-up connects the exact road junctions, maps the local channel sections and supports the raised headwater basins. It requires its own CI run.
+
+
+## Geography and atlas refinement
+
+The previous geography release passed the source workflow (125 tests) and all three portfolio publishing workflows. The next revision moves the mainland bridge landing to the eastern bank of Cocytus, uses a raised span without piers in the channel, retains the actual elliptical hill profiles, animates the full Acheron and new tributary reaches with the shared clock, and adds a true-scale interactive map with optional water, road and relief layers. Reference elevations are scene design units, not historical heights. Added tests cover the bridge join, true-scale projection, mound radii and arc-length current sampling. This entry does not assert a new visual inspection or successful deployment.
