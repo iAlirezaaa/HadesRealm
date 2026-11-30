@@ -171,3 +171,12 @@ After the final camera correction, source tests and build passed again. Both Rea
 Publication uses the independent source commit first, followed by an exact `realm` submodule pin and both mirrored build directories in the portfolio. Expected-head ref updates protect concurrent work. Source CI, publisher CI, public release files and the original archive are verified separately after publication; a successful local build or commit alone is not evidence of a complete public deployment.
 
 See [WORLD-SCALE.fa.md](WORLD-SCALE.fa.md) for the Persian design/rendering record, [ROADMAP.fa.md](ROADMAP.fa.md) for remaining work, and [PROVENANCE.md](PROVENANCE.md) for archive and brand hashes.
+
+
+## Geography continuity correction (candidate)
+
+Replaces the internal mainland seams with two shared outlines, preserving the Tartarus and Acherusian holes. Extends the Acheron to western open water and an eastern fissure, and adds authored upstream/downstream reaches for the Cocytus, Styx, Phlegethon and Ameles. Keeps the independent offshore islands, Avernus and the ferry. Regional slopes, interstitial relief and continuous connector ribbons share coordinates with the atlas. The hydrology layout is a design interpretation; it is not a claim that all the ancient sources describe this exact network.
+
+New automated tests cover the joined country, river banks, endpoint levels, continuous strip geometry and relief. Browser inspection of the new native terrain and SVG fallback remains required before calling it visually verified. No new browser or CI results are claimed in this entry.
+
+The first candidate passed the repository workflow (run 46328028345: npm test and npm run build); the follow-up connects the exact road junctions, maps the local channel sections and supports the raised headwater basins. It requires its own CI run.

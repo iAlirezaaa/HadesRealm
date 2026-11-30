@@ -1,9 +1,9 @@
 import { WORLD_PLACES } from './world-plan.js';
-import { REGIONS, WORLD_BOUNDS, RIVER, riverCenterZ, PROCESSION_ROUTES, ISLAND_LANDFORMS } from './world-layout.js';
+import { REGIONS, WORLD_BOUNDS, PROCESSION_ROUTES, ISLAND_LANDFORMS } from './world-layout.js';
 import { MYTH_EPISODES } from './myth-episodes.js';
 import { CHAPTER_ROUTES } from './chapter-bookmarks.js';
 import { EXPLORATION_CHAPTERS } from './region-explorations.js';
-import { PHASE_FOUR_LANDFORMS, PHASE_FOUR_APPROACHES } from './phase-four-layout.js';
+import { WORLD_LANDFORMS, WORLD_CONNECTIONS, ACHERON_CENTRELINE, ATLAS_WATER_REACHES, TERRAIN_APRONS, ringOutline } from './world-geography.js';
 
 // A navigation aid for this designed geography, not a second renderer or an
 // ancient-map claim. Camera updates only move the small marker in the SVG.
@@ -14,10 +14,7 @@ export function createWorldNavigation({ element, tr, local, esc, number, icon, o
   const x = value => margin + (value - WORLD_BOUNDS.minX) / (WORLD_BOUNDS.maxX - WORLD_BOUNDS.minX) * (width - margin * 2);
   const y = value => margin + (value - WORLD_BOUNDS.minZ) / (WORLD_BOUNDS.maxZ - WORLD_BOUNDS.minZ) * (height - margin * 2);
   const path = points => points.map((point, i) => `${i ? 'L' : 'M'}${x(point[0]).toFixed(1)},${y(point[2]).toFixed(1)}`).join(' ');
-  const river = Array.from({ length: 32 }, (_, i) => {
-    const px = RIVER.minX + (RIVER.maxX - RIVER.minX) * i / 31;
-    return [px, 0, riverCenterZ(px)];
-  });
+  const river = ACHERON_CENTRELINE;
 
   function chapterButton(chapter) {
     const bookmark=getBookmark(chapter),definition=EXPLORATION_CHAPTERS[chapter],title=local(definition.title);
@@ -35,12 +32,14 @@ export function createWorldNavigation({ element, tr, local, esc, number, icon, o
     element.innerHTML = `<button class="navigator-toggle" type="button" aria-label="${esc(tr('اطلس قلمروها', 'REALM ATLAS'))}" aria-expanded="${expanded}" aria-controls="navigator-body">${icon('compass')}<span class="navigator-title-long" aria-hidden="true">${esc(tr('اطلس قلمروها', 'REALM ATLAS'))}</span><span class="navigator-title-short" aria-hidden="true">${esc(tr('اطلس', 'ATLAS'))}</span><span class="navigator-toggle-mark" aria-hidden="true">${expanded ? '−' : '+'}</span></button>
       <div id="navigator-body" ${expanded ? '' : 'hidden'}>
         <div class="minimap" aria-hidden="true"><svg viewBox="0 0 ${width} ${height}" fill="none">
-          <path class="minimap-contour" d="${path([[-230,0,-81],[-179,0,-185],[-101,0,-200],[160,0,-184],[239,0,-88],[230,0,80],[80,0,140],[-126,0,158],[-244,0,124],[-230,0,-81]])}Z"/>${ISLAND_LANDFORMS.map(island=>`<path class="minimap-contour" d="${path(island.outline.map(([px,pz])=>[px,0,pz]))}Z"/>`).join('')}
-          ${PHASE_FOUR_LANDFORMS.map(landform=>`<path class="minimap-contour" fill-rule="evenodd" d="${[landform.outline,...(landform.holes||[])].map(outline=>path(outline.map(([px,pz])=>[px,0,pz]))+'Z').join(' ')}"/>`).join('')}
+          ${WORLD_LANDFORMS.map(landform=>`<path class="minimap-contour" fill-rule="evenodd" d="${[landform.outline,...landform.holes].map(outline=>path(outline.map(([px,pz])=>[px,0,pz]))+'Z').join(' ')}"/>`).join('')}
+          ${ISLAND_LANDFORMS.map(island=>`<path class="minimap-contour" d="${path(island.outline.map(([px,pz])=>[px,0,pz]))}Z"/>`).join('')}
+          ${TERRAIN_APRONS.map(a=>`<path class="minimap-relief" d="${path(ringOutline(a.outline,a.reach).map(([px,pz])=>[px,0,pz]))}Z"/>`).join('')}
           <path class="minimap-ocean" d="${path([[-461,0,-174],[-344,0,-174],[-344,0,-35],[-461,0,-35]])}Z"/>
           <path class="minimap-river" d="${path(river)}"/>
-          ${PROCESSION_ROUTES.map(route => `<path class="minimap-route" d="${path(route.points)}"/>`).join('')}
-          ${PHASE_FOUR_APPROACHES.map(route=>`<path class="minimap-route" d="${path(route.points)}"/>`).join('')}
+          ${ATLAS_WATER_REACHES.map(reach=>`<path class="minimap-stream ${reach.kind}" d="${path(reach.points)}"/>`).join('')}
+          ${PROCESSION_ROUTES.map(route=>`<path class="minimap-route" d="${path(route.points)}"/>`).join('')}
+          ${WORLD_CONNECTIONS.map(route=>`<path class="minimap-route" d="${path(route.points)}"/>`).join('')}
           ${WORLD_PLACES.map(place => {
             const region = REGIONS[place.id];
             return `<circle data-map-region="${place.id}" class="minimap-place${place.local ? ' is-local' : ''}${place.status === 'ready' ? ' is-ready' : ''}${place.id === focused ? ' is-current' : ''}" cx="${x(region.x).toFixed(1)}" cy="${y(region.z).toFixed(1)}" r="${place.id === 'palace' || place.id === 'tartarus' ? 5 : place.local ? 2.6 : 3.5}"/>`;
