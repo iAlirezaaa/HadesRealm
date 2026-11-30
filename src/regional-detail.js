@@ -12,12 +12,16 @@ export const DETAIL_SITES=Object.freeze([
   site('threshold-east-cut-stone','threshold','portal-remnant',[-116,.60,115],-.12,.92),
   site('acheron-near-bollard','acheron','mooring',[-103.5,.80,zA+12.9],0,.8),
   site('acheron-far-bollard','acheron','mooring',[-74.5,3.60,zA-12.5],Math.PI,.8),
+  site('cerberus-west-pylon-stonework','cerberus-gate','gate-ashlar',[-83.76,3.4,26.29]),
+  site('cerberus-east-pylon-stonework','cerberus-gate','gate-ashlar',[7.76,3.4,26.29]),
   site('cerberus-west-guard-post','cerberus-gate','guard-marker',[-51,3.40,37.5],0,1.25),
   site('cerberus-east-guard-post','cerberus-gate','guard-marker',[-25,3.40,37.5],0,1.25),
   site('judgement-court-inlay','judgement','inlay',[24,3.52,3.0],0,1.1),
   site('judgement-west-vessel','judgement','vessel-cluster',[5,3.4,-5.5],.3,.85),
   site('asphodel-flowering-drift','asphodel','flower-drift',[-64,3.4,-39],.5,1.15),
   site('asphodel-silent-bank','asphodel','flower-drift',[-117,3.4,-22],-.3,.95),
+  site('palace-west-pylon-masonry','palace','palace-ashlar',[-29,25.1,-147.46]),
+  site('palace-east-pylon-masonry','palace','palace-ashlar',[69,25.1,-147.46]),
   site('palace-west-court-mosaic','palace','inlay',[-7,28.015,-116],Math.PI/2,1.25,-2.8),
   site('palace-east-court-mosaic','palace','inlay',[47,28.015,-116],Math.PI/2,1.25,-2.8),
   site('palace-west-vessel-ensemble','palace','royal-vessels',[-12,28.02,-128],.2,1.35),
@@ -39,10 +43,14 @@ export const DETAIL_SITES=Object.freeze([
   site('elysium-colonnade-base-detail','elysium','vessel-cluster',[-184,17.12,-153.3],.3,.7),
   site('blessed-harvest-tools','isles-blessed','harvest-tools',[-313,6.10,-177],.2,1.0),
   site('blessed-hero-isle-vessels','isles-blessed','vessel-cluster',[-285,9.20,-146],-.3,.8),
+  site('night-west-tower-masonry','night-house','night-ashlar',[133,18.1,-122.96]),
+  site('night-east-tower-masonry','night-house','night-ashlar',[179,18.1,-122.96]),
   site('night-west-bronze-studs','night-house','bronze-studs',[144.1,24,-118.40],0,2.5),
   site('night-east-bronze-studs','night-house','bronze-studs',[167.9,24,-118.40],0,2.5),
-  site('dream-gate-west-inlay','dream-gates','gold-studs',[259.3,14,-284.41],0,2.0),
-  site('dream-gate-east-inlay','dream-gates','gold-studs',[272.7,14,-284.41],0,2.0),
+  site('dream-west-pillar-masonry','dream-gates','dream-ashlar',[257,10.1,-284.46]),
+  site('dream-east-pillar-masonry','dream-gates','dream-ashlar',[275,10.1,-284.46]),
+  site('dream-gate-west-inlay','dream-gates','gold-studs',[259.3,14,-284.16],0,2.0),
+  site('dream-gate-east-inlay','dream-gates','gold-studs',[272.7,14,-284.16],0,2.0),
   site('lethe-desiccated-ground','lethe','dry-cracks',[289,4.275,-153],.35,1.4,-2.9),
   site('lethe-weathered-ground','lethe','dry-cracks',[332,4.275,-157],-.45,1.15,-2.9),
   site('memory-west-vessels','mnemosyne','silver-vessels',[173,12.04,-288],.2,.8),
@@ -195,8 +203,38 @@ export function createRegionalDetails({parent,webgl=true}={}){
       for(const x of [-.16,.16])box(p,.04,.04,.065,M.dark,x,y+.18,.025);
     }
   }
+  function ashlarFace(p,kind){
+    // Mid-scale articulation on the actual existing pylon face. Broad,
+    // irregular blocks and restrained narrow joints keep the architecture
+    // monumental; there is no duplicate wall or full decal over the gate.
+    const profiles={
+      'gate-ashlar':{w:5.54,h:20.0,rows:6,cols:2,accent:M.stone},
+      'palace-ashlar':{w:8.45,h:47.7,rows:8,cols:3,accent:M.bronze},
+      'night-ashlar':{w:13.65,h:42.7,rows:8,cols:3,accent:M.cut},
+      'dream-ashlar':{w:3.88,h:25.7,rows:7,cols:2,accent:M.gold},
+    };
+    const {w,h,rows,cols,accent}=profiles[kind],rowH=h/rows;
+    for(let i=1;i<rows;i++){
+      const y=i*rowH;
+      box(p,w,.062,.07,M.dark,0,y,.025);
+      // The light edge is thin and discontinuous, like a dressed stone lip.
+      if(i%3!==0)box(p,w*.86,.045,.085,M.cut,-w*.035,y+.065,.034);
+      for(let j=1;j<cols;j++){
+        const x=-w/2+j*w/cols+(i%2?.15:-.15)*w/cols;
+        box(p,.06,rowH*.94,.065,M.dark,x,y-rowH/2,.025);
+      }
+    }
+    for(const side of [-1,1]){
+      const x=side*(w*.5-.13);
+      box(p,.13,h*.94,.10,M.cut,x,h*.5,.035);
+      if(kind==='palace-ashlar'||kind==='dream-ashlar')box(p,.055,h*.87,.10,accent,x-side*.18,h*.5,.049);
+    }
+    // A lower and upper drafted margin makes the stone courses stop cleanly.
+    for(const y of [.35,h-.35])box(p,w,.17,.13,accent,0,y,.04);
+  }
   function build(p,kind){
-    if(kind==='portal-remnant')portalRemnant(p);
+    if(kind.endsWith('-ashlar'))ashlarFace(p,kind);
+    else if(kind==='portal-remnant')portalRemnant(p);
     else if(kind==='guard-marker')guardMarker(p);
     else if(kind==='inlay')inlay(p);
     else if(kind==='mooring')mooring(p);

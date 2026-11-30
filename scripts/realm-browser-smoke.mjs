@@ -46,7 +46,10 @@ try{
       }
       await page.locator('#realm-travel').selectOption('overview');await ready();
       await page.screenshot({path:'browser-qa/'+mode.id+'-overview.png',timeout:90000});
-      for(const id of ['cocytus','styx','phlegethon','lethe','oceanus']){
+      // Detail release additionally exercises the monumental facades, deep
+      // prison and shore locations, not just the previous hydrology sample.
+      const sample=['threshold','acheron','cerberus-gate','judgement','palace','persephone-garden','cocytus','styx','tartarus','titan-prison','phlegethon','elysium','isles-blessed','night-house','lethe','mnemosyne','acherousia','oceanus','taenarum','avernus','mourning-fields'];
+      for(const id of sample){
         await openAtlas();await page.locator('#realm-travel').selectOption(id);
         await page.waitForFunction(id=>document.querySelector('[data-map-region="'+id+'"]')?.classList.contains('is-current'),id);
         await ready();assert.ok((await page.locator('[data-atlas-elevation]').textContent()).trim().length>0);
@@ -57,10 +60,11 @@ try{
       await page.locator('[data-map-region="dream-gates"]').click();
       await page.waitForFunction(()=>document.querySelector('[data-map-region="dream-gates"]')?.classList.contains('is-current'));
       await ready();
+      await page.screenshot({path:'browser-qa/'+mode.id+'-dream-gates.png',timeout:90000});
       assert.equal(await page.locator('#world-canvas').getAttribute('data-motion'),'paused');
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Horizontal page overflow');
       assert.deepEqual(errors,[]);
-      results.push({mode:mode.id,renderer:mode.renderer,views:7,passed:true});
+      results.push({mode:mode.id,renderer:mode.renderer,views:sample.length+2,passed:true});
       console.log(mode.id,'passed');
     }catch(error){results.push({mode:mode.id,error:String(error),pageErrors:errors});await page.screenshot({path:'browser-qa/'+mode.id+'-failure.png',timeout:15000}).catch(()=>{});throw error;}
     finally{await context.close();}

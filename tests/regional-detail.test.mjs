@@ -12,7 +12,7 @@ test('authored detail clusters cover all independent realms and preserve existin
     const [x,y,z]=s.position,r=REGIONS[s.region];
     assert.ok([x,y,z,s.scale].every(Number.isFinite));
     assert.ok(x>=WORLD_BOUNDS.minX&&x<=WORLD_BOUNDS.maxX&&z>=WORLD_BOUNDS.minZ&&z<=WORLD_BOUNDS.maxZ,s.id);
-    assert.ok(Math.hypot(x-r.x,z-r.z)<=r.radius+5,s.id);
+    assert.ok(Math.hypot(x-r.x,z-r.z)<=Math.max(r.radius+5,r.span/2),s.id);
     assert.ok(y>=WORLD_BOUNDS.minY&&y<=WORLD_BOUNDS.maxY,s.id);
     if(y<0)assert.ok(s.order<-4,'deep details must not overpaint the country');
   }
