@@ -27,7 +27,7 @@ export function createLoreRenderer({tr,local,esc,number,icon,heading,getVisited,
   const title=item=>local(item.title);
   const prose=value=>value ? '<p lang="fa" dir="rtl">'+esc(value)+'</p>' : '';
   const block=(label,value)=>value ? '<section class="lore-section"><h2>'+esc(label)+'</h2>'+prose(Array.isArray(value)?value.join('؛ '):value)+'</section>' : '';
-  const status=id=>id==='charon-dock' ? tr('در محیط آکرون ساخته شده','Included in the Acheron scene') : isDetailedRegion(id) ? tr('محیط تفصیلی آماده','Detailed scene ready') : tr('محیط تفصیلی · به‌زودی','Detailed scene · coming soon');
+  const status=id=>isDetailedRegion(id) ? tr('محیط تفصیلی آماده','Detailed scene ready') : tr('محیط تفصیلی · به‌زودی','Detailed scene · coming soon');
   function sourceLinks(references=[]) {
     return '<ul class="source-links">'+references.map(ref=>{
       const source=sourceById.get(ref.id);
@@ -42,14 +42,14 @@ export function createLoreRenderer({tr,local,esc,number,icon,heading,getVisited,
     const next=FIRST_JOURNEY.find(id=>!visited.has(id)) || FIRST_JOURNEY[0];
     const done=FIRST_JOURNEY.filter(id=>visited.has(id)).length;
     return '<div class="eyebrow"><span class="eyebrow-line"></span>'+esc(tr('هادس · پلوتون','HADES · PLOUTON'))+'</div>'+
-      '<h1>'+esc(tr('در مرزِ حافظه و رؤیا','At the edge of memory and dreams'))+'</h1>'+
-      '<p class="intro-lead">'+esc(tr('از خانهٔ شب و آبِ یاد تا کرانهٔ اوکئانوس و بیشهٔ دیدو؛ نه مکانِ تازه را در جهانی گسترده‌تر کشف کن.','From the House of Night and the Water of Memory to Oceanus and Dido’s grove: discover nine new places in an expanded world.'))+'</p>'+
+      '<h1>'+esc(tr('جهانی برای همهٔ روایت‌ها','A world for every story'))+'</h1>'+
+      '<p class="intro-lead">'+esc(tr('از بندر خارون و تالارهای کاخ تا راه اورفئوس و دروازه‌های شاخ و عاج؛ ۴۲ مکان را در سرزمینی به‌هم‌پیوسته کشف کن.','From Charon’s harbour and the palace halls to Orpheus’s ascent and the gates of horn and ivory: explore 42 places across a connected world.'))+'</p>'+
       '<div class="sovereign-rule" aria-hidden="true"></div>'+
       '<div class="world-chapter"><span>'+esc(tr('فصل آستانه‌ها','THE THRESHOLDS'))+'</span><strong>'+number(done)+' / '+number(FIRST_JOURNEY.length)+'</strong></div>'+
-      '<button class="primary-button world-start" data-action="world-start" data-region="night-house" type="button">'+icon('moon')+esc(tr('آغاز فصل حافظه و رؤیا','Enter memory and dreams'))+'</button>'+
+      '<button class="primary-button world-start" data-action="world-start" data-region="charon-dock" type="button">'+icon('compass')+esc(tr('کاوش سرزمین‌های تازه','Explore the new places'))+'</button>'+
       '<div class="world-intro-actions"><button class="text-button" data-action="world-start" data-region="tartarus" type="button">'+icon('abyss')+esc(tr('فصل ژرفا و نیک‌بختی','Depths & the blessed'))+'</button><button class="text-button" data-action="world-start" data-region="'+next+'" type="button">'+icon('gates')+esc(done?tr('ادامهٔ سفر آستانه‌ها','Continue the thresholds'):tr('سفر آستانه‌ها','The thresholds'))+'</button></div>'+
       '<p class="world-map-note">'+esc(tr('الهام از متون و آثار باستانی؛ منابع در دانشنامه.','Inspired by ancient texts and objects. Sources in the codex.'))+'</p>'+
-      '<div class="world-legend"><span><i></i>'+esc(tr('قابل کاوش','Ready to explore'))+'</span><span>'+number(WORLD_PLACES.length)+' '+esc(tr('مکان در چهار فصل','places across four phases'))+'</span></div>';
+      '<div class="world-legend"><span><i></i>'+esc(tr('قابل کاوش','Ready to explore'))+'</span><span>'+number(WORLD_PLACES.length)+' '+esc(tr('مکان در پنج فصل','places across five phases'))+'</span></div>';
   }
   function renderCodex() {
     return heading('book',tr('دانشنامهٔ جهان زیرین','The underworld codex'),tr('جغرافیا، ساکنان و روایت‌ها؛ با ارجاع به متون باستانی و اشیای موزه‌ای.','Places, inhabitants and stories, grounded in ancient texts and museum objects.'))+
@@ -59,7 +59,7 @@ export function createLoreRenderer({tr,local,esc,number,icon,heading,getVisited,
       '<div id="codex-results" aria-live="polite">'+renderResults()+'</div>';
   }
   function renderResults() {
-    if(category==='phases') return '<p class="panel-note">'+esc(tr('محیط‌های هر چهار فاز آماده‌اند. هر روایت با سنت و منبعِ خودش خوانده می‌شود.','All four phases have detailed environments. Each account retains its own tradition and sources.'))+'</p>'+PHASES.filter(phase=>!query||normal(JSON.stringify(phase)).includes(normal(query))).map(phase=>'<article class="codex-card phase-card"><span class="phase-status '+(phase.status==='ready'?'ready':phase.status==='partial'?'partial':'')+'">'+esc(phase.status==='ready'?tr('منتشر شده','Published'):phase.status==='partial'?tr('بخشی ساخته شده','Partly built'):tr('به‌زودی','Coming soon'))+'</span><h2>'+esc(title(phase))+'</h2>'+prose(phase.descriptionFa)+'</article>').join('');
+    if(category==='phases') return '<p class="panel-note">'+esc(tr('محیط‌های هر پنج فاز آماده‌اند. هر روایت با سنت و منبعِ خودش خوانده می‌شود.','All five phases have detailed environments. Each account retains its own tradition and sources.'))+'</p>'+PHASES.filter(phase=>!query||normal(JSON.stringify(phase)).includes(normal(query))).map(phase=>'<article class="codex-card phase-card"><span class="phase-status '+(phase.status==='ready'?'ready':phase.status==='partial'?'partial':'')+'">'+esc(phase.status==='ready'?tr('منتشر شده','Published'):phase.status==='partial'?tr('بخشی ساخته شده','Partly built'):tr('به‌زودی','Coming soon'))+'</span><h2>'+esc(title(phase))+'</h2>'+prose(phase.descriptionFa)+'</article>').join('');
     if(category==='sources') {
       const items=knowledge.sources.filter(item=>!query||normal([item.title,item.author,item.work,item.tradition].join(' ')).includes(normal(query)));
       return '<p class="directory-count">'+number(items.length)+' '+esc(tr('منبع و متن مرجع','reference sources'))+'</p>'+items.map(item=>'<article class="codex-card"><span class="codex-tradition">'+esc(fieldText(item.tradition))+'</span><h2><a href="'+esc(item.url)+'" target="_blank" rel="noopener noreferrer">'+esc(item.title || item.work)+'</a></h2><p>'+esc([item.author,item.passage].filter(Boolean).join(' · '))+'</p></article>').join('');

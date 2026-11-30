@@ -18,6 +18,9 @@ import { createPunishmentLandscapes } from './punishment-landscapes.js';
 import { createMemoryEnvironments } from './memory-environments.js';
 import { createBoundaryEnvironments } from './boundary-environments.js';
 import { PHASE_FOUR_REGIONS } from './phase-four-layout.js';
+import { PHASE_FIVE_REGIONS } from './phase-five-layout.js';
+import { createRoyalExpansionEnvironments } from './royal-expansion-environments.js';
+import { createStoryExpansionEnvironments } from './story-expansion-environments.js';
 import { WORLD_LANDFORMS, PALACE_TERRACE, BLESSED_TERRACE, ACHERON_CENTRELINE, ACHERON_EXTENT, acheronHalfWidth, acheronSurfaceY } from './world-geography.js';
 import { createWorldRelief } from './world-relief.js';
 import { createRegionalDetails } from './regional-detail.js';
@@ -520,6 +523,7 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   addRegion('palace', () => {});
   for(const id of ['tartarus','titan-prison','phlegethon','punishments','sisyphus-slope','tantalus-pool','elysium','isles-blessed']) addRegion(id,()=>{});
   for(const id of Object.keys(PHASE_FOUR_REGIONS))addRegion(id,()=>{});
+  for(const id of Object.keys(PHASE_FIVE_REGIONS))addRegion(id,()=>{});
 
   // Distant ridgelines and deep intervening valleys establish a continuous
   // horizon. Architecture sits inside a country, rather than on a small table.
@@ -542,7 +546,10 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   const punishmentLandscapes = createPunishmentLandscapes({parent:world,webgl});
   const memoryEnvironments = createMemoryEnvironments({parent:world,webgl});
   const boundaryEnvironments = createBoundaryEnvironments({parent:world,webgl});
-  for (const environment of [shadesLandscape, shadesWaters,depthsEnvironments,blessedEnvironments,punishmentLandscapes,memoryEnvironments,boundaryEnvironments]) {
+  const royalExpansion = createRoyalExpansionEnvironments({parent:world,webgl});
+  const storyExpansion = createStoryExpansionEnvironments({parent:world,webgl});
+  const regionalEnvironments = [shadesLandscape, shadesWaters,depthsEnvironments,blessedEnvironments,punishmentLandscapes,memoryEnvironments,boundaryEnvironments,royalExpansion,storyExpansion];
+  for (const environment of regionalEnvironments) {
     motionRoots.push(...environment.motionRoots); occluders.push(...environment.occluders);
     animations.push(time => environment.update(time));
   }
@@ -843,7 +850,7 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   canvas.style.touchAction = 'none'; canvas.style.cursor = 'grab';
 
   function getInfo() {
-    return { renderer: webgl ? 'webgl' : 'svg', webgl, revision: THREE.REVISION, regions: WORLD_PLACES.length, detailedRegions: WORLD_PLACES.filter(place=>place.status==='ready').length, souls: population.getInfo().total + 12, population: population.getInfo(), architecture:architecture.getInfo(),myths:myths.getInfo(),shadesLandscape:shadesLandscape.getInfo(),shadesWaters:shadesWaters.getInfo(),depths:depthsEnvironments.getInfo(),blessed:blessedEnvironments.getInfo(),punishmentLandscapes:punishmentLandscapes.getInfo(),memory:memoryEnvironments.getInfo(),boundaries:boundaryEnvironments.getInfo(), regionalDetails:regionalDetails.getInfo(), worldWidth: WORLD_METRICS.width, worldDepth: WORLD_METRICS.depth, humanHeight: WORLD_METRICS.ordinarySoulHeight, tartarusDepth: WORLD_METRICS.tartarusDepth, focused, view: cameraView,regionViewIndex,mythId:mythView?.id||null,shotIndex:mythView?.shotIndex??null, navigationMode, cameraDistance: Math.round(camera.position.distanceTo(controls.target)), motion: motionActive(), reducedMotion: reducedMotion.matches, staticPose: !motionActive(), renderMilliseconds: Math.round(renderMilliseconds), triangles: webgl ? renderer.info.render.triangles : renderer.info.render.faces, vectorMotion: vectorMotion?.getInfo() };
+    return { renderer: webgl ? 'webgl' : 'svg', webgl, revision: THREE.REVISION, regions: WORLD_PLACES.length, detailedRegions: WORLD_PLACES.filter(place=>place.status==='ready').length, souls: population.getInfo().total + 12, population: population.getInfo(), architecture:architecture.getInfo(),myths:myths.getInfo(),shadesLandscape:shadesLandscape.getInfo(),shadesWaters:shadesWaters.getInfo(),depths:depthsEnvironments.getInfo(),blessed:blessedEnvironments.getInfo(),punishmentLandscapes:punishmentLandscapes.getInfo(),memory:memoryEnvironments.getInfo(),boundaries:boundaryEnvironments.getInfo(), regionalDetails:regionalDetails.getInfo(), royalExpansion:royalExpansion.getInfo(), storyExpansion:storyExpansion.getInfo(), worldWidth: WORLD_METRICS.width, worldDepth: WORLD_METRICS.depth, humanHeight: WORLD_METRICS.ordinarySoulHeight, tartarusDepth: WORLD_METRICS.tartarusDepth, focused, view: cameraView,regionViewIndex,mythId:mythView?.id||null,shotIndex:mythView?.shotIndex??null, navigationMode, cameraDistance: Math.round(camera.position.distanceTo(controls.target)), motion: motionActive(), reducedMotion: reducedMotion.matches, staticPose: !motionActive(), renderMilliseconds: Math.round(renderMilliseconds), triangles: webgl ? renderer.info.render.triangles : renderer.info.render.faces, vectorMotion: vectorMotion?.getInfo() };
   }
   function animate(now) {
     frame = 0; if (destroyed || paused || document.hidden) return;
@@ -907,7 +914,7 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     reducedMotion.removeEventListener('change', refreshMotion); document.removeEventListener('visibilitychange', visibilityChange);
     canvas.removeEventListener('webglcontextlost', contextLost);
     Object.entries(pointerHandlers).forEach(([event, handler]) => canvas.removeEventListener(event, handler)); vectorMotion?.destroy();
-    population.dispose();myths.dispose();shadesLandscape.dispose();shadesWaters.dispose();depthsEnvironments.dispose();blessedEnvironments.dispose();punishmentLandscapes.dispose();memoryEnvironments.dispose();boundaryEnvironments.dispose();regionalDetails.dispose();
+    population.dispose();myths.dispose();regionalEnvironments.forEach(environment=>environment.dispose());regionalDetails.dispose();
     const disposedGeometries = new Set(), disposedMaterials = new Set();
     scene.traverse((object) => {
       if (object.geometry && !disposedGeometries.has(object.geometry)) { object.geometry.dispose(); disposedGeometries.add(object.geometry); }

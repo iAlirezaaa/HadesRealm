@@ -190,3 +190,16 @@ The previous geography release passed the source workflow (125 tests) and all th
 ## Art-directed regional detail pass
 
 Adds site-specific native geometry for all 27 retained environments without moving their camera anchors, changing the water network or adding to the resident counts. New geometry is batched per cluster and material; decorative choices are not ancient-source claims. The new-location list is recorded separately in `NEXT-LOCATIONS.fa.md`. CI and actual browser checks are required; this entry does not assert their results.
+
+
+## Complete remaining-location programme — 4.6 candidate
+
+The requested fifteen entries in NEXT-LOCATIONS are implemented as actual independent environments. The map has 42 anchors and the catalogue has 42 region records; charon-dock reuses its previous stable ID and gains an independent harbour. The original ferry, 27 earlier anchors and 1–9 shortcut ordering remain unchanged. All 45 new regional views have bilingual names, tradition labels and passage-linked sources. The complete regional-view set has 111 views, separate from the retained six myth tableaux and eighteen myth views.
+
+The authored country expands to 1060 × 870 units without rescaling the 1.7-unit reference soul, earlier architecture or population. The fifteen stage floors, their terrain aprons and eighteen road connections share exact data. Independent one-unit sampling found no unsupported road-deck edge, unsupported apron perimeter or floor overlapping a retained river ribbon after correcting the Psyche/Tiresias routes and moving the Styx tail east of the palace halls. Taenarum water remains as open as the prior release and the Blessed Islands remain offshore.
+
+The two new environment modules contain 69,865 triangles: 34,616 royal/daily-life and 35,249 story-location triangles. Their 17 motion roots use the host clock; pause and deterministic repeated-time behavior are checked in both WebGL and SVG variants. The 4,800 environmental placements and twelve close river shades are unchanged. The new local residents and named figure representations are separate counts, not unique simulated lives. Waterline and seated-contact regressions corrected a floating harbour boat and Pirithous above his chair.
+
+Local validation: 148 tests passed, zero failures; production build and codex generation passed. The generated codex has 42 regions, 40 characters/groups, ten stories, 56 passage-source records, 52 source URLs and seven complete research papers. All 35 outbound destination IDs/URLs and original brand/archive assets remain preserved.
+
+The managed preview was occupied by another project, so it was not replaced. The expanded browser CI runs WebGL desktop and SVG mobile as separate jobs, visiting every anchor, all 45 new views, all 27 phase-four views and the six retained myths. It also exercises map layers, Persian/English atlas search and phase-five bookmark restoration after reload. Runtime screenshots and reports are attached to the PR workflow artifacts; source completion is not itself a deployment claim. Publication follows only after these jobs pass, then an exact realm gitlink update in the portfolio and live asset verification.

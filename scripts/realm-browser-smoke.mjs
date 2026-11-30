@@ -4,10 +4,16 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
+import { WORLD_PLACES } from '../src/world-plan.js';
+import { regionExploration } from '../src/region-explorations.js';
+import { MYTH_EPISODES } from '../src/myth-episodes.js';
 
 const url='http://127.0.0.1:4173/';
 const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port','4173','--strictPort'],{stdio:'inherit'});
 const results=[];
+const modes=[{id:'webgl-desktop',renderer:'webgl',viewport:{width:1280,height:800}},{id:'svg-mobile',renderer:'svg',viewport:{width:390,height:844},fallback:true}];
+const selectedModes=process.env.REALM_QA_MODE?modes.filter(mode=>mode.id===process.env.REALM_QA_MODE):modes;
+assert.ok(selectedModes.length,'Unknown REALM_QA_MODE');
 await mkdir('browser-qa',{recursive:true});
 let browser;
 try{
@@ -16,7 +22,7 @@ try{
     if(i===79)throw Error('Preview did not start');await new Promise(r=>setTimeout(r,250));
   }
   browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
-  for(const mode of [{id:'webgl-desktop',renderer:'webgl',viewport:{width:1280,height:800}},{id:'svg-mobile',renderer:'svg',viewport:{width:390,height:844},fallback:true}]){
+  for(const mode of selectedModes){
     const context=await browser.newContext({viewport:mode.viewport,reducedMotion:'reduce',deviceScaleFactor:1});
     if(mode.fallback)await context.addInitScript(()=>{
       const original=HTMLCanvasElement.prototype.getContext;
@@ -37,7 +43,8 @@ try{
       if(mode.fallback)assert.ok(await page.locator('.realm-svg-renderer path').count()>30,'SVG scene has no geometry');
       const openAtlas=async()=>{if(await page.locator('.navigator-toggle').getAttribute('aria-expanded')==='false')await page.locator('.navigator-toggle').click();};
       await openAtlas();
-      assert.equal(await page.locator('[data-map-region]').count(),27);
+      assert.equal(await page.locator('[data-map-region]').count(),42);
+      assert.equal(await page.locator('#realm-travel option').count(),WORLD_PLACES.length+2);
       for(const layer of ['water','roads','relief']){
         const b=page.locator('[data-atlas-layer="'+layer+'"]'),g=page.locator('[data-layer="'+layer+'"]');
         assert.equal(await b.getAttribute('aria-pressed'),'true');await b.click();
@@ -46,25 +53,51 @@ try{
       }
       await page.locator('#realm-travel').selectOption('overview');await ready();
       await page.screenshot({path:'browser-qa/'+mode.id+'-overview.png',timeout:90000});
-      // Detail release additionally exercises the monumental facades, deep
-      // prison and shore locations, not just the previous hydrology sample.
-      const sample=['threshold','acheron','cerberus-gate','judgement','palace','persephone-garden','cocytus','styx','tartarus','titan-prison','phlegethon','elysium','isles-blessed','night-house','lethe','mnemosyne','acherousia','oceanus','taenarum','avernus','mourning-fields'];
-      for(const id of sample){
+      // Every anchor, all 45 new views and the 27 retained phase-four views.
+      // Earlier phases and all six living myths remain regression coverage.
+      let views=1;
+      for(const place of WORLD_PLACES){
+        const id=place.id;
         await openAtlas();await page.locator('#realm-travel').selectOption(id);
         await page.waitForFunction(id=>document.querySelector('[data-map-region="'+id+'"]')?.classList.contains('is-current'),id);
         await ready();assert.ok((await page.locator('[data-atlas-elevation]').textContent()).trim().length>0);
         await page.screenshot({path:'browser-qa/'+mode.id+'-'+id+'.png',timeout:90000});
+        views++;
+        if(place.phase>=4)for(let index=1;index<regionExploration(id).views.length;index++){
+          await page.locator('[data-place-view="'+index+'"]').click();await ready();
+          assert.equal(await page.locator('[data-place-view="'+index+'"]').getAttribute('aria-current'),'step');
+          await page.screenshot({path:'browser-qa/'+mode.id+'-'+id+'-'+index+'.png',timeout:90000});views++;
+        }
         console.log(mode.id,id,'rendered');
       }
+      await openAtlas();
+      await page.locator('#atlas-search').fill('تيرسياس');
+      assert.equal(await page.locator('[data-atlas-result]').count(),1);
+      await page.locator('[data-atlas-result="tiresias-precinct"]').click();await ready();
+      assert.ok(await page.locator('[data-map-region="tiresias-precinct"]').evaluate(el=>el.classList.contains('is-current')));
+      await openAtlas();await page.locator('#atlas-search').fill('Psyche');
+      await page.locator('#atlas-search').press('Enter');await ready();
+      assert.ok(await page.locator('[data-map-region="psyche-descent"]').evaluate(el=>el.classList.contains('is-current')));
+      await page.locator('[data-place-view="2"]').click();await ready();
+      await page.reload({waitUntil:'domcontentloaded'});await ready();await openAtlas();
+      await page.locator('[data-chapter="remaining"][data-action="chapter-resume"]').click();await ready();
+      assert.ok(await page.locator('[data-map-region="psyche-descent"]').evaluate(el=>el.classList.contains('is-current')));
+      assert.equal(await page.locator('[data-place-view="2"]').getAttribute('aria-current'),'step');
       await openAtlas();
       await page.locator('[data-map-region="dream-gates"]').click();
       await page.waitForFunction(()=>document.querySelector('[data-map-region="dream-gates"]')?.classList.contains('is-current'));
       await ready();
-      await page.screenshot({path:'browser-qa/'+mode.id+'-dream-gates.png',timeout:90000});
+      for(const episode of MYTH_EPISODES){
+        await openAtlas();await page.locator('.navigator-myths').click();
+        await page.locator('.myth-card[data-myth="'+episode.id+'"]').click();await ready();
+        assert.ok(await page.locator('#myth-shot-title').isVisible());
+        await page.screenshot({path:'browser-qa/'+mode.id+'-myth-'+episode.id+'.png',timeout:90000});views++;
+        await page.locator('[data-myth-control="exit"]').click();await ready();
+      }
       assert.equal(await page.locator('#world-canvas').getAttribute('data-motion'),'paused');
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Horizontal page overflow');
       assert.deepEqual(errors,[]);
-      results.push({mode:mode.id,renderer:mode.renderer,views:sample.length+2,passed:true});
+      results.push({mode:mode.id,renderer:mode.renderer,views,anchors:WORLD_PLACES.length,newRegionalViews:45,retainedPhaseFourViews:27,myths:6,search:true,bookmarkReload:true,passed:true});
       console.log(mode.id,'passed');
     }catch(error){results.push({mode:mode.id,error:String(error),pageErrors:errors});await page.screenshot({path:'browser-qa/'+mode.id+'-failure.png',timeout:15000}).catch(()=>{});throw error;}
     finally{await context.close();}

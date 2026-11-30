@@ -1,5 +1,6 @@
 import { REGIONS, RIVER, riverCenterZ } from './world-layout.js';
 import { ACHEROUSIA_LAKE, PHASE_FOUR_APPROACHES, NORTHERN_COAST_WATERLINE, TAENARUM_COAST_WATERLINE } from './phase-four-layout.js';
+import { EXPANSION_APRONS, EXPANSION_CONNECTIONS, EXPANSION_HILLS } from './phase-five-geography.js';
 
 // All shapes below are authored game geography, not claims about ancient
 // cosmography. Keep the regional anchors, local stages and ferry unchanged.
@@ -28,12 +29,17 @@ export const BLESSED_TERRACE=[[-211,-106],[-205,-157],[-173,-176],[-127,-172],[-
 // coplanar tops or unsupported eastern bank. Preserve the pit and lake holes.
 export const WORLD_LANDFORMS=Object.freeze([
   {id:'unified-mainland',top:3.4,bottom:-94,material:'ground',outline:[
-    [-351,-350],[-188,-371],[145,-365],[333,-356],[365,-239],[365,-106],[366,-38],
-    ...bank(368,-230,-1),[-230,-81],[-216,-145],[-179,-185],[-164,-208],[-182,-247],[-328,-247]
+    [-486,-355],[-415,-485],[-223,-490],[44,-493],[244,-490],[390,-484],
+    [497,-386],[500,-220],[470,-105],[435,-15],[388,28],
+    ...bank(368,-230,-1),[-309,46],[-314,-35],[-280,-85],[-230,-81],
+    [-216,-145],[-179,-185],[-164,-208],[-182,-247],[-328,-247],
+    [-356,-214],[-383,-183],[-475,-181],[-492,-260]
   ],holes:[PIT_OUTLINE],holeBottom:-68.6,waterline:NORTHERN_COAST_WATERLINE},
   {id:'unified-southern-country',top:.6,bottom:-30,material:'ash',outline:[
-    ...bank(-240,368,1),[368,108],[325,143],[248,169],[153,187],[83,183],[37,207],[-10,190],[-52,144],[-126,158],
-    [-208,150],[-247,150],[-284,155],[-313,147],[-313,121],[-281,112],[-244,118]
+    ...bank(-240,368,1),[368,108],[407,153],[406,242],[341,319],[223,340],
+    [93,296],[-40,314],[-183,321],[-372,320],[-395,245],[-360,205],
+    [-300,185],[-240,180],[-244,160],[-247,150],[-284,155],[-313,147],
+    [-313,121],[-281,112],[-244,118]
   ],holes:[ACHEROUSIA_LAKE.outline],holeBottom:null,waterline:{...TAENARUM_COAST_WATERLINE,lowerOrder:-7.1}},
 ]);
 const local=(id,points)=>points.map(([x,z])=>[x+REGIONS[id].x,z+REGIONS[id].z]);
@@ -41,6 +47,7 @@ const ellipse=(rx,rz,n=32)=>Array.from({length:n},(_,i)=>[Math.cos(i/n*Math.PI*2
 // Broad foothills outside the authored stage floors. Interior actor/camera
 // coordinates are never rescaled, and the actual lake interiors stay open.
 export const TERRAIN_APRONS=Object.freeze([
+  ...EXPANSION_APRONS,
   {id:'palace-foothills',outline:PALACE_TERRACE,top:25,base:3.4,reach:19},
   {id:'elysium-foothills',outline:BLESSED_TERRACE,top:16,base:3.4,reach:12},
   {id:'night-foothills',outline:local('night-house',[[-39,24],[-40,-20],[-24,-33],[13,-35],[36,-21],[40,17],[21,31],[-16,29]]),top:18.04,base:3.4,reach:18},
@@ -53,6 +60,7 @@ export const TERRAIN_APRONS=Object.freeze([
 // Interstitial hills give the expanded country continuous changes of relief
 // without piling new rocks into the populated stages or over the water.
 export const RELIEF_HILLS=Object.freeze([
+  ...EXPANSION_HILLS,
   {id:'northwest-ridge',x:-211,z:-318,rx:31,rz:25,base:3.4,top:20},
   {id:'western-saddle',x:-183,z:-285,rx:24,rz:23,base:3.4,top:12},
   {id:'northern-saddle',x:-21,z:-322,rx:24,rz:25,base:3.4,top:16},
@@ -70,6 +78,7 @@ const road=(id,width,points,base=3.4)=>({id,width,points,base});
 // Each connector joins an existing path or a named stage approach. The
 // ferry and offshore islands deliberately have no artificial land crossing.
 export const WORLD_CONNECTIONS=Object.freeze([
+  ...EXPANSION_CONNECTIONS,
   ...PHASE_FOUR_APPROACHES.map(r=>({...r,base:r.bridge?-9:r.id==='acherousia-approach'||r.id==='taenarum-coast-road'?.6:3.4,
     // Move the existing bridge's mainland landing east of Cocytus.
     points:r.id==='oceanus-shore-bridge'?[[-210,5.9,-92],[-228,5.9,-93],[-250,3.55,-91],...r.points.slice(2)]:r.points})),
@@ -95,7 +104,7 @@ const reach=(id,kind,width,points,end=null)=>({id,kind,width,points,end});
 export const RIVER_REACHES=Object.freeze([
   reach('cocytus-headwaters','cocytus',4.2,[[-222,6.8,-106],[-220,5.4,-97],[-217,3.55,-88],[cocytusX(0),3.53,-83.08],[cocytusX(.015),3.53,-82.46]],'spring'),
   reach('cocytus-to-acheron','cocytus',4.2,[[cocytusX(.985),3.53,-47.54],[cocytusX(1),3.53,-47],[-220,3.53,-31],[-222,3.52,-11],[-225,3.52,19],[-223,3.51,40],[-223,3.50,riverCenterZ(-223)-15.4],[-223,-1.16,riverCenterZ(-223)-12.8]],null),
-  reach('styx-downstream','styx',4.6,[[94,3.52,-173],[90,3.52,-173],[85,3.52,-175],[80,3.51,-188],[73,3.51,-211],[55,3.51,-228],[31,3.51,-241],[19,3.51,-250]],'sink'),
+  reach('styx-downstream','styx',4.6,[[94,3.52,-173],[90,3.52,-173],[85,3.52,-175],[80,3.51,-188],[73,3.51,-211],[55,3.51,-228],[52,3.51,-245],[52,3.51,-261],[65,3.51,-273]],'sink'),
   reach('phlegethon-downstream','phlegethon',6.4,[[phlegethonX(.985),3.54,36.28],[phlegethonX(1),3.54,37],[215,3.54,38],[230,3.54,35],[250,3.53,26],[276,3.53,12],[301,3.52,12],[322,3.52,22]],'sink'),
   reach('ameles-headwaters','ameles',2.9,[[331,6.2,-188],[340,5.3,-173],[348,4.4,-153],[349.5,4.275,-137],[347,4.275,amelesZ(34)],[344,4.275,amelesZ(34)],[343.6,4.275,amelesZ(33.6)]],'spring'),
   reach('ameles-downstream','ameles',2.9,[[276.4,4.275,amelesZ(-33.6)],[276,4.275,amelesZ(-34)],[270,4.275,amelesZ(-34)],[264,3.56,-127],[252,3.54,-116],[249,3.53,-95],[257,3.52,-75]],'sink'),
