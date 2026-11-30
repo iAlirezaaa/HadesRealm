@@ -142,3 +142,9 @@ html body.immense-world #app :is(#world-canvas,.realm-svg-renderer,.realm-motion
 .navigator-chapter > span { min-width:0; }
 .navigator-chapter strong { display:block; font-size:14px; line-height:1.6; font-weight:500; }
 .navigator-chapter small { display:block; font-size:12px; line-height:1.7; color:var(--muted); }
+
+/* Terrain rings and hydrology share their actual scene coordinates. */
+.minimap-relief { fill:none;stroke:#93816a55;stroke-width:.65; }
+.minimap-stream { fill:none;stroke:#82998eaa;stroke-width:1.15;stroke-linejoin:round;stroke-linecap:round; }
+.minimap-stream.phlegethon { stroke:#bd5b41b0;stroke-width:1.65; }
+.minimap-stream.ameles { stroke:#b8c8b9b0;stroke-width:.85; }

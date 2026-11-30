@@ -17,7 +17,9 @@ import { createBlessedEnvironments } from './blessed-environments.js';
 import { createPunishmentLandscapes } from './punishment-landscapes.js';
 import { createMemoryEnvironments } from './memory-environments.js';
 import { createBoundaryEnvironments } from './boundary-environments.js';
-import { PHASE_FOUR_REGIONS, PHASE_FOUR_LANDFORMS, PHASE_FOUR_APPROACHES } from './phase-four-layout.js';
+import { PHASE_FOUR_REGIONS } from './phase-four-layout.js';
+import { WORLD_LANDFORMS, PALACE_TERRACE, BLESSED_TERRACE, ACHERON_CENTRELINE, acheronHalfWidth } from './world-geography.js';
+import { createWorldRelief } from './world-relief.js';
 import { regionExploration, regionView } from './region-explorations.js';
 import { MYTH_EPISODES, MYTH_LAYOUTS, mythEpisode } from './myth-episodes.js';
 import { WORLD_PLACES } from './world-plan.js';
@@ -196,40 +198,33 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
       wall.renderOrder = -8.2; occluders.push(wall);
     }
   }
-  const pitOutline = Array.from({ length: 28 }, (_, i) => {
-    const angle = i / 28 * Math.PI * 2, radius = REGIONS.tartarus.radius + Math.sin(i * 2.7) * 2.1;
-    return [REGIONS.tartarus.x + Math.cos(angle) * radius, REGIONS.tartarus.z + Math.sin(angle) * radius * 0.79];
-  });
-  const mainOutline = [[-230, -81], [-216, -145], [-179, -185], [-101, -200], [-19, -194], [75, -196], [160, -184], [224, -151], [239, -88], [234, -23], [230, riverZ(230) - 15.4]];
-  for (let x = 210; x >= -230; x -= 20) mainOutline.push([x, riverZ(x) - 15.4]);
-  // Bedrock must extend below the pit floor; a 35m slab exposed its lower
-  // cylinder beneath the continent even with correct painter ordering.
-  land(mainOutline, 3.4, -94, M.ground, [pitOutline]);
-  const nearOutline = [];
-  for (let x = -240; x <= -40; x += 20) nearOutline.push([x, riverZ(x) + 15.8]);
-  nearOutline.push([-32, 109], [-52, 144], [-126, 158], [-208, 150], [-244, 124]);
-  land(nearOutline, 0.6, -30, M.ash);
+  // Unified country footprints are shared with the atlas. Keep the original
+  // pit's deep inner wall and the Acherusian shallow lake opening separate.
+  for(const landform of WORLD_LANDFORMS)land(landform.outline,landform.top,landform.bottom,M[landform.material],landform.holes,landform.holeBottom,landform.waterline);
+  land(PALACE_TERRACE,25,3.4,M.rock);
+  land(BLESSED_TERRACE,16,3.4,M.paleGround);
 
-  // The landscape has regional plateaus and continuous approach slopes. Each
-  // province occupies its own horizon, not a small plinth alongside a building.
-  const palaceTerrace = [[-35, -96], [-34, -147], [-12, -171], [43, -169], [72, -145], [68, -103], [42, -91], [-12, -90]];
-  land(palaceTerrace, 25, 3.4, M.rock);
-  const blessedTerrace = [[-211, -106], [-205, -157], [-173, -176], [-127, -172], [-109, -143], [-116, -94], [-158, -83], [-191, -91]];
-  land(blessedTerrace, 16, 3.4, M.paleGround);
-  for (const landform of PHASE_FOUR_LANDFORMS) land(landform.outline,landform.top,landform.bottom,M.ground,landform.holes||[],null,landform.waterline||null);
-
-  function riverRibbon(halfWidth, material, y, order) {
-    const positions = [], indices = [], segments = 144;
-    for (let i = 0; i <= segments; i++) {
-      const x = RIVER.minX + i / segments * (RIVER.maxX - RIVER.minX), z = riverZ(x);
-      positions.push(x, y, z - halfWidth, x, y, z + halfWidth);
-      if (i < segments) { const n = i * 2; indices.push(n, n + 2, n + 1, n + 1, n + 2, n + 3); }
-    }
-    const geometry = new THREE.BufferGeometry(); geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3)); geometry.setIndex(indices); geometry.computeVertexNormals();
-    const object = mesh(world, geometry, material); object.renderOrder = order; object.castShadow = false;
+  function riverRibbon(extraWidth, material, dy, order) {
+    const positions=[],indices=[];
+    ACHERON_CENTRELINE.forEach(([x,y,z],i)=>{
+      const half=acheronHalfWidth(x)+extraWidth;
+      positions.push(x,y+dy,z-half,x,y+dy,z+half);
+      if(i<ACHERON_CENTRELINE.length-1){const n=i*2;indices.push(n,n+2,n+1,n+1,n+2,n+3);}
+    });
+    const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.setIndex(indices);geometry.computeVertexNormals();
+    const object=mesh(world,geometry,material);object.renderOrder=order;object.castShadow=false;
   }
-  riverRibbon(16.1, M.waterEdge, waterY - 0.04, -7);
-  riverRibbon(15.3, M.water, waterY, -6);
+  riverRibbon(.9,M.waterEdge,-.04,-7);
+  riverRibbon(0,M.water,0,-6);
+  // The eastern end enters from an elevated fissure; the western mouth
+  // descends to the open-water level instead of terminating mid-country.
+  const [ex,ey,ez]=ACHERON_CENTRELINE.at(-1);
+  const fall=new THREE.BufferGeometry();fall.setAttribute('position',new THREE.Float32BufferAttribute([
+    ex,ey,ez-3.4,ex+4,8,ez-2,ex,ey,ez+3.4,
+    ex,ey,ez+3.4,ex+4,8,ez-2,ex+4,8,ez+2
+  ],3));fall.computeVertexNormals();const waterfall=mesh(world,fall,M.water);waterfall.name='acheron-headwater-fall';waterfall.renderOrder=-3.6;waterfall.castShadow=false;
+  for(const side of [-1,1])stone(world,6,M.rock,ex+4,3,ez+side*6,[1,1.6,1.1]);
+  stone(world,5,M.rock,ex+6,9,ez,[1.05,1.1,1.8]);
   const background = mesh(scene, new THREE.PlaneGeometry(2400, 2400), mat('#171613', {}, true), 0, -104, 0, [-Math.PI / 2, 0, 0]); background.renderOrder = -9;
 
   const staticTerrain = new THREE.Group(); world.add(staticTerrain);
@@ -265,18 +260,7 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     }
   }
   path([[67, 3.48, 29], [56, 3.48, 14], [41, 3.48, 0]], 6.2, M.stone);
-  // Separate districts meet through visible roads and supported approaches.
-  // A short bridge over the western sea keeps the islands offshore.
-  for(const route of PHASE_FOUR_APPROACHES){
-    const curve=new THREE.CatmullRomCurve3(route.points.map(point=>new THREE.Vector3(...point)));
-    const count=Math.ceil(curve.getLength()/2.2),base=route.bridge?-9:Math.min(...route.points.map(point=>point[1]))<1?.6:3.4;
-    for(let i=0;i<=count;i++){
-      const point=curve.getPoint(i/count),tangent=curve.getTangent(i/count),rise=Math.max(.12,point.y-base);
-      box(staticTerrain,route.width,route.bridge?.25:rise,2.5,M.rock,point.x,route.bridge?point.y-.12:base+rise/2,point.z,[0,Math.atan2(tangent.x,tangent.z),0]);
-      if(route.bridge&&i%5===0)box(staticTerrain,route.width*.65,point.y-base,1.3,M.shade,point.x,(point.y+base)/2,point.z);
-      if(i%3===0)box(staticTerrain,route.width*.82,.07,1.8,M.stone,point.x,point.y+.04,point.z,[0,Math.atan2(tangent.x,tangent.z),0]);
-    }
-  }
+  createWorldRelief({world,roads:staticTerrain,mesh,box,stone,mat,M,occluders});
   // Repeated paving, stelae, pillars and ruined perimeter architecture create a
   // human scale along long processional avenues without inventing new myths.
   for (let i = 0; i < 14; i++) {

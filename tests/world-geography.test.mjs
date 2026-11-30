@@ -1,0 +1,69 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { WORLD_BOUNDS, RIVER, riverCenterZ } from '../src/world-layout.js';
+import { ACHEROUSIA_LAKE } from '../src/phase-four-layout.js';
+import { WORLD_LANDFORMS, PIT_OUTLINE, ACHERON_CENTRELINE, ACHERON_EXTENT, acheronHalfWidth, acheronSurfaceY, TERRAIN_APRONS, RELIEF_HILLS, WORLD_CONNECTIONS, RIVER_REACHES, cocytusX, phlegethonX, amelesZ, stripSections, ringOutline, clearRelief } from '../src/world-geography.js';
+import { stripVertices, reliefVertices } from '../src/world-relief.js';
+
+const inside=(p,polygon)=>{
+  let hit=false;for(let i=0,j=polygon.length-1;i<polygon.length;j=i++){
+    const a=polygon[i],b=polygon[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])hit=!hit;
+  }return hit;
+};
+test('the enlarged continents are single surfaces with the original two holes',()=>{
+  assert.equal(WORLD_LANDFORMS.length,2);
+  const [north,south]=WORLD_LANDFORMS;
+  assert.equal(north.holes[0],PIT_OUTLINE);assert.equal(south.holes[0],ACHEROUSIA_LAKE.outline);
+  assert.equal(north.holeBottom,-68.6);assert.equal(south.holeBottom,null);
+  for(const point of [[150,-190],[0,-220],[-150,-200],[290,-28],[340,-15]])assert.ok(inside(point,north.outline),String(point));
+  for(const point of [[-100,125],[-30,120],[32,151],[170,120],[325,105],[-270,137]])assert.ok(inside(point,south.outline),String(point));
+  for(const f of WORLD_LANDFORMS)for(const hole of f.holes)for(const p of hole)assert.ok(inside(p,f.outline),f.id+' hole outside country: '+p);
+});
+test('the Acheron connects to open water and narrows at the eastern source',()=>{
+  assert.equal(ACHERON_CENTRELINE[0][0],ACHERON_EXTENT.minX);
+  assert.equal(ACHERON_CENTRELINE.at(-1)[0],ACHERON_EXTENT.maxX);
+  assert.equal(acheronSurfaceY(-410),-1.5);assert.equal(acheronSurfaceY(0),RIVER.waterY);
+  assert.equal(acheronHalfWidth(0),15.3);assert.ok(acheronHalfWidth(368)<4);
+  const [north,south]=WORLD_LANDFORMS;
+  for(let x=-225;x<=365;x+=5){
+    const z=riverCenterZ(x),w=acheronHalfWidth(x);
+    assert.ok(!inside([x,z],north.outline)&&!inside([x,z],south.outline),'blocked river at '+x);
+    assert.ok(inside([x,z+w+2],south.outline),'missing south bank at '+x);
+    assert.ok(inside([x,z-w-2],north.outline),'missing north bank at '+x);
+  }
+});
+test('regional water reaches meet their actual local water endpoints',()=>{
+  const by=id=>RIVER_REACHES.find(r=>r.id===id).points;
+  const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-7,a+' != '+b);
+  close(by('cocytus-headwaters').at(-1)[0],cocytusX(.015));
+  close(by('cocytus-to-acheron')[1][0],cocytusX(1));close(by('cocytus-to-acheron')[1][2],-47);
+  close(by('cocytus-to-acheron').at(-1)[1],RIVER.waterY+.04);
+  close(by('phlegethon-downstream')[1][0],phlegethonX(1));
+  close(by('ameles-headwaters').at(-1)[2],amelesZ(33.6));
+  close(by('ameles-downstream')[1][2],amelesZ(-34));
+  for(const r of RIVER_REACHES)assert.ok(r.points.every(p=>p.every(Number.isFinite)));
+});
+test('all connector ribbons are continuous and within the world envelope',()=>{
+  for(const r of [...WORLD_CONNECTIONS,...RIVER_REACHES]){
+    const sections=stripSections(r.points,r.width,2.5),tri=stripVertices(sections);
+    assert.deepEqual(sections[0].center,r.points[0]);assert.deepEqual(sections.at(-1).center,r.points.at(-1));
+    assert.equal(tri.length,(sections.length-1)*18);assert.ok(tri.every(Number.isFinite));
+    for(let i=1;i<sections.length;i++){
+      const a=sections[i-1].center,b=sections[i].center;
+      assert.ok(Math.hypot(a[0]-b[0],a[2]-b[2])<=2.5000001,r.id);
+    }
+    for(const p of r.points)assert.ok(p[0]>=WORLD_BOUNDS.minX&&p[0]<=WORLD_BOUNDS.maxX&&p[2]>=WORLD_BOUNDS.minZ&&p[2]<=WORLD_BOUNDS.maxZ,r.id);
+  }
+});
+test('foothills taper to the regional floor and cut relief around road and river centers',()=>{
+  for(const a of TERRAIN_APRONS){
+    const v=reliefVertices(a.outline,a.reach,a.top,a.base);
+    assert.ok(v.length>0&&v.every(Number.isFinite));
+    assert.equal(ringOutline(a.outline,0).length,ringOutline(a.outline,a.reach).length);
+    for(let i=1;i<v.length;i+=3)assert.ok(v[i]>=a.base-1e-8&&v[i]<=a.top+.00001);
+  }
+  for(const r of WORLD_CONNECTIONS.filter(r=>!r.bridge)){
+    const [x,y,z]=r.points[0];assert.ok(clearRelief(x,y+20,z,r.base)<=Math.max(r.base,y)+.001,r.id);
+  }
+  assert.ok(RELIEF_HILLS.every(h=>h.top>h.base));
+});

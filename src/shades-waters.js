@@ -94,8 +94,8 @@ export function createShadesWaters({ parent, webgl = true } = {}) {
     }
     occluders.push(group);
   }
-  function flatRing(p, inner, outer, zScale, mat, x, y, z, segments = 32, radial = 3) {
-    const geometry = ownGeometry(new THREE.RingGeometry(inner, outer, segments, radial)); geometry.rotateX(-Math.PI / 2);
+  function flatRing(p, inner, outer, zScale, mat, x, y, z, segments = 32, radial = 3, start = 0, length = Math.PI*2) {
+    const geometry = ownGeometry(new THREE.RingGeometry(inner, outer, segments, radial, start, length)); geometry.rotateX(-Math.PI / 2);
     return mesh(p, geometry, mat, x, y, z, [1, 1, zScale]);
   }
   function paving(p, points, width = 3, mat = M.stone) {
@@ -179,9 +179,11 @@ export function createShadesWaters({ parent, webgl = true } = {}) {
     box(s, 5.2, 40, .15, M.dark, 0, 22, -8.2);
     for (let i = 0; i < 4; i++) box(s, .7 + (i % 2) * .15, 38 - i * 1.2, .10, M.water, -1.38 + i * .9, 21 - i * .35, -8.01);
     flatRing(s, 0, 11.7, .82, M.water, 0, .12, 1, 40, 4);
-    flatRing(s, 11.7, 12.6, .82, M.stone, 0, .16, 1, 40, 1);
-    // Forecourt is a crescent rim, not a slab covering the pool or actors.
-    flatRing(s, 12.7, 15.0, .82, M.cut, 0, .11, 1, 40, 1);
+    // Open the western rim at the downstream channel instead of damming it.
+    for(const [start,length] of [[0,Math.PI-.30],[Math.PI+.30,Math.PI-.30]]){
+      flatRing(s,11.7,12.6,.82,M.stone,0,.16,1,40,1,start,length);
+      flatRing(s,12.7,15.0,.82,M.cut,0,.11,1,40,1,start,length);
+    }
     paving(s, [[9.3, .12, 16], [11.5, .12, 11.2], [13.7, .12, 5.5]], 4.2, M.stone);
     for (let i = 0; i < 7; i++) {
       const a = .12 + i / 6 * Math.PI * .86;
