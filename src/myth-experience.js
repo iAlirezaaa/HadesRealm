@@ -1,5 +1,7 @@
 import { MYTH_EPISODES, mythEpisode } from './myth-episodes.js';
 import { MYTH_BRIDGES } from './myth-bridges.js';
+import { knowledge } from './world-lore.js';
+import { pendingStoryEntries } from './story-atlas.js';
 
 // This interface owns no scene timer or progress currency. Choosing a chapter
 // changes the actual 3D camera; animation stays on the world's shared clock.
@@ -56,8 +58,10 @@ export function createMythExperience({ element, tr, local, esc, number, icon, he
     go(chapter+(event.key==='ArrowRight'?1:-1)*direction);
   }
   function renderCatalogue() {
-    return heading('theatre',tr('افسانه‌ها زنده‌اند','The myths are alive'),tr('به دلِ صحنه برو؛ پیکره‌ها، حرکت و سه قاب، هر روایت را پیش روی تو باز می‌کنند.','Enter the scene. Figures, movement and three views unfold each account before you.'),tr('شش روایت در جهان زیرین','SIX STORIES BENEATH THE EARTH'))+
+    const pending=pendingStoryEntries(knowledge.stories,MYTH_EPISODES);
+    return heading('theatre',tr('افسانه‌ها زنده‌اند','The myths are alive'),tr('به دلِ صحنه برو؛ پیکره‌ها، حرکت و سه قاب، هر روایت را پیش روی تو باز می‌کنند.','Enter the scene. Figures, movement and three views unfold each account before you.'),number(MYTH_EPISODES.length)+' '+tr('صحنهٔ زنده در جهان زیرین','LIVING SCENES BENEATH THE EARTH'))+
       `<div class="myth-catalogue">${MYTH_EPISODES.map(episode=>`<button class="myth-card myth-card-${episode.id}" type="button" data-action="myth-start" data-myth="${episode.id}"><span class="myth-card-emblem">${icon(motif(episode.id))}</span><span class="myth-card-copy"><strong>${esc(local(episode.title))}</strong><span>${esc(local(episode.subtitle))}</span><small>${esc(tr('تماشای روایت سه‌بعدی','Explore the 3D story'))}</small></span><span class="myth-card-play">${icon('play')}</span></button>`).join('')}</div>`+
+      (pending.length?`<section class="lore-section"><h2>${esc(tr('روایت‌های قابل مطالعه و کاوش','Stories to read & explore'))}</h2><p>${esc(tr('صحنه‌های اختصاصی این روایت‌ها هنوز در دست ساخت‌اند؛ متن و مکان‌های مرتبط اکنون در دسترس‌اند.','Dedicated tableaux for these accounts are still planned; their texts and related map locations are available now.'))}</p><div class="myth-catalogue">${pending.map(story=>`<button class="myth-card" type="button" data-action="lore-entry" data-kind="stories" data-id="${esc(story.id)}"><span class="myth-card-emblem">${icon('book')}</span><span class="myth-card-copy"><strong>${esc(local(story.title))}</strong><small>${esc(tr('خواندن و دیدن مکان‌ها','Read & locate places'))}</small></span></button>`).join('')}</div></section>`:'')+
       `<p class="panel-note">${esc(tr('این صحنه‌ها اقتباسِ امروزی از متن‌ها و آثار باستانی‌اند. منابع و تفاوت روایت‌ها کنار هر صحنه در دسترس‌اند.','These scenes are contemporary interpretations of ancient texts and objects. Sources and differences between accounts accompany each scene.'))}</p>`;
   }
   function renderStudy(id) {
