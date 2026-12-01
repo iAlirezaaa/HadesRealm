@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { WORLD_PLACES } from '../src/world-plan.js';
 import { CHAPTER_ROUTES, CHAPTER_BOOKMARK_KEY } from '../src/chapter-bookmarks.js';
 import { ATLAS_CATEGORIES, categoryForAtlasPlace } from '../src/atlas-search.js';
+import { WORLD_PASSAGES, getPortal } from '../src/world-passages.js';
 
 const WORLD_KEY = 'hadesrealm.world.v1';
 const PROGRESS_KEY = 'hadesrealm.atlas.v3';
@@ -184,6 +185,101 @@ export async function verifyAtlasExplorer({ page, mode, ready }) {
       await page.setViewportSize(original);
       await settleUi();
     }
+  };
+  const checkWorldLevelsAndPassages = async () => {
+    const before = await snapshot();
+    await open();
+    if (await page.locator('#atlas-clear-filters').isVisible()) await page.locator('#atlas-clear-filters').click();
+    const level = page.locator('#atlas-world-level');
+    await level.selectOption('surface'); await settleUi();
+    assert.deepEqual(await ids(), ['taenarum', 'avernus']);
+    assert.equal(await page.locator('[data-atlas-marker]:visible').count(), 2);
+    for (const id of ['taenarum', 'avernus']) {
+      const portal = getPortal(id + '-surface');
+      const actual = await page.locator('[data-atlas-marker="' + id + '"]').evaluate(element => {
+        const box = document.querySelector('#atlas-map-svg').viewBox.baseVal, stage = document.querySelector('#atlas-map-stage');
+        return { x: box.x + parseFloat(element.style.left) / stage.clientWidth * box.width,
+          z: box.y + parseFloat(element.style.top) / stage.clientHeight * box.height, label: element.getAttribute('aria-label') };
+      });
+      assert.ok(Math.abs(actual.x - portal.position[0]) < .01 && Math.abs(actual.z - portal.position[2]) < .01, 'Surface pin must use its real upper port, not the lower tableau centre');
+      assert.equal(actual.label, portal.title.fa);
+    }
+    await level.selectOption('underworld');
+    assert.deepEqual(await ids(), WORLD_PLACES.filter(place => !['tartarus', 'titan-prison'].includes(place.id)).map(place => place.id));
+    await level.selectOption('tartarus');
+    assert.deepEqual(await ids(), ['tartarus', 'titan-prison']);
+    assert.equal(await page.locator('#atlas-passage-list [data-atlas-passage]').count(), 1);
+    await level.selectOption('all');
+    assert.deepEqual(await ids(), WORLD_PLACES.map(place => place.id));
+    const directory = page.locator('details.atlas-passage-directory');
+    if (!await directory.evaluate(element => element.open)) await directory.locator('summary').click();
+    assert.equal(await page.locator('#atlas-passage-list [data-atlas-passage]').count(), 5);
+    const profiles = [];
+    for (const route of WORLD_PASSAGES) {
+      const button = page.locator('#atlas-passage-list [data-atlas-passage="' + route.id + '"]');
+      await button.focus(); await button.press('Enter'); await settleUi();
+      assert.equal(await button.getAttribute('aria-pressed'), 'true');
+      assert.equal(await button.evaluate(element => document.activeElement === element), true,
+        'A keyboard passage preview must keep focus on the replacement directory button');
+      assert.ok((await page.locator('#atlas-place-preview').textContent()).includes(route.notes.fa));
+      assert.ok((await page.locator('#atlas-place-preview h3').textContent()).includes(route.title.fa));
+      const profile = await page.locator('.atlas-passage-profile').evaluate(svg => ({
+        path: svg.querySelector('path:not(.atlas-profile-axis)')?.getAttribute('d'),
+        ends: [...svg.querySelectorAll('circle')].map(circle => [Number(circle.getAttribute('cx')), Number(circle.getAttribute('cy'))]),
+      }));
+      assert.ok(profile.path?.startsWith('M') && !/NaN|Infinity/.test(profile.path));
+      assert.equal(profile.ends.length, 2); assert.ok(profile.ends.flat().every(Number.isFinite));
+      const from = getPortal(route.from), to = getPortal(route.to);
+      assert.ok((profile.ends[0][1] - profile.ends[1][1]) * (to.position[1] - from.position[1]) > 0, 'Profile endpoints must depict the actual rise or descent');
+      profiles.push({ id: route.id, fromElevation: from.position[1], toElevation: to.position[1], ends: profile.ends });
+      await assertUnchanged(before, 'World-level filters and physical passage profiles must not travel or record progress');
+    }
+    // A new compact query must escape the last atlas level and route preview.
+    await level.selectOption('surface');
+    await page.locator('#atlas-passage-list [data-atlas-passage="taenarum-descent"]').click();
+    assert.equal(await page.locator('.atlas-passage-profile').count(), 1);
+    await closeWithEscape();
+    if (await page.locator('.navigator-toggle').getAttribute('aria-expanded') === 'false') await page.locator('.navigator-toggle').click();
+    await page.locator('#atlas-search').fill('Psyche');
+    await open(); await settleUi();
+    assert.equal(await level.inputValue(), 'all', 'A fresh compact query must reset the stale world-level filter');
+    assert.equal(await search.inputValue(), 'Psyche');
+    assert.deepEqual(await ids(), ['psyche-descent']);
+    assert.equal(await page.locator('.atlas-passage-profile').count(), 0, 'A fresh compact query must clear the old passage preview');
+    assert.equal(await page.locator('[data-atlas-marker="psyche-descent"]').isVisible(), true);
+    await assertUnchanged(before, 'Recovering a fresh search from a stale level must not travel or record progress');
+    await page.locator('#atlas-clear-filters').click(); await closeWithEscape();
+    await page.locator('#atlas-search').fill('');
+    await open();
+    // Exercise the two explicit entry actions without adding another image:
+    // surface-place Travel opens its upper precinct; a profile opens a section.
+    await level.selectOption('surface');
+    await page.locator('[data-atlas-place="taenarum"]').click();
+    await page.locator('#atlas-travel').click();
+    await page.waitForFunction(() => !document.querySelector('#atlas-dialog')?.open && document.querySelector('#world-canvas')?.dataset.passage === 'taenarum-descent' && document.querySelector('#world-canvas')?.dataset.passageMode === 'surface');
+    await ready();
+    assert.deepEqual((await snapshot()).storage, before.storage, 'Opening an upper entrance must not record a lower-region visit or bookmark');
+    await page.locator('#passage-player [data-passage-control="exit"]').click();
+    await page.waitForFunction(() => !document.querySelector('#world-canvas')?.dataset.passage && document.querySelector('[data-map-region="taenarum"]')?.classList.contains('is-current'));
+    await ready();
+    const beforeSection = await snapshot();
+    await open(); await level.selectOption('all');
+    if (!await directory.evaluate(element => element.open)) await directory.locator('summary').click();
+    await page.locator('#atlas-passage-list [data-atlas-passage="orpheus-return"]').click();
+    await page.locator('#atlas-enter-passage').click();
+    await page.waitForFunction(() => !document.querySelector('#atlas-dialog')?.open && document.querySelector('#world-canvas')?.dataset.passage === 'orpheus-return' && document.querySelector('#world-canvas')?.dataset.passageMode === 'section');
+    await ready();
+    assert.deepEqual((await snapshot()).storage, beforeSection.storage, 'Explicit section entry remains separate from place visits and chapter bookmarks');
+    await page.locator('#passage-player [data-passage-control="exit"]').click();
+    await page.waitForFunction(() => !document.querySelector('#world-canvas')?.dataset.passage && document.querySelector('[data-map-region="orpheus-ascent"]')?.classList.contains('is-current'));
+    await ready();
+    // Leave the full atlas in its normal 42-place context for following checks.
+    await open();
+    if (await page.locator('#atlas-clear-filters').isVisible()) await page.locator('#atlas-clear-filters').click();
+    await level.selectOption('all');
+    await page.locator('[data-atlas-place="orpheus-ascent"]').click();
+    await closeWithEscape();
+    return { counts: { all: 42, surface: 2, underworld: 40, tartarus: 2 }, profiles, previewIsolation: true, passageKeyboardFocus: true, freshQueryResetsLevel: true, surfaceEntry: true, explicitSectionEntry: true };
   };
 
   // Start at a known interior place. Closing the chart must not reset this
@@ -395,12 +491,13 @@ export async function verifyAtlasExplorer({ page, mode, ready }) {
   assert.equal(afterRead.camera, afterTravel.camera);
   await page.locator('#close-panel').click();
   await ready();
+  const worldLevels = await checkWorldLevelsAndPassages();
 
   return {
     captures, places: WORLD_PLACES.length, routeStops: CHAPTER_ROUTES.remaining.length,
     modalFocus: true, touchTargets: true, pointerZoomPan: true, touchInput, keyboardIsolation: true,
     overlapChooser: true, layers: true, categoryCoverage: true, orderedRoute: true,
     bilingualSearch: true, emptyRecovery: true, rtlLtr: true, selectionIsolation: true,
-    smallMobile: true, shortDesktop: true, shortLandscape: true, travelWithoutVisit: true, explicitSourceVisit: true, passed: true,
+    smallMobile: true, shortDesktop: true, shortLandscape: true, travelWithoutVisit: true, explicitSourceVisit: true, worldLevels, passed: true,
   };
 }

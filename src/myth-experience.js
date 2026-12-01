@@ -1,39 +1,96 @@
 import { MYTH_EPISODES, mythEpisode } from './myth-episodes.js';
 import { MYTH_BRIDGES } from './myth-bridges.js';
+import { sampleMythNarrative } from './myth-narrative.js';
 
-// This interface owns no scene timer or progress currency. Choosing a chapter
-// changes the actual 3D camera; animation stays on the world's shared clock.
-export function createMythExperience({ element, tr, local, esc, number, icon, heading, sourceById, characterById, renderDestination, onFocus, onExit, onResearch, onCatalogue, onChange }) {
-  let current = null, chapter = 0, disposed = false;
+// This interface owns no timer or progress currency. Camera views and narrative
+// moments are independent; the host sends state from the world's shared clock.
+export function createMythExperience({ element, tr, local, esc, number, icon, heading, sourceById, characterById, renderDestination, onFocus, onExit, onResearch, onCatalogue, onChange, getNarrativeState, onSeekBeat, onReplay, onMotion }) {
+  let current = null, chapter = 0, disposed = false, narrativeState = null;
   const motif = id => MYTH_BRIDGES[id]?.icon || 'theatre';
+
+  function applyNarrative(next, notify = true) {
+    if (disposed || !current || next?.id !== current.id || !Number.isInteger(next.beatIndex) || !current.narrative.beats[next.beatIndex] || !Number.isFinite(next.time)) return false;
+    const changed = narrativeState?.beatId !== next.beatId;
+    narrativeState = { ...next, beat: current.narrative.beats[next.beatIndex], playing: Boolean(next.playing) };
+    const { beat, beatIndex, time, progress, playing } = narrativeState;
+    Object.assign(element.dataset, { mythId: current.id, shotIndex: String(chapter), beatId: beat.id,
+      beatIndex: String(beatIndex), storyTime: time.toFixed(3), storyProgress: progress.toFixed(4), playing: String(playing) });
+    const title = element.querySelector('#myth-beat-title'), text = element.querySelector('#myth-beat-text');
+    if (title && title.textContent !== local(beat.title)) title.textContent = local(beat.title);
+    if (text && text.textContent !== local(beat.text)) text.textContent = local(beat.text);
+    const position = element.querySelector('#myth-beat-position');
+    const positionText = tr('لحظهٔ ','Moment ') + number(beatIndex + 1) + ' / ' + number(current.narrative.beats.length);
+    if (position && position.textContent !== positionText) position.textContent = positionText;
+    const bar = element.querySelector('#myth-progress');
+    if (bar) { bar.value = progress; bar.setAttribute('aria-valuetext',local(beat.title) + ' · ' + number(Math.round(progress * 100)) + tr(' درصد',' percent')); }
+    const previous = element.querySelector('[data-myth-control="beat-previous"]'), nextButton = element.querySelector('[data-myth-control="beat-next"]');
+    if (previous) previous.disabled = beatIndex === 0;
+    if (nextButton) nextButton.disabled = beatIndex === current.narrative.beats.length - 1;
+    const motion = element.querySelector('[data-myth-control="motion"]');
+    if (motion) {
+      const label = playing ? tr('توقف حرکتِ صحنه','Pause scene motion') : tr('ادامهٔ حرکتِ صحنه','Resume scene motion');
+      motion.setAttribute('aria-label',label); motion.setAttribute('title',label); motion.setAttribute('aria-pressed',String(playing));
+      if (motion.dataset.playing !== String(playing)) { motion.dataset.playing = String(playing); motion.innerHTML = icon(playing ? 'pause' : 'play'); }
+    }
+    const status = element.querySelector('#myth-play-state');
+    if (status) status.textContent = playing ? tr('در حال اجرا','Playing') : tr('متوقف','Paused');
+    if (changed && notify) onChange?.();
+    return true;
+  }
+  const updateNarrative = next => applyNarrative(next);
+  function refreshNarrative() {
+    const next = getNarrativeState?.();
+    if (next?.id === current?.id) return applyNarrative(next);
+    return false;
+  }
 
   function render() {
     element.hidden = !current;
     document.body.classList.toggle('myth-mode', Boolean(current));
-    if (!current) { element.replaceChildren(); return; }
+    if (!current) {
+      element.replaceChildren();
+      for (const key of ['mythId','shotIndex','beatId','beatIndex','storyTime','storyProgress','playing']) delete element.dataset[key];
+      return;
+    }
     const shot = current.shots[chapter];
+    const host = getNarrativeState?.(), state = host?.id === current.id ? host : narrativeState?.id === current.id ? narrativeState : { ...sampleMythNarrative(current.id,0), playing: false };
     element.setAttribute('aria-label',local(current.title));
-    element.innerHTML = `<div class="myth-player-heading"><span class="myth-emblem">${icon(motif(current.id))}</span><div><span class="myth-player-kicker">${esc(tr('روایت زنده','A LIVING MYTH'))}</span><strong>${esc(local(current.title))}</strong></div><button type="button" class="icon-button myth-exit" data-myth-control="exit" aria-label="${esc(tr('پایان تماشای روایت','Leave the story'))}">${icon('close')}</button></div>
-      <div class="myth-caption" aria-live="polite"><h2 id="myth-shot-title">${esc(local(shot.title))}</h2><p>${esc(local(shot.text))}</p></div>
-      <div class="myth-chapters" role="group" aria-label="${esc(tr('پرده‌های روایت','Story chapters'))}">${current.shots.map((item,index)=>`<button type="button" data-myth-control="chapter" data-chapter="${index}" ${index===chapter?'aria-current="step"':''} aria-label="${esc(tr('پردهٔ ','Chapter ')+number(index+1)+': '+local(item.title))}"><span>${number(index+1)}</span><i aria-hidden="true"></i></button>`).join('')}</div>
-      <div class="myth-player-actions"><button type="button" class="myth-secondary" data-myth-control="previous" ${chapter===0?'disabled':''}>${esc(tr('پردهٔ قبل','Previous'))}</button><button type="button" class="myth-next" data-myth-control="next">${esc(chapter===current.shots.length-1?tr('افسانهٔ دیگر','Another myth'):tr('پردهٔ بعد','Next chapter'))}</button><button type="button" class="myth-source" data-myth-control="research" aria-label="${esc(tr('روایت و منابع','Story & sources'))}">${icon('book')}<span>${esc(tr('روایت و منابع','Story & sources'))}</span></button></div>`;
+    element.innerHTML = `<div class="myth-player-heading"><span class="myth-emblem">${icon(motif(current.id))}</span><div><span class="myth-player-kicker">${esc(tr('روایت زنده','A LIVING MYTH'))}</span><strong>${esc(local(current.title))}</strong></div><button type="button" class="icon-button myth-source" data-myth-control="research" aria-label="${esc(tr('روایت و منابع','Story & sources'))}" title="${esc(tr('روایت و منابع','Story & sources'))}">${icon('book')}</button><button type="button" class="icon-button myth-exit" data-myth-control="exit" aria-label="${esc(tr('پایان تماشای روایت','Leave the story'))}">${icon('close')}</button></div>
+      <div class="myth-caption myth-beat-copy" aria-live="polite" aria-atomic="true"><span id="myth-beat-position" class="myth-beat-position"></span><h2 id="myth-beat-title"></h2><p id="myth-beat-text"></p></div>
+      <div class="myth-timeline"><progress id="myth-progress" max="1" value="0" aria-label="${esc(tr('پیشرویِ چرخهٔ روایت','Progress through the story cycle'))}"></progress><span id="myth-play-state"></span></div>
+      <div class="myth-moment-controls" role="group" aria-label="${esc(tr('لحظه‌های روایت','Story moments'))}"><button type="button" data-myth-control="beat-previous">${esc(tr('لحظهٔ قبل','Previous moment'))}</button><button type="button" class="myth-motion" data-myth-control="motion"></button><button type="button" data-myth-control="replay">${esc(tr('از آغاز','Replay'))}</button><button type="button" data-myth-control="beat-next">${esc(tr('لحظهٔ بعد','Next moment'))}</button></div>
+      <div class="myth-camera-heading"><span>${esc(tr('نمای دوربین','Camera view'))}</span><strong id="myth-shot-title">${esc(local(shot.title))}</strong></div>
+      <div class="myth-chapters" role="group" aria-label="${esc(tr('سه زاویهٔ مستقلِ دوربین','Three independent camera views'))}">${current.shots.map((item,index)=>`<button type="button" data-myth-control="chapter" data-chapter="${index}" aria-pressed="${index===chapter}" ${index===chapter?'aria-current="step"':''} aria-label="${esc(tr('نمای ','View ')+number(index+1)+': '+local(item.title))}"><span>${number(index+1)}</span><span class="myth-view-name">${esc(local(item.title))}</span></button>`).join('')}</div>`;
+    applyNarrative(state,false);
   }
   function start(id, index = 0) {
     const episode = mythEpisode(id);
     if (!episode || disposed) return false;
     const next = Math.max(0, Math.min(episode.shots.length - 1, Math.trunc(Number(index) || 0)));
     if (onFocus(id,next) === false) return false;
+    if (current?.id !== id) narrativeState = null;
     current = episode; chapter = next; render(); onChange?.();
     return true;
   }
   function go(index) {
     if (!current) return;
     const id = current.id;
-    if (start(id,index)) element.querySelector('[data-myth-control="next"]').focus({preventScroll:true});
+    if (start(id,index)) element.querySelector(`[data-myth-control="chapter"][data-chapter="${chapter}"]`)?.focus({preventScroll:true});
+  }
+  function seekMoment(index) {
+    if (!current || disposed || !Number.isInteger(index) || !current.narrative.beats[index]) return false;
+    if (onSeekBeat?.(current.id,index) !== true) return false;
+    refreshNarrative();
+    if (element.contains(document.activeElement) && document.activeElement.disabled) element.querySelector('[data-myth-control="replay"]')?.focus({preventScroll:true});
+    return true;
+  }
+  function replay() {
+    if (!current || disposed || onReplay?.(current.id) !== true) return false;
+    refreshNarrative(); return true;
   }
   function stop() {
     if (!current) return;
-    current = null; chapter = 0; render(); onChange?.();
+    current = null; chapter = 0; narrativeState = null; render(); onChange?.();
   }
   function exit() {
     const region = current?.regionId;
@@ -46,14 +103,19 @@ export function createMythExperience({ element, tr, local, esc, number, icon, he
     if (action === 'exit') exit();
     else if (action === 'research') onResearch(current.id);
     else if (action === 'chapter') go(Number(target.dataset.chapter));
-    else if (action === 'previous') go(chapter-1);
-    else if (action === 'next') chapter < current.shots.length-1 ? go(chapter+1) : onCatalogue();
+    else if (action === 'beat-previous') seekMoment((narrativeState?.beatIndex || 0)-1);
+    else if (action === 'beat-next') seekMoment((narrativeState?.beatIndex || 0)+1);
+    else if (action === 'replay') replay();
+    else if (action === 'motion') { onMotion?.(!narrativeState?.playing); refreshNarrative(); }
   }
   function keydown(event) {
-    if (!current || !['ArrowLeft','ArrowRight'].includes(event.key)) return;
+    if (!current || event.altKey || event.ctrlKey || event.metaKey || !['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
     event.preventDefault(); event.stopPropagation();
     const direction = document.documentElement.dir === 'rtl' ? -1 : 1;
-    go(chapter+(event.key==='ArrowRight'?1:-1)*direction);
+    const camera = event.target.closest('.myth-chapters'), last = camera ? current.shots.length-1 : current.narrative.beats.length-1;
+    const currentIndex = camera ? chapter : narrativeState?.beatIndex || 0;
+    const next = event.key === 'Home' ? 0 : event.key === 'End' ? last : Math.max(0,Math.min(last,currentIndex+(event.key==='ArrowRight'?1:-1)*direction));
+    if (camera) go(next); else seekMoment(next);
   }
   function renderCatalogue() {
     return heading('theatre',tr('افسانه‌ها زنده‌اند','The myths are alive'),tr('به دلِ صحنه برو؛ پیکره‌ها، حرکت و سه قاب، هر روایت را پیش روی تو باز می‌کنند.','Enter the scene. Figures, movement and three views unfold each account before you.'),tr('شش روایت در جهان زیرین','SIX STORIES BENEATH THE EARTH'))+
@@ -67,7 +129,8 @@ export function createMythExperience({ element, tr, local, esc, number, icon, he
     return `<button type="button" class="text-button" data-action="myths">${icon('theatre')}${esc(tr('همهٔ افسانه‌ها','All myths'))}</button>`+
       heading(motif(id),local(episode.title),local(episode.subtitle),local(episode.tradition))+
       `<button type="button" class="primary-button lore-focus" data-action="myth-start" data-myth="${id}" data-chapter="${current?.id===id?chapter:0}">${icon('play')}${esc(tr('رفتن به صحنه','Enter the scene'))}</button>`+
-      `<ol class="myth-account">${episode.shots.map(shot=>`<li><h2>${esc(local(shot.title))}</h2><p>${esc(local(shot.text))}</p></li>`).join('')}</ol>`+
+      `<section class="lore-section"><h2>${esc(tr('لحظه‌های این اجرا','Moments in this performance'))}</h2><ol class="myth-account">${episode.narrative.beats.map(beat=>`<li><h3>${esc(local(beat.title))}</h3><p>${esc(local(beat.text))}</p></li>`).join('')}</ol></section>`+
+      `<section class="lore-section"><h2>${esc(tr('نماهای دوربین؛ زاویه‌های یک روایت','Camera views of the same account'))}</h2><ul class="myth-account">${episode.shots.map(shot=>`<li><h3>${esc(local(shot.title))}</h3><p>${esc(local(shot.text))}</p></li>`).join('')}</ul></section>`+
       `<section class="lore-section"><h2>${esc(tr('دربارهٔ این اقتباس','About this interpretation'))}</h2><p>${esc(local(episode.interpretation))}</p></section>`+
       `<section class="lore-section"><h2>${esc(tr('شخصیت‌های این روایت','The people in this account'))}</h2><div class="related-places">${episode.characterIds.map(id=>characterById.get(id)).filter(Boolean).map(person=>`<button type="button" data-action="lore-entry" data-kind="characters" data-id="${person.id}">${esc(local(person.title))}</button>`).join('')}</div></section>`+
       `<section class="lore-section"><h2>${esc(tr('شواهد باستانی و منابع','Ancient evidence & sources'))}</h2><ul class="source-links">${episode.sourceIds.map(id=>sourceById.get(id)).filter(Boolean).map(source=>`<li><a href="${esc(source.url)}" target="_blank" rel="noopener noreferrer">${esc(source.title || source.work)}</a><span dir="auto">${esc(source.passage)}</span></li>`).join('')}</ul></section>`+
@@ -75,8 +138,8 @@ export function createMythExperience({ element, tr, local, esc, number, icon, he
   }
   element.addEventListener('click',click); element.addEventListener('keydown',keydown);
   render();
-  return { start,go,stop,exit,render,renderCatalogue,renderStudy,
-    getState:()=>current?{id:current.id,chapter,regionId:current.regionId}:null,
+  return { start,go,stop,exit,render,renderCatalogue,renderStudy,updateNarrative,seekMoment,replay,
+    getState:()=>current?{id:current.id,chapter,regionId:current.regionId,beatId:narrativeState?.beatId,beatIndex:narrativeState?.beatIndex,time:narrativeState?.time,playing:narrativeState?.playing}:null,
     destroy(){disposed=true;stop();element.removeEventListener('click',click);element.removeEventListener('keydown',keydown);},
   };
 }

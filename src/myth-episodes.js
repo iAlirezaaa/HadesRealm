@@ -1,6 +1,7 @@
 // The stage positions and camera framing are contemporary spatial design.
 // Source IDs resolve against mythology/knowledge.json; none claims a canonical
 // ancient map or a literal reconstruction of the sovereigns' palace.
+import { mythNarrative } from './myth-narrative.js';
 const words = (fa, en) => ({ fa, en });
 const frozen = value => {
   if (value && typeof value === 'object' && !Object.isFrozen(value)) {
@@ -105,7 +106,7 @@ export const MYTH_EPISODES = frozen([
       shot('traditions','جایگاهِ یک روایت','A story’s setting','این صحنه کنار کیفرهای دیگر چیده شده است، اما روایت یونانی و رومی محلِ یکسانی برای چرخ توصیف نمی‌کنند. منابع هر دو خوانش در دسترس‌اند.','This scene stands beside other punishments, but the Greek and Roman accounts do not give the wheel an identical setting. Sources for both readings remain available.',I,[0,6,0],[-15,14,23]),
     ],
   },
-]);
+].map(episode => ({ ...episode, narrative: mythNarrative(episode.id) })));
 
 export function mythEpisode(id) { return MYTH_EPISODES.find(episode=>episode.id===id) || null; }
 export const getMythEpisode = mythEpisode;
