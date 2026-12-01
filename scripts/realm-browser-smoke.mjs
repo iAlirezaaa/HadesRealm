@@ -84,6 +84,12 @@ try{
         assert.equal(measured.title,MYTH_EPISODES.find(episode=>episode.id==='persephone').shots[chapter].title[language]);
         for(const name of ['header','cameraTools','storyCard','navigation'])assert.equal(measured.hud[name].visible,true,name+' must be measured in the live story view');
         for(const {visible,rect} of Object.values(measured.hud))if(visible)assert.ok(Object.values(rect).every(Number.isFinite)&&rect.width>0&&rect.height>0,'HUD bounds must be real, finite rectangles');
+        const panels=['worldNavigation','cameraTools','storyCard'].filter(name=>measured.hud[name].visible);
+        for(let i=0;i<panels.length;i++)for(let j=i+1;j<panels.length;j++){
+          const a=measured.hud[panels[i]].rect,b=measured.hud[panels[j]].rect;
+          const overlapX=Math.min(a.right,b.right)-Math.max(a.left,b.left),overlapY=Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top);
+          assert.ok(overlapX<=.5||overlapY<=.5,variant+' chapter '+chapter+': '+panels[i]+' and '+panels[j]+' overlap by '+overlapX+'×'+overlapY+'px');
+        }
         await page.screenshot({path:'browser-qa/'+file,timeout:90000});
         mythCameraEvidence.push({file,myth:'persephone',variant,...measured});
       };
