@@ -110,7 +110,10 @@ export function excavateTerrainCourts(vertices,courts=surfaceCuts){
       start[1]=Math.min(start[1],cap);end[1]=Math.min(end[1],cap);
       if(Math.max(start[1],end[1])<=court.floor+1e-8)continue;
       const lowStart=[start[0],Math.min(start[1],court.floor),start[2]],lowEnd=[end[0],Math.min(end[1],court.floor),end[2]];
-      addCutTriangle(result,start,lowStart,end);addCutTriangle(result,end,lowStart,lowEnd);
+      // The upward terrain's boundary runs around the bank. Reverse the wall
+      // winding so its stored normal faces the empty excavation; DoubleSide
+      // lighting alone cannot correct a shadow-normal offset into the earth.
+      addCutTriangle(result,start,end,lowStart);addCutTriangle(result,end,lowEnd,lowStart);
     }
   }
   return result;

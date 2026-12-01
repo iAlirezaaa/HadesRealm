@@ -6,6 +6,8 @@ import { TERRAIN_COURTS, TERRAIN_ROAD_CUTS, WORLD_CONNECTIONS, stripSections, ne
 import { createMythScenes } from '../src/myth-scenes.js';
 import { MYTH_LAYOUTS, mythShot } from '../src/myth-episodes.js';
 import { worldCameraFov } from '../src/world-camera.js';
+import { fitOrpheusShot } from '../src/myth-framing.js';
+import { worldShadowSettings } from '../src/world-shadow.js';
 
 const down=new THREE.Vector3(0,-1,0),court=TERRAIN_COURTS.find(item=>item.id==='orpheus-court');
 function nativeScene(){
@@ -121,5 +123,66 @@ test('both visible actors clear actual terrain for the full narrative lane from 
         }
       }
     }
+  }finally{env.dispose();}
+});
+
+test('actual court and road retaining faces point into their own excavation, including partitioned joins',()=>{
+  const env=nativeScene();
+  try{
+    const cuts=[...TERRAIN_COURTS,...TERRAIN_ROAD_CUTS].map(cut=>({...cut,polygon:cut.polygon||[
+      [cut.minX,cut.minZ],[cut.maxX,cut.minZ],[cut.maxX,cut.maxZ],[cut.minX,cut.maxZ],
+    ]}));
+    const position=env.terrain.geometry.getAttribute('position'),normal=env.terrain.geometry.getAttribute('normal');
+    let courtWalls=0,roadWalls=0;
+    for(let i=0;i<position.count;i+=3){
+      if(Math.abs(normal.getY(i))>1e-7)continue;
+      const points=[0,1,2].map(j=>new THREE.Vector3().fromBufferAttribute(position,i+j));
+      // Identify the physical cut from the exposed edge and its bed height.
+      // A partial end triangle can retain an original corner below that bed.
+      const matches=cuts.filter(cut=>points.some(point=>Math.abs(point.y-cut.floor)<2e-5)&&cut.polygon.some((a,j)=>{
+        const b=cut.polygon[(j+1)%cut.polygon.length],dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);
+        return points.every(point=>Math.abs(dx*(point.z-a[1])-dz*(point.x-a[0]))/length<2e-5
+          &&(point.x-a[0])*dx+(point.z-a[1])*dz>=-2e-4
+          &&(point.x-b[0])*dx+(point.z-b[1])*dz<=2e-4);
+      }));
+      assert.equal(matches.length,1,`retaining face ${i/3} must belong to one actual cut`);
+      const cut=matches[0],center=cut.polygon.reduce((sum,point)=>sum.add(new THREE.Vector3(point[0]/cut.polygon.length,0,point[1]/cut.polygon.length)),new THREE.Vector3());
+      const midpoint=points.reduce((sum,point)=>sum.addScaledVector(point,1/3),new THREE.Vector3());center.y=midpoint.y;
+      assert.ok(new THREE.Vector3().fromBufferAttribute(normal,i).dot(center.sub(midpoint))>0,
+        `${cut.id} face ${i/3}: the stored normal points into the bank instead of the excavation`);
+      if(cut.id==='orpheus-court')courtWalls++;else roadWalls++;
+    }
+    assert.equal(courtWalls,44,'cover every unchanged Orpheus retaining triangle');
+    assert.ok(roadWalls>100,'include the partitioned retaining faces along the whole adjoining road');
+  }finally{env.dispose();}
+});
+
+test('the photographed back-wall shadow receiver clears its own surface instead of entering the bank',()=>{
+  const env=nativeScene();
+  try{
+    // Actual third-artifact EN shot 1: the striped pixel (600,200) is above
+    // the colonnade. Use its measured HUD to reproduce the native sightline.
+    const width=1280,height=800,rect=(left,top,right,bottom)=>({left,top,right,bottom});
+    const fit=fitOrpheusShot({shotIndex:1,width,height,occluders:[
+      rect(30.71875,22,1249.28125,87.046875),rect(30.71875,111,280.71875,155.5),
+      rect(1023.28125,123,1249.28125,683),rect(30.71875,317.71875,410.71875,683),
+      rect(30.71875,700,1249.28125,780),
+    ]});
+    const camera=new THREE.PerspectiveCamera(worldCameraFov(width/height),width/height,.2,2800);
+    camera.position.copy(fit.position);camera.lookAt(fit.target);camera.setViewOffset(width,height,fit.offsetX,fit.offsetY,width,height);camera.updateMatrixWorld(true);
+    const pixelRay=new THREE.Raycaster();pixelRay.setFromCamera(new THREE.Vector2(600/width*2-1,1-200/height*2),camera);
+    const hits=pixelRay.intersectObject(env.terrain),hit=hits[0];assert.ok(hit);
+    assert.ok(hit.point.distanceTo(new THREE.Vector3(-142.731199,12.968503,-84.7))<.001,'sample the identified photographed retaining face');
+    assert.equal(hits.filter(other=>Math.abs(other.distance-hit.distance)<1e-4).length,1,'the failure is not coincident retaining geometry');
+    assert.equal(env.terrain.material.side,THREE.DoubleSide);
+    const lightDirection=[-140,255,165],towardSun=new THREE.Vector3(...lightDirection).normalize();
+    const {normalBias}=worldShadowSettings({mapSize:2048,cameraSpan:510,depthRange:849,lightDirection});
+    const selfHit=normal=>new THREE.Raycaster(hit.point.clone().addScaledVector(normal,normalBias),towardSun,.001,.5).intersectObject(env.terrain)[0];
+    // DoubleSide fragment lighting conceals reversed winding, but the shadow
+    // vertex shader uses the unflipped stored normal. Reproduce that old bias.
+    const oldHit=selfHit(new THREE.Vector3(0,0,-1));assert.ok(oldHit,'the old normal offsets the receiver into its own caster');
+    assert.ok(Math.abs(oldHit.distance-normalBias/towardSun.z)<1e-4,'the failure crosses the same back wall');
+    assert.ok(hit.face.normal.z>.999,'the actual visible back wall must face +Z into the court');
+    assert.equal(selfHit(hit.face.normal),undefined,'the current stored normal must not self-shadow inside the bank');
   }finally{env.dispose();}
 });
