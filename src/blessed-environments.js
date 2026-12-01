@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ISLAND_LANDFORMS } from './world-layout.js';
+import { BLESSED_SEA_OUTLINE } from './world-geography.js';
 
 // Two distinct traditions share this authored atlas, not one ancient map.
 // Odyssey 4.561–569 places Rhadamanthys in Elysium at the world's edge and
@@ -211,7 +212,7 @@ export function createBlessedEnvironments({ parent, webgl = true } = {}) {
   for (const [i,x,z] of [[0,-153,-119],[1,-151,-121],[2,-163,-117],[3,-172,-113],[4,-177,-116],[5,-145,-107],[6,-143,-109],[7,-189,-111],[8,-191,-113],[9,-169,-149],[10,-172,-149],[11,-140,-145]]) resident(precinct,'Elysian-resident-'+i,x,16.1,z,1.65+i%3*.06,.5+i*.7,i%3?M.robe:M.darkCloth);
 
   const sea = group('blessed-islands-ocean'), islands = group('blessed-islands-land'), islandBuildings = group('blessed-islands-hero-precinct'), islandPlants = group('blessed-islands-abundance');
-  polygon(sea,[[-337,-221],[-303,-233],[-263,-224],[-233,-196],[-233,-130],[-249,-91],[-302,-88],[-338,-124]],-.6,M.sea);
+  polygon(sea,BLESSED_SEA_OUTLINE,-.6,M.sea);
   function island({id:name,x,z,radiusX:rx,radiusZ:rz,top,outline}) {
     counts.islands++;
     const walls=[];

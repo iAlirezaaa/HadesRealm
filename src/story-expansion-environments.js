@@ -144,7 +144,9 @@ export function createStoryExpansionEnvironments({parent,webgl=true}={}) {
     const id='tiresias-precinct',land=region(id,M.earth);
     for(let i=0;i<7;i++){const a=Math.PI*(1.05+i*.15);rock(land,i%2?M.rock:M.cut,Math.cos(a)*22,2.8+i%3,Math.sin(a)*19,[4,5+i%3,3]);}
     const court=mark(land,'Tiresias-ritual-recess');
-    box(court,5.8,.9,14,M.cut,-5.1,.5,0);box(court,5.8,.9,14,M.cut,5.1,.5,0);box(court,4.4,.9,4,M.cut,0,.5,-5);box(court,4.4,.9,4,M.cut,0,.5,5);
+    // The court precedes its entrance stairs in SVG. Their buried backs are
+    // removed below so no hidden tread can paint over this higher surface.
+    box(court,5.8,.9,14,M.cut,-5.1,.5,0,-3.2);box(court,5.8,.9,14,M.cut,5.1,.5,0,-3.2);box(court,4.4,.9,4,M.cut,0,.5,-5,-3.2);box(court,4.4,.9,4,M.cut,0,.5,5,-3.2);
     box(court,4.25,.06,5.9,M.dark,0,.14,0);for(const side of[-1,1])box(court,.18,.15,6.3,M.bone,side*2.27,1.02,0);
     const motion=moving(id,'Tiresias-and-Odysseus');
     const prophet=person(motion,'Tiresias-with-golden-staff',[-4.2,.95,-.2],3,M.pale,.3,true);beam(prophet.actor,[-.58,0,.1],[-.58,2,.1],.055,M.gold);rock(prophet.actor,M.gold,-.58,2,.1,[.16,.2,.13]);prophet.arms[0].rotation.z=.35;
@@ -152,7 +154,9 @@ export function createStoryExpansionEnvironments({parent,webgl=true}={}) {
     animations.push(t=>{prophet.head.rotation.y=.15+Math.sin(t*.14)*.08;prophet.arms[1].rotation.x=-.35+Math.sin(t*.2)*.06;traveller.head.rotation.y=-.2+Math.sin(t*.13)*.04;});
     for(let i=0;i<9;i++){const a=Math.PI*(1.05+i*.11);person(land,'Tiresias-gathered-shade-'+i,[Math.cos(a)*16,.1,Math.sin(a)*14],1.6+i%3*.07,i%2?M.robe:M.night,-a-Math.PI/2);}
     for(const[x,z]of[[-10,7],[11,7],[-11,-4]])urn(land,x,.1,z,1.4);
-    paving(land,[[0,.15,26],[0,.15,18],[0,.15,10]],4.4);box(land,9,.3,2,M.stone,0,.2,8);box(land,9,.6,2,M.stone,0,.35,6.2);
+    // Preserve each visible tread, front riser and side: only the lower
+    // step's buried z=7..7.2 and upper step's buried z=5.2..7 are trimmed.
+    paving(land,[[0,.15,26],[0,.15,18],[0,.15,10]],4.4);box(land,9,.3,1.8,M.stone,0,.2,8.1);box(land,9,.6,.2,M.stone,0,.35,7.1,-3.1);
     batch(land);
   }
 

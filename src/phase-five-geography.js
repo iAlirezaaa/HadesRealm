@@ -19,25 +19,28 @@ export const EXPANSION_APRONS = Object.freeze(Object.entries(EXPANSION_FOOTPRINT
 
 const road=(id,points,{base=3.4,width=4.5,bridge=false,regionId=null}={})=>({id,points,base,width,bridge,regionId});
 const entryRoad=(id,points,options={})=>road(id+'-approach',[...points,expansionEntry(id)],{...options,regionId:id});
+const entryHeight=id=>expansionEntry(id)[1];
+// Finish the climb before the full-width deck reaches the raised stage lip.
+// The surveyed X/Z paths and stage entrances stay fixed.
 export const EXPANSION_CONNECTIONS = Object.freeze([
   entryRoad('palace-halls',[[20,25.12,-163],[8,25.12,-179]],{bridge:true,width:7}),
-  entryRoad('forgetfulness-seats',[[-105,3.47,-191],[-88,4,-182]]),
+  entryRoad('forgetfulness-seats',[[-105,3.47,-191],[-88,entryHeight('forgetfulness-seats'),-182]]),
   entryRoad('charon-dock',[[32,.75,118],[65,.73,111],[96,.73,126]],{base:.6,width:6}),
-  entryRoad('waystation',[expansionEntry('charon-dock'),[169,.73,123],[204,.73,171],[210,.73,222],[218,.73,285]],{base:.6,width:5}),
-  entryRoad('orpheus-ascent',[[-145,.7,128],[-188,.73,172],[-193,.73,225],[-185,.73,278],[-151,3.8,283]],{base:.6,width:5}),
-  entryRoad('psyche-descent',[[-265,.7,141],[-244,.73,141],[-233,.73,153],[-231,.73,178],[-244,.73,222],[-264,.73,288],[-290,1.3,312],[-322,2.2,312]],{base:.6,width:5}),
+  entryRoad('waystation',[expansionEntry('charon-dock'),[169,.73,123],[204,.73,171],[210,entryHeight('waystation'),222],[218,entryHeight('waystation'),285]],{base:.6,width:5}),
+  entryRoad('orpheus-ascent',[[-145,.7,128],[-188,.73,172],[-193,.73,225],[-185,.73,278],[-151,entryHeight('orpheus-ascent'),283]],{base:.6,width:5}),
+  entryRoad('psyche-descent',[[-265,.7,141],[-244,.73,141],[-233,.73,153],[-231,.73,178],[-244,.73,222],[-264,.73,288],[-290,1.3,312],[-322,entryHeight('psyche-descent'),312]],{base:.6,width:5}),
   entryRoad('ascalaphus-orchard',[[-181,3.53,-14],[-199,3.53,26],[-211,5.4,28],[-236,5.4,28],[-249,3.55,34]],{bridge:true,base:-1,width:4}),
-  entryRoad('tiresias-precinct',[[-280,6.45,-267],[-294,6.45,-256],[-327,3.53,-267],[-365,3.53,-245],[-390,3.53,-222],[-418,3.53,-201]]),
+  entryRoad('tiresias-precinct',[[-280,6.45,-267],[-294,6.45,-256],[-327,6.45,-267],[-365,3.53,-245],[-390,3.53,-222],[-418,3.53,-201]]),
   road('northwestern-district-road',[[-182,3.47,-255],[-212,3.53,-277],[-231,3.53,-355]],{width:5}),
-  entryRoad('menoetes-pasture',[[-231,3.53,-355],[-208,4,-379]]),
-  entryRoad('warriors-meadow',[[-231,3.53,-355],[-280,3.53,-370],[-315,6,-382]]),
+  entryRoad('menoetes-pasture',[[-231,3.53,-355],[-208,entryHeight('menoetes-pasture'),-379]]),
+  entryRoad('warriors-meadow',[[-231,3.53,-355],[-280,3.53,-370],[-315,entryHeight('warriors-meadow'),-382]]),
   road('northern-district-road',[[160,3.47,-217],[139,3.53,-242],[129,3.53,-272],[134,3.53,-345]],{width:5}),
-  entryRoad('hades-treasury',[[134,3.53,-345],[70,3.53,-379],[31,8,-392]],{width:6}),
-  entryRoad('horn-ivory-gates',[[134,3.53,-345],[176,3.53,-368],[184,8,-387]],{width:5}),
+  entryRoad('hades-treasury',[[134,3.53,-345],[70,3.53,-379],[31,entryHeight('hades-treasury'),-392]],{width:6}),
+  entryRoad('horn-ivory-gates',[[134,3.53,-345],[176,3.53,-368],[184,entryHeight('horn-ivory-gates'),-387]],{width:5}),
   road('eastern-district-road',[[294,3.47,-207],[352,3.53,-216],[366,3.53,-285],[370,3.53,-348]],{width:5}),
-  entryRoad('erinyes-sanctuary',[[370,3.53,-348],[345,5,-370]],{width:6}),
-  entryRoad('tityos-rock',[[366,3.53,-285],[383,3.53,-237],[413,5,-249]],{width:5}),
-  entryRoad('danaid-court',[[352,3.53,-216],[366,3.53,-197],[368,3.53,-155],[391,4,-144]],{width:5}),
+  entryRoad('erinyes-sanctuary',[[370,3.53,-348],[345,entryHeight('erinyes-sanctuary'),-370]],{width:6}),
+  entryRoad('tityos-rock',[[366,3.53,-285],[383,3.53,-237],[413,entryHeight('tityos-rock'),-249]],{width:5}),
+  entryRoad('danaid-court',[[352,3.53,-216],[366,3.53,-197],[368,3.53,-155],[391,entryHeight('danaid-court'),-144]],{width:5}),
 ]);
 
 export const EXPANSION_HILLS = Object.freeze([

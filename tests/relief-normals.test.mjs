@@ -1,0 +1,85 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import * as THREE from 'three';
+import { createWorldRelief } from '../src/world-relief.js';
+
+// Captured before correcting only the winding: geometry positions and counts
+// must survive the normal fix, including the 17 repaired approach profiles.
+const previousGeometry={
+  "continuous-road-decks": [11466, "d4bcbe6a21c6c8606c45b11bc45d91fad2d662ea51283b0e2b62a65e818afbee"],
+  "continuous-road-shoulders": [22932, "ec38f4fc0840ad701f6fe2ead3d75075914c5d3f9ba8ff1de6474d6821a1eaf2"],
+  "bridge-parapets": [1356, "74f5fa49e4a0cc14ec0eadc569b66d1bb6ba67557fd3c3e9b3bee027216cda76"],
+  "connected-terrain-relief": [50064, "a438a1a166d4f43d4dc38c63477f52e3982b65653deb3c4414bac87889b85ddf"],
+  "cocytus-headwaters": [84, "876add650397c7bb6a7b8fea48c16a63972b7b2b538a5cca0c74cb819f6c11c6"],
+  "cocytus-headwaters-banks": [336, "121e38066850295a5fed7b84491b263904e8439e8ad278a902faa4470aaff644"],
+  "cocytus-to-acheron": [366, "9feb92efa638c3d2c225747cab9501b105d5729c930025ddaf79b6e012731b57"],
+  "cocytus-to-acheron-banks": [1464, "25a1bc4eb0693f555d1c52d1e71613888d065116f113ca3ede42efb07b70a367"],
+  "styx-downstream": [384, "ab834a9bb699b7d4c0f63cc46c13fc86565fe9f525e1509e2fd334320013f73f"],
+  "styx-downstream-banks": [1536, "c319bd510aa67476a690547cf5789093c23269c8d6613b06c297563801e51fef"],
+  "phlegethon-downstream": [384, "dd35aa53560a437d502802a0c9f14b3fef9746ac0cab45fd98decb14b15b16ac"],
+  "phlegethon-downstream-banks": [1536, "191dbdc4b06781348ad08dbff7e7e4721bd0c6bc3e5230414fcde9a873156d6b"],
+  "ameles-headwaters": [216, "194a7dd336f14ed1fe3ebf2ec80197f4b3b95a9ac2635adfe77b0f4b7fb481cd"],
+  "ameles-headwaters-banks": [864, "26316af0de44eb5a934e9631b6dff30587e8f1b6a6e32ae9ea5eb637429572f7"],
+  "ameles-downstream": [234, "31ec61999204f5e56b779252e6828549fd3debcacdbc1aae01b84dca5f0a62f5"],
+  "ameles-downstream-banks": [936, "024c473989c22290203caf6aa687053a7c095cf583896ff6cb3d487436cc3ff8"],
+};
+const previousVerticalFaces={
+  "continuous-road-shoulders": "0bb4853f618e756972e45a4d90f319902bbade524292afc1796a1d54f3b2cde8",
+  "bridge-parapets": "199167609ce25b9751fb2b4a384ecfa37ab14e551cc59d4660d2111003fce978",
+};
+function makeRelief(){
+  const scene=new THREE.Scene(),roads=new THREE.Group();scene.add(roads);
+  const mat=(color,options={})=>new THREE.MeshBasicMaterial({color,...options});
+  const mesh=(parent,geometry,material,x=0,y=0,z=0)=>{
+    const object=new THREE.Mesh(geometry,material);object.position.set(x,y,z);parent.add(object);return object;
+  };
+  const box=(parent,w,h,d,material,x=0,y=0,z=0)=>mesh(parent,new THREE.BoxGeometry(w,h,d),material,x,y,z);
+  const stone=(parent,radius,material,x,y,z,scale=[1,1,1])=>{
+    const object=mesh(parent,new THREE.IcosahedronGeometry(radius,0),material,x,y,z);object.scale.set(...scale);return object;
+  };
+  createWorldRelief({world:scene,roads,mesh,box,stone,mat,M:{rock:mat('#333333'),stone:mat('#888888')},occluders:[]});
+  return scene;
+}
+function dispose(scene){
+  const geometry=new Set(),materials=new Set();
+  scene.traverse(object=>{if(object.geometry)geometry.add(object.geometry);if(object.material)materials.add(object.material);});
+  geometry.forEach(resource=>resource.dispose());materials.forEach(resource=>resource.dispose());
+}
+const digest=text=>createHash('sha256').update(text).digest('hex');
+
+test('native terrain, hill caps, road decks and water surfaces face upward',()=>{
+  const scene=makeRelief(),downward=[];
+  try{
+    for(const name of Object.keys(previousGeometry)){
+      const object=scene.getObjectByName(name),normals=object.geometry.getAttribute('normal');
+      let up=0,down=0;
+      for(let i=0;i<normals.count;i+=3){
+        if(normals.getY(i)<-1e-8)down++;
+        if(normals.getY(i)>1e-8)up++;
+      }
+      if(down)downward.push({name,down});
+      if(name!=='bridge-parapets')assert.ok(up>0,name+' has no upward surface');
+    }
+    assert.deepEqual(downward,[],'downward normals send shadow normal-bias into the visible top surface');
+  }finally{dispose(scene);}
+});
+
+test('normal correction preserves every vertex, triangle count and vertical-face winding',()=>{
+  const scene=makeRelief();
+  try{
+    for(const [name,[count,hash]] of Object.entries(previousGeometry)){
+      const object=scene.getObjectByName(name),position=object.geometry.getAttribute('position'),normal=object.geometry.getAttribute('normal'),points=[];
+      assert.equal(position.count,count,name+' vertex count');
+      for(let i=0;i<position.count;i++)points.push([position.getX(i),position.getY(i),position.getZ(i)].join(','));
+      assert.equal(digest(points.sort().join(';')),hash,name+' moved a vertex');
+      if(previousVerticalFaces[name]){
+        const vertical=[];
+        for(let i=0;i<normal.count;i+=3)if(Math.abs(normal.getY(i))<=1e-8){
+          for(let j=i;j<i+3;j++)vertical.push(position.getX(j),position.getY(j),position.getZ(j));
+        }
+        assert.equal(digest(vertical.join(',')),previousVerticalFaces[name],name+' reversed a vertical face');
+      }
+    }
+  }finally{dispose(scene);}
+});

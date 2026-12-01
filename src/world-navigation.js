@@ -1,23 +1,23 @@
 import { WORLD_PLACES } from './world-plan.js';
-import { REGIONS, WORLD_BOUNDS, PROCESSION_ROUTES, ISLAND_LANDFORMS } from './world-layout.js';
+import { REGIONS, WORLD_BOUNDS } from './world-layout.js';
 import { MYTH_EPISODES } from './myth-episodes.js';
 import { CHAPTER_ROUTES } from './chapter-bookmarks.js';
 import { EXPLORATION_CHAPTERS } from './region-explorations.js';
 import { searchAtlasPlaces } from './atlas-search.js';
-import { WORLD_LANDFORMS, WORLD_CONNECTIONS, ATLAS_WATER_REACHES, TERRAIN_APRONS, RELIEF_HILLS, ringOutline, hillOutline, acheronOutline, atlasProjection } from './world-geography.js';
+import { atlasProjection } from './world-geography.js';
+import { atlasTerrainMarkup } from './atlas-terrain.js';
+import { createAtlasExplorer } from './atlas-explorer.js';
 
 // A navigation aid for this designed geography, not a second renderer or an
 // ancient-map claim. Camera updates only move the small marker in the SVG.
-export function createWorldNavigation({ element, tr, local, esc, number, icon, onTravel, onOverview, getBookmark = () => null }) {
+export function createWorldNavigation({ element, tr, local, esc, number, icon, onTravel, onRead, onOverview, onAtlasOpenChange, getBookmark = () => null, getVisited = () => new Set() }) {
   let expanded = !window.matchMedia('(max-width: 900px)').matches;
   let focused = null, population = 0, cameraState = null, query = '';
   const layers={water:true,roads:true,relief:true};
   const width=240,height=210,margin=12;
   const {x,y,scale}=atlasProjection(WORLD_BOUNDS,width,height,margin);
-  const path = points => points.map((point, i) => `${i ? 'L' : 'M'}${x(point[0]).toFixed(1)},${y(point[2]).toFixed(1)}`).join(' ');
-  const river = acheronOutline();
+  const explorer = createAtlasExplorer({ tr, local, esc, number, icon, onTravel, onRead, onOverview, getBookmark, getVisited, onOpenChange:onAtlasOpenChange });
   const layerButton=(key,label)=>`<button type="button" class="atlas-layer" data-atlas-layer="${key}" aria-pressed="${layers[key]}">${esc(label)}</button>`;
-  const visible=key=>layers[key]?'':' is-layer-hidden';
   function elevationText(){const r=REGIONS[focused];return r?tr('تراز مرجع: ','Reference elevation: ')+number(r.y)+' '+tr('واحد','units'):tr('شمال بالا · مقیاس افقی یکسان','North up · equal horizontal scale');}
 
   function chapterButton(chapter) {
@@ -49,28 +49,14 @@ export function createWorldNavigation({ element, tr, local, esc, number, icon, o
     element.setAttribute('aria-label', tr('راهبری قلمروها', 'Realm navigation'));
     element.innerHTML = `<button class="navigator-toggle" type="button" aria-label="${esc(tr('اطلس قلمروها', 'REALM ATLAS'))}" aria-expanded="${expanded}" aria-controls="navigator-body">${icon('compass')}<span class="navigator-title-long" aria-hidden="true">${esc(tr('اطلس قلمروها', 'REALM ATLAS'))}</span><span class="navigator-title-short" aria-hidden="true">${esc(tr('اطلس', 'ATLAS'))}</span><span class="navigator-toggle-mark" aria-hidden="true">${expanded ? '−' : '+'}</span></button>
       <div id="navigator-body" ${expanded ? '' : 'hidden'}>
-        <div class="minimap" aria-hidden="true"><svg viewBox="0 0 ${width} ${height}" fill="none">
-          ${WORLD_LANDFORMS.map(landform=>`<path class="minimap-contour" fill-rule="evenodd" d="${[landform.outline,...(landform.holes||[])].map(outline=>path(outline.map(([px,pz])=>[px,0,pz]))+'Z').join(' ')}"/>`).join('')}
-          ${ISLAND_LANDFORMS.map(island=>`<path class="minimap-contour" d="${path(island.outline.map(([px,pz])=>[px,0,pz]))}Z"/>`).join('')}
-          <g data-layer="relief" class="atlas-map-layer${visible('relief')}">
-          ${TERRAIN_APRONS.map(a=>[.3,.65,1].map(t=>`<path class="minimap-relief" d="${path(ringOutline(a.outline,a.reach*t).map(([px,pz])=>[px,0,pz]))}Z"/>`).join('')).join('')}
-          ${RELIEF_HILLS.map(h=>[.35,.67,1].map(t=>`<path class="minimap-relief" d="${path(hillOutline(h,t).map(([px,pz])=>[px,0,pz]))}Z"/>`).join('')).join('')}
-          </g>
-          <g data-layer="water" class="atlas-map-layer${visible('water')}">
-          <path class="minimap-ocean" d="${path([[-461,0,-174],[-344,0,-174],[-344,0,-35],[-461,0,-35]])}Z"/>
-          <path class="minimap-river" d="${path(river)}Z"/>
-          ${ATLAS_WATER_REACHES.map(reach=>`<path class="minimap-stream ${reach.kind}" style="stroke-width:${Math.max(.7,reach.width*scale).toFixed(2)}" d="${path(reach.points)}"/>`).join('')}
-          </g>
-          <g data-layer="roads" class="atlas-map-layer${visible('roads')}">
-          ${PROCESSION_ROUTES.map(route=>`<path class="minimap-route" d="${path(route.points)}"/>`).join('')}
-          ${WORLD_CONNECTIONS.map(route=>`<path class="minimap-route${route.bridge?' is-bridge':''}" d="${path(route.points)}"/>`).join('')}
-          </g>
+        <button type="button" class="minimap" data-open-atlas aria-label="${esc(tr('بازکردن نقشهٔ بزرگ', 'Open the full map'))}"><svg viewBox="0 0 ${width} ${height}" fill="none" aria-hidden="true">
+          ${atlasTerrainMarkup({project:point=>[x(point[0]),y(point[1])],scale,layers})}
           ${WORLD_PLACES.map(place => {
             const region = REGIONS[place.id];
             return `<circle data-map-region="${place.id}" class="minimap-place${place.local ? ' is-local' : ''}${place.status === 'ready' ? ' is-ready' : ''}${place.id === focused ? ' is-current' : ''}" cx="${x(region.x).toFixed(1)}" cy="${y(region.z).toFixed(1)}" r="${place.id === 'palace' || place.id === 'tartarus' ? 5 : place.local ? 2.6 : 3.5}"><title>${esc(local(place.title))}</title></circle>`;
           }).join('')}
           <g id="minimap-camera"><circle r="9"/><path d="M-5 13 0 19 5 13"/></g>
-        </svg><span class="minimap-north" lang="en">N</span></div>
+        </svg><span class="minimap-north" lang="en" aria-hidden="true">N</span></button>
         <div class="atlas-layers" role="group" aria-label="${esc(tr('لایه‌های نقشه','Map layers'))}">${layerButton('water',tr('آب','Water'))}${layerButton('roads',tr('راه','Roads'))}${layerButton('relief',tr('ارتفاع','Relief'))}</div>
         <p class="atlas-elevation" data-atlas-elevation>${esc(elevationText())}</p>
         <label class="navigator-label" for="atlas-search">${esc(tr('جست‌وجو میان ','Search '))}${number(WORLD_PLACES.length)} ${esc(tr('مکان','places'))}</label>
@@ -84,16 +70,18 @@ export function createWorldNavigation({ element, tr, local, esc, number, icon, o
         <button type="button" class="navigator-chapter" data-action="chapter-resume" data-chapter="depths">${chapterButton('depths')}</button>
         <button type="button" class="navigator-chapter" data-action="chapter-resume" data-chapter="shades">${chapterButton('shades')}</button>
         <button type="button" class="navigator-myths" data-action="myths">${icon('theatre')}${number(MYTH_EPISODES.length)} ${esc(tr('افسانهٔ زنده','living myths'))}</button>
-      </div>`;
+      </div><button id="atlas-open" type="button" class="atlas-open" data-open-atlas aria-haspopup="dialog">${icon('compass')}<span>${esc(tr('بازکردن نقشهٔ بزرگ', 'Open the full map'))}</span></button>`;
     if (cameraState) updateCamera(cameraState);
     searchResults();
+    explorer.refresh();
   }
 
   function click(event) {
+    if(event.target.closest('[data-open-atlas]')) { explorer.open(element.querySelector('#atlas-open'),query); return; }
     const result=event.target.closest('[data-atlas-result]');
     if(result&&REGIONS[result.dataset.atlasResult]){travel(result.dataset.atlasResult);return;}
     const layer=event.target.closest('[data-atlas-layer]');
-    if(layer){const key=layer.dataset.atlasLayer;if(!(key in layers))return;layers[key]=!layers[key];layer.setAttribute('aria-pressed',String(layers[key]));element.querySelector('[data-layer="'+key+'"]').classList.toggle('is-layer-hidden',!layers[key]);return;}
+    if(layer){const key=layer.dataset.atlasLayer;if(!(key in layers))return;layers[key]=!layers[key];layer.setAttribute('aria-pressed',String(layers[key]));element.querySelectorAll('[data-layer="'+key+'"]').forEach(node=>node.classList.toggle('is-layer-hidden',!layers[key]));return;}
     const marker=event.target.closest('[data-map-region]');
     if(marker&&REGIONS[marker.dataset.mapRegion]){travel(marker.dataset.mapRegion);return;}
     if(event.target.closest('.navigator-chapter') && window.matchMedia('(max-width: 900px)').matches) {
@@ -119,6 +107,13 @@ export function createWorldNavigation({ element, tr, local, esc, number, icon, o
   }
   function input(event){if(event.target.id==='atlas-search'){query=event.target.value;searchResults();}}
   function key(event){
+    // A focused atlas control owns its keys; they must never pan/reset the scene.
+    event.stopPropagation();
+    if(event.target.matches('[data-atlas-result]')) {
+      const buttons=[...element.querySelectorAll('[data-atlas-result]')],index=buttons.indexOf(event.target);
+      if(event.key==='Escape'){event.preventDefault();query='';searchResults();const search=element.querySelector('#atlas-search');search.value='';search.focus();return;}
+      if(event.key==='ArrowUp'||event.key==='ArrowDown'){event.preventDefault();const next=index+(event.key==='ArrowUp'?-1:1);if(next<0)element.querySelector('#atlas-search').focus();else buttons[Math.min(buttons.length-1,next)]?.focus();return;}
+    }
     if(event.target.id!=='atlas-search')return;
     if(event.key==='Escape'){event.preventDefault();event.stopPropagation();query='';event.target.value='';searchResults();return;}
     if(event.key==='ArrowDown'){event.preventDefault();event.stopPropagation();element.querySelector('[data-atlas-result]')?.focus();}
@@ -129,6 +124,7 @@ export function createWorldNavigation({ element, tr, local, esc, number, icon, o
   }
   function updateCamera(state) {
     cameraState = state;
+    explorer.updateCamera(state);
     if (!focused) {
       const select = element.querySelector('#realm-travel');
       if (select) select.value = state?.view === 'overview' ? 'overview' : '';
@@ -143,6 +139,7 @@ export function createWorldNavigation({ element, tr, local, esc, number, icon, o
   }
   function setFocus(id) {
     focused = REGIONS[id] ? id : null;
+    explorer.setFocus(focused);
     const select = element.querySelector('#realm-travel');
     if (select) select.value = focused || (cameraState?.view === 'overview' ? 'overview' : '');
     element.querySelectorAll('[data-map-region]').forEach(node => node.classList.toggle('is-current', node.dataset.mapRegion === focused));
@@ -151,12 +148,13 @@ export function createWorldNavigation({ element, tr, local, esc, number, icon, o
   function setPopulation(value) {
     if (!Number.isFinite(value) || value < 0 || population === value) return;
     population = value;
-    render();
+    const text=element.querySelector('.navigator-population span');
+    if(text)text.textContent=`${number(population)} ${tr('روح در جهان','souls across the world')}`;
   }
   element.addEventListener('click', click);
   element.addEventListener('change', change);
   element.addEventListener('input', input);
   element.addEventListener('keydown', key);
   render();
-  return { render, updateBookmarks, setFocus, setPopulation, updateCamera, destroy() { element.removeEventListener('click', click); element.removeEventListener('change', change);element.removeEventListener('input',input);element.removeEventListener('keydown',key); element.replaceChildren(); } };
+  return { render, updateBookmarks, setFocus, setPopulation, updateCamera, openAtlas:()=>explorer.open(element.querySelector('#atlas-open')), isAtlasOpen:explorer.isOpen, destroy() { explorer.destroy();element.removeEventListener('click', click); element.removeEventListener('change', change);element.removeEventListener('input',input);element.removeEventListener('keydown',key); element.replaceChildren(); } };
 }

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PHASE_FOUR_REGIONS, TAENARUM_COAST_WATERLINE } from './phase-four-layout.js';
+import { AVERNUS_GROUND_OUTLINE, AVERNUS_LAKE_OUTLINE, TAENARUM_WATER_OUTLINE } from './world-geography.js';
 export { BOUNDARY_VIEWS } from './boundary-cameras.js';
 
 // Taenarum: Apollodorus 2.5.12; Pausanias 3.25.4–6. Oceanus: Odyssey
@@ -27,7 +28,7 @@ export function createBoundaryEnvironments({ parent, webgl = true } = {}) {
   const boxMaterials=new Map();
   const boxMaterial=source=>{
     if(!boxMaterials.has(source)){
-      // SVG sorts whole triangles. Cull the hidden underside of closed boxes
+      // SVG sorts whole triangles. Cull hidden undersides of boxes and roof prisms
       // without changing open land walls, water planes or the two-sided sail.
       // Cache the same grouping in WebGL while retaining its original side.
       const m=source.clone();if(!webgl)m.side=THREE.FrontSide;
@@ -71,7 +72,6 @@ export function createBoundaryEnvironments({ parent, webgl = true } = {}) {
   function polygon(p,points,y,m,order=0,holes=[]) {
     const g=own(new THREE.ShapeGeometry(shape(points,holes)));g.rotateX(-Math.PI/2);return mesh(p,g,m,0,y,0,[1,1,1],order);
   }
-  const ellipse=(rx,rz,cx=0,cz=0,n=40)=>Array.from({length:n},(_,i)=>{const a=i/n*Math.PI*2;return[cx+Math.cos(a)*rx,cz+Math.sin(a)*rz];});
   function land(p,id,outline,top,bottom,mat=M.earth,holes=[],wallBands=[[top,bottom,-3.3]]) {
     polygon(p,outline,top,mat,-3.2,holes);
     for(const [upper,lower,order]of wallBands){
@@ -101,9 +101,11 @@ export function createBoundaryEnvironments({ parent, webgl = true } = {}) {
   }
   function pediment(p,width,height,depth,x,y,z) {
     const s=new THREE.Shape();s.moveTo(-width/2,0);s.lineTo(width/2,0);s.lineTo(0,height);s.closePath();
-    const g=own(new THREE.ExtrudeGeometry(s,{depth,bevelEnabled:false}));g.translate(0,0,-depth/2);mesh(p,g,M.cut,x,y,z);
-    beam(p,[x-width/2,y,z+depth/2],[x,y+height,z+depth/2],.08,M.bone);
-    beam(p,[x,y+height,z+depth/2],[x+width/2,y,z+depth/2],.08,M.bone);
+    // This closed upper assembly sits above its entablature and capitals.
+    // Keep their hidden horizontal faces behind it in the SVG painter.
+    const g=own(new THREE.ExtrudeGeometry(s,{depth,bevelEnabled:false}));g.translate(0,0,-depth/2);mesh(p,g,boxMaterial(M.cut),x,y,z,[1,1,1],.05);
+    beam(p,[x-width/2,y,z+depth/2],[x,y+height,z+depth/2],.08,M.bone).renderOrder=.05;
+    beam(p,[x,y+height,z+depth/2],[x+width/2,y,z+depth/2],.08,M.bone).renderOrder=.05;
   }
   function tree(p,x,y,z,height,myrtle=true) {
     counts.trees++;beam(p,[x,y,z],[x+.15,y+height*.72,z],myrtle?.18:.25,M.bark,true);
@@ -148,7 +150,7 @@ export function createBoundaryEnvironments({ parent, webgl = true } = {}) {
     const s=stage('taenarum','taenarum-coast-and-sanctuary');
     const outline=[[-32,-9],[-24,-28],[6,-30],[28,-15],[30,10],[15,24],[-8,24],[-30,14]];
     land(s,'taenarum-coastal-ground',outline,0,-8,M.ash);
-    water(s,[[-36,13],[-30,14],[-8,24],[15,24],[33,12],[35,47],[-36,47]],TAENARUM_COAST_WATERLINE.y-s.position.y,M.sea,TAENARUM_COAST_WATERLINE.waterOrder);
+    water(s,TAENARUM_WATER_OUTLINE.map(([x,z])=>[x-s.position.x,z-s.position.z]),TAENARUM_COAST_WATERLINE.y-s.position.y,M.sea,TAENARUM_COAST_WATERLINE.waterOrder);
     for(const [x,z,h,sx,sz]of [[-20,-12,18,7,9],[1,-13,22,6,9],[-9,-24,23,17,8],[-28,-18,14,5,7],[18,-17,12,6,6]])rock(s,M.rock,x,h*.43,z,[sx,h*.57,sz]);
     rock(s,M.stone,-9,17,-13,[15,5.7,9]);
     box(s,12.5,13,.12,M.void,-9,6.4,-9.5);
@@ -157,7 +159,9 @@ export function createBoundaryEnvironments({ parent, webgl = true } = {}) {
     for(const [x,z,r]of [[-22,16,2.4],[-15,21,1.7],[21,18,2.3],[28,8,2.1],[-30,6,3]])rock(s,M.stone,x,.1,z,[r,r*.65,r*1.4]);
     for(let i=0;i<3;i++)box(s,14-i*.65,.28,12-i*.65,M.cut,17,.14+i*.28,1);
     for(const x of [12,22])for(const z of [-2,4])column(s,x,z,.84,5.6,.42);
-    box(s,12.5,.55,8.6,M.stone,17,6.53,1);pediment(s,13.4,1.8,8.8,17,6.8,1);
+    // Capitals sit within this beam; the beam in turn supports the roof.
+    // These local painter layers preserve both the visible beam edge and roof.
+    box(s,12.5,.55,8.6,M.stone,17,6.53,1,.025);pediment(s,13.4,1.8,8.8,17,6.8,1);
     box(s,2.2,.6,1.7,M.stone,17,1.14,-.7);cylinder(s,.23,1.9,M.bone,17,2.36,-.7);
     // A three-pronged attribute identifies the maritime sanctuary without a
     // fabricated inscription or an assertion of a surviving temple plan.
@@ -242,10 +246,10 @@ export function createBoundaryEnvironments({ parent, webgl = true } = {}) {
   // Its ringed terrain is intentionally unlike the open coastal Taenarum scene.
   {
     const s=stage('avernus','avernus-closed-lake-and-descent');
-    const lakeOutline=ellipse(18.5,16.2,0,2),outer=ellipse(35,34);
+    const lakeOutline=AVERNUS_LAKE_OUTLINE.map(([x,z])=>[x-s.position.x,z-s.position.z]);
     // A small southeast tongue supports the entire incoming path, including
     // its connection point, without adding a bridge across the closed lake.
-    outer[5]=[26,29];
+    const outer=AVERNUS_GROUND_OUTLINE.map(([x,z])=>[x-s.position.x,z-s.position.z]);
     land(s,'avernus-enclosed-ground',outer,.30,-10,M.earth,[lakeOutline]);
     water(s,lakeOutline,.10,M.lake,-3.35);
     for(let i=0;i<18;i++){

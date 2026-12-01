@@ -130,6 +130,7 @@ html body.immense-world #app :is(#world-canvas,.realm-svg-renderer,.realm-motion
   .world-navigation,.immense-world .intro-card { animation:none; }
 }
 .immense-world .camera-tools { inset-inline:auto; left:auto; right:var(--gutter); }
+html[dir="ltr"] .immense-world .camera-tools { left:var(--gutter); right:auto; }
 .immense-world .world-caption { inset-inline:auto; right:auto; left:var(--gutter); }
 .navigator-toggle { font-size:14px; }
 /* Measure full labels against the real overlays instead of cutting names in half. */
@@ -169,3 +170,10 @@ html body.immense-world #app :is(#world-canvas,.realm-svg-renderer,.realm-motion
 .atlas-search-results button { display:flex;align-items:center;gap:8px;min-height:44px;width:100%;padding:8px;text-align:start;color:var(--bone);background:transparent;font-size:14px;line-height:1.7;border-radius:2px; }
 .atlas-search-results button:hover,.atlas-search-results button:focus-visible { background:#ef4b321a;outline:1px solid var(--verm); }
 .atlas-search-results .icon { width:18px;height:18px;flex:none;color:var(--muted); }
+
+/* Keep the full atlas entry reachable while the long chapter list scrolls. */
+.world-navigation.is-expanded { display:flex; flex-direction:column; overflow:hidden; }
+.world-navigation .navigator-toggle,.world-navigation .atlas-open { flex:none; }
+.world-navigation #navigator-body { min-height:0; overflow:auto; overscroll-behavior:contain; scrollbar-width:thin; }
+.world-navigation .minimap { display:block; padding:0; border:0; background:transparent; color:inherit; cursor:zoom-in; }
+.world-navigation .minimap:focus-visible { outline:2px solid var(--verm); outline-offset:2px; }

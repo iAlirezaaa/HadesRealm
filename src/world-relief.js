@@ -1,7 +1,15 @@
 import * as THREE from 'three';
 import { TERRAIN_APRONS, RELIEF_HILLS, WORLD_CONNECTIONS, RIVER_REACHES, stripSections, ringOutline, clearRelief, hillOutline, bridgePierAllowed, riverTravel, sampleRiver } from './world-geography.js';
 
-const addQuad=(v,a,b,c,d)=>v.push(...a,...c,...b,...b,...c,...d);
+function addUpwardTriangle(v,a,b,c){
+  // Open ground and ribbons are viewed from above. Opposite contour directions
+  // must not put their normals below the surface (and shadow bias into it).
+  // A vertical face has no Y component; retain its existing winding.
+  const normalY=(b[2]-a[2])*(c[0]-a[0])-(b[0]-a[0])*(c[2]-a[2]);
+  if(normalY<0)v.push(...a,...c,...b);
+  else v.push(...a,...b,...c);
+}
+const addQuad=(v,a,b,c,d)=>{addUpwardTriangle(v,a,c,b);addUpwardTriangle(v,b,c,d);};
 export function stripVertices(sections,select=s=>[s.left,s.right]){
   const v=[];
   for(let i=1;i<sections.length;i++){
@@ -42,7 +50,8 @@ export function createWorldRelief({world,roads,mesh,box,stone,mat,M,occluders,mo
     for(let r=1;r<rings.length;r++)for(let i=0;i<rings[r].length;i++){
       const j=(i+1)%rings[r].length;addQuad(slopes,rings[r-1][i],rings[r-1][j],rings[r][i],rings[r][j]);
     }
-    const rim=rings[0];for(let i=0;i<rim.length;i++)slopes.push(h.x,clearRelief(h.x,h.top+.014,h.z,h.base+.014),h.z,...rim[i],...rim[(i+1)%rim.length]);
+    const rim=rings[0],center=[h.x,clearRelief(h.x,h.top+.014,h.z,h.base+.014),h.z];
+    for(let i=0;i<rim.length;i++)addUpwardTriangle(slopes,center,rim[i],rim[(i+1)%rim.length]);
   }
   const terrain=surface(world,'connected-terrain-relief',slopes,rock,-3.9);occluders.push(terrain);
   // Continuous ribbon with a continuous shoulder rather than horizontal
@@ -72,7 +81,9 @@ export function createWorldRelief({world,roads,mesh,box,stone,mat,M,occluders,mo
     }
   }
   surface(roads,'continuous-road-decks',decks,roadMat,0);
-  surface(roads,'continuous-road-shoulders',shoulders,foot,0);
+  // Shoulders join terrain below the regional floors. Their buried lower
+  // faces must remain behind those floors in SVG as well as WebGL depth.
+  surface(roads,'continuous-road-shoulders',shoulders,foot,-3.45);
   surface(roads,'bridge-parapets',bridgeRails,roadMat,0);
   // Water ribbons meet the actual regional surfaces. Slightly raised banks
   // mask the former flat terrain at the outside edges, and continuous skirts

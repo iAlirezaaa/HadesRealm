@@ -44,6 +44,18 @@ export const WORLD_LANDFORMS=Object.freeze([
 ]);
 const local=(id,points)=>points.map(([x,z])=>[x+REGIONS[id].x,z+REGIONS[id].z]);
 const ellipse=(rx,rz,n=32)=>Array.from({length:n},(_,i)=>[Math.cos(i/n*Math.PI*2)*rx,Math.sin(i/n*Math.PI*2)*rz]);
+// Surveyed water and floor vertices are shared by the native environments
+// and the atlas. Seas render behind land; lakes remain inside their basins.
+export const AVERNUS_GROUND_OUTLINE=Object.freeze(local('avernus',ellipse(35,34,40).map((p,i)=>i===5?[26,29]:p)));
+export const AVERNUS_LAKE_OUTLINE=Object.freeze(local('avernus',ellipse(18.5,16.2,40).map(([x,z])=>[x,z+2])));
+export const TAENARUM_WATER_OUTLINE=Object.freeze(local('taenarum',[[-36,13],[-30,14],[-8,24],[15,24],[33,12],[35,47],[-36,47]]));
+export const BLESSED_SEA_OUTLINE=Object.freeze([[-337,-221],[-303,-233],[-263,-224],[-233,-196],[-233,-130],[-249,-91],[-302,-88],[-338,-124]]);
+export const ATLAS_WATER_BODIES=Object.freeze([
+  {id:'acherousia-lake',kind:'lake',outline:ACHEROUSIA_LAKE.outline,waterY:ACHEROUSIA_LAKE.waterY},
+  {id:'avernus-lake',kind:'lake',outline:AVERNUS_LAKE_OUTLINE,waterY:REGIONS.avernus.y+.10},
+  {id:'taenarum-coastal-water',kind:'sea',outline:TAENARUM_WATER_OUTLINE,waterY:TAENARUM_COAST_WATERLINE.y},
+  {id:'blessed-island-sea',kind:'sea',outline:BLESSED_SEA_OUTLINE,waterY:-.6},
+]);
 // Broad foothills outside the authored stage floors. Interior actor/camera
 // coordinates are never rescaled, and the actual lake interiors stay open.
 export const TERRAIN_APRONS=Object.freeze([
@@ -54,7 +66,7 @@ export const TERRAIN_APRONS=Object.freeze([
   {id:'dream-foothills',outline:local('dream-gates',[[-35,21],[-32,-28],[-10,-39],[18,-35],[34,-21],[35,17],[13,29],[-14,28]]),top:10.04,base:3.4,reach:13},
   {id:'memory-foothills',outline:local('mnemosyne',[[-28,22],[-28,-19],[-12,-29],[16,-27],[29,-12],[27,22],[7,28],[-16,26]]),top:12.04,base:3.4,reach:13},
   {id:'lethe-foothills',outline:local('lethe',[[-39,22],[-37,-22],[-17,-33],[22,-30],[39,-16],[38,23],[16,33],[-21,31]]),top:4.24,base:3.4,reach:5},
-  {id:'avernus-foothills',outline:local('avernus',ellipse(35,34).map((p,i)=>i===5?[26,29]:p)),top:6.30,base:3.4,reach:8},
+  {id:'avernus-foothills',outline:AVERNUS_GROUND_OUTLINE,top:6.30,base:3.4,reach:8},
   {id:'mourning-foothills',outline:local('mourning-fields',[[-46,-11],[-40,-34],[-20,-43],[17,-42],[39,-29],[46,-3],[40,33],[14,39],[-21,35],[-42,20]]),top:10,base:3.4,reach:12},
 ]);
 // Interstitial hills give the expanded country continuous changes of relief
@@ -75,16 +87,25 @@ export const RELIEF_HILLS=Object.freeze([
   {id:'southern-foothills',x:245,z:125,rx:38,rz:26,base:.6,top:9},
 ]);
 const road=(id,width,points,base=3.4)=>({id,width,points,base});
+// Native floor raycasts require the deck to finish its ascent before the
+// stage boundary, including the outside edge of each road. Added controls
+// lie on the existing plan; all original junction and entry heights remain.
+const raisedApproaches={
+  'night-approach':[[206,3.47,-60],[219,12.2,-87],[205,18.15,-90],[156,18.15,-86]],
+  'memory-approach':[[160,3.47,-190],[160,3.47,-217],[185.2,12.15,-258.4],[188,12.15,-263]],
+  'dream-approach':[[160,3.47,-217],[225,5,-239],[238.5,10.15,-253.25],[243,10.15,-258]],
+  'mourning-approach':[[-105,3.47,-191],[-130,3.47,-230],[-92,10.15,-247],[-63,10.15,-265]],
+};
 // Each connector joins an existing path or a named stage approach. The
 // ferry and offshore islands deliberately have no artificial land crossing.
 export const WORLD_CONNECTIONS=Object.freeze([
   ...EXPANSION_CONNECTIONS,
   ...PHASE_FOUR_APPROACHES.map(r=>({...r,base:r.bridge?-9:r.id==='acherousia-approach'||r.id==='taenarum-coast-road'?.6:3.4,
     // Move the existing bridge's mainland landing east of Cocytus.
-    points:r.id==='oceanus-shore-bridge'?[[-210,5.9,-92],[-228,5.9,-93],[-250,3.55,-91],...r.points.slice(2)]:r.points})),
+    points:r.id==='oceanus-shore-bridge'?[[-210,5.9,-92],[-228,5.9,-93],[-250,3.55,-91],...r.points.slice(2)]:raisedApproaches[r.id]||r.points})),
   road('south-bank-link',5,[[-130,.68,117],[-113,.70,127],[-79,.70,135],[-43,.70,131]],.6),
   road('west-bank-link',5,[[-232,.70,127],[-208,.70,135],[-172,.70,136],[-145,.70,128],[-130,.68,117]],.6),
-  road('northern-network-link',5,[[156,18.15,-86],[174,18.12,-91],[187,18.12,-98],[209,14,-105],[217,8,-125],[214,3.53,-164],[185,3.53,-189],[160,3.47,-190]]),
+  road('northern-network-link',5,[[156,18.15,-86],[174,18.12,-91],[187,18.12,-98],[199.1,18.12,-101.85],[209,14,-105],[217,8,-125],[214,3.53,-164],[185,3.53,-189],[160,3.47,-190]]),
   road('asphodel-network-link',4,[[-92,3.48,-48],[-108,3.53,-55],[-132,3.53,-61]]),
   road('western-network-link',5,[[-132,3.53,-61],[-157,3.53,-72],[-183,3.53,-82],[-194,3.9,-88],[-210,5.9,-92]]),
   road('west-to-mourning',5,[[-132,3.53,-61],[-108,3.53,-83],[-100,3.53,-124],[-101,3.53,-159],[-105,3.47,-191]]),

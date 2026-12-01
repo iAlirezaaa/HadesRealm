@@ -219,3 +219,40 @@ test('Seats overview clears the retained palace pylons in landscape and both por
   const geometries=new Set(),materials=new Set();architecture.root.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)materials.add(o.material);});
   architecture.root.removeFromParent();geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());
 });
+
+test('Tiresias entrance treads, risers and court paint the physically exposed surface in SVG',()=>{
+  const scene=new THREE.Scene(),e=createStoryExpansionEnvironments({parent:scene,webgl:false});
+  e.motionRoots.forEach(root=>{root.visible=false;});
+  const probes=[];
+  for(const x of[-4,-3,-2,-1,0,1,2,3,4]){
+    for(const z of[7.06,7.14])probes.push(['upper tread',[x,.65,z]]);
+    for(const z of[7.5,8,8.5,8.8])probes.push(['lower tread',[x,.35,z]]);
+    for(const z of[5.4,6,6.6])probes.push(['court',[x,.95,z]]);
+    for(const y of[.43,.57])probes.push(['upper riser',[x,y,7.2]]);
+    for(const y of[.13,.27])probes.push(['lower riser',[x,y,9]]);
+    for(const y of[.72,.87])probes.push(['court riser',[x,y,7]]);
+  }
+  const failures=[],coverage=[];
+  try{
+    for(const key of['overview','action','detail'])for(const[width,height]of[[1280,800],[390,844],[320,568]]){
+      const camera=cameraFor(STORY_EXPANSION_VIEWS['tiresias-precinct'][key],width,height);
+      const faces=new Projector().projectScene(scene,camera,true,true).elements;
+      const checked={tread:0,riser:0,court:0};
+      for(const[name,local]of probes){
+        const point=world('tiresias-precinct',local),s=surfaceSample(camera,point,faces,e.staticRoot);
+        assert.ok(Math.abs(s.projected.x)<.98&&Math.abs(s.projected.y)<.98,`${key}/${width}px: ${name} left the frame`);
+        // These are the exposed surfaces of the original closed solids. A
+        // painter fix must not erase or move a real tread/riser to pass.
+        assert.ok(s.actual&&s.actual.point.distanceTo(point)<.001,`${key}/${width}px: the physical ${name} changed at ${local}`);
+        checked[name.includes('tread')?'tread':name==='court'?'court':'riser']++;
+        const normal=s.actual.face.normal.clone().transformDirection(s.actual.object.matrixWorld);
+        if(!s.paintedPoint||s.actual.point.distanceTo(s.paintedPoint)>.01||s.painted.normalModel.dot(normal)<.999||s.painted.material.color.getHexString()!==s.actual.object.material.color.getHexString()){
+          failures.push({view:key,width,surface:name,point:local,actual:s.actual.object.material.color.getHexString(),painted:s.painted?.material.color.getHexString()});
+        }
+      }
+      coverage.push({view:key,width,...checked});
+      assert.deepEqual(checked,{tread:54,riser:54,court:27},`${key}/${width}px must retain the complete exposed entrance grid`);
+    }
+    assert.equal(failures.length,0,`${failures.length} mispainted Tiresias entrance samples; coverage ${JSON.stringify(coverage)}; examples ${JSON.stringify(failures.slice(0,8))}`);
+  }finally{e.dispose();}
+});
