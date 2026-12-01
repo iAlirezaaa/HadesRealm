@@ -28,7 +28,7 @@ export function createBoundaryEnvironments({ parent, webgl = true } = {}) {
   const boxMaterials=new Map();
   const boxMaterial=source=>{
     if(!boxMaterials.has(source)){
-      // SVG sorts whole triangles. Cull the hidden underside of closed boxes
+      // SVG sorts whole triangles. Cull hidden undersides of boxes and roof prisms
       // without changing open land walls, water planes or the two-sided sail.
       // Cache the same grouping in WebGL while retaining its original side.
       const m=source.clone();if(!webgl)m.side=THREE.FrontSide;
@@ -101,9 +101,11 @@ export function createBoundaryEnvironments({ parent, webgl = true } = {}) {
   }
   function pediment(p,width,height,depth,x,y,z) {
     const s=new THREE.Shape();s.moveTo(-width/2,0);s.lineTo(width/2,0);s.lineTo(0,height);s.closePath();
-    const g=own(new THREE.ExtrudeGeometry(s,{depth,bevelEnabled:false}));g.translate(0,0,-depth/2);mesh(p,g,M.cut,x,y,z);
-    beam(p,[x-width/2,y,z+depth/2],[x,y+height,z+depth/2],.08,M.bone);
-    beam(p,[x,y+height,z+depth/2],[x+width/2,y,z+depth/2],.08,M.bone);
+    // This closed upper assembly sits above its entablature and capitals.
+    // Keep their hidden horizontal faces behind it in the SVG painter.
+    const g=own(new THREE.ExtrudeGeometry(s,{depth,bevelEnabled:false}));g.translate(0,0,-depth/2);mesh(p,g,boxMaterial(M.cut),x,y,z,[1,1,1],.05);
+    beam(p,[x-width/2,y,z+depth/2],[x,y+height,z+depth/2],.08,M.bone).renderOrder=.05;
+    beam(p,[x,y+height,z+depth/2],[x+width/2,y,z+depth/2],.08,M.bone).renderOrder=.05;
   }
   function tree(p,x,y,z,height,myrtle=true) {
     counts.trees++;beam(p,[x,y,z],[x+.15,y+height*.72,z],myrtle?.18:.25,M.bark,true);
@@ -157,7 +159,9 @@ export function createBoundaryEnvironments({ parent, webgl = true } = {}) {
     for(const [x,z,r]of [[-22,16,2.4],[-15,21,1.7],[21,18,2.3],[28,8,2.1],[-30,6,3]])rock(s,M.stone,x,.1,z,[r,r*.65,r*1.4]);
     for(let i=0;i<3;i++)box(s,14-i*.65,.28,12-i*.65,M.cut,17,.14+i*.28,1);
     for(const x of [12,22])for(const z of [-2,4])column(s,x,z,.84,5.6,.42);
-    box(s,12.5,.55,8.6,M.stone,17,6.53,1);pediment(s,13.4,1.8,8.8,17,6.8,1);
+    // Capitals sit within this beam; the beam in turn supports the roof.
+    // These local painter layers preserve both the visible beam edge and roof.
+    box(s,12.5,.55,8.6,M.stone,17,6.53,1,.025);pediment(s,13.4,1.8,8.8,17,6.8,1);
     box(s,2.2,.6,1.7,M.stone,17,1.14,-.7);cylinder(s,.23,1.9,M.bone,17,2.36,-.7);
     // A three-pronged attribute identifies the maritime sanctuary without a
     // fabricated inscription or an assertion of a surviving temple plan.

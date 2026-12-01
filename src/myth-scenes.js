@@ -35,9 +35,13 @@ export function createMythScenes({ parent, webgl = true } = {}) {
   };
   function mesh(container,g,m,x=0,y=0,z=0,scale=[1,1,1]) {
     const object = new THREE.Mesh(g,m); object.position.set(x,y,z); object.scale.set(...scale);
+    if(!webgl)object.renderOrder=container.userData.mythPainterOrder||0;
     object.castShadow = webgl; object.receiveShadow = webgl; container.add(object); return object;
   }
   const box = (p,w,h,d,m,x=0,y=0,z=0) => mesh(p,G.box,m,x,y,z,[w,h,d]);
+  const floor = (p,w,h,d,m,x,y,z,order) => {
+    const object=box(p,w,h,d,m,x,y,z);if(!webgl)object.renderOrder=order;return object;
+  };
   const cylinder = (p,r,h,m,x=0,y=0,z=0) => mesh(p,G.cylinder,m,x,y,z,[r,h,r]);
   const orb = (p,r,m,x=0,y=0,z=0,scale=[1,1,1]) => mesh(p,G.ico,m,x,y,z,scale.map(n=>n*r));
   function segment(p,a,b,r,m) {
@@ -45,8 +49,8 @@ export function createMythScenes({ parent, webgl = true } = {}) {
     const object = cylinder(p,r,length,m); object.position.copy(from).add(to).multiplyScalar(0.5);
     object.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),to.sub(from).normalize()); return object;
   }
-  function stage(id) {
-    const group = new THREE.Group(); group.name = 'stage-'+id; group.position.set(...MYTH_LAYOUTS[id].position); staticRoot.add(group); return group;
+  function stage(id,painterOrder=0) {
+    const group = new THREE.Group(); group.name = 'stage-'+id; group.position.set(...MYTH_LAYOUTS[id].position); group.userData.mythPainterOrder=painterOrder; staticRoot.add(group); return group;
   }
   function moving(id,suffix='') {
     const group = new THREE.Group(); group.name = 'myth-'+id+(suffix?'-'+suffix:'');
@@ -104,8 +108,12 @@ export function createMythScenes({ parent, webgl = true } = {}) {
     return {root:person,waist,head,leftArm:arms[0],rightArm:arms[1]};
   }
   function throne(p,x) {
-    box(p,4.3,0.42,4.2,M.stone,x,0.8,0);
-    box(p,3.8,2.1,3.4,M.basalt,x,1.95,-0.05);
+    // The foundation's front riser lies behind the approach stairs. Its wide
+    // triangles must not repaint those nearer treads in the vector renderer.
+    floor(p,4.3,0.42,4.2,M.stone,x,0.8,0,.35);
+    // Its buried bottom previously crossed the foundation's top by .11.
+    // Trim that hidden portion; the exposed pedestal still ends at y=3.
+    box(p,3.8,1.99,3.4,M.basalt,x,2.005,-0.05);
     box(p,4.0,0.35,3.6,M.gold,x,3.15,0);
     box(p,4.05,6.5,0.75,M.basalt,x,6,-1.62);
     box(p,4.4,0.34,1.0,M.gold,x,9.2,-1.62);
@@ -114,7 +122,12 @@ export function createMythScenes({ parent, webgl = true } = {}) {
       box(p,0.45,1.8,2.7,M.basalt,x+side*2.02,3.4,0.35);
       box(p,0.64,0.22,2.9,M.gold,x+side*2.02,4.35,0.35);
     }
-    for(let i=0;i<3;i++) box(p,5.4+i*1.25,0.28,1.25,M.stone,x,0.9-i*0.28,3.1+i*0.75);
+    for(let i=0;i<3;i++) {
+      const top=1.04-i*.28,bottom=i===2?.44:top-.28;
+      // The lowest tread is .04 above the court. Its former .20 bottom was
+      // hidden inside that .44 floor and painted a false vertical slice.
+      box(p,5.4+i*1.25,top-bottom,1.25,M.stone,x,(top+bottom)/2,3.1+i*.75);
+    }
     box(p,3.7,0.32,1.7,M.basalt,x,2.05,2.8);
   }
   function horn(p) {
@@ -132,8 +145,14 @@ export function createMythScenes({ parent, webgl = true } = {}) {
 
   // THE SOVEREIGNS — the two figures and the abundance motif belong together.
   {
-    const s=stage('plouton');box(s,26,0.5,18,M.basalt,0,-0.05,1);
-    box(s,24,0.17,16,M.bone,0,0.27,1);box(s,23.6,0.08,15.6,M.shadow,0,0.4,1);
+    // Painter layers follow physical support: the host palace is order 0,
+    // then these three nested floor levels, then their furniture. Negative
+    // orders would let the host court repaint the raised myth stage in SVG.
+    // The base ends at the host court, local y=0, rather than extending .30
+    // through it. Its visible top/rim and all triangle counts stay unchanged.
+    // WebGL retains normal depth testing and the default draw order.
+    const s=stage('plouton',.4);floor(s,26,0.2,18,M.basalt,0,0.1,1,.1);
+    floor(s,24,0.17,16,M.bone,0,0.27,1,.2);floor(s,23.6,0.08,15.6,M.shadow,0,0.4,1,.3);
     for(const x of [-6,6]) throne(s,x);
     for(const side of [-1,1]) for(let i=0;i<4;i++) grain(s,side*(9.5+i*0.55),0.5,4.7+(i%2)*0.8,1.1);
     const figures=moving('plouton','sovereigns');
@@ -150,7 +169,7 @@ export function createMythScenes({ parent, webgl = true } = {}) {
   }
   // PERSEPHONE — the return is represented by a passage and a changing garden.
   {
-    const s=stage('persephone');box(s,27,0.7,23,M.basalt,0,-0.2,0);box(s,25,0.16,21,M.stone,0,0.24,0);
+    const s=stage('persephone',.3);floor(s,27,0.7,23,M.basalt,0,-0.2,0,.1);floor(s,25,0.16,21,M.stone,0,0.24,0,.2);
     box(s,2.8,1.05,2.8,M.basalt,0,0.85,1.5);box(s,3.1,0.18,3.1,M.gold,0,1.47,1.5);pomegranate(s,0,2.2,1.5,0.7);
     for(const x of [-10,10]) for(const z of [-8,0,8]) column(s,x,z,5.4,0.27);
     box(s,22,0.65,1.3,M.bone,0,6.3,-8);box(s,22,0.14,1.4,M.gold,0,6.7,-8);
@@ -254,10 +273,14 @@ export function createMythScenes({ parent, webgl = true } = {}) {
       if(g.index){const flat=g.toNonIndexed();g.dispose();g=flat;}
       for(const name of Object.keys(g.attributes))if(!['position','normal'].includes(name))g.deleteAttribute(name);
       if(!g.getAttribute('normal'))g.computeVertexNormals();
-      if(!buckets.has(object.material))buckets.set(object.material,[]);buckets.get(object.material).push(g);originals.push(object);
+      // Keep each physical floor layer separate from equal-material props;
+      // merging by material alone would silently erase its painter order.
+      const key=object.material.uuid+':'+object.renderOrder;
+      if(!buckets.has(key))buckets.set(key,{material:object.material,order:object.renderOrder,parts:[]});
+      buckets.get(key).parts.push(g);originals.push(object);
     });
     originals.forEach(object=>object.removeFromParent());
-    for(const [m,parts] of buckets){const combined=geometry(mergeGeometries(parts,false));parts.forEach(g=>g.dispose());if(combined)mesh(stageRoot,combined,m);}
+    for(const {material:m,order,parts} of buckets.values()){const combined=geometry(mergeGeometries(parts,false));parts.forEach(g=>g.dispose());if(combined)mesh(stageRoot,combined,m).renderOrder=order;}
     occluders.push(stageRoot);
   }
   function update(elapsed=0) {

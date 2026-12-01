@@ -15,6 +15,21 @@ const results=[];
 const modes=[{id:'webgl-desktop',renderer:'webgl',viewport:{width:1280,height:800}},{id:'svg-mobile',renderer:'svg',viewport:{width:390,height:844},fallback:true}];
 const selectedModes=process.env.REALM_QA_MODE?modes.filter(mode=>mode.id===process.env.REALM_QA_MODE):modes;
 assert.ok(selectedModes.length,'Unknown REALM_QA_MODE');
+async function verifyOverviewLabels(page){
+  const measured=await page.locator('#landmark-labels .landmark-label').evaluateAll(nodes=>{
+    const labels=nodes.filter(el=>!el.hidden&&el.getClientRects().length&&getComputedStyle(el).visibility!=='hidden').map(el=>({id:el.dataset.landmark||el.title,rect:el.getBoundingClientRect()}));
+    const collisions=[];
+    for(let i=0;i<labels.length;i++)for(let j=i+1;j<labels.length;j++){
+      const a=labels[i].rect,b=labels[j].rect;
+      if(Math.min(a.right,b.right)>Math.max(a.left,b.left)&&Math.min(a.bottom,b.bottom)>Math.max(a.top,b.top))collisions.push([labels[i].id,labels[j].id]);
+    }
+    return {visible:labels.length,collisions,clipped:labels.filter(({rect:r})=>r.left<11.5||r.top<11.5||r.right>innerWidth-11.5||r.bottom>innerHeight-11.5).map(x=>x.id)};
+  });
+  assert.ok(measured.visible>=3,'Whole-world overview must retain useful landmark controls');
+  assert.deepEqual(measured.collisions,[],'Visible world labels must not overlap each other');
+  assert.deepEqual(measured.clipped,[],'Visible world labels must fit the viewport');
+  return measured.visible;
+}
 await mkdir('browser-qa',{recursive:true});
 let browser;
 try{
@@ -54,6 +69,7 @@ try{
       }
       await page.locator('#realm-travel').selectOption('overview');await ready();
       await page.screenshot({path:'browser-qa/'+mode.id+'-overview.png',timeout:90000});
+      const overviewLabels=await verifyOverviewLabels(page);
       // Every anchor, all 45 new views and the 27 retained phase-four views.
       // Earlier phases and all six living myths remain regression coverage.
       let views=1;
@@ -97,13 +113,19 @@ try{
         await page.locator('.myth-card[data-myth="'+episode.id+'"]').click();await ready();
         assert.ok(await page.locator('#myth-shot-title').isVisible());
         await page.screenshot({path:'browser-qa/'+mode.id+'-myth-'+episode.id+'.png',timeout:90000});views++;
+        if(['plouton','persephone'].includes(episode.id))for(const chapter of [1,2]){
+          const control=page.locator('[data-myth-control="chapter"][data-chapter="'+chapter+'"]');
+          await control.click();await ready();
+          assert.equal(await control.getAttribute('aria-current'),'step');
+          await page.screenshot({path:'browser-qa/'+mode.id+'-myth-'+episode.id+'-'+chapter+'.png',timeout:90000});views++;
+        }
         await page.locator('[data-myth-control="exit"]').click();await ready();
       }
       const atlas=await verifyAtlasExplorer({page,mode,ready});
       assert.equal(await page.locator('#world-canvas').getAttribute('data-motion'),'paused');
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Horizontal page overflow');
       assert.deepEqual(errors,[]);
-      results.push({mode:mode.id,renderer:mode.renderer,views,atlasCaptures:atlas.captures,captures:views+atlas.captures,atlas,anchors:WORLD_PLACES.length,newRegionalViews:45,retainedPhaseFourViews:27,myths:6,search:true,bookmarkReload:true,passed:true});
+      results.push({mode:mode.id,renderer:mode.renderer,views,atlasCaptures:atlas.captures,captures:views+atlas.captures,atlas,overviewLabels,anchors:WORLD_PLACES.length,newRegionalViews:45,retainedPhaseFourViews:27,myths:6,affectedMythViews:4,search:true,bookmarkReload:true,passed:true});
       console.log(mode.id,'passed');
     }catch(error){results.push({mode:mode.id,error:String(error),pageErrors:errors});await page.screenshot({path:'browser-qa/'+mode.id+'-failure.png',timeout:15000}).catch(()=>{});throw error;}
     finally{await context.close();}

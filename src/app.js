@@ -15,6 +15,7 @@ import { MYTH_EPISODES, mythEpisode } from './myth-episodes.js';
 import { MYTH_BRIDGES } from './myth-bridges.js';
 import { CHAPTER_BOOKMARK_KEY, CHAPTER_ROUTES, createChapterBookmarks } from './chapter-bookmarks.js';
 import { createSceneNavigation } from './scene-navigation.js';
+import { visibleLandmarkLabels } from './landmark-label-layout.js';
 
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
@@ -58,6 +59,7 @@ let audioContext;
 let destroyed = false;
 const labels = new Map();
 const mythLabels = new Map();
+const coreLandmarkIds = WORLD_PLACES.slice(0, 9).map(place => place.id);
 let labelPositions = [], labelLayoutFrame = 0;
 const labelOccluders = $$('.hud-header,.camera-tools,.intro-card,.world-navigation,.view-breadcrumb,.world-caption,.game-dock,.detail-panel,.scene-hint,.myth-player,.place-explorer');
 function positionLabels(positions = labelPositions) {
@@ -73,14 +75,13 @@ function positionLabels(positions = labelPositions) {
     if (!element) continue;
     element.style.left = `${canvasRect.left + x}px`; element.style.top = `${canvasRect.top + y}px`;
     element.hidden = !visible;
-    if (visible) placed.push(element);
+    if (visible) placed.push({id,element});
   }
-  for (const element of placed) {
-    const box = element.getBoundingClientRect();
-    const clipped = box.left < 12 || box.right > document.documentElement.clientWidth - 12 || box.top < 12 || box.bottom > document.documentElement.clientHeight - 12;
-    const covered = occluders.some(rect => box.left < rect.right + 6 && box.right > rect.left - 6 && box.top < rect.bottom + 6 && box.bottom > rect.top - 6);
-    element.hidden = clipped || covered;
-  }
+  const visibleIds = visibleLandmarkLabels(placed.map(({id,element}) => ({id,rect:element.getBoundingClientRect()})), {
+    width:document.documentElement.clientWidth, height:document.documentElement.clientHeight, occluders,
+    priorityIds:[focusedPlace,...coreLandmarkIds],
+  });
+  for (const {id,element} of placed) element.hidden = !visibleIds.has(id);
 }
 function scheduleLabelLayout() {
   if (labelLayoutFrame || destroyed) return;
