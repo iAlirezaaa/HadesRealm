@@ -229,6 +229,16 @@ export function createAtlasExplorer({ tr, local, esc, number, icon, onTravel, on
   function keydown(event) {
     event.stopPropagation();
     const target = event.target;
+    if (event.key === 'Tab') {
+      const controls = [...dialog.querySelectorAll('button,input,select,a[href],[tabindex]')]
+        .filter(node => node.tabIndex >= 0 && !node.disabled && node.getClientRects().length && getComputedStyle(node).visibility !== 'hidden');
+      const index = controls.indexOf(document.activeElement);
+      if (controls.length && (index < 0 || (event.shiftKey ? index === 0 : index === controls.length - 1))) {
+        event.preventDefault();
+        (event.shiftKey ? controls.at(-1) : controls[0]).focus();
+      }
+      return;
+    }
     if (event.key === 'Escape') {
       event.preventDefault();
       if (candidates.length) { candidates = []; find('#atlas-candidates').hidden = true; find('#atlas-map-stage').focus({ preventScroll: true }); }
