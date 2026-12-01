@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PHASE_FOUR_REGIONS, TAENARUM_COAST_WATERLINE } from './phase-four-layout.js';
+import { AVERNUS_GROUND_OUTLINE, AVERNUS_LAKE_OUTLINE, TAENARUM_WATER_OUTLINE } from './world-geography.js';
 export { BOUNDARY_VIEWS } from './boundary-cameras.js';
 
 // Taenarum: Apollodorus 2.5.12; Pausanias 3.25.4–6. Oceanus: Odyssey
@@ -71,7 +72,6 @@ export function createBoundaryEnvironments({ parent, webgl = true } = {}) {
   function polygon(p,points,y,m,order=0,holes=[]) {
     const g=own(new THREE.ShapeGeometry(shape(points,holes)));g.rotateX(-Math.PI/2);return mesh(p,g,m,0,y,0,[1,1,1],order);
   }
-  const ellipse=(rx,rz,cx=0,cz=0,n=40)=>Array.from({length:n},(_,i)=>{const a=i/n*Math.PI*2;return[cx+Math.cos(a)*rx,cz+Math.sin(a)*rz];});
   function land(p,id,outline,top,bottom,mat=M.earth,holes=[],wallBands=[[top,bottom,-3.3]]) {
     polygon(p,outline,top,mat,-3.2,holes);
     for(const [upper,lower,order]of wallBands){
@@ -148,7 +148,7 @@ export function createBoundaryEnvironments({ parent, webgl = true } = {}) {
     const s=stage('taenarum','taenarum-coast-and-sanctuary');
     const outline=[[-32,-9],[-24,-28],[6,-30],[28,-15],[30,10],[15,24],[-8,24],[-30,14]];
     land(s,'taenarum-coastal-ground',outline,0,-8,M.ash);
-    water(s,[[-36,13],[-30,14],[-8,24],[15,24],[33,12],[35,47],[-36,47]],TAENARUM_COAST_WATERLINE.y-s.position.y,M.sea,TAENARUM_COAST_WATERLINE.waterOrder);
+    water(s,TAENARUM_WATER_OUTLINE.map(([x,z])=>[x-s.position.x,z-s.position.z]),TAENARUM_COAST_WATERLINE.y-s.position.y,M.sea,TAENARUM_COAST_WATERLINE.waterOrder);
     for(const [x,z,h,sx,sz]of [[-20,-12,18,7,9],[1,-13,22,6,9],[-9,-24,23,17,8],[-28,-18,14,5,7],[18,-17,12,6,6]])rock(s,M.rock,x,h*.43,z,[sx,h*.57,sz]);
     rock(s,M.stone,-9,17,-13,[15,5.7,9]);
     box(s,12.5,13,.12,M.void,-9,6.4,-9.5);
@@ -242,10 +242,10 @@ export function createBoundaryEnvironments({ parent, webgl = true } = {}) {
   // Its ringed terrain is intentionally unlike the open coastal Taenarum scene.
   {
     const s=stage('avernus','avernus-closed-lake-and-descent');
-    const lakeOutline=ellipse(18.5,16.2,0,2),outer=ellipse(35,34);
+    const lakeOutline=AVERNUS_LAKE_OUTLINE.map(([x,z])=>[x-s.position.x,z-s.position.z]);
     // A small southeast tongue supports the entire incoming path, including
     // its connection point, without adding a bridge across the closed lake.
-    outer[5]=[26,29];
+    const outer=AVERNUS_GROUND_OUTLINE.map(([x,z])=>[x-s.position.x,z-s.position.z]);
     land(s,'avernus-enclosed-ground',outer,.30,-10,M.earth,[lakeOutline]);
     water(s,lakeOutline,.10,M.lake,-3.35);
     for(let i=0;i<18;i++){

@@ -72,7 +72,9 @@ export function createWorldRelief({world,roads,mesh,box,stone,mat,M,occluders,mo
     }
   }
   surface(roads,'continuous-road-decks',decks,roadMat,0);
-  surface(roads,'continuous-road-shoulders',shoulders,foot,0);
+  // Shoulders join terrain below the regional floors. Their buried lower
+  // faces must remain behind those floors in SVG as well as WebGL depth.
+  surface(roads,'continuous-road-shoulders',shoulders,foot,-3.45);
   surface(roads,'bridge-parapets',bridgeRails,roadMat,0);
   // Water ribbons meet the actual regional surfaces. Slightly raised banks
   // mask the former flat terrain at the outside edges, and continuous skirts

@@ -7,6 +7,7 @@ import { chromium } from 'playwright';
 import { WORLD_PLACES } from '../src/world-plan.js';
 import { regionExploration } from '../src/region-explorations.js';
 import { MYTH_EPISODES } from '../src/myth-episodes.js';
+import { verifyAtlasExplorer } from '../tests/atlas-browser-integration.mjs';
 
 const url='http://127.0.0.1:4173/';
 const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port','4173','--strictPort'],{stdio:'inherit'});
@@ -48,7 +49,7 @@ try{
       for(const layer of ['water','roads','relief']){
         const b=page.locator('[data-atlas-layer="'+layer+'"]'),g=page.locator('[data-layer="'+layer+'"]');
         assert.equal(await b.getAttribute('aria-pressed'),'true');await b.click();
-        assert.equal(await b.getAttribute('aria-pressed'),'false');assert.ok(await g.evaluate(el=>el.classList.contains('is-layer-hidden')));
+        assert.equal(await b.getAttribute('aria-pressed'),'false');assert.ok(await g.evaluateAll(nodes=>nodes.length>0&&nodes.every(el=>el.classList.contains('is-layer-hidden'))));
         await b.click();assert.equal(await b.getAttribute('aria-pressed'),'true');
       }
       await page.locator('#realm-travel').selectOption('overview');await ready();
@@ -84,7 +85,11 @@ try{
       assert.ok(await page.locator('[data-map-region="psyche-descent"]').evaluate(el=>el.classList.contains('is-current')));
       assert.equal(await page.locator('[data-place-view="2"]').getAttribute('aria-current'),'step');
       await openAtlas();
-      await page.locator('[data-map-region="dream-gates"]').click();
+      await page.locator('.minimap[data-open-atlas]').click();
+      await page.waitForFunction(()=>document.querySelector('#atlas-dialog')?.open);
+      await page.locator('#atlas-explorer-search').fill('dream-gates');
+      await page.locator('[data-atlas-place="dream-gates"]').click();
+      await page.locator('#atlas-travel').click();
       await page.waitForFunction(()=>document.querySelector('[data-map-region="dream-gates"]')?.classList.contains('is-current'));
       await ready();
       for(const episode of MYTH_EPISODES){
@@ -94,10 +99,11 @@ try{
         await page.screenshot({path:'browser-qa/'+mode.id+'-myth-'+episode.id+'.png',timeout:90000});views++;
         await page.locator('[data-myth-control="exit"]').click();await ready();
       }
+      const atlas=await verifyAtlasExplorer({page,mode,ready});
       assert.equal(await page.locator('#world-canvas').getAttribute('data-motion'),'paused');
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Horizontal page overflow');
       assert.deepEqual(errors,[]);
-      results.push({mode:mode.id,renderer:mode.renderer,views,anchors:WORLD_PLACES.length,newRegionalViews:45,retainedPhaseFourViews:27,myths:6,search:true,bookmarkReload:true,passed:true});
+      results.push({mode:mode.id,renderer:mode.renderer,views,atlasCaptures:atlas.captures,captures:views+atlas.captures,atlas,anchors:WORLD_PLACES.length,newRegionalViews:45,retainedPhaseFourViews:27,myths:6,search:true,bookmarkReload:true,passed:true});
       console.log(mode.id,'passed');
     }catch(error){results.push({mode:mode.id,error:String(error),pageErrors:errors});await page.screenshot({path:'browser-qa/'+mode.id+'-failure.png',timeout:15000}).catch(()=>{});throw error;}
     finally{await context.close();}
