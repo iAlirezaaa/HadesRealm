@@ -2,6 +2,8 @@
 // rendered controls and the scene's public evidence attributes, never an
 // injected passage state or a mocked visibility flag.
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { WORLD_PASSAGES, WORLD_THRESHOLDS, getPortal } from '../src/world-passages.js';
 import { CHAPTER_BOOKMARK_KEY } from '../src/chapter-bookmarks.js';
 
@@ -81,39 +83,144 @@ export async function verifyPassages({ page, mode, ready, evidence = { captures:
     return measured;
   };
   const checkPausedVisibility = async () => {
-    const before = await state(), cdp = await page.context().newCDPSession(page);
-    assert.equal(before.playing, 'false');
-    const observer = await page.evaluateHandle(() => {
-      const events = [];
-      const listen = event => events.push({ trusted: event.isTrusted, hidden: document.hidden,
-        progress: Number(document.querySelector('#world-canvas')?.dataset.passageProgress) });
-      document.addEventListener('visibilitychange', listen);
-      return { events, stop: () => document.removeEventListener('visibilitychange', listen) };
-    });
+    const original = await state(), browserType = page.context().browser().browserType();
+    assert.equal(original.playing, 'false');
+    const record = evidence.visibility = { context: 'separate-genuine-visibility', mechanism: 'foreground-tab-switch',
+      focusEmulation: false, renderer: mode.renderer, events: [], passed: false };
+    let host, browser, inspector, observer, nativePage;
     try {
-      // Chromium's native handler calls WasHidden before freezing. Unfreezing
-      // alone leaves the document hidden; foregrounding restores visibility.
-      await cdp.send('Page.setWebLifecycleState', { state: 'frozen' });
-      await delay(300);
-      await cdp.send('Page.setWebLifecycleState', { state: 'active' });
-      assert.equal(await page.evaluate(() => document.hidden), true, 'The browser must actually enter its hidden lifecycle');
-      await delay(300);
-      const hidden = await state();
+      // Ordinary Playwright pages enable focus emulation on their own CDP
+      // session. Chromium retains a visible capture handle for that session;
+      // freezing the page, or changing a second session, cannot test hiding.
+      // Use the official noDefaults/default-context pattern from Playwright's
+      // CD-034 test. Full headless Chrome supplies real foreground/background
+      // tabs. Playwright owns this temporary browser and profile for cleanup.
+      // https://playwright.dev/docs/api/class-browsertype#browser-type-connect-over-cdp
+      // https://github.com/microsoft/playwright/blob/main/tests/library/chromium/connect-over-cdp.spec.ts
+      host = await browserType.launch({ channel: 'chromium', headless: true, timeout: 30000,
+        args: ['--remote-debugging-port=0', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-dev-shm-usage'] });
+      inspector = await host.newBrowserCDPSession();
+      const { arguments: args } = await inspector.send('Browser.getBrowserCommandLine');
+      const profile = args.find(argument => argument.startsWith('--user-data-dir='))?.slice('--user-data-dir='.length);
+      assert.ok(profile, 'The dedicated browser must expose its temporary profile through the public CDP command');
+      let endpoint;
+      const deadline = Date.now() + 10000;
+      while (!endpoint && Date.now() < deadline) {
+        try {
+          const [port, socket] = (await readFile(join(profile, 'DevToolsActivePort'), 'utf8')).trim().split(/\r?\n/);
+          if (/^\d+$/.test(port) && socket?.startsWith('/devtools/browser/')) endpoint = 'http://127.0.0.1:' + port;
+        } catch (error) { if (error.code !== 'ENOENT') throw error; }
+        if (!endpoint) await delay(100);
+      }
+      assert.ok(endpoint, 'The genuine-visibility browser must start its CDP endpoint within ten seconds');
+      await inspector.detach(); inspector = null;
+      browser = await browserType.connectOverCDP(endpoint, { noDefaults: true, timeout: 30000 });
+      record.browser = browser.version();
+      const context = browser.contexts()[0];
+      assert.ok(context, 'noDefaults must operate on the existing default context');
+      // Do not create a new context: those receive Playwright focus overrides.
+      nativePage = context.pages()[0] || await context.newPage();
+      const background = await context.newPage(), errors = [];
+      nativePage.on('pageerror', error => errors.push(String(error)));
+      nativePage.setDefaultTimeout(90000);
+      await nativePage.setViewportSize(mode.viewport);
+      await nativePage.emulateMedia({ reducedMotion: 'reduce' });
+      if (mode.fallback) await nativePage.addInitScript(() => {
+        const original = HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+          if (['webgl', 'webgl2', 'experimental-webgl'].includes(type)) return null;
+          return original.call(this, type, ...args);
+        };
+      });
+      await nativePage.bringToFront();
+      await nativePage.goto(page.url(), { waitUntil: 'domcontentloaded' });
+      await nativePage.waitForFunction(() => document.querySelector('#world-canvas')?.getAttribute('aria-busy') === 'false' && document.querySelector('#loading')?.hidden);
+      assert.equal(await nativePage.locator('#world-canvas').getAttribute('data-renderer'), mode.renderer);
+      assert.equal(await nativePage.locator('#render-notice').evaluate(element => element.hidden), true);
+      await nativePage.locator('#passages-open').click();
+      await nativePage.locator('#panel-body [data-action="passage-start"][data-passage="' + original.id + '"]').click();
+      await nativePage.locator('#passage-player [data-passage-mode="walk"]').click();
+      await nativePage.locator('#passage-player [data-passage-control="next"]').click();
+      const read = () => nativePage.evaluate(() => {
+        const player = document.querySelector('#passage-player'), canvas = document.querySelector('#world-canvas');
+        return { id: canvas.dataset.passage, mode: canvas.dataset.passageMode, progress: Number(canvas.dataset.passageProgress),
+          floor: canvas.dataset.passageFloor.split(',').map(Number), playing: player.dataset.playing, hidden: document.hidden };
+      });
+      const play = nativePage.locator('#passage-player [data-passage-control="play"]');
+      const runThenPause = async () => {
+        const start = await read();
+        await play.click();
+        await nativePage.waitForFunction(progress => Number(document.querySelector('#world-canvas')?.dataset.passageProgress) > progress + .004, start.progress);
+        await play.click();
+        await nativePage.waitForFunction(() => document.querySelector('#passage-player')?.dataset.playing === 'false');
+        return read();
+      };
+      const before = await runThenPause();
+      assert.equal(before.hidden, false); assert.equal(before.playing, 'false');
+      assert.equal(before.id, original.id); assert.equal(before.mode, 'walk');
+      assert.ok(before.progress > 0 && before.progress < 1 && before.floor.every(Number.isFinite));
+      observer = await nativePage.evaluateHandle(() => {
+        const events = [];
+        const listen = event => events.push({ trusted: event.isTrusted, hidden: document.hidden,
+          visibilityState: document.visibilityState, progress: Number(document.querySelector('#world-canvas')?.dataset.passageProgress) });
+        document.addEventListener('visibilitychange', listen);
+        return { events, stop: () => document.removeEventListener('visibilitychange', listen) };
+      });
+      const switchTab = async hidden => {
+        await (hidden ? background : nativePage).bringToFront();
+        // requestAnimationFrame is intentionally suspended in a real hidden
+        // tab, so visibility polling must use a timer rather than rAF.
+        await nativePage.waitForFunction(expected => document.hidden === expected, hidden, { polling: 50, timeout: 10000 });
+        record.events = await observer.evaluate(value => value.events);
+      };
+      await switchTab(true);
+      assert.equal((await read()).hidden, true, 'The browser must actually enter its hidden lifecycle');
+      await delay(350);
+      const hidden = await read();
       assert.equal(hidden.progress, before.progress); assert.equal(hidden.playing, 'false');
       assert.ok(near(hidden.floor, before.floor), 'Hidden paused passage must not advance');
-      await page.bringToFront();
-      await page.waitForFunction(() => !document.hidden);
-      await settle();
-      const after = await state(), events = await observer.evaluate(record => record.events);
+      await switchTab(false); await delay(250);
+      const after = await read();
       assert.equal(after.progress, before.progress); assert.equal(after.playing, 'false');
       assert.ok(near(after.floor, before.floor), 'Foregrounding must preserve the user’s paused passage');
-      assert.ok(events.some(event => event.hidden) && events.some(event => !event.hidden));
-      assert.ok(events.every(event => event.trusted), 'Lifecycle proof must use native visibility events');
-      return { native: true, pausedProgress: before.progress, events };
-    } finally {
-      await cdp.send('Page.setWebLifecycleState', { state: 'active' });
+      record.pausedProgress = before.progress;
+
+      // Also prove that hiding stops a running route and returning resumes it,
+      // rather than merely observing an already-paused route stay still.
+      await play.click();
+      await nativePage.waitForFunction(progress => Number(document.querySelector('#world-canvas')?.dataset.passageProgress) > progress + .004, after.progress);
+      await switchTab(true);
+      const suspended = await read();
+      assert.equal(suspended.hidden, true);
+      await delay(350);
+      const held = await read();
+      assert.equal(held.hidden, true);
+      assert.equal(held.id, suspended.id); assert.equal(held.mode, suspended.mode);
+      assert.equal(held.progress, suspended.progress, 'A genuinely hidden running passage must hold its progress');
+      assert.deepEqual(held.floor, suspended.floor, 'A genuinely hidden running passage must hold its physical floor');
+      await switchTab(false);
+      await nativePage.waitForFunction(progress => Number(document.querySelector('#world-canvas')?.dataset.passageProgress) > progress + .004, suspended.progress);
+      await play.click();
+      await nativePage.waitForFunction(() => document.querySelector('#passage-player')?.dataset.playing === 'false');
+      record.runningProgress = { hidden: suspended.progress, resumed: (await read()).progress };
+      assert.ok(record.events.filter(event => event.hidden).length >= 2 && record.events.filter(event => !event.hidden).length >= 2);
+      assert.ok(record.events.every(event => event.trusted && event.visibilityState === (event.hidden ? 'hidden' : 'visible')), 'Lifecycle proof must use native visibility events');
+      assert.deepEqual(errors, []);
       await page.bringToFront();
-      await observer.evaluate(record => record.stop()); await observer.dispose(); await cdp.detach();
+      await page.waitForFunction(() => !document.hidden, undefined, { polling: 50, timeout: 10000 });
+      await settle();
+      assert.deepEqual(await state(), original, 'The separate lifecycle check must leave the screenshot context unchanged');
+      record.native = true; record.passed = true;
+      return record;
+    } finally {
+      // The CDP connection does not own Chrome; close it, then close the
+      // launching Playwright Browser so its process and temporary profile go.
+      if (observer && nativePage && !nativePage.isClosed()) {
+        await observer.evaluate(value => value.stop()).catch(() => {}); await observer.dispose().catch(() => {});
+      }
+      try { await browser?.close(); }
+      finally { try { await inspector?.detach(); } finally { await host?.close(); } }
+      await page.bringToFront();
     }
   };
 

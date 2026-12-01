@@ -1,6 +1,7 @@
 // Real player/scene integration. Camera views and performed moments are
 // independent; the existing six opening images and camera variants remain in
-// the main smoke, while these eight images expose the changed action beats.
+// the main smoke. Eight images expose the changed action beats; sixteen
+// separate images verify the refitted Orpheus/Sisyphus cameras at held cues.
 import assert from 'node:assert/strict';
 import { MYTH_EPISODES } from '../src/myth-episodes.js';
 
@@ -8,9 +9,10 @@ const CAPTURE_BEATS = {
   persephone: ['barren', 'growth'], orpheus: ['ascent', 'loss'],
   sisyphus: ['push', 'fall'], tantalus: ['drink', 'branch-loss'],
 };
+const FRAMING_BEATS = { orpheus: 'ascent', sisyphus: 'push' };
 const delay = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds));
 
-export async function verifyMythNarratives({ page, mode, ready, evidence = { captures: 0, episodes: [] } }) {
+export async function verifyMythNarratives({ page, mode, ready, evidence = { captures: 0, episodes: [], framingCaptures: 0, framingViews: [] } }) {
   const player = page.locator('#myth-player'), canvas = page.locator('#world-canvas');
   const control = name => player.locator('[data-myth-control="' + name + '"]');
   const chapter = index => player.locator('[data-myth-control="chapter"][data-chapter="' + index + '"]');
@@ -52,7 +54,8 @@ export async function verifyMythNarratives({ page, mode, ready, evidence = { cap
         if (node && !node.hidden && node.getClientRects().length && style.display !== 'none' && style.visibility !== 'hidden') panels[id] = rectOf(node);
       }
       const title = rectOf(element.querySelector('#myth-beat-title')), text = rectOf(element.querySelector('#myth-beat-text'));
-      return { viewport: { width: innerWidth, height: innerHeight }, panels, title, text,
+      return { viewport: { width: innerWidth, height: innerHeight }, language: document.documentElement.lang,
+        direction: document.documentElement.dir, panels, title, text,
         inside: box.left >= -1 && box.right <= innerWidth + 1 && box.top >= -1 && box.bottom <= innerHeight + 1,
         horizontalOverflow: element.scrollWidth > element.clientWidth + 1 || document.documentElement.scrollWidth > innerWidth + 1,
         readableMoment: title.width > 0 && title.height > 0 && text.width > 0 && text.height > 0 && title.left >= box.left && title.right <= box.right + 1 && title.top >= box.top - 1 && text.bottom <= box.bottom + 1 };
@@ -73,6 +76,62 @@ export async function verifyMythNarratives({ page, mode, ready, evidence = { cap
     await page.locator('#myth-beat-text').scrollIntoViewIfNeeded();
     await settle();
     const measured = await measure(); assertLayout(measured); return measured;
+  };
+  const setLanguage = async language => {
+    if (await page.locator('html').getAttribute('lang') !== language) await page.locator('#language').click();
+    await page.waitForFunction(language => document.documentElement.lang === language, language);
+    await ready();
+  };
+  const settleFraming = async () => {
+    await page.evaluate(async () => { await document.fonts.ready; });
+    await settle(); await ready();
+  };
+  const captureFramingVariants = async (episode, beatIndex) => {
+    const original = await state(), originalViewport = page.viewportSize();
+    const originalLanguage = await page.locator('html').getAttribute('lang');
+    const beat = episode.narrative.beats[beatIndex], initialCount = evidence.framingViews.length;
+    assert.equal(original.playing, 'false');
+    assert.equal(original.beat, FRAMING_BEATS[episode.id]);
+    const variants = [
+      { id: 'normal-fa', language: 'fa', viewport: originalViewport, shots: [1, 2] },
+      { id: 'normal-en', language: 'en', viewport: originalViewport, shots: [0, 1, 2] },
+      { id: 'fa-320x568', language: 'fa', viewport: { width: 320, height: 568 }, shots: [0, 1, 2] },
+    ];
+    try {
+      for (const variant of variants) {
+        const beforeLayout = await state();
+        await page.setViewportSize(variant.viewport); await setLanguage(variant.language); await settleFraming();
+        assert.deepEqual(await state(), beforeLayout, 'Language and viewport refitting must retain the held moment, time and camera selection');
+        for (const shot of variant.shots) {
+          const beforeCamera = await state();
+          await chapter(shot).click(); await ready(); await settleFraming();
+          const current = await verifyMoment(episode, beatIndex, shot, variant.language);
+          assert.deepEqual(current, { ...beforeCamera, shot }, 'Changing the fitted camera must not advance or seek the held narrative cue');
+          const hud = await revealMoment();
+          assert.deepEqual(hud.viewport, variant.viewport);
+          assert.equal(hud.language, variant.language);
+          assert.equal(hud.direction, variant.language === 'fa' ? 'rtl' : 'ltr');
+          for (const name of ['header', 'cameraTools', 'storyCard', 'navigation']) {
+            assert.ok(hud.panels[name]?.width > 0 && hud.panels[name]?.height > 0, 'The fitted camera evidence must contain actual ' + name + ' bounds');
+          }
+          const file = mode.id + '-framing-' + episode.id + '-' + beat.id + '-' + shot + '-' + variant.id + '.png';
+          await page.screenshot({ path: 'browser-qa/' + file, timeout: 90000 });
+          evidence.framingCaptures++;
+          evidence.framingViews.push({ file, myth: episode.id, variant: variant.id, ...current, ...hud });
+        }
+      }
+    } finally {
+      await page.setViewportSize(originalViewport); await setLanguage(originalLanguage);
+      await chapter(original.shot).click(); await ready(); await settleFraming();
+    }
+    assert.deepEqual(await state(), original, 'Restoring language, viewport and camera must preserve the original held story state');
+    assert.deepEqual(page.viewportSize(), originalViewport);
+    const restored = await revealMoment();
+    assert.deepEqual(restored.viewport, originalViewport);
+    assert.equal(restored.language, originalLanguage);
+    assert.equal(restored.direction, originalLanguage === 'fa' ? 'rtl' : 'ltr');
+    assert.equal(evidence.framingViews.length - initialCount, 8);
+    return true;
   };
 
   for (const episode of MYTH_EPISODES) {
@@ -109,6 +168,7 @@ export async function verifyMythNarratives({ page, mode, ready, evidence = { cap
         await page.screenshot({ path: 'browser-qa/' + file, timeout: 90000 });
         evidence.captures++; record.views.push({ file, ...current, ...hud });
       }
+      if (FRAMING_BEATS[episode.id] === beat.id) record.framingVariantsRestored = await captureFramingVariants(episode, index);
     }
     assert.equal(await control('beat-next').isDisabled(), true, 'The last moment must not silently wrap to the first');
     const held = await state(); await delay(250);
@@ -153,5 +213,7 @@ export async function verifyMythNarratives({ page, mode, ready, evidence = { cap
   }
   assert.equal(evidence.episodes.reduce((sum, item) => sum + item.beats.length, 0), 36);
   assert.equal(evidence.captures, 8);
+  assert.equal(evidence.framingCaptures, 16);
+  assert.equal(evidence.framingViews.length, 16);
   evidence.passed = true; return evidence;
 }

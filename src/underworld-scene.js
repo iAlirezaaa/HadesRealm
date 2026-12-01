@@ -11,7 +11,7 @@ import { REGIONS, WORLD_BOUNDS, WORLD_METRICS, RIVER, riverCenterZ, PROCESSION_R
 import { createUnderworldPopulation } from './underworld-population.js';
 import { createSovereignArchitecture } from './underworld-architecture.js';
 import { createMythScenes } from './myth-scenes.js';
-import { fitPersephoneShot, largestHudFreeRect } from './myth-framing.js';
+import { fitPersephoneShot, fitOrpheusShot, fitSisyphusShot, largestHudFreeRect } from './myth-framing.js';
 import { WORLD_PORTALS, getPassage, samplePassage, passageOverview, passageSurfaceView } from './world-passages.js';
 import { createPassageEnvironments } from './passage-environments.js';
 import { createPassageState } from './passage-state.js';
@@ -764,7 +764,7 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   }
   function mythPose(id,shotIndex) {
     const shot=mythEpisode(id)?.shots[shotIndex]; if(!shot?.camera)return null;
-    if(id==='persephone'&&(shotIndex===1||shotIndex===2)) {
+    if(['orpheus','sisyphus'].includes(id)||(id==='persephone'&&(shotIndex===1||shotIndex===2))) {
       const player=document.getElementById('myth-player');
       // Initial onFocus precedes the story card's render. The caller's bounded
       // post-render refit reads its final size, including translated captions.
@@ -775,7 +775,8 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
           const rect=element.getBoundingClientRect();if(!rect.width||!rect.height)continue;
           occluders.push({left:rect.left-canvasRect.left,right:rect.right-canvasRect.left,top:rect.top-canvasRect.top,bottom:rect.bottom-canvasRect.top});
         }
-        const fitted=fitPersephoneShot({shotIndex,width,height,fov:camera.fov,occluders});
+        const fit=id==='orpheus'?fitOrpheusShot:id==='sisyphus'?fitSisyphusShot:fitPersephoneShot;
+        const fitted=fit({shotIndex,width,height,fov:camera.fov,occluders});
         if(fitted){camera.setViewOffset(width,height,fitted.offsetX,fitted.offsetY,width,height);return fitted;}
       }
     }
@@ -916,7 +917,8 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   function refitMyth() {
     const player=document.getElementById('myth-player');
     if(destroyed||cameraView!=='myth'||!mythView||!player||player.hidden||getComputedStyle(player).display==='none')return false;
-    if(width/height>=.85&&(mythView.id!=='persephone'||![1,2].includes(mythView.shotIndex)))return false;
+    const needsDesktopFit=['orpheus','sisyphus'].includes(mythView.id)||(mythView.id==='persephone'&&[1,2].includes(mythView.shotIndex));
+    if(width/height>=.85&&!needsDesktopFit)return false;
     const next=mythPose(mythView.id,mythView.shotIndex);if(!next)return false;
     pose(next.position,next.target);return true;
   }

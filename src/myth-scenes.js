@@ -281,10 +281,12 @@ export function createMythScenes({ parent, webgl = true } = {}) {
   }
   // ORPHEUS — a readable path, the lyre, and two figures with a fragile distance.
   {
-    const s=stage('orpheus');box(s,33,0.55,13,M.basalt,0,-0.06,0);box(s,31,0.12,5.6,M.stone,0,0.28,0);
+    const s=stage('orpheus'),[platformWidth,platformDepth]=MYTH_LAYOUTS.orpheus.platform;
+    box(s,platformWidth,0.55,platformDepth,M.basalt,0,-0.06,0);box(s,31,0.12,5.6,M.stone,0,0.28,0);
     for(const x of [-14,-7,0,7,14]) column(s,x,-4.9,6.3,0.3);
     box(s,31,0.65,1.5,M.bone,0,7.05,-4.9);box(s,31,0.12,1.6,M.gold,0,7.45,-4.9);
-    for(const x of [-14,14]) {box(s,0.6,6.8,1.2,M.basalt,x,3.7,2.3);box(s,0.17,6.8,1.28,M.gold,x,3.7,2.3);}
+    // Keep the foreground piers on the platform edge, clear of Eurydice's full walk.
+    for(const x of [-16,16]) {box(s,0.6,6.8,1.2,M.basalt,x,3.7,2.3);box(s,0.17,6.8,1.28,M.gold,x,3.7,2.3);}
     for(let i=0;i<12;i++) box(s,1.4,0.05,3.3,M.bone,-14+i*2.5,0.37,0);
     const figures=moving('orpheus','last-glance');const singer=actor(figures,{name:'Orpheus',height:2.65,robe:M.bone});const beloved=actor(figures,{name:'Eurydice',height:2.5,shade:true});
     const lyre=new THREE.Group();lyre.name='Orpheus-lyre';lyre.position.set(-0.05,0.27,0.3);singer.leftHand.add(lyre);singer.leftArm.rotation.x=-0.65;

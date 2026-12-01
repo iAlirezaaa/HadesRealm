@@ -4,13 +4,15 @@ import { createHash } from 'node:crypto';
 import * as THREE from 'three';
 import { createWorldRelief } from '../src/world-relief.js';
 
-// Captured before correcting only the winding: geometry positions and counts
-// must survive the normal fix, including the 17 repaired approach profiles.
+// The winding fix retains these positions/counts. The connected terrain's
+// baseline additionally includes the bounded 4.8 Orpheus court and adjoining
+// Mourning Fields road excavations;
+// orpheus-relief.test.mjs verifies its original outside heights separately.
 const previousGeometry={
   "continuous-road-decks": [11466, "d4bcbe6a21c6c8606c45b11bc45d91fad2d662ea51283b0e2b62a65e818afbee"],
   "continuous-road-shoulders": [22932, "ec38f4fc0840ad701f6fe2ead3d75075914c5d3f9ba8ff1de6474d6821a1eaf2"],
   "bridge-parapets": [1356, "74f5fa49e4a0cc14ec0eadc569b66d1bb6ba67557fd3c3e9b3bee027216cda76"],
-  "connected-terrain-relief": [50064, "a438a1a166d4f43d4dc38c63477f52e3982b65653deb3c4414bac87889b85ddf"],
+  "connected-terrain-relief": [51438, "a4bbaf4b6973a16da815bf45fc221b8232c00a2f8138c3796cba68a0969cf43b"],
   "cocytus-headwaters": [84, "876add650397c7bb6a7b8fea48c16a63972b7b2b538a5cca0c74cb819f6c11c6"],
   "cocytus-headwaters-banks": [336, "121e38066850295a5fed7b84491b263904e8439e8ad278a902faa4470aaff644"],
   "cocytus-to-acheron": [366, "9feb92efa638c3d2c225747cab9501b105d5729c930025ddaf79b6e012731b57"],

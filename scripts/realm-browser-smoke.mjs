@@ -62,7 +62,7 @@ try{
       const original=HTMLCanvasElement.prototype.getContext;
       HTMLCanvasElement.prototype.getContext=function(type,...args){if(type==='webgl'||type==='webgl2'||type==='experimental-webgl')return null;return original.call(this,type,...args);};
     });
-    const page=await context.newPage(),errors=[],mythCameraEvidence=[],passageEvidence={captures:0,routes:[]},narrativeEvidence={captures:0,episodes:[]};
+    const page=await context.newPage(),errors=[],mythCameraEvidence=[],passageEvidence={captures:0,routes:[]},narrativeEvidence={captures:0,episodes:[],framingCaptures:0,framingViews:[]};
     page.on('pageerror',error=>errors.push(String(error)));
     page.on('console',message=>{if(message.type()==='error'&&message.text().includes('Hades Realm could not render'))errors.push(message.text());});
     page.setDefaultTimeout(90000);
@@ -196,12 +196,12 @@ try{
       assert.equal(views+atlas.captures,110);
       const passages=await verifyPassages({page,mode,ready,evidence:passageEvidence});
       const narratives=await verifyMythNarratives({page,mode,ready,evidence:narrativeEvidence});
-      const captures=views+atlas.captures+passages.captures+narratives.captures;
-      assert.equal(captures,133,'All110 retained views plus15 passage views and8 action moments must be captured');
+      const captures=views+atlas.captures+passages.captures+narratives.captures+narratives.framingCaptures;
+      assert.equal(captures,149,'All110 retained views plus15 passage views,8 action moments and16 fitted-camera variants must be captured');
       assert.equal(await page.locator('#world-canvas').getAttribute('data-motion'),'paused');
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Horizontal page overflow');
       assert.deepEqual(errors,[]);
-      results.push({mode:mode.id,renderer:mode.renderer,views,atlasCaptures:atlas.captures,passageCaptures:passages.captures,narrativeCaptures:narratives.captures,captures,atlas,passages,narratives,overviewLabels,anchors:WORLD_PLACES.length,newRegionalViews:45,retainedPhaseFourViews:27,myths:6,affectedMythViews:4,mythFramingVariantViews,mythCameraEvidence,search:true,bookmarkReload:true,passed:true});
+      results.push({mode:mode.id,renderer:mode.renderer,views,atlasCaptures:atlas.captures,passageCaptures:passages.captures,narrativeCaptures:narratives.captures,narrativeFramingCaptures:narratives.framingCaptures,captures,atlas,passages,narratives,overviewLabels,anchors:WORLD_PLACES.length,newRegionalViews:45,retainedPhaseFourViews:27,myths:6,affectedMythViews:4,mythFramingVariantViews,mythCameraEvidence,search:true,bookmarkReload:true,passed:true});
       console.log(mode.id,'passed');
     }catch(error){results.push({mode:mode.id,error:String(error),pageErrors:errors,mythCameraEvidence,passages:passageEvidence,narratives:narrativeEvidence});await page.screenshot({path:'browser-qa/'+mode.id+'-failure.png',timeout:15000}).catch(()=>{});throw error;}
     finally{await context.close();}

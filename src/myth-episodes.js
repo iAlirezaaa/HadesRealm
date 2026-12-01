@@ -13,7 +13,7 @@ const frozen = value => {
 export const MYTH_LAYOUTS = frozen({
   plouton: { position:[20,28,-130], footprint:[26,18] },
   persephone: { position:[88,3.6,-113], footprint:[28,24] },
-  orpheus: { position:[-130,3.6,-78], footprint:[34,16] },
+  orpheus: { position:[-130,3.6,-78], footprint:[34,16], platform:[33,13] },
   sisyphus: { position:[101,3.6,-53], footprint:[22,20] },
   tantalus: { position:[155,3.6,-52], footprint:[22,20] },
   ixion: { position:[196,3.6,-24], footprint:[18,18] },

@@ -10,6 +10,11 @@ export function createPassageEnvironments({parent,webgl=true}={}) {
   if(!parent?.isObject3D)throw new TypeError('Passages need a Three.js parent.');
   const root=new THREE.Group();root.name='world-passage-environments';parent.add(root);
   const staticRoot=new THREE.Group();staticRoot.name='passage-static-sections';root.add(staticRoot);
+  // The covered WebGL vault blocks the exterior sun and its downward faces
+  // receive the hemisphere's almost-black ground colour. A steady warm fill
+  // keeps the interior stone legible; exterior/section lighting is untouched.
+  const interiorFill=webgl?new THREE.AmbientLight('#c9bfa6',1.1):null;
+  if(interiorFill){interiorFill.name='covered-passage-interior-fill';interiorFill.visible=false;root.add(interiorFill);}
   const geometries=new Set(),materials=new Set(),occluders=[],motionRoots=[],surfaces=new Map(),routes=new Map();
   let disposed=false,clock=0,mode='underworld',activeId=WORLD_PASSAGES[0].id,progress=0,cursorEnabled=true;
   const own=g=>{geometries.add(g);return g;};
@@ -274,6 +279,7 @@ export function createPassageEnvironments({parent,webgl=true}={}) {
     if(disposed)return false;if(!['underworld','surface','section','interior'].includes(next))return false;
     if(getPassage(id))activeId=id;mode=next;root.visible=mode!=='underworld';
     const passage=getPassage(activeId),surfacePort=[getPortal(passage.from),getPortal(passage.to)].find(p=>p.levelId==='surface');
+    if(interiorFill)interiorFill.visible=mode==='interior'&&passage.floorKind!=='retained-treads';
     for(const [key,g]of surfaces)g.visible=!!surfacePort&&key===surfacePort.id;
     for(const [key,r]of routes){
       r.root.visible=key===activeId&&(mode==='section'||mode==='interior'||(mode==='surface'&&!surfacePort));
