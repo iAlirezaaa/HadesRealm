@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { worldShadowSettings } from './world-shadow.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SVGRenderer } from 'three/addons/renderers/SVGRenderer.js';
@@ -10,6 +11,7 @@ import { REGIONS, WORLD_BOUNDS, WORLD_METRICS, RIVER, riverCenterZ, PROCESSION_R
 import { createUnderworldPopulation } from './underworld-population.js';
 import { createSovereignArchitecture } from './underworld-architecture.js';
 import { createMythScenes } from './myth-scenes.js';
+import { fitPersephoneShot } from './myth-framing.js';
 import { createShadesLandscape } from './shades-landscape.js';
 import { createShadesWaters } from './shades-waters.js';
 import { createDepthsEnvironments } from './depths-environments.js';
@@ -70,7 +72,7 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   canvas.dataset.renderer = webgl ? 'webgl' : 'svg';
   renderer.setPixelRatio(pixelRatio); renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
-  if (webgl) { renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; }
+  if (webgl) { renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; }
 
   const camera = new THREE.PerspectiveCamera(WORLD_CAMERA.desktopFov, 1, 0.2, WORLD_CAMERA.far);
   const overviewTarget = new THREE.Vector3(-47, 1, -39);
@@ -102,7 +104,13 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   sun.position.set(-140, 255, 165); sun.castShadow = webgl;
   sun.shadow.mapSize.set(mobile.matches ? 1024 : 2048, mobile.matches ? 1024 : 2048);
   Object.assign(sun.shadow.camera, { left: -255, right: 255, top: 255, bottom: -255, near: 1, far: 850 });
-  sun.shadow.camera.updateProjectionMatrix(); sun.shadow.normalBias = 0.06; sun.shadow.bias = -0.0002;
+  sun.shadow.camera.updateProjectionMatrix();
+  Object.assign(sun.shadow,worldShadowSettings({
+    mapSize:sun.shadow.mapSize.x,
+    cameraSpan:sun.shadow.camera.right-sun.shadow.camera.left,
+    depthRange:sun.shadow.camera.far-sun.shadow.camera.near,
+    lightDirection:sun.position.clone().sub(sun.target.position).toArray(),
+  }));
   scene.add(sun);
   const rim = new THREE.DirectionalLight('#bea77b', webgl ? 1.1 : 0.3); rim.position.set(175, 190, -245); scene.add(rim);
   if (!webgl) scene.add(new THREE.AmbientLight('#858a7b',0.52));
@@ -730,6 +738,21 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   }
   function mythPose(id,shotIndex) {
     const shot=mythEpisode(id)?.shots[shotIndex]; if(!shot?.camera)return null;
+    if(id==='persephone'&&(shotIndex===1||shotIndex===2)) {
+      const player=document.getElementById('myth-player');
+      // Initial onFocus precedes the story card's render. The caller's bounded
+      // post-render refit reads its final size, including translated captions.
+      if(player&&!player.hidden&&getComputedStyle(player).display!=='none') {
+        const canvasRect=canvas.getBoundingClientRect(),occluders=[];
+        for(const element of document.querySelectorAll('.hud-header,.camera-tools,#world-navigation,#myth-player,.game-dock')) {
+          const style=getComputedStyle(element);if(element.hidden||style.display==='none'||style.visibility==='hidden')continue;
+          const rect=element.getBoundingClientRect();if(!rect.width||!rect.height)continue;
+          occluders.push({left:rect.left-canvasRect.left,right:rect.right-canvasRect.left,top:rect.top-canvasRect.top,bottom:rect.bottom-canvasRect.top});
+        }
+        const fitted=fitPersephoneShot({shotIndex,width,height,fov:camera.fov,occluders});
+        if(fitted){camera.setViewOffset(width,height,fitted.offsetX,fitted.offsetY,width,height);return fitted;}
+      }
+    }
     const target=new THREE.Vector3(...shot.camera.target),position=new THREE.Vector3(...shot.camera.position);
     const offset=position.clone().sub(target),aspect=width/height;
     if(aspect<.85) {
@@ -751,6 +774,12 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     const next=mythPose(id,shotIndex);if(!next)return false;
     mythView={id,shotIndex};regionViewIndex=null;focused=null;cameraView='myth';select(null);hoverRing.visible=false;
     pose(next.position,next.target);onViewChange?.(null);return true;
+  }
+  function refitMyth() {
+    const player=document.getElementById('myth-player');
+    if(destroyed||cameraView!=='myth'||mythView?.id!=='persephone'||![1,2].includes(mythView.shotIndex)||!player||player.hidden||getComputedStyle(player).display==='none')return false;
+    const next=mythPose(mythView.id,mythView.shotIndex);if(!next)return false;
+    pose(next.position,next.target);return true;
   }
   function resetCamera() {
     mythView=null; regionViewIndex=null; camera.clearViewOffset(); focused = null; cameraView = 'overview'; pose(overviewPosition(), overviewTarget);
@@ -923,5 +952,5 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     materials.forEach((material) => { if (!disposedMaterials.has(material)) material.dispose(); }); renderer.dispose?.(); fallbackElement?.remove();
     delete canvas.dataset.renderer; delete canvas.dataset.motion; delete canvas.dataset.navigation;
   }
-  return { select, focus, focusMyth, focusRegionView, resetCamera, zoom, pan, setNavigationMode, setMotion, setPaused, destroy, getInfo };
+  return { select, focus, focusMyth, refitMyth, focusRegionView, resetCamera, zoom, pan, setNavigationMode, setMotion, setPaused, destroy, getInfo };
 }

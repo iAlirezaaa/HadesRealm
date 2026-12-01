@@ -30,6 +30,22 @@ async function verifyOverviewLabels(page){
   assert.deepEqual(measured.clipped,[],'Visible world labels must fit the viewport');
   return measured.visible;
 }
+async function measureMythCameraHud(page){
+  return page.evaluate(()=>{
+    const rectOf=element=>{
+      const {x,y,left,top,right,bottom,width,height}=element.getBoundingClientRect();
+      return {x,y,left,top,right,bottom,width,height};
+    };
+    const canvas=rectOf(document.querySelector('#world-canvas'));
+    const hud=Object.fromEntries(Object.entries({header:'.hud-header',cameraTools:'.camera-tools',worldNavigation:'#world-navigation',storyCard:'#myth-player',navigation:'.game-dock'}).map(([name,selector])=>{
+      const element=document.querySelector(selector),style=element&&getComputedStyle(element);
+      const visible=Boolean(element&&!element.hidden&&element.getClientRects().length&&style.display!=='none'&&style.visibility!=='hidden'&&Number(style.opacity)!==0);
+      const rect=visible?rectOf(element):null;
+      return [name,{selector,visible,rect,canvasRect:rect?{left:rect.left-canvas.left,top:rect.top-canvas.top,right:rect.right-canvas.left,bottom:rect.bottom-canvas.top,width:rect.width,height:rect.height}:null}];
+    }));
+    return {viewport:{width:innerWidth,height:innerHeight},language:document.documentElement.lang,direction:document.documentElement.dir,canvas,hud,chapter:Number(document.querySelector('[data-myth-control="chapter"][aria-current="step"]')?.dataset.chapter),title:document.querySelector('#myth-shot-title')?.textContent};
+  });
+}
 await mkdir('browser-qa',{recursive:true});
 let browser;
 try{
@@ -44,7 +60,7 @@ try{
       const original=HTMLCanvasElement.prototype.getContext;
       HTMLCanvasElement.prototype.getContext=function(type,...args){if(type==='webgl'||type==='webgl2'||type==='experimental-webgl')return null;return original.call(this,type,...args);};
     });
-    const page=await context.newPage(),errors=[];
+    const page=await context.newPage(),errors=[],mythCameraEvidence=[];
     page.on('pageerror',error=>errors.push(String(error)));
     page.on('console',message=>{if(message.type()==='error'&&message.text().includes('Hades Realm could not render'))errors.push(message.text());});
     page.setDefaultTimeout(90000);
@@ -53,6 +69,28 @@ try{
       const ready=async()=>{
         await page.waitForFunction(()=>document.querySelector('#world-canvas')?.getAttribute('aria-busy')==='false'&&document.querySelector('#loading')?.hidden);
         assert.equal(await page.locator('#render-notice').evaluate(el=>el.hidden),true);
+      };
+      let mythFramingVariantViews=0;
+      const capturePersephone=async({chapter,variant,language,viewport,file})=>{
+        // Language and viewport changes refit the active shot through the real
+        // app hook. Measure only after fonts, ResizeObserver and paint settle.
+        await page.evaluate(async()=>{await document.fonts.ready;await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));});
+        await ready();
+        const measured=await measureMythCameraHud(page);
+        assert.deepEqual(measured.viewport,viewport);
+        assert.equal(measured.language,language);
+        assert.equal(measured.direction,language==='fa'?'rtl':'ltr');
+        assert.equal(measured.chapter,chapter);
+        assert.equal(measured.title,MYTH_EPISODES.find(episode=>episode.id==='persephone').shots[chapter].title[language]);
+        for(const name of ['header','cameraTools','storyCard','navigation'])assert.equal(measured.hud[name].visible,true,name+' must be measured in the live story view');
+        for(const {visible,rect} of Object.values(measured.hud))if(visible)assert.ok(Object.values(rect).every(Number.isFinite)&&rect.width>0&&rect.height>0,'HUD bounds must be real, finite rectangles');
+        await page.screenshot({path:'browser-qa/'+file,timeout:90000});
+        mythCameraEvidence.push({file,myth:'persephone',variant,...measured});
+      };
+      const setLanguage=async language=>{
+        if(await page.locator('html').getAttribute('lang')!==language)await page.locator('#language').click();
+        await page.waitForFunction(language=>document.documentElement.lang===language,language);
+        await ready();
       };
       await ready();
       assert.equal(await page.locator('#world-canvas').getAttribute('data-renderer'),mode.renderer);
@@ -117,17 +155,43 @@ try{
           const control=page.locator('[data-myth-control="chapter"][data-chapter="'+chapter+'"]');
           await control.click();await ready();
           assert.equal(await control.getAttribute('aria-current'),'step');
-          await page.screenshot({path:'browser-qa/'+mode.id+'-myth-'+episode.id+'-'+chapter+'.png',timeout:90000});views++;
+          const file=mode.id+'-myth-'+episode.id+'-'+chapter+'.png';
+          if(episode.id==='persephone')await capturePersephone({chapter,variant:'normal-fa',language:'fa',viewport:mode.viewport,file});
+          else await page.screenshot({path:'browser-qa/'+file,timeout:90000});
+          views++;
+        }
+        if(episode.id==='persephone'){
+          const originalViewport=page.viewportSize(),originalLanguage=await page.locator('html').getAttribute('lang');
+          try{
+            for(const variant of [{id:'normal-en',language:'en',viewport:originalViewport,suffix:'en'},{id:'small-portrait-fa',language:'fa',viewport:{width:320,height:568},suffix:'fa-320x568'}]){
+              await page.setViewportSize(variant.viewport);await setLanguage(variant.language);
+              for(const chapter of [1,2]){
+                const control=page.locator('[data-myth-control="chapter"][data-chapter="'+chapter+'"]');
+                await control.click();await ready();
+                assert.equal(await control.getAttribute('aria-current'),'step');
+                await capturePersephone({...variant,variant:variant.id,chapter,file:mode.id+'-myth-persephone-'+chapter+'-'+variant.suffix+'.png'});
+                views++;mythFramingVariantViews++;
+              }
+            }
+          }finally{
+            await page.setViewportSize(originalViewport);await setLanguage(originalLanguage);
+          }
+          assert.deepEqual(page.viewportSize(),mode.viewport);
+          assert.equal(await page.locator('html').getAttribute('lang'),'fa');
         }
         await page.locator('[data-myth-control="exit"]').click();await ready();
       }
+      assert.equal(mythFramingVariantViews,4);
+      assert.equal(mythCameraEvidence.length,6);
+      assert.equal(views,105,'All retained scenes and four new framing variants must be captured');
       const atlas=await verifyAtlasExplorer({page,mode,ready});
+      assert.equal(views+atlas.captures,110);
       assert.equal(await page.locator('#world-canvas').getAttribute('data-motion'),'paused');
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Horizontal page overflow');
       assert.deepEqual(errors,[]);
-      results.push({mode:mode.id,renderer:mode.renderer,views,atlasCaptures:atlas.captures,captures:views+atlas.captures,atlas,overviewLabels,anchors:WORLD_PLACES.length,newRegionalViews:45,retainedPhaseFourViews:27,myths:6,affectedMythViews:4,search:true,bookmarkReload:true,passed:true});
+      results.push({mode:mode.id,renderer:mode.renderer,views,atlasCaptures:atlas.captures,captures:views+atlas.captures,atlas,overviewLabels,anchors:WORLD_PLACES.length,newRegionalViews:45,retainedPhaseFourViews:27,myths:6,affectedMythViews:4,mythFramingVariantViews,mythCameraEvidence,search:true,bookmarkReload:true,passed:true});
       console.log(mode.id,'passed');
-    }catch(error){results.push({mode:mode.id,error:String(error),pageErrors:errors});await page.screenshot({path:'browser-qa/'+mode.id+'-failure.png',timeout:15000}).catch(()=>{});throw error;}
+    }catch(error){results.push({mode:mode.id,error:String(error),pageErrors:errors,mythCameraEvidence});await page.screenshot({path:'browser-qa/'+mode.id+'-failure.png',timeout:15000}).catch(()=>{});throw error;}
     finally{await context.close();}
   }
 }finally{

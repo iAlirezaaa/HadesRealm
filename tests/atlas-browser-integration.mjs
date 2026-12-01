@@ -42,6 +42,73 @@ export async function verifyAtlasExplorer({ page, mode, ready }) {
     assert.ok(after.every(Number.isFinite) && after[2] > 0 && after[3] > 0, 'Atlas viewport must stay finite');
     return after;
   };
+  const checkTouchGestures = async () => {
+    const cdp = await page.context().newCDPSession(page);
+    const originalTouchPoints = await page.evaluate(() => navigator.maxTouchPoints);
+    const observed = await stage.evaluateHandle(element => {
+      const events = [], types = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'];
+      const record = event => { if (event.pointerType === 'touch') events.push({ type: event.type, id: event.pointerId, trusted: event.isTrusted, x: event.clientX, y: event.clientY }); };
+      types.forEach(type => element.addEventListener(type, record, { passive: true }));
+      return { events, stop: () => types.forEach(type => element.removeEventListener(type, record)) };
+    });
+    let active = false;
+    const touch = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+    try {
+      await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 2 });
+      const bounds = await stage.boundingBox(), cx = bounds.x + bounds.width / 2, cy = bounds.y + bounds.height / 2;
+      const half = Math.min(40, bounds.width * .15);
+      const fingers = scale => [{ id: 1, x: cx - half * scale, y: cy }, { id: 2, x: cx + half * scale, y: cy }];
+      const initial = await viewBox();
+      await touch('touchStart', fingers(1)); active = true;
+      const down = await observed.evaluate(state => state.events.filter(event => event.type === 'pointerdown'));
+      assert.equal(down.length, 2, 'The map must receive two actual touch pointers');
+      assert.equal(new Set(down.map(event => event.id)).size, 2, 'The pinch must hold two distinct pointer IDs');
+      assert.ok(down.every(event => event.trusted), 'Pinch input must be browser-trusted');
+      const expanded = await changeMap(async () => {
+        for (let step = 1; step <= 4; step++) await touch('touchMove', fingers(1 + .35 * step / 4));
+        await settleUi();
+      });
+      assert.ok(expanded[2] < initial[2] * .95, 'Spreading two fingers must zoom into the map');
+      const contracted = await changeMap(async () => {
+        for (let step = 1; step <= 4; step++) await touch('touchMove', fingers(1.35 - .25 * step / 4));
+        await settleUi();
+      });
+      assert.ok(contracted[2] > expanded[2] * 1.05, 'Bringing two fingers together must zoom out');
+      const [remaining, lifted] = fingers(1.1);
+      // Chromium's default CreateWebTouchEvents path releases the listed ID;
+      // an empty touchEnd releases every ID. Keep the left pointer held down.
+      // https://chromium.googlesource.com/chromium/src/+/refs/heads/main/content/browser/devtools/protocol/input_handler.cc
+      await touch('touchEnd', [lifted]);
+      await settleUi();
+      const afterLift = await observed.evaluate(state => state.events.filter(event => event.type === 'pointerup'));
+      assert.equal(afterLift.length, 1, 'Lifting one finger must leave the other pointer active');
+      assert.equal(afterLift[0].id, down.find(event => event.x > cx).id);
+      const released = await viewBox();
+      assert.ok(released.every((value, index) => Math.abs(value - contracted[index]) < .01), 'Lifting one finger must not jump the map');
+      const panned = await changeMap(async () => {
+        for (let step = 1; step <= 3; step++) await touch('touchMove', [{ ...remaining, x: remaining.x - 24 * step / 3, y: remaining.y + 18 * step / 3 }]);
+        await settleUi();
+      });
+      assert.ok(Math.hypot(panned[0] - released[0], panned[1] - released[1]) > 1, 'The remaining finger must continue panning without a new touchStart');
+      assert.ok(Math.abs(panned[2] - released[2]) < .01 && Math.abs(panned[3] - released[3]) < .01, 'One-finger continuation must preserve zoom');
+      await touch('touchEnd', []); active = false;
+      const events = await observed.evaluate(state => state.events);
+      assert.equal(events.filter(event => event.type === 'pointerdown').length, 2);
+      assert.equal(events.filter(event => event.type === 'pointerup').length, 2);
+      assert.equal(events.filter(event => event.type === 'pointercancel').length, 0);
+      assert.ok(events.every(event => event.trusted));
+      assert.equal(await page.locator('[data-atlas-place="palace"]').getAttribute('aria-pressed'), 'true', 'A pinch or continuing drag must not select a new place');
+      assert.equal(await page.locator('#atlas-candidates').isVisible(), false);
+      return { trusted: true, pointers: 2, zoomWidths: [initial[2], expanded[2], contracted[2]], remainingPointerPan: true };
+    } finally {
+      if (active) await touch('touchCancel', []).catch(() => {});
+      await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: originalTouchPoints > 0, maxTouchPoints: originalTouchPoints || 1 });
+      await observed.evaluate(state => state.stop());
+      await observed.dispose();
+      await cdp.detach();
+      assert.equal(await page.evaluate(() => navigator.maxTouchPoints), originalTouchPoints, 'Temporary touch emulation must be restored');
+    }
+  };
   const open = async () => {
     await page.locator('#atlas-open').click();
     await mapPainted();
@@ -205,6 +272,8 @@ export async function verifyAtlasExplorer({ page, mode, ready }) {
     await page.mouse.up();
   });
   assert.equal(await page.locator('[data-atlas-place="palace"]').getAttribute('aria-pressed'), 'true', 'Dragging the chart must not select a new place');
+  const touchInput = await checkTouchGestures();
+  await assertUnchanged(before, 'Two-finger zoom and remaining-finger pan must not travel or change storage');
   await page.locator('#atlas-locate').click();
   await page.waitForFunction(() => {
     const svg = document.querySelector('#atlas-map-svg'), transform = document.querySelector('#atlas-camera-indicator')?.getAttribute('transform');
@@ -329,7 +398,7 @@ export async function verifyAtlasExplorer({ page, mode, ready }) {
 
   return {
     captures, places: WORLD_PLACES.length, routeStops: CHAPTER_ROUTES.remaining.length,
-    modalFocus: true, touchTargets: true, pointerZoomPan: true, keyboardIsolation: true,
+    modalFocus: true, touchTargets: true, pointerZoomPan: true, touchInput, keyboardIsolation: true,
     overlapChooser: true, layers: true, categoryCoverage: true, orderedRoute: true,
     bilingualSearch: true, emptyRecovery: true, rtlLtr: true, selectionIsolation: true,
     smallMobile: true, shortDesktop: true, shortLandscape: true, travelWithoutVisit: true, explicitSourceVisit: true, passed: true,

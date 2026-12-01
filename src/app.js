@@ -107,7 +107,7 @@ const mythExperience = createMythExperience({element:$('#myth-player'),tr,local,
   onFocus:(id,chapter)=>scene?.focusMyth?.(id,chapter) ?? false,
   onExit:region=>{if(region)scene?.focus(region);else scene?.resetCamera();$('#world-canvas').focus({preventScroll:true});},
   onResearch:id=>{selectedMyth=id;showPanel('myth-study');},onCatalogue:()=>showPanel('myths'),
-  onChange:()=>{scheduleLabelLayout();updateDock();},
+  onChange:()=>{scheduleLabelLayout();updateDock();scene?.refitMyth?.();},
 });
 const store = createProgressStore({ catalog, onChange(next) { if (JSON.stringify(state.saved) !== JSON.stringify(next.saved)) shareUrl = ''; state = next; renderState(); }, onStorageError() { queueMicrotask(() => toast(tr('ذخیره‌سازی مرورگر در دسترس نیست؛ این بار پیشرفت فقط تا بستن صفحه می‌ماند.','Browser storage is unavailable. This visit’s progress lasts until the page closes.'))); } });
 state = store.getState();
@@ -434,6 +434,7 @@ function renderLanguage() {
   $('#world-canvas').setAttribute('aria-label',tr('اطلس سه‌بعدی هادس؛ دکمه‌های روی نقشه یا فهرست مقصدها را انتخاب کنید.','Hades 3D atlas. Select a landmark label or use the destination directory.'));
   $('#intro-card').setAttribute('aria-label',tr('آغاز سفر','Start a journey'));
   renderState();
+  scene?.refitMyth?.();
 }
 async function recordOpen(id) {
   const currentJourney = journeyById.get(state.activeJourney);

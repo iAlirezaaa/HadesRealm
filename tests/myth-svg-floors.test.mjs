@@ -5,6 +5,8 @@ import { Projector } from 'three/addons/renderers/Projector.js';
 import { createMythScenes } from '../src/myth-scenes.js';
 import { createSovereignArchitecture } from '../src/underworld-architecture.js';
 import { MYTH_LAYOUTS, mythShot } from '../src/myth-episodes.js';
+import { fitPersephoneShot } from '../src/myth-framing.js';
+import { mythHudRects } from './fixtures/myth-hud-rects.mjs';
 
 // Reproduce the host's shot seeking, mobile subject bounds and reserved story
 // area. A generic camera misses the floor triangle crossing the actual altar.
@@ -12,6 +14,12 @@ function cameraFor(myths, id, index, width, height) {
   myths.seek(id, index); myths.root.updateWorldMatrix(true, true);
   const aspect = width / height, shot = mythShot(id, index);
   const camera = new THREE.PerspectiveCamera(aspect < .85 ? 60 : 43, aspect, .2, 2800);
+  if (id === 'persephone' && (index === 1 || index === 2)) {
+    const fit = fitPersephoneShot({shotIndex:index,width,height,fov:camera.fov,occluders:mythHudRects(width,height)});
+    camera.position.copy(fit.position); camera.lookAt(fit.target);
+    camera.setViewOffset(width,height,fit.offsetX,fit.offsetY,width,height);
+    camera.updateMatrixWorld(true); return camera;
+  }
   const target = new THREE.Vector3(...shot.camera.target);
   const offset = new THREE.Vector3(...shot.camera.position).sub(target);
   if (aspect >= .85) {
@@ -99,7 +107,7 @@ for (const id of ['persephone', 'plouton']) test(`${id}: all three SVG shots ret
   const myths = createMythScenes({ parent: scene, webgl: false });
   const physicalRoots = [architecture.root, myths.root], failures = [], counts = {};
   try {
-    for (let shot = 0; shot < 3; shot++) for (const [width, height] of [[1280, 800], [390, 844], [320, 740]]) {
+    for (let shot = 0; shot < 3; shot++) for (const [width, height] of [[1280, 800], [390, 844], [320, id === 'persephone' ? 568 : 740]]) {
       const camera = cameraFor(myths, id, shot, width, height);
       // The host paints these actors later through the vector-motion layer.
       // Raycasting still includes their geometry, so covered seat/floor points
