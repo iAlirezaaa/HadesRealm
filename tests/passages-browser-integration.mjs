@@ -97,8 +97,10 @@ export async function verifyPassages({ page, mode, ready, evidence = { captures:
       // tabs. Playwright owns this temporary browser and profile for cleanup.
       // https://playwright.dev/docs/api/class-browsertype#browser-type-connect-over-cdp
       // https://github.com/microsoft/playwright/blob/main/tests/library/chromium/connect-over-cdp.spec.ts
+      // Browser.getBrowserCommandLine requires this explicit automation flag;
+      // it does not enable the page focus emulation excluded by noDefaults.
       host = await browserType.launch({ channel: 'chromium', headless: true, timeout: 30000,
-        args: ['--remote-debugging-port=0', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-dev-shm-usage'] });
+        args: ['--enable-automation', '--remote-debugging-port=0', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-dev-shm-usage'] });
       inspector = await host.newBrowserCDPSession();
       const { arguments: args } = await inspector.send('Browser.getBrowserCommandLine');
       const profile = args.find(argument => argument.startsWith('--user-data-dir='))?.slice('--user-data-dir='.length);
