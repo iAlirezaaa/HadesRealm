@@ -109,7 +109,7 @@ test('the research bundle has the complete release scope and stable, unique IDs'
   assert.match(knowledge.researchedAt, /^\d{4}-\d{2}-\d{2}$/);
   assert.ok(Number.isFinite(Date.parse(knowledge.researchedAt)));
   bilingual(knowledge.scope, 'scope');
-  for (const [name, count] of Object.entries({ sources: 56, regions: 42, characters: 40, stories: 10 })) {
+  for (const [name, count] of Object.entries({ sources: 56, regions: 42, characters: 41, stories: 10 })) {
     assert.ok(Array.isArray(knowledge[name]), `${name} must be a collection`);
     assert.equal(knowledge[name].length, count, `${name} release coverage changed`);
     unique(knowledge[name].map(entry => entry.id), name);
@@ -162,6 +162,9 @@ test('stories reference known characters and keep their accounts separate from g
     bilingual(story.title, `${label}.title`);
     text(story.summaryFa, `${label}.summaryFa`);
     text(story.designNoteFa, `${label}.designNoteFa`);
+    text(story.summaryEn, `${label}.summaryEn`);
+    text(story.designNoteEn, `${label}.designNoteEn`);
+    assert.notEqual(story.summaryEn, story.designNoteEn, `${label} needs a distinct English project interpretation`);
     assert.notEqual(story.summaryFa, story.designNoteFa, `${label} needs a distinct project interpretation`);
     stringList(story.characters, `${label}.characters`);
     for (const id of story.characters) assert.ok(characterById.has(id), `${label} references missing character ${id}`);

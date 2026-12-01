@@ -1,0 +1,193 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import * as THREE from 'three';
+import { Projector } from 'three/addons/renderers/Projector.js';
+import { WORLD_BOUNDS, REGIONS } from '../src/world-layout.js';
+import { WORLD_LEVELS, WORLD_PORTALS, WORLD_PASSAGES, WORLD_THRESHOLDS, TARTARUS_PASSAGE_STEPS,
+  getPortal, getPassagePath, samplePassage, passageOverview, passageSurfaceView } from '../src/world-passages.js';
+import { createPassageEnvironments } from '../src/passage-environments.js';
+import { createDepthsEnvironments } from '../src/depths-environments.js';
+
+const visibleMeshes=root=>{
+  const result=[];root.traverse(o=>{if(!o.isMesh)return;let current=o;while(current){if(!current.visible)return;current=current.parent;}result.push(o);});return result;
+};
+const ray=(origin,direction,meshes,far=Infinity)=>new THREE.Raycaster(new THREE.Vector3(...origin),new THREE.Vector3(...direction).normalize(),0,far).intersectObjects(meshes,false)[0];
+const close=(a,b,tolerance=2e-5)=>assert.ok(Math.abs(a-b)<=tolerance,`${a} differs from ${b}`);
+
+test('five passages have sourced, distinct level endpoints and exactly two geographical surface mouths',()=>{
+  const knowledge=JSON.parse(readFileSync(new URL('../src/mythology/knowledge.json',import.meta.url),'utf8'));
+  const sources=new Set(knowledge.sources.map(s=>s.id)),regions=new Set(Object.keys(REGIONS)),levels=new Set(WORLD_LEVELS.map(l=>l.id));
+  assert.equal(WORLD_PASSAGES.length,5);
+  assert.deepEqual(WORLD_PORTALS.filter(p=>p.levelId==='surface').map(p=>p.regionId).sort(),['avernus','taenarum']);
+  assert.equal(new Set(WORLD_PORTALS.map(p=>p.id)).size,WORLD_PORTALS.length);
+  for(const p of WORLD_PORTALS){assert.ok(regions.has(p.regionId));assert.ok(levels.has(p.levelId));assert.ok(p.title.fa&&p.title.en);}
+  for(const p of WORLD_PASSAGES){
+    const from=getPortal(p.from),to=getPortal(p.to);assert.ok(from&&to);assert.notEqual(from.levelId,to.levelId);
+    assert.deepEqual(p.levels,[from.levelId,to.levelId]);assert.ok(p.title.fa&&p.title.en&&p.notes.fa&&p.notes.en);
+    assert.deepEqual(p.sourcePassages.map(s=>s.id),p.sources);for(const s of p.sources)assert.ok(sources.has(s),s);
+    assert.equal(p.checkpoints[0].progress,0);assert.equal(p.checkpoints.at(-1).progress,1);
+    for(let i=1;i<p.checkpoints.length;i++)assert.ok(p.checkpoints[i].progress>p.checkpoints[i-1].progress);
+    assert.ok(p.checkpoints.every(c=>c.id&&c.title.fa&&c.title.en));
+    assert.ok(getPassagePath(p.id).length>150,'these are continuous journeys, not adjacent teleport markers');
+  }
+  assert.equal(WORLD_PASSAGES.find(p=>p.id==='psyche-katabasis').from,'taenarum-surface');
+  assert.equal(WORLD_PASSAGES.find(p=>p.id==='orpheus-return').to,'taenarum-surface');
+  for(const gate of WORLD_THRESHOLDS){assert.equal(gate.kind,'literary-threshold');assert.ok(!gate.to);assert.ok(gate.sources.every(s=>sources.has(s)));}
+});
+
+test('passage sampling preserves endpoint floors, finite reverse poses and the existing world envelope',()=>{
+  for(const p of WORLD_PASSAGES){
+    const from=getPortal(p.from),to=getPortal(p.to);
+    samplePassage(p.id,0).floor.forEach((v,k)=>close(v,from.position[k]));
+    samplePassage(p.id,1).floor.forEach((v,k)=>close(v,to.position[k]));
+    for(let i=0;i<=200;i++){
+      const sample=samplePassage(p.id,i/200),back=samplePassage(p.id,1-i/200,{reverse:true});
+      for(const key of['floor','position','target','direction'])assert.ok(sample[key].every(Number.isFinite));
+      for(let k=0;k<3;k++)close(sample.position[k],back.position[k]);
+      close(sample.position[1]-sample.floor[1],1.7);
+      assert.ok(sample.floor[0]>=WORLD_BOUNDS.minX&&sample.floor[0]<=WORLD_BOUNDS.maxX);
+      assert.ok(sample.floor[2]>=WORLD_BOUNDS.minZ&&sample.floor[2]<=WORLD_BOUNDS.maxZ);
+      assert.ok(sample.floor[1]>=WORLD_BOUNDS.minY&&sample.floor[1]+6<WORLD_BOUNDS.maxY);
+    }
+  }
+  assert.equal(samplePassage('not-a-passage',.5),null);
+  assert.equal(getPortal('not-a-mouth'),null);
+  const rim=passageSurfaceView('tartarus-descent');assert.ok(rim.target[0]>90&&rim.target[0]<120,'Tartarus cannot show the Taenarum surface precinct');
+});
+
+for(const webgl of[true,false])test(`${webgl?'WebGL':'SVG'}: camera and human-scale traveller have continuous native support and an open interior in both directions`,()=>{
+  const scene=new THREE.Scene(),environment=createPassageEnvironments({parent:scene,webgl});
+  try{
+    for(const p of WORLD_PASSAGES){
+      environment.setLayer('interior',p.id);scene.updateMatrixWorld(true);const meshes=visibleMeshes(environment.root);
+      for(let i=0;i<=400;i++){
+        const s=samplePassage(p.id,i/400),floor=ray([s.floor[0],s.floor[1]+.3,s.floor[2]],[0,-1,0],meshes,.7);
+        assert.ok(floor,`${p.id} sample ${i}: unsupported camera`);close(floor.point.y,s.floor[1]);
+        assert.ok(floor.face.normal.clone().transformDirection(floor.object.matrixWorld).y>.5);
+        for(const reverse of[false,true]){
+          const pose=samplePassage(p.id,i/400,{reverse}),direction=pose.target.map((v,k)=>v-pose.position[k]);
+          const blocker=ray(pose.position,direction,meshes,2.4);
+          assert.ok(!blocker,`${p.id} sample ${i} reverse=${reverse}: closed interior at ${blocker?.object.name}`);
+          assert.ok(!ray(pose.position,[0,1,0],meshes,.35),`${p.id}: ceiling intersects the traveller’s head`);
+          for(const axis of[[1,0,0],[-1,0,0],[0,0,1],[0,0,-1]])assert.ok(!ray(pose.position,axis,meshes,.25),`${p.id}: body intersects a solid`);
+        }
+      }
+    }
+  }finally{environment.dispose();}
+});
+
+test('section Tartarus reuses all 130 physical tread heights from the retained environment',()=>{
+  const oldScene=new THREE.Scene(),newScene=new THREE.Scene();
+  const retained=createDepthsEnvironments({parent:oldScene,webgl:false}),passages=createPassageEnvironments({parent:newScene,webgl:false});
+  try{
+    passages.setLayer('section','tartarus-descent');passages.setProgress('tartarus-descent',0,{visible:false});
+    oldScene.updateMatrixWorld(true);newScene.updateMatrixWorld(true);
+    // Compare the actual stair/threshold batches. The exterior's rear scenic
+    // terraces are intentionally cut away in this traversable section; those
+    // broad slabs are not additional stair treads.
+    const oldMeshes=visibleMeshes(retained.root.getObjectByName('tartarus-descent')).filter(o=>[-8.08,0].includes(o.renderOrder)),newMeshes=visibleMeshes(passages.root);
+    assert.equal(TARTARUS_PASSAGE_STEPS.length,130);
+    for(const step of TARTARUS_PASSAGE_STEPS){
+      for(const lateral of[-1,0,1]){
+        const c=Math.cos(step.rotationY),sn=Math.sin(step.rotationY),point=[step.position[0]+c*lateral,step.position[1]+.15,step.position[2]-sn*lateral];
+        const old=ray(point,[0,-1,0],oldMeshes,.7),current=ray(point,[0,-1,0],newMeshes,.7);
+        assert.ok(old&&current,`missing actual tread ${step.index}`);close(old.point.y,current.point.y);
+      }
+    }
+  }finally{retained.dispose();passages.dispose();}
+});
+
+test('interior mode has a continuous native vaulted ceiling while section mode exposes the same floor',()=>{
+  const scene=new THREE.Scene(),env=createPassageEnvironments({parent:scene,webgl:false});
+  try{
+    for(const route of WORLD_PASSAGES.filter(p=>p.floorKind!=='retained-treads')){
+      env.setLayer('interior',route.id);const meshes=visibleMeshes(env.root);
+      for(let i=1;i<100;i++){
+        const pose=samplePassage(route.id,i/100),roof=ray(pose.position,[0,1,0],meshes,7);
+        assert.ok(roof,`${route.id}: uncovered interior at ${i}%`);
+        assert.ok(['vault','rib'].includes(roof.object.userData.passageRole),`${route.id}: unexpected solid above the camera`);
+        assert.ok(roof.distance>1.9,`${route.id}: a roof intrudes into the human-scale clearance`);
+      }
+      const shell=env.root.getObjectByName(route.id+'-covered-interior');assert.ok(shell.visible);
+      env.setLayer('section',route.id);assert.equal(shell.visible,false);
+      assert.ok(env.root.getObjectByName(route.id+'-floor').visible,'section must preserve its physical floor');
+    }
+  }finally{env.dispose();}
+});
+
+test('new geometry stays hidden by default, switches complete contexts, pauses and disposes without a second clock',()=>{
+  const parent=new THREE.Group(),environment=createPassageEnvironments({parent,webgl:false});
+  const info=environment.getInfo();assert.equal(environment.root.visible,false);assert.equal(info.passages,5);assert.equal(info.surfacePrecincts,2);
+  assert.ok(info.staticMeshes<115&&info.staticTriangles<85000,'bounded batched geometry');assert.ok(info.movingTriangles<150);
+  environment.root.traverse(o=>{if(o.isMesh){assert.ok([...o.geometry.attributes.position.array].every(Number.isFinite));assert.equal(o.material.side,THREE.FrontSide);}});
+  environment.setLayer('surface','avernus-descent');
+  assert.ok(environment.root.getObjectByName('avernus-surface-precinct').visible);
+  assert.equal(environment.root.getObjectByName('taenarum-surface-precinct').visible,false);
+  environment.setLayer('surface','tartarus-descent');
+  assert.equal(environment.root.getObjectByName('taenarum-surface-precinct').visible,false);
+  assert.ok(environment.root.getObjectByName('tartarus-descent-rim-context').visible);
+  environment.setLayer('section','psyche-katabasis');environment.setProgress('psyche-katabasis',.52);
+  const marker=environment.root.getObjectByName('passage-human-scale-traveller'),pose=samplePassage('psyche-katabasis',.52);
+  marker.position.toArray().forEach((v,k)=>close(v,pose.floor[k]));
+  const box=new THREE.Box3().setFromObject(marker);close(box.max.y-box.min.y,1.7,1e-6);
+  environment.update(8,1,true);environment.update(90,1,false);assert.equal(environment.getInfo().clock,8);
+  environment.setLayer('interior','psyche-katabasis');assert.equal(environment.motionRoots[0].visible,false);
+  environment.setLayer('underworld');assert.equal(visibleMeshes(environment.root).length,0);
+  let disposedGeometry=0;environment.root.traverse(o=>{if(o.isMesh)o.geometry.addEventListener('dispose',()=>disposedGeometry++);});
+  environment.dispose();assert.equal(parent.children.length,0);assert.ok(disposedGeometry>0);const n=disposedGeometry;
+  environment.dispose();environment.update(100);assert.equal(disposedGeometry,n);assert.equal(environment.getInfo().disposed,true);
+});
+
+const cross=(a,b,p)=>(b.x-a.x)*(p.y-a.y)-(b.y-a.y)*(p.x-a.x);
+const covers=(face,point)=>{
+  if(!face.v1)return false;const v=[face.v1.positionScreen,face.v2.positionScreen,face.v3.positionScreen],s=v.map((a,i)=>cross(a,v[(i+1)%3],point));
+  return s.every(n=>n>=-1e-9)||s.every(n=>n<=1e-9);
+};
+test('SVG interior projection keeps the physically exposed floor above buried supports and hidden underside faces',()=>{
+  const scene=new THREE.Scene(),env=createPassageEnvironments({parent:scene,webgl:false});
+  const failures=[];let checked=0;
+  try{
+    for(const route of WORLD_PASSAGES)for(const progress of[.18,.5,.82])for(const aspect of[1.6,390/844]){
+      env.setLayer('interior',route.id);const meshes=visibleMeshes(env.root),sample=samplePassage(route.id,progress);
+      const camera=new THREE.PerspectiveCamera(aspect<1?60:43,aspect,.2,2800);camera.position.set(...sample.position);camera.lookAt(...sample.target);camera.updateMatrixWorld(true);
+      const faces=new Projector().projectScene(scene,camera,true,true).elements;
+      const length=getPassagePath(route.id).length;
+      for(const ahead of[5,7,9,12])for(const lateral of[-1,0,1]){
+        const next=samplePassage(route.id,Math.min(1,progress+ahead/length)),n=new THREE.Vector3(next.direction[2],0,-next.direction[0]).normalize();
+        const origin=new THREE.Vector3(...next.floor).addScaledVector(n,lateral);origin.y+=.5;
+        const top=ray(origin.toArray(),[0,-1,0],meshes,1);if(!top||top.object.userData.passageRole!=='floor')continue;
+        const point=top.point.clone().project(camera);if(Math.abs(point.x)>.94||Math.abs(point.y)>.94||point.z>=1||point.z<=-1)continue;
+        const physical=ray(camera.position.toArray(),top.point.clone().sub(camera.position).toArray(),meshes);
+        if(!physical||physical.point.distanceTo(top.point)>.001)continue;
+        checked++;const painted=faces.filter(face=>covers(face,point)).at(-1),normal=top.face.normal.clone().transformDirection(top.object.matrixWorld);
+        if(!painted||painted.id!==top.object.id||painted.normalModel.dot(normal)<.99)failures.push({id:route.id,progress,aspect,ahead,lateral,physical:top.object.name,painted:painted?.id});
+      }
+    }
+    assert.ok(checked>100,`must exercise visible interior floors, checked ${checked}`);
+    assert.equal(failures.length,0,JSON.stringify(failures.slice(0,8)));
+  }finally{env.dispose();}
+});
+
+test('section and surface framing include the native active geometry on desktop and portrait',()=>{
+  const scene=new THREE.Scene(),env=createPassageEnvironments({parent:scene,webgl:false});
+  try{
+    for(const route of WORLD_PASSAGES)for(const mode of['section','surface'])for(const aspect of[1.6,390/844,320/740]){
+      env.setLayer(mode,route.id);env.setProgress(route.id,.5,{visible:false});
+      const view=mode==='surface'?passageSurfaceView(route.id,aspect):passageOverview(route.id,aspect);
+      const camera=new THREE.PerspectiveCamera(aspect<1?60:43,aspect,.2,2800);camera.position.set(...view.position);camera.lookAt(...view.target);camera.updateMatrixWorld(true);
+      // Root performs its own reserved-HUD fit with these bounds. Their
+      // completeness is the contract; a centre point alone is not a fit test.
+      const bounds=new THREE.Box3(new THREE.Vector3(...view.bounds[0]),new THREE.Vector3(...view.bounds[1]));
+      const outside=[];
+      for(const mesh of visibleMeshes(env.root)){
+        const position=mesh.geometry.attributes.position;
+        for(let i=0;i<position.count;i++){
+          const p=new THREE.Vector3().fromBufferAttribute(position,i).applyMatrix4(mesh.matrixWorld);
+          if(!bounds.clone().expandByScalar(.03).containsPoint(p)){outside.push({name:mesh.name,point:p.toArray()});break;}
+        }
+      }
+      assert.deepEqual(outside,[],`${route.id} ${mode}: framing bounds exclude native geometry`);
+    }
+  }finally{env.dispose();}
+});

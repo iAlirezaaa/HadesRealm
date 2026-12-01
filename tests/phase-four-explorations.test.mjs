@@ -417,7 +417,7 @@ test('the expanded horizon and outer settings do not paint across retained myth 
   const environment=integratedScene(),{scene}=environment,myths=createMythScenes({parent:scene,webgl:false});
   const actorNames={plouton:['Hades-Plouton','Persephone-enthroned'],persephone:['Persephone-returning'],orpheus:['Orpheus','Eurydice'],sisyphus:['Sisyphus'],tantalus:['Tantalus'],ixion:['Ixion']};
   try{
-    for(const episode of MYTH_EPISODES)for(const [index,shot]of episode.shots.entries()){
+    for(const episode of MYTH_EPISODES.filter(episode=>actorNames[episode.id]))for(const [index,shot]of episode.shots.entries()){
       myths.seek(episode.id,index);scene.updateMatrixWorld(true);
       const view=mythComposition(myths,episode,index);
       const names=episode.id==='plouton'&&index>0?[actorNames.plouton[index-1]]:actorNames[episode.id];

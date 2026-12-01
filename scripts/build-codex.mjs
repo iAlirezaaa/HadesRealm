@@ -261,6 +261,12 @@ export async function buildCodex({ rootDir = SCRIPT_ROOT, outputDir } = {}) {
     html += field('ساکنان و همراهان', item.inhabitants);
     html += field('شمایل و هویت محیطی', item.visualIdentityFa || item.appearanceFa);
     html += field('تصمیم طراحی HadesRealm', item.designNoteFa);
+    if (item.summaryEn || item.descriptionEn) {
+      html += '<details class="english-reading" lang="en" dir="ltr"><summary>Read this entry in English</summary><div class="paper-body">' +
+        field('Account and context', item.descriptionEn || item.summaryEn) +
+        field('Appearance', item.appearanceEn) +
+        field('HadesRealm staging', item.designNoteEn) + '</div></details>';
+    }
     if (category === 'regions' && item.connections?.length) html += '<div class="field-block"><h4>پیوندهای پیشنهادی در نقشهٔ پروژه</h4>' + related(item.connections,regionById,'region') + '</div>';
     if (category === 'characters') {
       html += field('جای حضور در روایت', item.locations);

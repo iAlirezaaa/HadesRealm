@@ -75,3 +75,13 @@ test('teardown cancels delayed navigation without waking a disposed page',()=>{
   assert.equal(navigation.travel('night-house'),false);assert.equal(navigation.overview(),false);
   assert.equal(navigation.getPending(),null);assert.deepEqual(scene.calls,[]);
 });
+
+test('early passage selection and later world travel share one latest camera intent',()=>{
+  const navigation=createSceneNavigation(),calls=[];
+  navigation.travel('palace');navigation.passage('taenarum-descent',{mode:'walk'});
+  navigation.passage('invalid');
+  const scene=renderer();scene.focusPassage=(id,options)=>calls.push([id,options]);navigation.connect(scene);
+  assert.deepEqual(calls,[['taenarum-descent',{mode:'walk'}]]);assert.deepEqual(scene.calls,[]);
+  const next=createSceneNavigation();next.passage('avernus-descent');next.travel('lethe',1);next.connect(scene);
+  assert.deepEqual(scene.calls,[['view','lethe',1]]);assert.equal(calls.length,1,'abandoned passage requests do not replay');
+});

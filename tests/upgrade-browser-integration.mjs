@@ -1,0 +1,84 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { MYTH_EPISODES } from '../src/myth-episodes.js';
+
+const knowledge=JSON.parse(readFileSync(new URL('../src/mythology/knowledge.json',import.meta.url)));
+
+// Exercise the real controls and emitted minimap state, without a production
+// test hook. Both WebGL and SVG use this same camera and story navigation.
+export async function verifyUpgrade({page,mode,ready}) {
+  const settle=async()=>{await ready();await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));};
+  const setLanguage=async language=>{if(await page.locator('html').getAttribute('lang')!==language)await page.locator('#language').click();await settle();};
+  const originalLanguage=await page.locator('html').getAttribute('lang');
+  const result={stories:[],cameraLock:{},sourcebookEnglish:0};
+  await setLanguage('en');
+  for(const story of knowledge.stories) {
+    const episode=MYTH_EPISODES.find(candidate=>candidate.storyId===story.id);
+    assert.ok(episode,'Every researched story needs a real episode');
+    await page.locator('#nav-codex').click();
+    await page.locator('[data-action="codex-category"][data-category="stories"]').click();
+    await page.locator('.codex-entry[data-kind="stories"][data-id="'+story.id+'"]').click();
+    const english=await page.locator('#panel-body .lore-section p[lang="en"][dir="ltr"]').allTextContents();
+    assert.ok(english.includes(story.summaryEn),story.id+': full English account is available in the actual codex');
+    assert.ok(english.includes(story.designNoteEn),story.id+': interpretation remains distinct in English');
+    await page.locator('#panel-body [data-action="myth-start"][data-myth="'+episode.id+'"]').click();await settle();
+    assert.equal(await page.locator('#myth-player').getAttribute('data-myth-id'),episode.id);
+    assert.equal(await page.locator('#myth-shot-title').textContent(),episode.shots[0].title.en);
+    await page.locator('[data-myth-control="exit"]').click();await settle();
+    assert.ok(await page.locator('[data-map-region="'+episode.regionId+'"]').evaluate(element=>element.classList.contains('is-current')));
+    result.stories.push({id:story.id,episode:episode.id,region:episode.regionId,english:true,entryAndExit:true});
+    console.log(mode.id,'bilingual story',story.id,'verified');
+  }
+  // The printable reader must retain the same accounts as the interactive UI.
+  const reader=await page.context().newPage();
+  try {
+    await reader.goto(new URL('codex/',page.url()).href,{waitUntil:'domcontentloaded'});
+    for(const story of knowledge.stories) {
+      const entry=reader.locator('#story-'+story.id+' .english-reading');
+      assert.equal(await entry.getAttribute('lang'),'en');assert.equal(await entry.getAttribute('dir'),'ltr');
+      assert.ok((await entry.textContent()).includes(story.summaryEn));result.sourcebookEnglish++;
+    }
+  }finally{await reader.close();await page.bringToFront();}
+  await setLanguage(originalLanguage);
+  if(await page.locator('#close-panel').isVisible())await page.locator('#close-panel').click();
+  await page.locator('#reset-camera').click();await settle();
+  if(await page.locator('#motion-toggle').getAttribute('data-playing')==='true')await page.locator('#motion-toggle').click();
+  if(await page.locator('#navigation-mode').getAttribute('aria-pressed')==='true')await page.locator('#navigation-mode').click();
+  const marker=async()=>{
+    const transform=await page.locator('#minimap-camera').getAttribute('transform');
+    const values=transform.match(/translate\(([-\d.]+) ([-\d.]+)\) rotate\(([-\d.]+)\)/);
+    assert.ok(values,'The rendered minimap exposes the actual camera target and heading');
+    return {x:Number(values[1]),z:Number(values[2]),heading:Number(values[3])};
+  };
+  const delta=(a,b)=>Math.abs(((a-b+540)%360)-180);
+  const drag=async({button='left',modifier=null}={})=>{
+    const {width,height}=page.viewportSize();const x=width*.5,y=Math.max(190,height*.3);
+    if(modifier)await page.keyboard.down(modifier);
+    try{await page.mouse.move(x,y);await page.mouse.down({button});await page.mouse.move(x+Math.min(70,width*.16),y+24,{steps:6});await page.mouse.up({button});}
+    finally{if(modifier)await page.keyboard.up(modifier);}
+    await settle();
+  };
+  const before=await marker();await drag();const panned=await marker();
+  assert.ok(delta(before.heading,panned.heading)<.15,'Locked left drag must preserve the camera heading');
+  assert.ok(Math.hypot(before.x-panned.x,before.z-panned.z)>.1,'Locked mode must retain actual travel');
+  await drag({button:'right'});const right=await marker();
+  assert.ok(delta(panned.heading,right.heading)<.15,'Right drag must not bypass the camera lock');
+  await drag({modifier:'Control'});const modified=await marker();
+  assert.ok(delta(right.heading,modified.heading)<.15,'Modifier drag must not bypass the camera lock');
+  const labelPositions=()=>page.locator('#landmark-labels .landmark-label').evaluateAll(elements=>Object.fromEntries(elements.filter(el=>!el.hidden&&el.getClientRects().length).map(el=>{const r=el.getBoundingClientRect();return [el.dataset.landmark,[r.left,r.top]];})));
+  const beforeZoom=await labelPositions();await page.locator('#zoom-in').click();await settle();const afterZoom=await labelPositions();
+  assert.ok(Object.entries(beforeZoom).some(([id,point])=>afterZoom[id]&&Math.hypot(point[0]-afterZoom[id][0],point[1]-afterZoom[id][1])>2),'Locked mode retains real zoom');
+  assert.ok(delta(modified.heading,(await marker()).heading)<.15);
+  await page.locator('#navigation-mode').click();const unlocked=await marker();await drag();const turned=await marker();
+  assert.ok(delta(unlocked.heading,turned.heading)>1,'Unlocking the camera must restore orbit');
+  // Enable damping before locking so a pending turn cannot leak past the lock.
+  await page.locator('#motion-toggle').click();await drag();await page.locator('#navigation-mode').click();await settle();
+  const locked=await marker();await page.waitForTimeout(350);await settle();const held=await marker();
+  assert.ok(delta(locked.heading,held.heading)<.15,'Locking clears residual rotation');
+  await page.locator('#motion-toggle').click();await settle();
+  assert.equal(await page.locator('#world-canvas').getAttribute('data-motion'),'paused');
+  assert.equal(await page.locator('#world-canvas').getAttribute('data-navigation'),'pan');
+  result.cameraLock={pan:true,rightDrag:true,modifierDrag:true,zoom:true,orbit:true,residualRotationCleared:true,renderer:mode.renderer};
+  await page.locator('#reset-camera').click();await settle();
+  return result;
+}

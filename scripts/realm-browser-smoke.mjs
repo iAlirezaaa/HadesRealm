@@ -8,10 +8,16 @@ import { WORLD_PLACES } from '../src/world-plan.js';
 import { regionExploration } from '../src/region-explorations.js';
 import { MYTH_EPISODES } from '../src/myth-episodes.js';
 import { verifyAtlasExplorer } from '../tests/atlas-browser-integration.mjs';
+import { verifyPassages } from '../tests/passages-browser-integration.mjs';
+import { verifyMythNarratives } from '../tests/narrative-browser-integration.mjs';
+import { verifyUpgrade } from '../tests/upgrade-browser-integration.mjs';
 
 const url='http://127.0.0.1:4173/';
 const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port','4173','--strictPort'],{stdio:'inherit'});
 const results=[];
+const boundedMyths=MYTH_EPISODES.filter(episode=>episode.shots.every(shot=>shot.bounds));
+const capturesAllBeats=episode=>['plouton','persephone'].includes(episode.id)||boundedMyths.includes(episode);
+const expectedViews=1+WORLD_PLACES.length+WORLD_PLACES.filter(place=>place.phase>=4).reduce((sum,place)=>sum+regionExploration(place.id).views.length-1,0)+MYTH_EPISODES.length+MYTH_EPISODES.filter(capturesAllBeats).length*2+4+boundedMyths.length;
 const modes=[{id:'webgl-desktop',renderer:'webgl',viewport:{width:1280,height:800}},{id:'svg-mobile',renderer:'svg',viewport:{width:390,height:844},fallback:true}];
 const selectedModes=process.env.REALM_QA_MODE?modes.filter(mode=>mode.id===process.env.REALM_QA_MODE):modes;
 assert.ok(selectedModes.length,'Unknown REALM_QA_MODE');
@@ -53,14 +59,14 @@ try{
     try{if((await fetch(url)).ok)break;}catch{}
     if(i===79)throw Error('Preview did not start');await new Promise(r=>setTimeout(r,250));
   }
-  browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
+  browser=await chromium.launch({headless:true,...(process.env.REALM_QA_BROWSER?{executablePath:process.env.REALM_QA_BROWSER}:{}),args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
   for(const mode of selectedModes){
     const context=await browser.newContext({viewport:mode.viewport,reducedMotion:'reduce',deviceScaleFactor:1});
     if(mode.fallback)await context.addInitScript(()=>{
       const original=HTMLCanvasElement.prototype.getContext;
       HTMLCanvasElement.prototype.getContext=function(type,...args){if(type==='webgl'||type==='webgl2'||type==='experimental-webgl')return null;return original.call(this,type,...args);};
     });
-    const page=await context.newPage(),errors=[],mythCameraEvidence=[];
+    const page=await context.newPage(),errors=[],mythCameraEvidence=[],passageEvidence={captures:0,routes:[]},narrativeEvidence={captures:0,episodes:[],framingCaptures:0,framingViews:[]};
     page.on('pageerror',error=>errors.push(String(error)));
     page.on('console',message=>{if(message.type()==='error'&&message.text().includes('Hades Realm could not render'))errors.push(message.text());});
     page.setDefaultTimeout(90000);
@@ -115,7 +121,7 @@ try{
       await page.screenshot({path:'browser-qa/'+mode.id+'-overview.png',timeout:90000});
       const overviewLabels=await verifyOverviewLabels(page);
       // Every anchor, all 45 new views and the 27 retained phase-four views.
-      // Earlier phases and all six living myths remain regression coverage.
+      // Earlier phases and all retained myths remain regression coverage.
       let views=1;
       for(const place of WORLD_PLACES){
         const id=place.id;
@@ -157,7 +163,7 @@ try{
         await page.locator('.myth-card[data-myth="'+episode.id+'"]').click();await ready();
         assert.ok(await page.locator('#myth-shot-title').isVisible());
         await page.screenshot({path:'browser-qa/'+mode.id+'-myth-'+episode.id+'.png',timeout:90000});views++;
-        if(['plouton','persephone'].includes(episode.id))for(const chapter of [1,2]){
+        if(capturesAllBeats(episode))for(const chapter of [1,2]){
           const control=page.locator('[data-myth-control="chapter"][data-chapter="'+chapter+'"]');
           await control.click();await ready();
           assert.equal(await control.getAttribute('aria-current'),'step');
@@ -185,19 +191,33 @@ try{
           assert.deepEqual(page.viewportSize(),mode.viewport);
           assert.equal(await page.locator('html').getAttribute('lang'),'fa');
         }
+        if(boundedMyths.includes(episode)) {
+          try {
+            await page.setViewportSize({width:320,height:568});await setLanguage('en');
+            assert.equal(await page.locator('#myth-shot-title').textContent(),episode.shots[2].title.en);
+            assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'English phone story overflows');
+            await page.screenshot({path:'browser-qa/'+mode.id+'-myth-'+episode.id+'-2-en-320x568.png',timeout:90000});views++;
+          } finally {await page.setViewportSize(mode.viewport);await setLanguage('fa');}
+        }
         await page.locator('[data-myth-control="exit"]').click();await ready();
+        assert.ok(await page.locator('[data-map-region="'+episode.regionId+'"]').evaluate(el=>el.classList.contains('is-current')),'Story exit must reach its real map region');
       }
       assert.equal(mythFramingVariantViews,4);
       assert.equal(mythCameraEvidence.length,6);
-      assert.equal(views,105,'All retained scenes and four new framing variants must be captured');
+      assert.equal(views,expectedViews,'All retained scenes, new story beats and framing variants must be captured');
       const atlas=await verifyAtlasExplorer({page,mode,ready});
-      assert.equal(views+atlas.captures,110);
+      assert.equal(atlas.captures,5);
+      const passages=await verifyPassages({page,mode,ready,evidence:passageEvidence});
+      const narratives=await verifyMythNarratives({page,mode,ready,evidence:narrativeEvidence});
+      const upgrade=await verifyUpgrade({page,mode,ready});
+      const captures=views+atlas.captures+passages.captures+narratives.captures+narratives.framingCaptures;
+      assert.equal(captures,expectedViews+5+15+8+boundedMyths.length*3+16,'Capture every retained/new story, passage and affected framing variant');
       assert.equal(await page.locator('#world-canvas').getAttribute('data-motion'),'paused');
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Horizontal page overflow');
       assert.deepEqual(errors,[]);
-      results.push({mode:mode.id,renderer:mode.renderer,views,atlasCaptures:atlas.captures,captures:views+atlas.captures,atlas,overviewLabels,anchors:WORLD_PLACES.length,newRegionalViews:45,retainedPhaseFourViews:27,myths:6,affectedMythViews:4,mythFramingVariantViews,mythCameraEvidence,search:true,bookmarkReload:true,passed:true});
+      results.push({mode:mode.id,renderer:mode.renderer,views,atlasCaptures:atlas.captures,passageCaptures:passages.captures,narrativeCaptures:narratives.captures,narrativeFramingCaptures:narratives.framingCaptures,captures,atlas,passages,narratives,upgrade,overviewLabels,anchors:WORLD_PLACES.length,newRegionalViews:45,retainedPhaseFourViews:27,myths:MYTH_EPISODES.length,newMythViews:boundedMyths.length*3,newMythPhoneVariants:boundedMyths.length,affectedMythViews:4,mythFramingVariantViews,mythCameraEvidence,search:true,bookmarkReload:true,passed:true});
       console.log(mode.id,'passed');
-    }catch(error){results.push({mode:mode.id,error:String(error),pageErrors:errors,mythCameraEvidence});await page.screenshot({path:'browser-qa/'+mode.id+'-failure.png',timeout:15000}).catch(()=>{});throw error;}
+    }catch(error){results.push({mode:mode.id,error:String(error),pageErrors:errors,mythCameraEvidence,passages:passageEvidence,narratives:narrativeEvidence});await page.screenshot({path:'browser-qa/'+mode.id+'-failure.png',timeout:15000}).catch(()=>{});throw error;}
     finally{await context.close();}
   }
 }finally{

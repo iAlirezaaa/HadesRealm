@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createMythScenes } from '../src/myth-scenes.js';
 import { createSovereignArchitecture } from '../src/underworld-architecture.js';
-import { mythShot } from '../src/myth-episodes.js';
-import { fitPersephoneShot, largestHudFreeRect } from '../src/myth-framing.js';
+import { MYTH_EPISODES, mythShot } from '../src/myth-episodes.js';
+import { fitAuthoredMythShot, fitOrpheusShot, fitPersephoneShot, fitSisyphusShot, largestHudFreeRect } from '../src/myth-framing.js';
+import { MYTH_NARRATIVES } from '../src/myth-narrative.js';
 import { worldCameraFov } from '../src/world-camera.js';
 import { mythHudRects } from './fixtures/myth-hud-rects.mjs';
 
@@ -113,4 +114,130 @@ test('HUD fitting responds to relocated or taller panels without remembering a p
   assert.ok(first.offsetX>0&&translated.offsetX<0,'move the composition away from the RTL or LTR story card');
   assert.equal(largestHudFreeRect({width:0,height:800}),null);
   assert.equal(largestHudFreeRect({width:320,height:568,occluders:[{left:0,top:0,right:320,bottom:568}]}),null);
+});
+
+test('all 24 new story shots fit their complete motion envelopes clear of both language HUDs',()=>{
+  let checked=0;
+  for(const episode of MYTH_EPISODES.filter(episode=>episode.shots.every(shot=>shot.bounds))) {
+    for(let shotIndex=0;shotIndex<episode.shots.length;shotIndex++)for(const [width,height]of[[1280,800],[390,844],[320,568]])for(const language of['fa','en']) {
+      const occluders=mythHudRects(width,height,language);
+      const fit=fitAuthoredMythShot({id:episode.id,shotIndex,width,height,occluders});
+      assert.ok(fit,episode.id);const rect=projectedBounds(fit.bounds,cameraFor(fit,width,height),width,height);
+      assert.ok(rect.depth.every(z=>z>-1&&z<1));
+      assert.ok(rect.left>=fit.frame.left-.01&&rect.right<=fit.frame.right+.01&&rect.top>=fit.frame.top-.01&&rect.bottom<=fit.frame.bottom+.01,episode.id+' stays in its safe frame');
+      assert.ok(occluders.every(hud=>!overlaps(rect,hud)),`${episode.id}/${shotIndex}/${width}/${language}: scene intersects HUD`);
+      assert.ok(fit.bounds.getSize(new THREE.Vector3()).length()>2);
+      checked++;
+    }
+  }
+  assert.equal(checked,144);
+  assert.equal(fitAuthoredMythShot({id:'unknown',shotIndex:0,width:1280,height:800}),null);
+  assert.equal(fitAuthoredMythShot({id:'plouton',shotIndex:0,width:1280,height:800}),null);
+});
+
+const rect=(left,top,right,bottom)=>({left,top,right,bottom});
+function narrativeHudRects(width,height,language='fa') {
+  // Actual v4.8 WebGL report.json, mythCameraEvidence: both desktop languages
+  // and the 320px Persian layout. In particular, the Persian player now starts
+  // at 321.3125, above the earlier 343px fixture used by the retained tests.
+  if(width===1280&&height===800)return [
+    rect(30.71875,22,1249.28125,87.046875),
+    language==='fa'?rect(986.28125,111,1249.28125,155.5):rect(30.71875,111,280.71875,155.5),
+    language==='fa'?rect(30.71875,123,256.71875,683):rect(1023.28125,123,1249.28125,683),
+    language==='fa'?rect(869.28125,321.3125,1249.28125,683):rect(30.71875,290.53125,410.71875,683),
+    rect(30.71875,700,1249.28125,780),
+  ];
+  if(width===320&&height===568&&language==='fa')return [
+    rect(10,12,310,60),rect(135,80,306,122),rect(14,221.09375,306,471),rect(10,482,310,558),
+  ];
+  // The remaining phone cases deliberately use the responsive maximum player
+  // height. These are conservative layout stress fixtures, not new captures.
+  const bottom=height-97,playerHeight=Math.min(height*.44,language==='en'?330:310);
+  return [rect(10,12,width-10,60),
+    language==='fa'?rect(width-185,80,width-14,122):rect(14,80,185,122),
+    rect(14,bottom-playerHeight,width-14,bottom),rect(10,height-86,width-10,height-10)];
+}
+
+function authoredNarrativeCamera(id,shotIndex,width=1280,height=800) {
+  const shot=mythShot(id,shotIndex),camera=new THREE.PerspectiveCamera(worldCameraFov(width/height),width/height,.2,2800);
+  camera.position.set(...shot.camera.position);camera.lookAt(new THREE.Vector3(...shot.camera.target));camera.updateMatrixWorld(true);
+  return camera;
+}
+
+function nativePerformance(myths,id,names) {
+  const narrative=MYTH_NARRATIVES[id],times=new Set([0,narrative.duration]);
+  // Sample the complete real animation, plus every exact beat boundary, held
+  // cue and transition endpoint. Neither screenshot cues nor envelope corners
+  // alone cover the hands, rotating boulder and separate downhill return.
+  for(let i=0;i<narrative.duration*10;i++)times.add(i/10);
+  for(const beat of narrative.beats)for(const time of[beat.start,beat.seekTime,beat.end-.0001])times.add(time);
+  const objects=names.map(name=>{const object=myths.root.getObjectByName(name);assert.ok(object,name);return object;});
+  const result=[];myths.update(0);myths.replay(id);
+  for(const time of[...times].sort((a,b)=>a-b)){
+    myths.update(time);myths.root.updateWorldMatrix(true,true);
+    result.push({time,beat:myths.getNarrativeState(id).beatId,
+      boxes:objects.map((object,index)=>({name:names[index],box:new THREE.Box3().setFromObject(object,true)}))});
+  }
+  assert.deepEqual(new Set(result.map(pose=>pose.beat)),new Set(narrative.beats.map(beat=>beat.id)));
+  return result;
+}
+
+test('original Orpheus and Sisyphus cameras reproduce native actor and boulder occlusion by the measured HUD',()=>{
+  const myths=createMythScenes({parent:new THREE.Group(),webgl:true}),hud=narrativeHudRects(1280,800);
+  try{
+    // Each assertion uses real posed geometry, not merely the padded framing
+    // box. It covers both side panels, every camera and the independently
+    // moving stone, including the large movement after the starting cue.
+    for(const[id,shotIndex,name,time,hudIndex]of[
+      ['orpheus',0,'Eurydice',0,2],['orpheus',0,'Orpheus',11,3],
+      ['orpheus',1,'Orpheus',22,3],['orpheus',2,'Eurydice',0,2],
+      ['sisyphus',0,'sisyphus-boulder',10,3],['sisyphus',0,'Sisyphus',20,3],
+      ['sisyphus',1,'Sisyphus',0,2],['sisyphus',1,'sisyphus-boulder',16,3],
+      ['sisyphus',2,'sisyphus-boulder',14,3],
+    ]){
+      myths.update(0);myths.replay(id);myths.update(time);myths.root.updateWorldMatrix(true,true);
+      const body=new THREE.Box3().setFromObject(myths.root.getObjectByName(name),true);
+      const projected=projectedBounds(body,authoredNarrativeCamera(id,shotIndex),1280,800);
+      assert.ok(overlaps(projected,hud[hudIndex]),`${id}/${shotIndex}/${name}/${time}: reproduce the photographed panel obstruction`);
+    }
+  }finally{myths.dispose();}
+});
+
+for(const[id,names,fitter]of[
+  ['orpheus',['Orpheus','Eurydice'],fitOrpheusShot],
+  ['sisyphus',['Sisyphus','sisyphus-boulder'],fitSisyphusShot],
+])test(`${id}: every actual cycle pose fits all three retained bearings and Persian/English desktop/phone HUDs`,()=>{
+  const myths=createMythScenes({parent:new THREE.Group(),webgl:true});
+  try{
+    const performance=nativePerformance(myths,id,names),union=new THREE.Box3();
+    performance.forEach(pose=>pose.boxes.forEach(({box})=>union.union(box)));
+    assert.ok(union.max.x-union.min.x>(id==='orpheus'?20:15),'the test must include the entire walk, not only a held pose');
+    if(id==='sisyphus')assert.ok(union.max.y-union.min.y>9,'the boulder must reach the high end of the real slope');
+    for(const[width,height]of[[1280,800],[390,844],[320,568]])for(const language of['fa','en'])for(const shotIndex of[0,1,2]){
+      const occluders=narrativeHudRects(width,height,language),fit=fitter({shotIndex,width,height,occluders});
+      assert.ok(fit);const camera=cameraFor(fit,width,height),frame=projectedBounds(fit.bounds,camera,width,height);
+      assert.ok(frame.depth.every(z=>z>-1&&z<1));
+      assert.ok(frame.left>=fit.frame.left-.01&&frame.right<=fit.frame.right+.01&&frame.top>=fit.frame.top-.01&&frame.bottom<=fit.frame.bottom+.01);
+      assert.ok(occluders.every(hud=>!overlaps(frame,hud)),`${id}/${shotIndex}/${width}/${language}: entire lane intersects HUD`);
+      const shot=mythShot(id,shotIndex);
+      const expected=width/height<.85
+        ?new THREE.Vector3(...(id==='orpheus'?[.2,.55,1]:[shotIndex===1?.3:.18,.37,1]))
+        :new THREE.Vector3(...shot.camera.position).sub(new THREE.Vector3(...shot.camera.target));
+      assert.ok(fit.position.clone().sub(fit.target).normalize().dot(expected.normalize())>1-1e-12,'retain each authored viewing direction');
+      for(const{time,beat,boxes}of performance)for(const{name,box}of boxes){
+        const context=`${id}/${shotIndex}/${width}/${language}/${beat}/${time}/${name}`;
+        assert.ok(fit.bounds.containsBox(box),`${context}: native pose escapes the complete framing envelope`);
+        const projected=projectedBounds(box,camera,width,height);
+        assert.ok(projected.depth.every(z=>z>-1&&z<1),`${context}: native pose falls outside camera depth`);
+        assert.ok(projected.left>=fit.frame.left&&projected.right<=fit.frame.right&&projected.top>=fit.frame.top&&projected.bottom<=fit.frame.bottom,`${context}: native pose escapes the free frame`);
+        assert.ok(occluders.every(hud=>!overlaps(projected,hud)),`${context}: native actor or stone intersects HUD`);
+        assert.ok(projected.bottom-projected.top>(id==='orpheus'?18:10),`${context}: unnecessary retreat makes the subject disappear`);
+      }
+    }
+    for(const shotIndex of[-1,3,NaN])assert.equal(fitter({shotIndex,width:1280,height:800}),null);
+    assert.equal(fitter({shotIndex:1,width:320,height:568,occluders:[rect(0,0,320,568)]}),null);
+    const fa=fitter({shotIndex:1,width:1280,height:800,occluders:narrativeHudRects(1280,800,'fa')});
+    const en=fitter({shotIndex:1,width:1280,height:800,occluders:narrativeHudRects(1280,800,'en')});
+    assert.ok(fa.offsetX>0&&en.offsetX<0,'language refit moves the composition clear of the current player');
+  }finally{myths.dispose();}
 });

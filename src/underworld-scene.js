@@ -11,7 +11,10 @@ import { REGIONS, WORLD_BOUNDS, WORLD_METRICS, RIVER, riverCenterZ, PROCESSION_R
 import { createUnderworldPopulation } from './underworld-population.js';
 import { createSovereignArchitecture } from './underworld-architecture.js';
 import { createMythScenes } from './myth-scenes.js';
-import { fitPersephoneShot } from './myth-framing.js';
+import { fitPersephoneShot, fitAuthoredMythShot, fitOrpheusShot, fitSisyphusShot, largestHudFreeRect } from './myth-framing.js';
+import { WORLD_PORTALS, getPassage, samplePassage, passageOverview, passageSurfaceView } from './world-passages.js';
+import { createPassageEnvironments } from './passage-environments.js';
+import { createPassageState } from './passage-state.js';
 import { createShadesLandscape } from './shades-landscape.js';
 import { createShadesWaters } from './shades-waters.js';
 import { createDepthsEnvironments } from './depths-environments.js';
@@ -35,7 +38,7 @@ import { pickWorldTarget } from './world-picking.js';
 const PALETTE = { red: '#EF4B32', dark: '#131211', charcoal: '#292723', bone: '#E6D9C7', ink: '#F2EDE5' };
 const LOCAL_PLACE_IDS = new Set(WORLD_PLACES.filter(place=>place.local).map(place=>place.id));
 
-export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onError, onLabels, motion, onMotionChange, onViewChange, onCameraChange } = {}) {
+export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onError, onLabels, motion, onMotionChange, onViewChange, onCameraChange, onMythNarrativeChange, onPassageChange } = {}) {
   if (!canvas?.parentNode) throw new Error('An attached canvas is required for the underworld.');
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const mobile = window.matchMedia('(max-width: 900px)');
@@ -47,6 +50,10 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   let dirty = true, updatingFrame = false, lastStaticFrame = -Infinity, lastMovingFrame = -Infinity, lastTick = null, elapsed = 1.5;
   let selected = null, focused = null, hovered = null, framingMode = null, renderMilliseconds = 0, navigationMode = 'pan', cameraView = 'arrival';
   let mythView = null, regionViewIndex = null;
+  let lastNarrativeNotice = -Infinity, lastNarrativeKey = '';
+  const passageState = createPassageState();
+  let lastPassageNotice = -Infinity;
+  let passageReturnPose = null;
   let cameraChangePending = true, userNavigating = false;
   const pixelRatio = Math.min(window.devicePixelRatio || 1, mobile.matches ? 1.25 : 1.5);
   const materials = new Set(), motionRoots = [], occluders = [], hitTargets = [], animations = [];
@@ -86,8 +93,8 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   controls.target.copy(overviewTarget); controls.enableDamping = webgl && motionActive(); controls.dampingFactor = 0.09;
   controls.screenSpacePanning = false; controls.minPolarAngle = Math.PI * 0.13; controls.maxPolarAngle = Math.PI * 0.43;
   controls.minDistance = 12; controls.maxDistance = WORLD_CAMERA.maxDistance; controls.rotateSpeed = 0.42; controls.panSpeed = 0.88;
-  controls.zoomSpeed = 0.9;
-  controls.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE };
+  controls.zoomSpeed = 0.9; controls.enableRotate = false;
+  controls.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN };
   controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_PAN };
   const interactionTarget = controls.target.clone();
   function invalidate() { dirty = true; cameraChangePending = true; if (initialized && !updatingFrame) start(); }
@@ -575,6 +582,13 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   const population = createUnderworldPopulation({ parent: world, webgl, districts: CROWD_DISTRICTS, routes: PROCESSION_ROUTES, total: 4800 });
   motionRoots.push(...population.motionRoots);
   animations.push((time) => population.update(time));
+  const legacyWorldRoots=scene.children.filter(object=>!object.isLight);
+  let legacyVisibility=null;
+  // A true cutaway has no retained land sheet or black cave closure crossing
+  // its interior. Legacy world and authored route sections are separate roots.
+  const passages = createPassageEnvironments({ parent: scene, webgl });
+  motionRoots.push(...passages.motionRoots); occluders.push(...passages.occluders);
+  animations.push(time=>passages.update(time));
 
   const selectMaterial = mat(PALETTE.red, { transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide }, true);
   const hoverMaterial = mat(PALETTE.bone, { transparent: true, opacity: 0.38, depthWrite: false, side: THREE.DoubleSide }, true);
@@ -598,7 +612,7 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     const labels = Object.entries(REGIONS).map(([id, region]) => {
       projection.set(region.x, region.height, region.z).project(camera);
       const localVisible = !LOCAL_PLACE_IDS.has(id) || focused === id || (cameraView !== 'overview' && camera.position.distanceTo(controls.target) < 340);
-      return { id, x: (projection.x * 0.5 + 0.5) * width, y: (-projection.y * 0.5 + 0.5) * height, visible: localVisible && cameraView !== 'myth' && (!focused || id === focused) && projection.z > -1 && projection.z < 1 && Math.abs(projection.x) < 1.02 && Math.abs(projection.y) < 1.02 };
+      return { id, x: (projection.x * 0.5 + 0.5) * width, y: (-projection.y * 0.5 + 0.5) * height, visible: localVisible && cameraView !== 'passage' && cameraView !== 'myth' && (!focused || id === focused) && projection.z > -1 && projection.z < 1 && Math.abs(projection.x) < 1.02 && Math.abs(projection.y) < 1.02 };
     });
     if (!focused) {
       const placed = [], offsets = [[0, 0]], compact = compactLabels.matches;
@@ -614,7 +628,7 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
         placed.push(label);
       }
     }
-    const nearMyths = cameraView !== 'myth' && cameraView !== 'overview' && camera.position.distanceTo(controls.target) < 270;
+    const nearMyths = cameraView !== 'passage' && cameraView !== 'myth' && cameraView !== 'overview' && camera.position.distanceTo(controls.target) < 270;
     for (const episode of MYTH_EPISODES) {
       const location=MYTH_LAYOUTS[episode.id].position;
       projection.set(location[0],location[1]+(episode.id==='plouton'?13:9),location[2]).project(camera);
@@ -627,7 +641,7 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   function emitCameraState(force = false) {
     if (!onCameraChange || (!force && performance.now() - lastCameraNotice < 85)) return;
     lastCameraNotice = performance.now(); cameraChangePending = false;
-    onCameraChange({ focused, view: cameraView, regionViewIndex, mythId:mythView?.id || null, shotIndex:mythView?.shotIndex ?? null, mode: navigationMode, distance: Math.round(camera.position.distanceTo(controls.target) * 10) / 10,
+    onCameraChange({ focused, view: cameraView, regionViewIndex, mythId:mythView?.id || null, shotIndex:mythView?.shotIndex ?? null, passageId:passageState.getState()?.id||null, mode: navigationMode, distance: Math.round(camera.position.distanceTo(controls.target) * 10) / 10,
       target: { x: controls.target.x, y: controls.target.y, z: controls.target.z },
       heading: controls.getAzimuthalAngle(), elevation: controls.getPolarAngle(), bounds: WORLD_BOUNDS });
   }
@@ -665,15 +679,17 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   function focus(id) {
     const region = REGIONS[id]; if (!region) { resetCamera(); return; }
     if (regionExploration(id)) return focusRegionView(id, 0);
-    mythView=null; regionViewIndex=null; camera.clearViewOffset(); focused = id; cameraView = 'region'; select(id);
+    leavePassage();mythView=null; regionViewIndex=null; camera.clearViewOffset(); focused = id; cameraView = 'region'; select(id);
     const next = focusPose(id); pose(next.position, next.target);
     onViewChange?.(id);
   }
   function mythSubjectBounds(id,shotIndex) {
     myths.root.updateWorldMatrix(true,true);
-    const names = id==='plouton' ? (shotIndex===0?['Hades-Plouton','Persephone-enthroned']:shotIndex===1?['Hades-Plouton']:['Persephone-enthroned'])
+    const authored=mythEpisode(id)?.shots[shotIndex];
+    if(authored?.bounds)return new THREE.Box3(new THREE.Vector3(...authored.bounds[0]),new THREE.Vector3(...authored.bounds[1]));
+    const names = authored?.subjectNames || (id==='plouton' ? (shotIndex===0?['Hades-Plouton','Persephone-enthroned']:shotIndex===1?['Hades-Plouton']:['Persephone-enthroned'])
       : id==='persephone'?['Persephone-returning'] : id==='orpheus'?['Orpheus','Eurydice']
-      : id==='sisyphus'?['Sisyphus','sisyphus-boulder'] : id==='tantalus'?['Tantalus'] : ['myth-ixion-wheel'];
+      : id==='sisyphus'?['Sisyphus','sisyphus-boulder'] : id==='tantalus'?['Tantalus'] : ['myth-ixion-wheel']);
     const bounds=new THREE.Box3();
     for(const name of names) {
       const object=myths.root.getObjectByName(name);
@@ -688,7 +704,7 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
       // A fixed medium-wide view retains both figures throughout the walk.
       // Keeping this camera static also preserves the bounded SVG draw cost.
       bounds.set(new THREE.Vector3(-145.1,3.8,-79.0),new THREE.Vector3(-118.8,6.8,-76.7));
-    } else if(id==='sisyphus')bounds.set(new THREE.Vector3(91.4,3.8,-55.1),new THREE.Vector3(109.9,13.8,-50.9));
+    } else if(id==='sisyphus')bounds.set(new THREE.Vector3(91.4,3.8,-55.1),new THREE.Vector3(110.1,14.7,-49.1));
     else if(id==='tantalus') {
       const center=new THREE.Vector3(155,shotIndex===1?5.6:7.0,-52);
       const size=shotIndex===1?new THREE.Vector3(5.5,5,5):new THREE.Vector3(10.5,8.5,7);
@@ -701,8 +717,19 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     spherical.phi=THREE.MathUtils.clamp(spherical.phi,controls.minPolarAngle,controls.maxPolarAngle);
     const back=new THREE.Vector3().setFromSpherical(spherical).normalize();
     const right=new THREE.Vector3(0,1,0).cross(back).normalize(),up=back.clone().cross(right).normalize();
-    const safeTop=region?Math.min(190,height*.34):Math.min(140,height*.175),safeBottom=height*(region ? .50 : .48);
-    const horizontal=Math.max(.45,(width-48)/width),vertical=(safeBottom-safeTop)/height;
+    let safeTop=region?Math.min(190,height*.34):Math.min(140,height*.175),safeBottom=height*(region ? .50 : .48);
+    let safeLeft=24,safeRight=width-24;
+    const player=document.getElementById('myth-player');
+    if(!region&&player&&!player.hidden&&getComputedStyle(player).display!=='none') {
+      const rect=canvas.getBoundingClientRect(),blocked=[];
+      for(const element of document.querySelectorAll('.hud-header,.camera-tools,#myth-player,.game-dock')) {
+        if(element.hidden||getComputedStyle(element).display==='none')continue;
+        const r=element.getBoundingClientRect();if(r.width&&r.height)blocked.push({left:r.left-rect.left,right:r.right-rect.left,top:r.top-rect.top,bottom:r.bottom-rect.top});
+      }
+      const free=largestHudFreeRect({width,height,occluders:blocked});
+      if(free){safeTop=free.top;safeBottom=free.bottom;safeLeft=free.left;safeRight=free.right;}
+    }
+    const horizontal=Math.max(.25,(safeRight-safeLeft)/width),vertical=Math.max(.12,(safeBottom-safeTop)/height);
     const tan=Math.tan(THREE.MathUtils.degToRad(camera.fov/2)),aspect=width/height;
     let distance=14;
     for(let corner=0;corner<8;corner++) {
@@ -711,7 +738,7 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     }
     // Shift the projection, not the actors or the viewing angle, into the open
     // area between the header controls and the mobile story card.
-    camera.setViewOffset(width,height,0,height/2-(safeTop+safeBottom)/2,width,height);
+    camera.setViewOffset(width,height,width/2-(safeLeft+safeRight)/2,height/2-(safeTop+safeBottom)/2,width,height);
     return {target,position:target.clone().addScaledVector(back,distance*1.045)};
   }
   function regionPose(id,index) {
@@ -730,6 +757,7 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   }
   function focusRegionView(id,index=0) {
     if(!REGIONS[id]||!regionView(id,index))return false;
+    leavePassage();
     const view=regionView(id,index);
     if(view?.mythId)myths.seek(view.mythId,view.mythShot||0);
     const next=regionPose(id,index);if(!next)return false;
@@ -738,7 +766,7 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   }
   function mythPose(id,shotIndex) {
     const shot=mythEpisode(id)?.shots[shotIndex]; if(!shot?.camera)return null;
-    if(id==='persephone'&&(shotIndex===1||shotIndex===2)) {
+    if(shot.bounds||['orpheus','sisyphus'].includes(id)||(id==='persephone'&&(shotIndex===1||shotIndex===2))) {
       const player=document.getElementById('myth-player');
       // Initial onFocus precedes the story card's render. The caller's bounded
       // post-render refit reads its final size, including translated captions.
@@ -749,7 +777,8 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
           const rect=element.getBoundingClientRect();if(!rect.width||!rect.height)continue;
           occluders.push({left:rect.left-canvasRect.left,right:rect.right-canvasRect.left,top:rect.top-canvasRect.top,bottom:rect.bottom-canvasRect.top});
         }
-        const fitted=fitPersephoneShot({shotIndex,width,height,fov:camera.fov,occluders});
+        const fit=shot.bounds?fitAuthoredMythShot:id==='orpheus'?fitOrpheusShot:id==='sisyphus'?fitSisyphusShot:fitPersephoneShot;
+        const fitted=fit({id,shotIndex,width,height,fov:camera.fov,occluders});
         if(fitted){camera.setViewOffset(width,height,fitted.offsetX,fitted.offsetY,width,height);return fitted;}
       }
     }
@@ -757,6 +786,7 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     const offset=position.clone().sub(target),aspect=width/height;
     if(aspect<.85) {
       const bounds=mythSubjectBounds(id,shotIndex);
+      if(shot.portraitOffset)offset.set(...shot.portraitOffset);
       if(id==='persephone')offset.set(shotIndex===1?-.2:shotIndex===2?-.08:.1,.55,1);
       // The new western grove must not sit between the phone camera and
       // Orpheus/Eurydice; approach their shared stage from the open meadow.
@@ -770,22 +800,137 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   }
   function focusMyth(id,shotIndex=0) {
     if(!Number.isInteger(shotIndex)||shotIndex<0||!mythEpisode(id)?.shots[shotIndex])return false;
-    myths.seek?.(id,shotIndex);
+    leavePassage();
+    // Camera composition and the current moment are independent. Entering a
+    // different account starts it; changing its shot keeps the shared time.
+    if(mythView?.id!==id)myths.replay(id);
     const next=mythPose(id,shotIndex);if(!next)return false;
     mythView={id,shotIndex};regionViewIndex=null;focused=null;cameraView='myth';select(null);hoverRing.visible=false;
-    pose(next.position,next.target);onViewChange?.(null);return true;
+    pose(next.position,next.target);onViewChange?.(null);emitMythNarrative(true);return true;
+  }
+  function getMythNarrativeState() {
+    if(!mythView)return null;
+    const state=myths.getNarrativeState(mythView.id);
+    return state&&{...state,playing:motionActive()&&!paused&&!document.hidden,reducedMotion:reducedMotion.matches};
+  }
+  function emitMythNarrative(force=false) {
+    if(!onMythNarrativeChange)return;
+    const state=getMythNarrativeState(),key=state?`${state.id}:${state.beatId}:${state.playing}`:'';
+    const now=performance.now();
+    if(!force&&key===lastNarrativeKey&&now-lastNarrativeNotice<160)return;
+    lastNarrativeKey=key;lastNarrativeNotice=now;onMythNarrativeChange(state);
+  }
+  function seekMythBeat(id,indexOrId) {
+    if(mythView?.id!==id||!myths.seekBeat(id,indexOrId))return false;
+    emitMythNarrative(true);invalidate();return true;
+  }
+  function replayMyth(id=mythView?.id) {
+    if(mythView?.id!==id||!myths.replay(id))return false;
+    emitMythNarrative(true);invalidate();return true;
+  }
+  function getPassageState() {
+    const state=passageState.getState();if(!state)return null;
+    const sample=samplePassage(state.id,state.progress,{reverse:state.reverse});
+    const route=getPassage(state.id);
+    const endpoints=[route.from,route.to].map(id=>{
+      const portal=WORLD_PORTALS.find(portal=>portal.id===id),projected=new THREE.Vector3(...portal.position).add(new THREE.Vector3(0,2,0)).project(camera);
+      return {id,levelId:portal.levelId,elevation:portal.position[1],x:(projected.x*.5+.5)*width,y:(-projected.y*.5+.5)*height,visible:projected.z>-1&&projected.z<1&&Math.abs(projected.x)<.92&&Math.abs(projected.y)<.88};
+    });
+    return {...state,levelId:sample.levelId,elevation:sample.floor[1],endpoints,motion:motionActive()&&!paused&&!document.hidden};
+  }
+  function emitPassage(force=false) {
+    if(!onPassageChange||(!force&&performance.now()-lastPassageNotice<160))return;
+    lastPassageNotice=performance.now();onPassageChange(getPassageState());
+  }
+  function applyPassagePose(refit=false) {
+    const state=passageState.getState();if(!state)return;
+    const sample=samplePassage(state.id,state.progress,{reverse:state.reverse});
+    passages.setProgress(state.id,state.reverse?1-state.progress:state.progress,{visible:state.mode==='section'});
+    if(state.mode==='walk') {
+      camera.position.set(...sample.position);controls.target.set(...sample.target);
+    } else if(refit) {
+      const view=state.mode==='surface'?passageSurfaceView(state.id,width/height):passageOverview(state.id,width/height);
+      const target=new THREE.Vector3(...view.target),back=new THREE.Vector3(...view.position).sub(target).normalize();
+      const right=new THREE.Vector3(0,1,0).cross(back).normalize(),up=back.clone().cross(right).normalize();
+      const frame=passageFrame(),tan=Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
+      let distance=12;
+      for(let i=0;i<8;i++) {
+        const point=new THREE.Vector3(view.bounds[i&1?1:0][0],view.bounds[i&2?1:0][1],view.bounds[i&4?1:0][2]).sub(target);
+        distance=Math.max(distance,point.dot(back)+Math.abs(point.dot(right))/(tan*(width/height)*(frame.right-frame.left)/width),point.dot(back)+Math.abs(point.dot(up))/(tan*(frame.bottom-frame.top)/height));
+      }
+      controls.target.copy(target);camera.position.copy(target).addScaledVector(back,distance*1.07);
+    }
+    if(refit) {
+      const frame=passageFrame();camera.setViewOffset(width,height,width/2-(frame.left+frame.right)/2,height/2-(frame.top+frame.bottom)/2,width,height);
+    }
+    camera.lookAt(controls.target);camera.updateMatrixWorld();dirty=true;cameraChangePending=true;
+    canvas.dataset.passage=state.id;canvas.dataset.passageMode=state.mode;
+    canvas.dataset.passageProgress=state.progress.toFixed(6);canvas.dataset.passageFloor=sample.floor.map(value=>value.toFixed(5)).join(',');
+  }
+  function passageFrame() {
+    const rect=canvas.getBoundingClientRect(),blocked=[];
+    for(const element of document.querySelectorAll('.hud-header,#passage-player,.game-dock')) {
+      if(element.hidden||getComputedStyle(element).display==='none')continue;
+      const r=element.getBoundingClientRect();
+      if(r.width&&r.height)blocked.push({left:r.left-rect.left,right:r.right-rect.left,top:r.top-rect.top,bottom:r.bottom-rect.top});
+    }
+    return largestHudFreeRect({width,height,occluders:blocked,margin:16})||{left:16,right:width-16,top:120,bottom:height*.5};
+  }
+  function focusPassage(id,options={}) {
+    if(!getPassage(id))return false;
+    if(!passageState.getState()) {
+      passageReturnPose={position:camera.position.clone(),target:controls.target.clone()};
+      legacyVisibility=legacyWorldRoots.map(root=>root.visible);
+    }
+    passageState.enter(id,options);cameraFlight=null;mythView=null;regionViewIndex=null;focused=null;cameraView='passage';
+    controls.enabled=false;controls.enableDamping=false;legacyWorldRoots.forEach(root=>{root.visible=false;});selectedRing.visible=false;hoverRing.visible=false;
+    const state=passageState.getState();passages.setLayer(state.mode==='walk'?'interior':state.mode,id);
+    applyPassagePose(true);onViewChange?.(null);emitPassage(true);emitMythNarrative(true);emitCameraState(true);invalidate();return true;
+  }
+  function setPassageMode(mode) {
+    if(!passageState.setMode(mode))return false;
+    const state=passageState.getState();passages.setLayer(mode==='walk'?'interior':mode,state.id);
+    applyPassagePose(true);emitPassage(true);invalidate();return true;
+  }
+  function seekPassage(progress) {
+    if(!passageState.seek(progress))return false;
+    applyPassagePose();emitPassage(true);invalidate();return true;
+  }
+  function reversePassage() {
+    if(!passageState.reverse())return false;
+    applyPassagePose();emitPassage(true);invalidate();return true;
+  }
+  function playPassage(value=true) {
+    if(!passageState.play(value))return false;
+    lastTick=null;emitPassage(true);invalidate();return true;
+  }
+  function refitPassage() {if(cameraView!=='passage')return false;applyPassagePose(true);emitPassage(true);invalidate();return true;}
+  function leavePassage() {
+    if(!passageState.getState())return;
+    passageState.exit();passages.setLayer('underworld');legacyWorldRoots.forEach((root,index)=>{root.visible=legacyVisibility?.[index]??true;});legacyVisibility=null;controls.enabled=true;controls.enableDamping=webgl&&motionActive();
+    if(passageReturnPose){camera.position.copy(passageReturnPose.position);controls.target.copy(passageReturnPose.target);passageReturnPose=null;}
+    camera.clearViewOffset();delete canvas.dataset.passage;delete canvas.dataset.passageMode;delete canvas.dataset.passageProgress;delete canvas.dataset.passageFloor;emitPassage(true);
+  }
+  function exitPassage() {
+    const state=passageState.getState();if(!state)return false;
+    const route=getPassage(state.id),progress=state.reverse?1-state.progress:state.progress;
+    const endpoint=WORLD_PORTALS.find(portal=>portal.id===(progress>.5?route.to:route.from));
+    leavePassage();focus(endpoint.regionId);return true;
   }
   function refitMyth() {
     const player=document.getElementById('myth-player');
-    if(destroyed||cameraView!=='myth'||mythView?.id!=='persephone'||![1,2].includes(mythView.shotIndex)||!player||player.hidden||getComputedStyle(player).display==='none')return false;
+    if(destroyed||cameraView!=='myth'||!mythView||!player||player.hidden||getComputedStyle(player).display==='none')return false;
+    const needsDesktopFit=Boolean(mythEpisode(mythView.id)?.shots[mythView.shotIndex]?.bounds)||['orpheus','sisyphus'].includes(mythView.id)||(mythView.id==='persephone'&&[1,2].includes(mythView.shotIndex));
+    if(width/height>=.85&&!needsDesktopFit)return false;
     const next=mythPose(mythView.id,mythView.shotIndex);if(!next)return false;
     pose(next.position,next.target);return true;
   }
   function resetCamera() {
-    mythView=null; regionViewIndex=null; camera.clearViewOffset(); focused = null; cameraView = 'overview'; pose(overviewPosition(), overviewTarget);
+    leavePassage();mythView=null; regionViewIndex=null; camera.clearViewOffset(); focused = null; cameraView = 'overview'; pose(overviewPosition(), overviewTarget);
     onViewChange?.(null);
   }
   function zoom(delta) {
+    if(cameraView==='passage')return;
     if (!Number.isFinite(Number(delta)) || !Number(delta)) return;
     cameraFlight = null;
     const offset = camera.position.clone().sub(controls.target);
@@ -799,6 +944,7 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     onViewChange?.(null); emitLabels(); emitCameraState(true);
   }
   function pan(dx = 0, dz = 0) {
+    if(cameraView==='passage')return;
     if (!Number.isFinite(dx) || !Number.isFinite(dz) || (!dx && !dz)) return;
     cameraFlight = null; clearFocusForPan();
     const distance = camera.position.distanceTo(controls.target), step = Math.max(1.25, distance * 0.055);
@@ -809,8 +955,17 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   }
   function setNavigationMode(mode) {
     navigationMode = mode === 'orbit' ? 'orbit' : 'pan';
+    if(navigationMode==='pan') {
+      // Clear only the pending damping delta before locking. The authored
+      // view is retained; gestures cannot leave a residual turn after lock.
+      const position=camera.position.clone(),target=controls.target.clone(),damping=controls.enableDamping;
+      controls.enableDamping=false;controls.update();
+      camera.position.copy(position);controls.target.copy(target);controls.update();
+      controls.enableDamping=damping;
+    }
+    controls.enableRotate=navigationMode==='orbit';
     controls.mouseButtons.LEFT = navigationMode === 'orbit' ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN;
-    controls.mouseButtons.RIGHT = navigationMode === 'orbit' ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE;
+    controls.mouseButtons.RIGHT = THREE.MOUSE.PAN;
     controls.touches.ONE = navigationMode === 'orbit' ? THREE.TOUCH.ROTATE : THREE.TOUCH.PAN;
     canvas.dataset.navigation = navigationMode; emitCameraState(true);
   }
@@ -829,7 +984,9 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
       offset: mobile.matches ? mobileOffset : overviewOffset, aspect: camera.aspect, fov: camera.fov });
     fittedOverviewPosition.copy(overview.position);
     controls.maxDistance = overview.maxDistance; camera.far = overview.far;
-    if (cameraView==='myth'&&mythView) {
+    if(cameraView==='passage') {
+      applyPassagePose(true);
+    } else if (cameraView==='myth'&&mythView) {
       const next=mythPose(mythView.id,mythView.shotIndex);if(next)pose(next.position,next.target,false);
     } else if (focused && regionViewIndex !== null) {
       const next=regionPose(focused,regionViewIndex);if(next)pose(next.position,next.target,false);
@@ -841,15 +998,17 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
       if (cameraView === 'arrival') setArrivalPose();
     }
     framingMode = mode;
-    camera.updateProjectionMatrix(); controls.update(); renderer.setSize(width, height, false); vectorMotion?.setSize(width, height);
+    camera.updateProjectionMatrix(); if(cameraView!=='passage')controls.update(); renderer.setSize(width, height, false); vectorMotion?.setSize(width, height);
     if (fallbackElement) { fallbackElement.style.width = width + 'px'; fallbackElement.style.height = height + 'px'; }
     emitLabels(); emitCameraState(true); invalidate();
+    if(cameraView==='passage')emitPassage(true);
   }
   const resizeObserver = new ResizeObserver(resize); resizeObserver.observe(canvas); resize();
 
   const raycaster = new THREE.Raycaster(), pointer = new THREE.Vector2(), pointers = new Set();
   let down = null, dragging = false;
   function pick(event) {
+    if(cameraView==='passage')return null;
     const rect = canvas.getBoundingClientRect(); pointer.set((event.clientX - rect.left) / rect.width * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1);
     raycaster.setFromCamera(pointer, camera);
     return pickWorldTarget(raycaster.intersectObjects(hitTargets, false), focused);
@@ -879,7 +1038,7 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   canvas.style.touchAction = 'none'; canvas.style.cursor = 'grab';
 
   function getInfo() {
-    return { renderer: webgl ? 'webgl' : 'svg', webgl, revision: THREE.REVISION, regions: WORLD_PLACES.length, detailedRegions: WORLD_PLACES.filter(place=>place.status==='ready').length, souls: population.getInfo().total + 12, population: population.getInfo(), architecture:architecture.getInfo(),myths:myths.getInfo(),shadesLandscape:shadesLandscape.getInfo(),shadesWaters:shadesWaters.getInfo(),depths:depthsEnvironments.getInfo(),blessed:blessedEnvironments.getInfo(),punishmentLandscapes:punishmentLandscapes.getInfo(),memory:memoryEnvironments.getInfo(),boundaries:boundaryEnvironments.getInfo(), regionalDetails:regionalDetails.getInfo(), royalExpansion:royalExpansion.getInfo(), storyExpansion:storyExpansion.getInfo(), worldWidth: WORLD_METRICS.width, worldDepth: WORLD_METRICS.depth, humanHeight: WORLD_METRICS.ordinarySoulHeight, tartarusDepth: WORLD_METRICS.tartarusDepth, focused, view: cameraView,regionViewIndex,mythId:mythView?.id||null,shotIndex:mythView?.shotIndex??null, navigationMode, cameraDistance: Math.round(camera.position.distanceTo(controls.target)), motion: motionActive(), reducedMotion: reducedMotion.matches, staticPose: !motionActive(), renderMilliseconds: Math.round(renderMilliseconds), triangles: webgl ? renderer.info.render.triangles : renderer.info.render.faces, vectorMotion: vectorMotion?.getInfo() };
+    return { renderer: webgl ? 'webgl' : 'svg', webgl, revision: THREE.REVISION, regions: WORLD_PLACES.length, detailedRegions: WORLD_PLACES.filter(place=>place.status==='ready').length, souls: population.getInfo().total + 12, population: population.getInfo(), architecture:architecture.getInfo(),myths:myths.getInfo(),shadesLandscape:shadesLandscape.getInfo(),shadesWaters:shadesWaters.getInfo(),depths:depthsEnvironments.getInfo(),blessed:blessedEnvironments.getInfo(),punishmentLandscapes:punishmentLandscapes.getInfo(),memory:memoryEnvironments.getInfo(),boundaries:boundaryEnvironments.getInfo(), regionalDetails:regionalDetails.getInfo(), royalExpansion:royalExpansion.getInfo(), storyExpansion:storyExpansion.getInfo(),passages:passages.getInfo(), worldWidth: WORLD_METRICS.width, worldDepth: WORLD_METRICS.depth, humanHeight: WORLD_METRICS.ordinarySoulHeight, tartarusDepth: WORLD_METRICS.tartarusDepth, focused, view: cameraView,regionViewIndex,mythId:mythView?.id||null,shotIndex:mythView?.shotIndex??null, navigationMode, cameraDistance: Math.round(camera.position.distanceTo(controls.target)), motion: motionActive(), reducedMotion: reducedMotion.matches, staticPose: !motionActive(), renderMilliseconds: Math.round(renderMilliseconds), triangles: webgl ? renderer.info.render.triangles : renderer.info.render.faces, vectorMotion: vectorMotion?.getInfo() };
   }
   function animate(now) {
     frame = 0; if (destroyed || paused || document.hidden) return;
@@ -894,15 +1053,18 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     }
     // Avoid polar-angle clamps or leftover damping bending an authored flight.
     // A pointer interaction cancels it immediately and restores free controls.
-    if (!cameraFlight) controls.update();
+    if (!cameraFlight&&cameraView!=='passage') controls.update();
     const x = THREE.MathUtils.clamp(controls.target.x, WORLD_BOUNDS.minX, WORLD_BOUNDS.maxX), z = THREE.MathUtils.clamp(controls.target.z, WORLD_BOUNDS.minZ, WORLD_BOUNDS.maxZ);
     camera.position.x += x - controls.target.x; camera.position.z += z - controls.target.z;
     controls.target.x = x; controls.target.z = z; camera.lookAt(controls.target);
-    const moving = motionActive(), staticDue = dirty || !ready;
+    const moving = motionActive();let staticDue = dirty || !ready;
     if (!webgl && ((staticDue && now - lastStaticFrame < 80) || (!staticDue && moving && now - lastMovingFrame < 1000 / 15))) { updatingFrame = false; frame = requestAnimationFrame(animate); return; }
     if (!staticDue && !moving) { updatingFrame = false; lastTick = null; return; }
-    if (moving && lastTick !== null) elapsed += Math.min(0.15, Math.max(0, (now - lastTick) / 1000));
+    const delta=moving&&lastTick!==null?Math.min(0.15,Math.max(0,(now-lastTick)/1000)):0;
+    elapsed+=delta;
     lastTick = moving ? now : null; animations.forEach((update) => update(elapsed));
+    if(passageState.advance(delta,moving)){applyPassagePose();staticDue=true;emitPassage();}
+    emitMythNarrative();
     const started = performance.now();
     try {
       if (webgl) {
@@ -927,8 +1089,8 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     updatingFrame = false; if (moving || dirty || cameraFlight) frame = requestAnimationFrame(animate);
   }
   function start() { if (!destroyed && !paused && !document.hidden && !frame) frame = requestAnimationFrame(animate); }
-  function setPaused(value) { paused = Boolean(value); lastTick = null; if (cameraFlight) cameraFlight.lastFrame = null; if (paused && frame) { cancelAnimationFrame(frame); frame = 0; } else start(); }
-  function refreshMotion() { const enabled = motionActive(); if (!enabled && cameraFlight) { controls.target.copy(cameraFlight.target); camera.position.copy(cameraFlight.position); cameraFlight = null; } controls.enableDamping = webgl && enabled; lastTick = null; canvas.dataset.motion = enabled ? 'playing' : 'paused'; onMotionChange?.(enabled); invalidate(); }
+  function setPaused(value) { paused = Boolean(value); lastTick = null; if (cameraFlight) cameraFlight.lastFrame = null; if (paused && frame) { cancelAnimationFrame(frame); frame = 0; } else start(); emitMythNarrative(true); emitPassage(true); }
+  function refreshMotion() { const enabled = motionActive(); if (!enabled && cameraFlight) { controls.target.copy(cameraFlight.target); camera.position.copy(cameraFlight.position); cameraFlight = null; } controls.enableDamping = webgl && enabled && cameraView!=='passage'; lastTick = null; canvas.dataset.motion = enabled ? 'playing' : 'paused'; onMotionChange?.(enabled); emitMythNarrative(true);emitPassage(true); invalidate(); }
   function setMotion(value) { motionOverride = typeof value === 'boolean' ? value : null; refreshMotion(); }
   function visibilityChange() { lastTick = null; if (cameraFlight) cameraFlight.lastFrame = null; if (document.hidden) { if (frame) cancelAnimationFrame(frame); frame = 0; } else start(); }
   function contextLost(event) { event.preventDefault(); setPaused(true); onError?.(new Error('The graphics context was interrupted. The codex and destinations remain available.')); }
@@ -943,14 +1105,14 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     reducedMotion.removeEventListener('change', refreshMotion); document.removeEventListener('visibilitychange', visibilityChange);
     canvas.removeEventListener('webglcontextlost', contextLost);
     Object.entries(pointerHandlers).forEach(([event, handler]) => canvas.removeEventListener(event, handler)); vectorMotion?.destroy();
-    population.dispose();myths.dispose();regionalEnvironments.forEach(environment=>environment.dispose());regionalDetails.dispose();
+    population.dispose();myths.dispose();passages.dispose();regionalEnvironments.forEach(environment=>environment.dispose());regionalDetails.dispose();
     const disposedGeometries = new Set(), disposedMaterials = new Set();
     scene.traverse((object) => {
       if (object.geometry && !disposedGeometries.has(object.geometry)) { object.geometry.dispose(); disposedGeometries.add(object.geometry); }
       for (const material of Array.isArray(object.material) ? object.material : object.material ? [object.material] : []) if (!disposedMaterials.has(material)) { material.dispose(); disposedMaterials.add(material); }
     });
     materials.forEach((material) => { if (!disposedMaterials.has(material)) material.dispose(); }); renderer.dispose?.(); fallbackElement?.remove();
-    delete canvas.dataset.renderer; delete canvas.dataset.motion; delete canvas.dataset.navigation;
+    delete canvas.dataset.renderer; delete canvas.dataset.motion; delete canvas.dataset.navigation;delete canvas.dataset.passage;delete canvas.dataset.passageMode;delete canvas.dataset.passageProgress;delete canvas.dataset.passageFloor;
   }
-  return { select, focus, focusMyth, refitMyth, focusRegionView, resetCamera, zoom, pan, setNavigationMode, setMotion, setPaused, destroy, getInfo };
+  return { select, focus, focusMyth, refitMyth, getMythNarrativeState, seekMythBeat, replayMyth, focusPassage, getPassageState, setPassageMode, seekPassage, reversePassage, playPassage, refitPassage, exitPassage, focusRegionView, resetCamera, zoom, pan, setNavigationMode, setMotion, setPaused, destroy, getInfo };
 }
