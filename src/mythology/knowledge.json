@@ -554,7 +554,15 @@
       ],
       "designNoteFa": "این مدخل می‌تواند آموزش حرکت، انتخاب مقصد و بازگشت را در خود جای دهد؛ عبور نباید به خرید سکه یا انجام مأموریتی بی‌ارتباط با کار سایت وابسته شود.",
       "kind": "project-synthesis",
-      "aliases": []
+      "aliases": [],
+      "descriptionEn": "The sources speak of gates and paths of entry, but do not provide a single entrance with a fixed location. The project's principal threshold brings these motifs together; it is neither a historical entrance nor a building with a discovered plan.",
+      "statusNoteEn": "Ancient motif; the single form and connection in the map are project design.",
+      "inhabitantsEn": [
+        "Hermes, guide of souls",
+        "Newly arrived souls"
+      ],
+      "visualIdentityEn": "Design proposal: a large cleft in the rock, a low ceiling at first, and then a sudden opening onto the river landscape. Light remains behind the visitor and a bright line on the floor makes the direction of travel legible. The entrance should be recognizable from afar by its asymmetric rock silhouette and two stone piers.",
+      "designNoteEn": "This entry can introduce movement, destination selection and return. Passage must not depend on buying a coin or completing a task unrelated to the site's purpose."
     },
     {
       "id": "taenarum",
@@ -593,7 +601,15 @@
       "aliases": [
         "Taenarum",
         "Tainaron"
-      ]
+      ],
+      "descriptionEn": "Pseudo-Apollodorus recounts Heracles' descent from Taenarum in Laconia. Pausanias describes the same place but expresses doubt that there was an actual passage underground. This disagreement belongs to the history of the tradition itself.",
+      "statusNoteEn": "A regional entrance in the world of the living, not the exclusive entrance of all accounts.",
+      "inhabitantsEn": [
+        "Heracles in the descent account",
+        "Poseidon in the description of the site"
+      ],
+      "visualIdentityEn": "Design proposal: a rocky coast, a narrow opening and a small indication of a coastal sanctuary. Distinguish the exterior through pale light and a surface different from the interior rock, so the transition between worlds is apparent.",
+      "designNoteEn": "Present the cave as a secondary entrance with historical context to introduce different routes of descent. Its position in the three-dimensional map is not identical to the actual geography of Greece."
     },
     {
       "id": "oceanus",
@@ -634,7 +650,15 @@
       "aliases": [
         "Okeanos",
         "Ocean"
-      ]
+      ],
+      "descriptionEn": "In Circe's instructions, Odysseus crosses the stream of Oceanus to reach the shore near Persephone's grove. This Homeric boundary is not on the same scale as an ordinary river within a city.",
+      "statusNoteEn": "A cosmic boundary; its position is not identical to those in Platonic models.",
+      "inhabitantsEn": [
+        "Odysseus and his companions on their journey",
+        "Souls guided by Hermes"
+      ],
+      "visualIdentityEn": "Design proposal: a dark expanse whose edge disappears into mist, several broad currents and a horizon without a visible opposite shore. Convey its scale through reduced detail and the absence of human-scale markers.",
+      "designNoteEn": "Placing Oceanus at the edge of the map is a visual device. Do not present it as one of five equally sized rivers within Hades."
     },
     {
       "id": "dream-gates",
@@ -673,7 +697,15 @@
         "Leukas Petra",
         "Gates of the Sun",
         "Land of Dreams"
-      ]
+      ],
+      "descriptionEn": "Odyssey 24 names the White Rock, the Gates of the Sun and the land of dreams on the souls' route to the asphodel meadow. The text does not describe an architectural plan for these landmarks.",
+      "statusNoteEn": "Three distinct landmarks are brought together in one staged entry.",
+      "inhabitantsEn": [
+        "Hermes",
+        "The souls accompanying him"
+      ],
+      "visualIdentityEn": "Design proposal: an upright bone-white rock, a luminous opening and then slowly moving banks of mist. The light of the passage must never become a rapid flash or continual flicker.",
+      "designNoteEn": "Preserve the full names of all three landmarks in the codex, even if map readability requires a compact composition. Do not identify this place with the gates of horn and ivory in Odyssey 19."
     },
     {
       "id": "acheron",

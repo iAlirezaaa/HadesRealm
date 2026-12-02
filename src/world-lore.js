@@ -103,7 +103,7 @@ export function createLoreRenderer({tr,local,esc,number,icon,heading,getVisited,
     html+=chips([fieldText(getLanguage()==='en'&&item.traditionEn?item.traditionEn:item.tradition),fieldText(item.entryType || kindName(item.kind))].filter(Boolean));
     if(getLanguage()==='en'&&!(item.descriptionEn||item.summaryEn)) html+='<p class="panel-note">This entry’s full research is currently in Persian. Original sources are linked below.</p>';
     html+=block(tr('روایت و جایگاه','Account & context'),localized(item,item.descriptionFa?'description':'summary'));
-    html+=block(tr('تفاوت روایت‌ها','Tradition notes'),item.statusNote || item.variantNoteFa);
+    html+=block(tr('تفاوت روایت‌ها','Tradition notes'),getLanguage()==='en'&&(item.statusNoteEn||item.variantNoteEn)?{value:item.statusNoteEn||item.variantNoteEn,language:'en'}:item.statusNote || item.variantNoteFa);
     html+=block(kind==='characters'?tr('جای حضور در روایت‌ها','Locations in the accounts'):tr('ساکنان و همراهان','Inhabitants & companions'),getLanguage()==='en'&&(item.inhabitantsEn||item.locationsEn)?{value:item.inhabitantsEn||item.locationsEn,language:'en'}:item.inhabitants || item.locations);
     html+=block(tr('نشانه‌ها و هویت محیطی','Appearance & environmental identity'),localized(item,item.visualIdentityFa?'visualIdentity':'appearance'));
     html+=block(tr('تصمیم طراحی این پروژه','Project design interpretation'),localized(item,'designNote'));
