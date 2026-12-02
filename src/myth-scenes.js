@@ -413,8 +413,18 @@ export function createMythScenes({ parent, webgl = true } = {}) {
     box(s,13.6,.28,.35,M.shadow,0,6.3,-.7);
     const axle=cylinder(s,.42,1.15,M.gold,0,6.3,-.4);axle.rotation.x=Math.PI/2;
     const assembly=moving('ixion','wheel');const wheel=new THREE.Group();wheel.position.set(0,6.3,0);assembly.add(wheel);wheel.name='ixion-wheel';
-    mesh(wheel,geometry(new THREE.TorusGeometry(4.9,0.27,4,28)),M.gold);
-    mesh(wheel,geometry(new THREE.TorusGeometry(4.55,0.08,3,28)),M.red);
+    for(const [name,radius,tube,sides,paint]of [['gold',4.9,.27,4,M.gold],['red',4.55,.08,3,M.red]]) {
+      // A whole torus has its visibility probe in the empty hub, where the
+      // retained axle hides it from the SVG motion layer. Keep the same 28
+      // spans and faces, but let SVG test each real arc instead of the hub.
+      // The shared arc geometry adds no triangles; WebGL keeps two rim draws.
+      const spans=webgl?1:14,arc=Math.PI*2/spans;
+      const shape=geometry(new THREE.TorusGeometry(radius,tube,sides,28/spans,arc));
+      for(let i=0;i<spans;i++) {
+        const rim=mesh(wheel,shape,paint);rim.rotation.z=i*arc;
+        rim.name=`Ixion-rim-${name}${webgl?'':'-'+i}`;
+      }
+    }
     for(let i=0;i<8;i++) {const a=i*Math.PI/4;segment(wheel,[0,0,0],[Math.cos(a)*4.8,Math.sin(a)*4.8,0],0.12,M.shadow);}
     const figure=actor(wheel,{name:'Ixion',height:3.2,robe:M.bone,beard:true});figure.root.position.set(0,-1.7,0.3);figure.leftArm.rotation.z=-1.25;figure.rightArm.rotation.z=1.25;
     wheel.updateWorldMatrix(true,true);

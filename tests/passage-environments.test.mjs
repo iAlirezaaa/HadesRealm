@@ -148,12 +148,12 @@ test('SVG interior projection keeps the physically exposed floor above buried su
   const scene=new THREE.Scene(),env=createPassageEnvironments({parent:scene,webgl:false});
   const failures=[];let checked=0;
   try{
-    for(const route of WORLD_PASSAGES)for(const progress of[.18,.5,.82])for(const aspect of[1.6,390/844]){
+    for(const route of WORLD_PASSAGES)for(const progress of[.18,.32,.34,.5,.82])for(const aspect of[1.6,390/844]){
       env.setLayer('interior',route.id);const meshes=visibleMeshes(env.root),sample=samplePassage(route.id,progress);
       const camera=new THREE.PerspectiveCamera(aspect<1?60:43,aspect,.2,2800);camera.position.set(...sample.position);camera.lookAt(...sample.target);camera.updateMatrixWorld(true);
       const faces=new Projector().projectScene(scene,camera,true,true).elements;
       const length=getPassagePath(route.id).length;
-      for(const ahead of[5,7,9,12])for(const lateral of[-1,0,1]){
+      for(const ahead of[5,7,9,12,24,36])for(const lateral of[-1,0,1]){
         const next=samplePassage(route.id,Math.min(1,progress+ahead/length)),n=new THREE.Vector3(next.direction[2],0,-next.direction[0]).normalize();
         const origin=new THREE.Vector3(...next.floor).addScaledVector(n,lateral);origin.y+=.5;
         const top=ray(origin.toArray(),[0,-1,0],meshes,1);if(!top||top.object.userData.passageRole!=='floor')continue;
@@ -166,6 +166,52 @@ test('SVG interior projection keeps the physically exposed floor above buried su
     }
     assert.ok(checked>100,`must exercise visible interior floors, checked ${checked}`);
     assert.equal(failures.length,0,JSON.stringify(failures.slice(0,8)));
+  }finally{env.dispose();}
+});
+
+test('Orpheus interior bend keeps its visible floor opaque without painting through nearer walls',()=>{
+  const scene=new THREE.Scene(),env=createPassageEnvironments({parent:scene,webgl:false});
+  try{
+    env.setLayer('section','orpheus-return');
+    const deck=env.root.getObjectByName('orpheus-return-floor'),sectionOrders=new Map();
+    deck.traverse(o=>{if(o.isMesh)sectionOrders.set(o,o.renderOrder);});
+    const geometries=[...sectionOrders.keys()].map(o=>o.geometry);
+    env.setLayer('interior','orpheus-return');
+    const meshes=visibleMeshes(env.root),pose=samplePassage('orpheus-return',.34);
+    const camera=new THREE.PerspectiveCamera(60,390/844,.2,2800);
+    camera.position.set(...pose.position);camera.lookAt(...pose.target);
+    // Observed 390x844 portrait capture: the passage card leaves the subject
+    // frame above it. The defect is the distant bend, not a missing near floor.
+    camera.setViewOffset(390,844,0,200,390,844);camera.updateMatrixWorld(true);scene.updateMatrixWorld(true);
+    const samples=[],raycaster=new THREE.Raycaster();
+    for(let y=230;y<=330;y+=5)for(let x=120;x<=320;x+=10){
+      const screen=new THREE.Vector2(x/390*2-1,1-y/844*2);raycaster.setFromCamera(screen,camera);
+      const physical=raycaster.intersectObjects(meshes,false)[0];
+      if(physical)samples.push({screen,physical});
+    }
+    const assess=()=>{
+      const faces=new Projector().projectScene(scene,camera,true,true).elements;
+      let floor=0,wrongFloor=0,nearerWalls=0,paintedThroughWall=0;
+      for(const {screen,physical}of samples){
+        const painted=faces.findLast(face=>covers(face,screen));
+        if(physical.object.userData.passageRole==='floor'){
+          floor++;if(!painted||painted.id!==physical.object.id)wrongFloor++;
+        }else{
+          nearerWalls++;if(painted&&sectionOrders.has(meshes.find(o=>o.id===painted.id)))paintedThroughWall++;
+        }
+      }
+      return {floor,wrongFloor,nearerWalls,paintedThroughWall};
+    };
+    // Reproduce the previous public section layer leaking into the interior.
+    for(const [mesh,order]of sectionOrders)mesh.renderOrder=order;
+    const before=assess();assert.ok(before.wrongFloor>50,JSON.stringify(before));
+    env.setLayer('interior','orpheus-return');const after=assess();
+    assert.ok(after.floor>150&&after.nearerWalls>40,JSON.stringify(after));
+    assert.equal(after.wrongFloor,0,JSON.stringify(after));
+    assert.equal(after.paintedThroughWall,0,JSON.stringify(after));
+    env.setLayer('section','orpheus-return');
+    for(const [mesh,order]of sectionOrders)assert.equal(mesh.renderOrder,order,'cutaway layering is restored');
+    assert.deepEqual([...sectionOrders.keys()].map(o=>o.geometry),geometries,'the supported native deck is unchanged');
   }finally{env.dispose();}
 });
 

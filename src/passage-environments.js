@@ -28,7 +28,7 @@ export function createPassageEnvironments({parent,webgl=true}={}) {
   const group=(name,p=staticRoot)=>{const g=new THREE.Group();g.name=name;p.add(g);return g;};
   const mesh=(p,name,g,m,position=[0,0,0],scale=[1,1,1],role='architecture',order=0)=>{
     const o=new THREE.Mesh(g,m);o.name=name;o.position.set(...position);o.scale.set(...scale);
-    o.castShadow=o.receiveShadow=webgl;o.renderOrder=order;o.userData.preserveRenderOrder=true;o.userData.passageRole=role;p.add(o);return o;
+    o.castShadow=o.receiveShadow=webgl;o.renderOrder=order;o.userData.preserveRenderOrder=true;o.userData.passageRole=role;o.userData.passageBaseOrder=order;p.add(o);return o;
   };
   const box=(p,name,position,size,m=M.rock,role='architecture',order=0)=>mesh(p,name,G.box,m,position,size,role,order);
   function beam(p,name,a,b,r,m=M.stone,role='architecture'){
@@ -285,6 +285,12 @@ export function createPassageEnvironments({parent,webgl=true}={}) {
       r.root.visible=key===activeId&&(mode==='section'||mode==='interior'||(mode==='surface'&&!surfacePort));
       r.floorRoot.visible=mode!=='surface';r.wallRoot.visible=mode!=='surface';r.contextRoot.visible=mode!=='surface';r.rimRoot.visible=true;
       r.interiorShellRoot.visible=mode==='interior';
+      // A cutaway deliberately paints its deck below the tall walls. Inside a
+      // curved tunnel that same override lets distant walls paint over a
+      // physically nearer floor. Use normal face depth for the interior deck;
+      // its buried foundations retain their lower layer and section views
+      // restore the authored order. No coordinates or WebGL layers change.
+      if(!webgl)r.floorRoot.traverse(o=>{if(o.isMesh)o.renderOrder=mode==='interior'?0:o.userData.passageBaseOrder;});
     }
     markerRoot.visible=mode==='section'&&cursorEnabled;setProgress(activeId,progress,{visible:cursorEnabled});return true;
   }

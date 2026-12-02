@@ -16,7 +16,9 @@ const view = (id, target, position, bounds, portraitOffset) => {
 export const BOUNDARY_VIEWS = freeze({
   taenarum: {
     overview: view('taenarum', [-1, 9, -1], [55, 53, 82], [[-36,-2,-31],[34,26,47]], [.2,1.2,1]),
-    action: view('taenarum', [-5, 2.0, 4], [7, 8.5, 22], [[-8,0,1],[-2,4,7]], [.4,.55,1]),
+    // Keep the neighbouring labour tableau below this regional close-up while
+    // retaining the cave threshold and respecting the host's minimum distance.
+    action: view('taenarum', [-5, 2.0, 4], [-6, 7.5, 16], [[-8,0,1],[-2,4,7]], [.4,.55,1]),
     detail: view('taenarum', [17, 3.6, 1], [34, 13, 23], [[10,0,-6],[25,9,9]], [.45,.8,1]),
   },
   oceanus: {
