@@ -23,7 +23,8 @@ export function verifyReport(report, mode) {
   assert.equal(r.myths,14,`${mode}: lost myth episodes`);
   assert.equal(r.atlasCaptures,5,`${mode}: missing atlas captures`);
   assert.equal(r.passageCaptures,15,`${mode}: missing passage captures`);
-  assert.equal(r.narrativeCaptures,8,`${mode}: missing narrative captures`);
+  assert.equal(r.narrativeCaptures,32,`${mode}: missing narrative captures`);
+  assert.equal(r.narrativeFramingCaptures,16,`${mode}: missing narrative framing captures`);
   const counts=['views','atlasCaptures','passageCaptures','narrativeCaptures','narrativeFramingCaptures'].map(key=>r[key]);
   assert.ok(counts.every(n=>Number.isSafeInteger(n)&&n>0) && counts.reduce((a,b)=>a+b,0)===EXPECTED_CAPTURES,`${mode}: inconsistent capture totals`);
   const u=r.upgrade;

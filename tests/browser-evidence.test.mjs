@@ -6,10 +6,16 @@ import { join } from 'node:path';
 import { verifyDirectory, verifyReport, EXPECTED_CAPTURES } from '../scripts/verify-browser-evidence.mjs';
 
 const ids=['persephone-return','odysseus-nekyia','hermes-procession','heracles-cerberus','orpheus-eurydice','chair-forgetfulness','alcestis-return','psyche-descent','titan-war','plato-judgment'];
-const fixture=(mode='svg-mobile')=>[{mode,renderer:mode==='svg-mobile'?'svg':'webgl',passed:true,captures:205,anchors:42,myths:14,views:137,atlasCaptures:5,passageCaptures:15,narrativeCaptures:8,narrativeFramingCaptures:40,search:true,bookmarkReload:true,upgrade:{stories:ids.map(id=>({id,episode:id,region:'fixture',english:true,entryAndExit:true})),sourcebookEnglish:10,cameraLock:{renderer:mode==='svg-mobile'?'svg':'webgl',pan:true,rightDrag:true,modifierDrag:true,zoom:true,orbit:true,residualRotationCleared:true}}}];
+const fixture=(mode='svg-mobile')=>[{mode,renderer:mode==='svg-mobile'?'svg':'webgl',passed:true,captures:205,anchors:42,myths:14,views:137,atlasCaptures:5,passageCaptures:15,narrativeCaptures:32,narrativeFramingCaptures:16,search:true,bookmarkReload:true,upgrade:{stories:ids.map(id=>({id,episode:id,region:'fixture',english:true,entryAndExit:true})),sourcebookEnglish:10,cameraLock:{renderer:mode==='svg-mobile'?'svg':'webgl',pan:true,rightDrag:true,modifierDrag:true,zoom:true,orbit:true,residualRotationCleared:true}}}];
 // Synthetic reports exercise the validator, not the actual scene or browser.
 test('accepts the complete contract for both renderer reports',()=>{
   for(const mode of ['svg-mobile','webgl-desktop'])assert.equal(verifyReport(fixture(mode),mode).captures,205);
+});
+test('rejects stale or traded narrative counts even when all 205 captures are present',()=>{
+  const stale=fixture();Object.assign(stale[0],{narrativeCaptures:8,narrativeFramingCaptures:40});
+  assert.throws(()=>verifyReport(stale,'svg-mobile'),/missing narrative captures/);
+  const traded=fixture();Object.assign(traded[0],{views:138,narrativeFramingCaptures:15});
+  assert.throws(()=>verifyReport(traded,'svg-mobile'),/missing narrative framing captures/);
 });
 test('rejects failed, missing, duplicate and wrong-renderer reports',()=>{
   const r=fixture();r[0].passed=false;
