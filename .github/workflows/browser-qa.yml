@@ -16,6 +16,8 @@ jobs:
         renderer: [webgl-desktop, svg-mobile]
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -27,9 +29,33 @@ jobs:
       - run: node scripts/realm-browser-smoke.mjs
         env:
           REALM_QA_MODE: ${{ matrix.renderer }}
+      - run: node scripts/browser-evidence-provenance.mjs record ${{ matrix.renderer }} browser-qa
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: realm-browser-qa-${{ matrix.renderer }}
           path: browser-qa/
           retention-days: 14
+  # Only the successful matrix from this very workflow run can satisfy this
+  # gate. Never substitute artifacts from an older commit or a cancelled run.
+  evidence:
+    needs: browser
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/download-artifact@v4
+        with:
+          name: realm-browser-qa-webgl-desktop
+          path: evidence/webgl
+      - uses: actions/download-artifact@v4
+        with:
+          name: realm-browser-qa-svg-mobile
+          path: evidence/svg
+      - run: node scripts/verify-browser-evidence.mjs evidence/webgl evidence/svg
+      - run: node scripts/browser-evidence-provenance.mjs verify evidence/webgl evidence/svg

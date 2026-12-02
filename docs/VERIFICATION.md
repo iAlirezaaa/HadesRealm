@@ -406,3 +406,8 @@ The previous geography release passed the source workflow (125 tests) and all th
 ## Art-directed regional detail pass
 
 Adds site-specific native geometry for all 27 retained environments without moving their camera anchors, changing the water network or adding to the resident counts. New geometry is batched per cluster and material; decorative choices are not ancient-source claims. The new-location list is recorded separately in `NEXT-LOCATIONS.fa.md`. CI and actual browser checks are required; this entry does not assert their results.
+
+
+## ۲ دسامبر ۲۰۲۶ — بررسی نامزد ترکیبی ۴٫۹ (منتشر نشده)
+
+معیارهای REL-03 در [فهرست ارتقا](UPGRADE-BACKLOG.fa.md) ثبت شده‌اند. PRهای #10، #11، #12 و #14 آزمون‌های مستقل موفق دارند؛ [شواهد #10](https://github.com/iAlirezaaa/HadesRealm/actions/runs/46831810824) شامل هر دو رندر، بررسی ساختار و منشأ فایل‌هاست. نتیجهٔ آزمون ترکیبی هنوز نامعلوم است. PR #13 و QA-04 و بازبینی تصویر مستقل پسوخه باز می‌مانند. اجرای محلی git با خطای DNS متوقف شد؛ موفقیت CI جداگانه جای اجرای ترکیبی یا بازبینی بصری نیست. شاخهٔ اصلی و pin عمومی تغییر نکرده‌اند.

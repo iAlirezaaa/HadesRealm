@@ -116,3 +116,44 @@ test('all twelve cosmic shots retain visible SVG actor heads and bodies against 
     assert.ok(probes>350);assert.equal(failures.length,0,failures.slice(0,24).join('\n')+`\n${failures.length} total SVG visibility failures`);
   }finally{env.dispose();}
 });
+
+test('Psyche: exposed raised path stones retain their top faces in all SVG episode views',async()=>{
+  const env=await actualWorld(false),projector=new Projector(),failures=[],seen=new Set();
+  const id='psyche-descent',stage=env.scene.getObjectByName('stage-'+id);
+  assert.ok(stage,'the actual episode stage must exist');
+  const origin=stage.getWorldPosition(new THREE.Vector3());
+  let total=0;
+  try{
+    for(let shot=0;shot<3;shot++)for(const[width,height]of viewports)for(const language of languages){
+      const {camera,fit}=cameraFor(id,shot,width,height,language);
+      env.update(0);env.myths.replay(id);env.update(cues[id][shot]);
+      const faces=projector.projectScene(env.scene,camera,true,true).elements.filter(face=>rendered(face.material));
+      let checked=0;
+      for(let stone=0;stone<5;stone++)for(const dx of[-.6,0,.6])for(const dz of[-.5,0,.5]){
+        const point=origin.clone().add(new THREE.Vector3(-5.2+stone*2+dx,.235,2.4+dz));
+        const projected=point.clone().project(camera);
+        const x=(projected.x+1)*width/2,y=(1-projected.y)*height/2;
+        if(projected.z<=-1||projected.z>=1||x<=fit.frame.left||x>=fit.frame.right||y<=fit.frame.top||y>=fit.frame.bottom)continue;
+        const hit=physicalHit(camera,point,env.meshes);
+        // An actor or a genuinely nearer object can hide a stone; only
+        // compare exposed physical top surfaces, not their entire silhouette.
+        if(!hit||hit.point.distanceTo(point)>.001||!descendant(hit.object,stage)||hit.object.material.color.getHexString()!=='aaa998')continue;
+        const normal=hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
+        if(normal.y<.999)continue;
+        checked++;total++;seen.add(stone);
+        let painted;
+        for(let i=faces.length-1;i>=0;i--)if(covers(faces[i],projected)){painted=faces[i];break;}
+        const plane=painted&&new THREE.Plane().setFromCoplanarPoints(painted.v1.positionWorld,painted.v2.positionWorld,painted.v3.positionWorld);
+        const ray=new THREE.Ray(camera.position,point.clone().sub(camera.position).normalize());
+        const surface=plane&&ray.intersectPlane(plane,new THREE.Vector3());
+        if(!painted||!descendant(env.scene.getObjectById(painted.id),stage)||painted.material.color.getHexString()!=='aaa998'||painted.normalModel.dot(normal)<.999||!surface||surface.distanceTo(point)>.01){
+          failures.push(`${shot}/${width}x${height}/${language} stone ${stone} at ${dx},${dz}: ${painted?.material.color.getHexString()} order ${painted?.renderOrder}`);
+        }
+      }
+      assert.ok(checked>0,`Psyche ${shot}/${width}x${height}/${language} must exercise exposed path geometry`);
+    }
+    assert.equal(seen.size,5,'all five stones must be exercised across the matrix');
+    assert.ok(total>=50,`non-vacuous projection coverage: ${total}`);
+    assert.equal(failures.length,0,failures.slice(0,24).join('\n')+`\n${failures.length} SVG paving failures`);
+  }finally{env.dispose();}
+});
