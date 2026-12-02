@@ -52,9 +52,28 @@ export async function verifyUpgrade({page,mode,ready}) {
   };
   const delta=(a,b)=>Math.abs(((a-b+540)%360)-180);
   const drag=async({button='left',modifier=null}={})=>{
-    const {width,height}=page.viewportSize();const x=width*.5,y=Math.max(190,height*.3);
+    // Previous story navigation can leave the mobile Atlas expanded across
+    // the viewport center. Exercise OrbitControls on an actual canvas path,
+    // including a small edge clearance, rather than dragging a HUD control.
+    const path=await page.evaluate(()=>{
+      const canvas=document.getElementById('world-canvas'),rect=canvas.getBoundingClientRect();
+      const dx=Math.min(70,innerWidth*.16),dy=24;
+      const preferred={x:innerWidth*.5,y:Math.max(190,innerHeight*.3)};
+      const clear=({x,y})=>Array.from({length:7},(_,i)=>({x:x+dx*i/6,y:y+dy*i/6})).every(point=>
+        [[0,0],[-3,0],[3,0],[0,-3],[0,3]].every(([ox,oy])=>document.elementFromPoint(point.x+ox,point.y+oy)===canvas));
+      if(clear(preferred))return {...preferred,dx,dy};
+      const rows=[preferred.y];for(let y=rect.top+16;y<rect.bottom-dy-16;y+=24)rows.push(y);
+      for(const y of rows)for(let x=rect.left+16;x<rect.right-dx-16;x+=24)if(clear({x,y}))return {x,y,dx,dy};
+      return null;
+    });
+    assert.ok(path,mode.id+': camera gestures need an uncovered canvas path');
+    const {x,y,dx,dy}=path;
     if(modifier)await page.keyboard.down(modifier);
-    try{await page.mouse.move(x,y);await page.mouse.down({button});await page.mouse.move(x+Math.min(70,width*.16),y+24,{steps:6});await page.mouse.up({button});}
+    try{
+      await page.mouse.move(x,y);
+      assert.equal(await page.evaluate(({x,y})=>document.elementFromPoint(x,y)===document.getElementById('world-canvas'),path),true,'The drag must begin on the actual world canvas');
+      await page.mouse.down({button});await page.mouse.move(x+dx,y+dy,{steps:6});await page.mouse.up({button});
+    }
     finally{if(modifier)await page.keyboard.up(modifier);}
     await settle();
   };
