@@ -416,3 +416,9 @@ Adds site-specific native geometry for all 27 retained environments without movi
 ### REL-03 — شاهد مرحلهٔ اول و ادغام VIS-07
 
 در ۲ دسامبر ۲۰۲۶، head `79121eb64100fe7a2eb0b20fae40351cac58a052` از PR #15 در checkout آزمایشی `9eeda34` با [۲۷۱ آزمون و build موفق](https://github.com/iAlirezaaa/HadesRealm/actions/runs/46840065741)، [۲۰۵ تصویر هر رندر و evidence موفق](https://github.com/iAlirezaaa/HadesRealm/actions/runs/46840065826) و [تشخیص مستقل دوربین موفق](https://github.com/iAlirezaaa/HadesRealm/actions/runs/46840065783) بررسی شد. این موفقیت به معنای رفع مشکل عملکرد یا بازبینی بصری نیست. PR #13 نیز پس از اجرای مجدد SVG [هر دو رندر موفق](https://github.com/iAlirezaaa/HadesRealm/actions/runs/46817365994) دارد. سه فایل فنی قاب‌بندی PR #13 به‌صورت بدون تعارض با همان blobها و حفظ والد Git به نامزد ترکیبی افزوده شدند. آزمون‌های قبلی جای آزمون نامزد جدید را نمی‌گیرند. انتشار همچنان متوقف است.
+
+### ۲ دسامبر ۲۰۲۶ — شکست‌های زیرساختی نامزد ۴٫۹ (هنوز منتشر نشده)
+
+- PR #16، run 46860282016: دو job رندر موفق، بررسی تعداد ۲۰۵/۲۰۵ تصویر و ده داستان و شش کنترل برای هر رندر موفق، اما بررسی provenance شکست خورد (WebGL attempt 1 و SVG attempt 2). نتیجهٔ کلی شکست است.
+- PR #17، run 46870569943: WebGL موفق، SVG در build با خطای native module lightningcss پیش از رندر شکست خورد؛ job evidence اجرا نشد. [native/build مستقل](https://github.com/iAlirezaaa/HadesRealm/actions/runs/46870569824) موفق است.
+- REL-03-CI: جداسازی artifactها با شمارهٔ تلاش، نصب پاک محدود و probe واقعی minifier در نامزد تازه. نتیجهٔ مرورگر و انتشار این اصلاح هنوز تأیید نشده. QA-04 و بازبینی بصری باز می‌مانند.
