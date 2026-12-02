@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { SVGRenderer } from 'three/addons/renderers/SVGRenderer.js';
+import { projectOccluderBounds } from './svg-occluder-bounds.js';
 
 // A small, transparent projection of native moving models. The caller owns
 // animation timing, static-scene rendering, and every shared geometry/material.
@@ -42,7 +43,8 @@ export function createVectorMotionLayer({ scene, camera, canvas, roots = [], occ
   const seenOccluders = new Set();
   const raycaster = new THREE.Raycaster();
   const projected = new THREE.Vector3(), worldPoint = new THREE.Vector3();
-  const rayOffset = new THREE.Vector3(), boxPoint = new THREE.Vector3();
+  const rayOffset = new THREE.Vector3();
+  const viewProjection = new THREE.Matrix4(), clipTransform = new THREE.Matrix4();
   const center = new THREE.Vector3(), halfSize = new THREE.Vector3();
   const right = new THREE.Vector3(), up = new THREE.Vector3(), forward = new THREE.Vector3();
   const transformedBox = new THREE.Box3();
@@ -153,6 +155,7 @@ export function createVectorMotionLayer({ scene, camera, canvas, roots = [], occ
     seenOccluders.clear();
     for (const root of nativeOccluders) if (ancestorsVisible(root.parent)) collectOccluders(root);
     let changed = activeOccluders.length !== previousOccluders.length;
+    viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     for (let i = 0; i < activeOccluders.length; i++) {
       const object = activeOccluders[i];
       if (object !== previousOccluders[i]) changed = true;
@@ -166,15 +169,8 @@ export function createVectorMotionLayer({ scene, camera, canvas, roots = [], occ
       const transformChanged = !entry.matrix.equals(object.matrixWorld);
       if (geometryChanged || transformChanged) changed = true;
       if (geometryChanged || transformChanged || entry.cameraRevision !== cameraRevision) {
-        entry.minX = entry.minY = Infinity;
-        entry.maxX = entry.maxY = -Infinity;
-        const box = object.geometry.boundingBox;
-        for (let corner = 0; corner < 8; corner++) {
-          boxPoint.set(corner & 1 ? box.max.x : box.min.x, corner & 2 ? box.max.y : box.min.y, corner & 4 ? box.max.z : box.min.z);
-          boxPoint.applyMatrix4(object.matrixWorld).project(camera);
-          entry.minX = Math.min(entry.minX, boxPoint.x); entry.maxX = Math.max(entry.maxX, boxPoint.x);
-          entry.minY = Math.min(entry.minY, boxPoint.y); entry.maxY = Math.max(entry.maxY, boxPoint.y);
-        }
+        clipTransform.multiplyMatrices(viewProjection, object.matrixWorld);
+        projectOccluderBounds(object.geometry.boundingBox, clipTransform.elements, entry);
         entry.matrix.copy(object.matrixWorld);
         entry.geometry = object.geometry; entry.position = bounds.position; entry.version = bounds.version;
         entry.cameraRevision = cameraRevision;
