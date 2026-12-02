@@ -18,7 +18,7 @@ import { MYTH_EPISODES, mythEpisode } from './myth-episodes.js';
 import { MYTH_BRIDGES } from './myth-bridges.js';
 import { CHAPTER_BOOKMARK_KEY, CHAPTER_ROUTES, createChapterBookmarks } from './chapter-bookmarks.js';
 import { createSceneNavigation } from './scene-navigation.js';
-import { visibleLandmarkLabels } from './landmark-label-layout.js';
+import { visibleLandmarkLabels, applyProjectedLandmark } from './landmark-label-layout.js';
 
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
@@ -68,24 +68,26 @@ let labelPositions = [], labelLayoutFrame = 0;
 const labelOccluders = $$('.hud-header,.camera-tools,.intro-card,.world-navigation,.view-breadcrumb,.world-caption,.game-dock,.detail-panel,.scene-hint,.myth-player,.place-explorer,.passage-player');
 function positionLabels(positions = labelPositions) {
   labelPositions = positions;
-  const canvasRect = $('#world-canvas').getBoundingClientRect();
-  const occluders = labelOccluders.filter(element => {
+  const canvasRect = positions.some(position => position.visible) ? $('#world-canvas').getBoundingClientRect() : null;
+  const occluders = canvasRect ? labelOccluders.filter(element => {
     const style = getComputedStyle(element);
     return !element.hidden && style.display !== 'none' && style.visibility !== 'hidden' && Number(style.opacity) !== 0;
-  }).map(element => element.getBoundingClientRect()).filter(rect => rect.width && rect.height);
+  }).map(element => element.getBoundingClientRect()).filter(rect => rect.width && rect.height) : [];
   const placed = [];
   for (const {id,x,y,visible} of positions) {
     const element = id === 'river-acheron' ? $('#river-caption') : labels.get(id) || mythLabels.get(id);
     if (!element) continue;
-    element.style.left = `${canvasRect.left + x}px`; element.style.top = `${canvasRect.top + y}px`;
-    element.hidden = !visible;
-    if (visible) placed.push({id,element});
+    if (applyProjectedLandmark(element, {x,y,visible}, canvasRect)) placed.push({id,element});
   }
+  if (!placed.length) return;
   const visibleIds = visibleLandmarkLabels(placed.map(({id,element}) => ({id,rect:element.getBoundingClientRect()})), {
     width:document.documentElement.clientWidth, height:document.documentElement.clientHeight, occluders,
     priorityIds:[focusedPlace,...coreLandmarkIds],
   });
-  for (const {id,element} of placed) element.hidden = !visibleIds.has(id);
+  for (const {id,element} of placed) {
+    const hidden = !visibleIds.has(id);
+    if (element.hidden !== hidden) element.hidden = hidden;
+  }
 }
 function scheduleLabelLayout() {
   if (labelLayoutFrame || destroyed) return;

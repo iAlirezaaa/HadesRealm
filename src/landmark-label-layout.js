@@ -23,3 +23,18 @@ export function visibleLandmarkLabels(candidates, { width, height, occluders = [
   }
   return visible;
 }
+
+// A rejected projection has no rectangle to measure. Keep its last CSS
+// position until the next visible projection, then update before revealing it.
+// This avoids dirtying hidden labels during every camera update.
+export function applyProjectedLandmark(element, { x, y, visible }, canvasRect) {
+  if (!visible) {
+    if (!element.hidden) element.hidden = true;
+    return false;
+  }
+  const left = `${canvasRect.left + x}px`, top = `${canvasRect.top + y}px`;
+  if (element.style.left !== left) element.style.left = left;
+  if (element.style.top !== top) element.style.top = top;
+  if (element.hidden) element.hidden = false;
+  return true;
+}
