@@ -11,7 +11,7 @@ import { REGIONS, WORLD_BOUNDS, WORLD_METRICS, RIVER, riverCenterZ, PROCESSION_R
 import { createUnderworldPopulation } from './underworld-population.js';
 import { createSovereignArchitecture } from './underworld-architecture.js';
 import { createMythScenes } from './myth-scenes.js';
-import { fitPersephoneShot, fitAuthoredMythShot, fitOrpheusShot, fitSisyphusShot, largestHudFreeRect } from './myth-framing.js';
+import { fitPersephoneShot, fitAuthoredMythShot, fitOrpheusShot, fitSisyphusShot, largestHudFreeRect, regionHudFrame } from './myth-framing.js';
 import { WORLD_PORTALS, getPassage, samplePassage, passageOverview, passageSurfaceView } from './world-passages.js';
 import { createPassageEnvironments } from './passage-environments.js';
 import { createPassageState } from './passage-state.js';
@@ -712,7 +712,7 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     }
     return bounds.expandByScalar(.35);
   }
-  function fitPortraitMyth(bounds,offset,region = false) {
+  function fitPortraitMyth(bounds,offset,region = false,regionalOccluders=[]) {
     const target=bounds.getCenter(new THREE.Vector3()),spherical=new THREE.Spherical().setFromVector3(offset);
     spherical.phi=THREE.MathUtils.clamp(spherical.phi,controls.minPolarAngle,controls.maxPolarAngle);
     const back=new THREE.Vector3().setFromSpherical(spherical).normalize();
@@ -729,19 +729,47 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
       const free=largestHudFreeRect({width,height,occluders:blocked});
       if(free){safeTop=free.top;safeBottom=free.bottom;safeLeft=free.left;safeRight=free.right;}
     }
-    const horizontal=Math.max(.25,(safeRight-safeLeft)/width),vertical=Math.max(.12,(safeBottom-safeTop)/height);
     const tan=Math.tan(THREE.MathUtils.degToRad(camera.fov/2)),aspect=width/height;
-    let distance=14;
-    for(let corner=0;corner<8;corner++) {
-      const point=new THREE.Vector3(corner&1?bounds.max.x:bounds.min.x,corner&2?bounds.max.y:bounds.min.y,corner&4?bounds.max.z:bounds.min.z).sub(target);
-      distance=Math.max(distance,point.dot(back)+Math.abs(point.dot(right))/(tan*aspect*horizontal),point.dot(back)+Math.abs(point.dot(up))/(tan*vertical));
+    const corners=Array.from({length:8},(_,corner)=>new THREE.Vector3(corner&1?bounds.max.x:bounds.min.x,corner&2?bounds.max.y:bounds.min.y,corner&4?bounds.max.z:bounds.min.z).sub(target));
+    function distanceFor(frame) {
+      const horizontal=Math.max(.25,(frame.right-frame.left)/width),vertical=Math.max(.12,(frame.bottom-frame.top)/height);
+      let distance=14;
+      for(const point of corners)distance=Math.max(distance,point.dot(back)+Math.abs(point.dot(right))/(tan*aspect*horizontal),point.dot(back)+Math.abs(point.dot(up))/(tan*vertical));
+      return distance*1.045;
+    }
+    let frame={left:safeLeft,right:safeRight,top:safeTop,bottom:safeBottom},distance=distanceFor(frame);
+    if(region&&regionalOccluders.length) {
+      const centerX=(frame.left+frame.right)/2,centerY=(frame.top+frame.bottom)/2;
+      const xs=[],ys=[];
+      for(const point of corners) {
+        const depth=distance-point.dot(back);
+        xs.push(centerX+point.dot(right)*width/(2*tan*aspect*depth));
+        ys.push(centerY-point.dot(up)*height/(2*tan*depth));
+      }
+      const projected={left:Math.min(...xs),right:Math.max(...xs),top:Math.min(...ys),bottom:Math.max(...ys)};
+      const free=regionHudFrame({width,height,occluders:regionalOccluders,projected});
+      if(free){frame=free;distance=distanceFor(frame);}
     }
     // Shift the projection, not the actors or the viewing angle, into the open
     // area between the header controls and the mobile story card.
-    camera.setViewOffset(width,height,width/2-(safeLeft+safeRight)/2,height/2-(safeTop+safeBottom)/2,width,height);
-    return {target,position:target.clone().addScaledVector(back,distance*1.045)};
+    camera.setViewOffset(width,height,width/2-(frame.left+frame.right)/2,height/2-(frame.top+frame.bottom)/2,width,height);
+    return {target,position:target.clone().addScaledVector(back,distance)};
   }
-  function regionPose(id,index) {
+  let regionHudKey='';
+  const regionHudSelector='.hud-header,.camera-tools,#view-breadcrumb,#world-navigation,#place-explorer,.game-dock';
+  function measureRegionHud() {
+    const card=document.getElementById('place-explorer');
+    if(!card||card.hidden||getComputedStyle(card).display==='none')return null;
+    const rect=canvas.getBoundingClientRect(),occluders=[];
+    for(const element of document.querySelectorAll(regionHudSelector)) {
+      const style=getComputedStyle(element);
+      if(element.hidden||style.display==='none'||style.visibility==='hidden'||Number(style.opacity)===0)continue;
+      const r=element.getBoundingClientRect();
+      if(r.width&&r.height)occluders.push({left:r.left-rect.left,right:r.right-rect.left,top:r.top-rect.top,bottom:r.bottom-rect.top});
+    }
+    return {occluders,key:JSON.stringify([width,height,occluders])};
+  }
+  function regionPose(id,index,hud=null) {
     const view=regionView(id,index);if(!view)return null;
     const target=new THREE.Vector3(...view.camera.target),position=new THREE.Vector3(...view.camera.position);
     if(width/height<.85&&view.bounds) {
@@ -751,7 +779,9 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
       // Look down the ravine from above the intervening grove canopy.
       if(view.portraitOffset)offset.set(...view.portraitOffset);
       else if(id==='cocytus')offset.set(0,1.05,1);
-      return fitPortraitMyth(bounds,offset,true);
+      const measured=hud||measureRegionHud();
+      regionHudKey=measured?.key||'';
+      return fitPortraitMyth(bounds,offset,true,measured?.occluders||[]);
     }
     camera.clearViewOffset();return {target,position};
   }
@@ -760,9 +790,11 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     leavePassage();
     const view=regionView(id,index);
     if(view?.mythId)myths.seek(view.mythId,view.mythShot||0);
-    const next=regionPose(id,index);if(!next)return false;
     mythView=null;regionViewIndex=index;focused=id;cameraView='region';select(id);hoverRing.visible=false;
-    pose(next.position,next.target);onViewChange?.(id,index);return true;
+    // The host renders the new regional card before measuring its bounds.
+    onViewChange?.(id,index);
+    const next=regionPose(id,index);if(!next)return false;
+    pose(next.position,next.target);return true;
   }
   function mythPose(id,shotIndex) {
     const shot=mythEpisode(id)?.shots[shotIndex]; if(!shot?.camera)return null;
@@ -917,6 +949,15 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     const endpoint=WORLD_PORTALS.find(portal=>portal.id===(progress>.5?route.to:route.from));
     leavePassage();focus(endpoint.regionId);return true;
   }
+  // Layout changes are bounded by ResizeObserver and a geometry signature;
+  // nothing measures regional HUD rectangles on the animation clock.
+  function refitRegion() {
+    if(destroyed||cameraView!=='region'||!focused||regionViewIndex===null||width/height>=.85||!regionView(focused,regionViewIndex)?.bounds)return false;
+    const measured=measureRegionHud();
+    if(!measured||measured.key===regionHudKey)return false;
+    const next=regionPose(focused,regionViewIndex,measured);if(!next)return false;
+    pose(next.position,next.target);return true;
+  }
   function refitMyth() {
     const player=document.getElementById('myth-player');
     if(destroyed||cameraView!=='myth'||!mythView||!player||player.hidden||getComputedStyle(player).display==='none')return false;
@@ -1004,6 +1045,8 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     if(cameraView==='passage')emitPassage(true);
   }
   const resizeObserver = new ResizeObserver(resize); resizeObserver.observe(canvas); resize();
+  const regionHudObserver=new ResizeObserver(refitRegion);
+  document.querySelectorAll(regionHudSelector).forEach(element=>regionHudObserver.observe(element));
 
   const raycaster = new THREE.Raycaster(), pointer = new THREE.Vector2(), pointers = new Set();
   let down = null, dragging = false;
@@ -1101,7 +1144,7 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   function destroy() {
     if (destroyed) return;
     destroyed = true; if (frame) cancelAnimationFrame(frame);
-    controls.removeEventListener('change', controlsChanged); controls.removeEventListener('start', startInteraction); controls.removeEventListener('end', endInteraction); controls.dispose(); resizeObserver.disconnect();
+    controls.removeEventListener('change', controlsChanged); controls.removeEventListener('start', startInteraction); controls.removeEventListener('end', endInteraction); controls.dispose(); resizeObserver.disconnect(); regionHudObserver.disconnect();
     reducedMotion.removeEventListener('change', refreshMotion); document.removeEventListener('visibilitychange', visibilityChange);
     canvas.removeEventListener('webglcontextlost', contextLost);
     Object.entries(pointerHandlers).forEach(([event, handler]) => canvas.removeEventListener(event, handler)); vectorMotion?.destroy();
