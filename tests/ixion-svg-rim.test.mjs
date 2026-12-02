@@ -10,21 +10,11 @@ import { createVectorMotionLayer } from '../src/vector-motion.js';
 import { largestHudFreeRect } from '../src/myth-framing.js';
 import { mythHudRects } from './fixtures/myth-hud-rects.mjs';
 
-// SVGRenderer only needs these DOM operations. The production motion layer,
-// raycaster, Projector and SVG path generator all remain real Three.js code.
-class SvgElement {
-  constructor(tagName) { this.tagName=tagName;this.childNodes=[];this.attributes={};this.style={};this.classList={add(){}};this.parentNode=null; }
-  setAttribute(name,value) { this.attributes[name]=String(value); }
-  getAttribute(name) { return this.attributes[name]; }
-  appendChild(child) { child.remove();child.parentNode=this;this.childNodes.push(child);return child; }
-  insertBefore(child,before) { child.remove();child.parentNode=this;const index=this.childNodes.indexOf(before);this.childNodes.splice(index<0?this.childNodes.length:index,0,child);return child; }
-  removeChild(child) { const index=this.childNodes.indexOf(child);if(index>=0)this.childNodes.splice(index,1);child.parentNode=null;return child; }
-  remove() { this.parentNode?.removeChild(this); }
-  get childElementCount() { return this.childNodes.length; }
-}
+import { SvgElement } from './fixtures/svg-element.mjs';
+
 function withSvgDocument(fn) {
   const previous=globalThis.document;
-  globalThis.document={createElementNS:(_,name)=>new SvgElement(name)};
+  globalThis.document={createElementNS:(namespace,name)=>new SvgElement(name,namespace)};
   try { return fn(); } finally { if(previous===undefined)delete globalThis.document;else globalThis.document=previous; }
 }
 function setup(webgl) {

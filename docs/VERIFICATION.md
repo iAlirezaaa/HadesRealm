@@ -427,3 +427,8 @@ Adds site-specific native geometry for all 27 retained environments without movi
 ### ۲ دسامبر ۲۰۲۶ — شواهد PR #23 و QA-04-E
 
 [۲۹۹ تست و build](https://github.com/iAlirezaaa/HadesRealm/actions/runs/46924042659) و [دو ماتریس ۲۰۵ تصویری و provenance](https://github.com/iAlirezaaa/HadesRealm/actions/runs/46924042498) موفق؛ checkout `6dc7b308c4e4d168fc71970084cdb8be397bd684`، tree `3ebf99aba517d3ecb3491f9995d4799352d012ae` و تلاش ۱. فاصلهٔ دو checkpoint قفل مجدد و پایان assertion در SVG حدود ۳۱۸ ثانیه است؛ بازبینی بصری کامل و پایداری دستگاه واقعی هنوز تأیید نشده. سه آزمون مستقل QA-04-E با Raycaster شبیه‌سازی‌شده در Node موفق است؛ آزمون واقعی Three.js، build و مرورگر نامزد تازه هنوز اجرا نشده‌اند. انتشار انجام نشده است.
+
+
+## شواهد رفع مانع fixture SVG — ۳ دسامبر ۲۰۲۶
+
+نامزد PR #26 در head `2adcead60092aa863fdbb9a7adf5163e4dac8c4f`: [native](https://github.com/iAlirezaaa/HadesRealm/actions/runs/46950740154) ۳۰۹ موفق، یک شکست (Ixion SVG: `projectionElement.cloneNode is not a function`)، build این workflow اجرا نشد؛ [مرورگر و evidence](https://github.com/iAlirezaaa/HadesRealm/actions/runs/46950740134) موفق. اصلاح صرفاً fixture آزمون و دو آزمون مستقل تازه است؛ نتیجهٔ محلی ۲/۲ با Node 22.16.0 و همان blob موتور. آزمون کامل و رندر head جدید هنوز تأیید نشده‌اند. انتشار انجام نشد.

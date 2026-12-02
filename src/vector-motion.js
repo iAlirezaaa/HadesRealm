@@ -6,6 +6,7 @@ import { outsideLateralClip } from './svg-lateral-clip.js';
 import { canSkipRootOcclusion } from './svg-root-clip.js';
 import { anyOccluderHit } from './svg-ray-any-hit.js';
 import { syncMotionRecord } from './svg-motion-sync.js';
+import { syncSvgPaths, syncSvgViewport } from './svg-path-mirror.js';
 
 // A small, transparent projection of native moving models. The caller owns
 // animation timing, static-scene rendering, and every shared geometry/material.
@@ -19,7 +20,11 @@ export function createVectorMotionLayer({ scene, camera, canvas, roots = [], occ
   renderer.setPrecision(1);
   renderer.overdraw = 0.2;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  const element = renderer.domElement;
+  // Three clears and re-appends its path pool on every render. Keep that
+  // work off the attached tree; the visible mirror retains its path nodes.
+  const projectionElement = renderer.domElement;
+  const element = projectionElement.cloneNode(false);
+  let pathMirror = null, mirrorMilliseconds = 0;
   element.classList.add('realm-motion-renderer');
   element.setAttribute('aria-hidden', 'true');
   element.setAttribute('focusable', 'false');
@@ -291,6 +296,7 @@ export function createVectorMotionLayer({ scene, camera, canvas, roots = [], occ
     width = Number.isFinite(requestedWidth) ? Math.max(1, requestedWidth) : 1;
     height = Number.isFinite(requestedHeight) ? Math.max(1, requestedHeight) : 1;
     renderer.setSize(width, height);
+    syncSvgViewport(projectionElement, element);
     element.style.width = `${width}px`; element.style.height = `${height}px`;
   }
 
@@ -327,6 +333,9 @@ export function createVectorMotionLayer({ scene, camera, canvas, roots = [], occ
     }
     try {
       renderer.render(projectionScene, camera);
+      const mirrorStarted = performance.now();
+      pathMirror = syncSvgPaths(projectionElement, element);
+      mirrorMilliseconds = performance.now() - mirrorStarted;
       frameCount++;
     } finally {
       // SVGRenderer.clear() writes an opaque background even for a null scene.
@@ -342,6 +351,7 @@ export function createVectorMotionLayer({ scene, camera, canvas, roots = [], occ
       occluders: activeOccluders.length, rayTests, candidateRaycasts: rayMetrics.candidateRaycasts, candidateBoundsExamined, candidateBoundsFullScan, offscreenMeshSkips, offscreenRootSkips,
       hiddenSyncRoots, hiddenSyncPairs,
       drawCalls: element.childElementCount, triangles: renderer.info.render.faces,
+      pathMirror, mirrorMilliseconds: Math.round(mirrorMilliseconds * 10) / 10,
       renderMilliseconds: Math.round(renderMilliseconds * 10) / 10, destroyed,
     };
   }

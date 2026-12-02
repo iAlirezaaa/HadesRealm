@@ -1,0 +1,58 @@
+// Keep Three's projection SVG detached. Reuse the attached path elements in
+// paint order, touching only attributes that changed. Geometry and ordering
+// still come entirely from SVGRenderer.
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const plainPath = node => node?.namespaceURI === SVG_NS && node.localName === 'path' && !node.hasChildNodes();
+
+export function syncSvgViewport(source, target) {
+  for (const name of ['viewBox', 'width', 'height']) {
+    const value = source.getAttribute(name);
+    if (target.getAttribute(name) === value) continue;
+    if (value === null) target.removeAttribute(name);
+    else target.setAttribute(name, value);
+  }
+}
+
+export function syncSvgPaths(source, target) {
+  const stats = { reused: 0, inserted: 0, removed: 0, attributeWrites: 0, fallback: false };
+  const incoming = source.childNodes;
+  // A renderer SVGObject or any unfamiliar node must preserve its subtree;
+  // don't attempt path reconciliation in that case.
+  for (let i = 0; i < incoming.length; i++) {
+    if (!plainPath(incoming[i])) {
+      stats.fallback = true;
+      stats.removed = target.childNodes.length;
+      stats.inserted = incoming.length;
+      target.replaceChildren(...Array.from(incoming, node => node.cloneNode(true)));
+      return stats;
+    }
+  }
+  for (let i = 0; i < incoming.length; i++) {
+    const from = incoming[i], to = target.childNodes[i];
+    if (!plainPath(to)) {
+      const copy = from.cloneNode(true);
+      if (to) { target.replaceChild(copy, to); stats.removed++; }
+      else target.appendChild(copy);
+      stats.inserted++;
+      continue;
+    }
+    stats.reused++;
+    for (const attr of Array.from(to.attributes)) {
+      if (!from.hasAttributeNS(attr.namespaceURI, attr.localName)) {
+        to.removeAttributeNS(attr.namespaceURI, attr.localName);
+        stats.attributeWrites++;
+      }
+    }
+    for (const attr of from.attributes) {
+      if (to.getAttributeNS(attr.namespaceURI, attr.localName) !== attr.value) {
+        to.setAttributeNS(attr.namespaceURI, attr.name, attr.value);
+        stats.attributeWrites++;
+      }
+    }
+  }
+  while (target.childNodes.length > incoming.length) {
+    target.removeChild(target.lastChild);
+    stats.removed++;
+  }
+  return stats;
+}
