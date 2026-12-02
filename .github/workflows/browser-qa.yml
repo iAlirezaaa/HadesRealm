@@ -6,7 +6,9 @@ permissions:
   contents: read
 jobs:
   browser:
-    timeout-minutes: 20
+    # The expanded 205-capture SVG matrix exceeds the former 20-minute budget.
+    # Keep every interaction, moment, touch and real-visibility assertion enabled.
+    timeout-minutes: 30
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
