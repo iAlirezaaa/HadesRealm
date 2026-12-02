@@ -432,3 +432,12 @@ Adds site-specific native geometry for all 27 retained environments without movi
 ## شواهد رفع مانع fixture SVG — ۳ دسامبر ۲۰۲۶
 
 نامزد PR #26 در head `2adcead60092aa863fdbb9a7adf5163e4dac8c4f`: [native](https://github.com/iAlirezaaa/HadesRealm/actions/runs/46950740154) ۳۰۹ موفق، یک شکست (Ixion SVG: `projectionElement.cloneNode is not a function`)، build این workflow اجرا نشد؛ [مرورگر و evidence](https://github.com/iAlirezaaa/HadesRealm/actions/runs/46950740134) موفق. اصلاح صرفاً fixture آزمون و دو آزمون مستقل تازه است؛ نتیجهٔ محلی ۲/۲ با Node 22.16.0 و همان blob موتور. آزمون کامل و رندر head جدید هنوز تأیید نشده‌اند. انتشار انجام نشد.
+
+
+## ۳ دسامبر ۲۰۲۶ — تأیید CI اصلاح fixture و جداسازی سطوح برشی
+
+head دقیق PR #26 برابر `a1b1387dc984f7de2d10834b4ea49bdbb0fd4dc4`: [native/build 46961809347](https://github.com/iAlirezaaa/HadesRealm/actions/runs/46961809347) در گزارش واقعی ۳۱۲ آزمون موفق، صفر شکست و build موفق؛ [مرورگر/evidence 46961809319](https://github.com/iAlirezaaa/HadesRealm/actions/runs/46961809319) هر دو ماتریس ۲۰۵ تصویر و ۲۰۶ فایل معتبر برای هر رندر، تلاش ۱، checkout `25643b9c61a2695ef0122244ee599ab130d11057` و tree `22a60ff7657cb7c38a687c028a6447e102b2a8f0`. فاصلهٔ relock-damping تا camera-assertions-passed در SVG حدود ۲۵۲ ثانیه است؛ عملکرد دستگاه واقعی و منشأ کرش قبلی همچنان بازند. PR #8 در head `1232b8c` هنوز باز و رندر آن لغوشده، PR #9 در head `f702f801` باز و جداست. main `b596b77b17c442c6b2dbaf22c11c38b569cb628f` و gitlink عمومی `7c12161b31009faf20b0d0b72ae34ec0904be781` مستقیماً خوانده شدند؛ نسخهٔ main برابر 4.7.0 است.
+
+در `passage-environments.js` سطح بالای جان‌پناه نزدیک در ارتفاع ۰٫۸۵ با عرض ۰٫۴۵، همان فضای پایهٔ دیوارهٔ بالاییِ بازسازی‌شده را اشغال می‌کرد؛ لبه‌های رنگی برش نیز در حالت داخل مرئی می‌ماندند. این سطح و لبه‌ها فقط برای نمایش برش لازم‌اند. سطح بالای جان‌پناه به mesh مجزا با همان مختصات/ماده منتقل شده و هر دو نوع سطح فقط در حالت section مرئی‌اند؛ دیواره، سقف، کف، مسیر، چهار تونل و پلکان تارتاروس حفظ می‌شوند. دو آزمون جدیدِ native برای WebGL/SVG، تعداد مثلث‌های سطح، خروج از مجموعهٔ مش‌های مرئی در داخل، بازگشت در برش و حفظ دیواره/طاق را می‌سنجند. این اصلاح، علت نوار عمودی VIS-09 را اثبات نمی‌کند؛ تصویر همان دوربین و اندازه و آزمون ترتیب ترسیم هنوز لازم است. DNS محلی GitHub در این اجرا ناموفق است؛ آزمون کامل اصلاح تازه و build و رندر آن هنوز اجرا نشده‌اند.
+
+انتشار انجام نشده است. نتیجهٔ نامزد پیشین به اصلاح تازه تعمیم داده نمی‌شود.

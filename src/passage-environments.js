@@ -52,7 +52,7 @@ export function createPassageEnvironments({parent,webgl=true}={}) {
     if(normalY>=0)quad(out,a,b,c,d);else quad(out,a,c,b,d);
   };
   const offset=(p,n,d,y=0)=>[p[0]+n[0]*d,p[1]+y,p[2]+n[2]*d];
-  function closedWall(out,a,b,c,d,normal,normalEnd,thickness){
+  function closedWall(out,a,b,c,d,normal,normalEnd,thickness,capOut=out){
     // Inner face is oriented towards the corridor; the reverse outer face and
     // the exposed section cap are real geometry, not a double-sided solid.
     const cross=new THREE.Vector3().crossVectors(new THREE.Vector3(...b).sub(new THREE.Vector3(...a)),new THREE.Vector3(...c).sub(new THREE.Vector3(...a)));
@@ -62,7 +62,7 @@ export function createPassageEnvironments({parent,webgl=true}={}) {
     // starting normal at the end creates gaps/overlaps at every curved joint.
     const A=offset(a,normal,thickness),B=offset(b,normalEnd,thickness),C=offset(c,normal,thickness),D=offset(d,normalEnd,thickness);
     if(cross.dot(wanted)>=0)quad(out,A,C,B,D);else quad(out,A,B,C,D);
-    upQuad(out,c,d,C,D);
+    upQuad(capOut,c,d,C,D);
   }
   function orientedQuad(out,a,b,c,d,towards){
     const cross=new THREE.Vector3().crossVectors(new THREE.Vector3(...b).sub(new THREE.Vector3(...a)),new THREE.Vector3(...c).sub(new THREE.Vector3(...a)));
@@ -210,7 +210,7 @@ export function createPassageEnvironments({parent,webgl=true}={}) {
       geometry(wallRoot,'tartarus-rear-section-wall',wall,M.rock,'support',-5);
       polygon(wallRoot,'tartarus-final-depth',Array.from({length:32},(_,i)=>[139+Math.cos(i*Math.PI/16)*39,5+Math.sin(i*Math.PI/16)*39*.79]),-68.6,M.dark,[],'pit-floor',-6);
     }else{
-      const floors=[],walls=[],caps=[],foundation=[],fullWall=[],vault=[];
+      const floors=[],walls=[],caps=[],parapetCaps=[],foundation=[],fullWall=[],vault=[];
       for(let i=1;i<path.sections.length;i++){
         const a=path.sections[i-1],b=path.sections[i];
         // A centre seam makes the sampled centreline lie on the real floor
@@ -221,7 +221,9 @@ export function createPassageEnvironments({parent,webgl=true}={}) {
         // to a low parapet. Both protect an unobstructed 5.6-unit interior.
         for(const side of[-1,1]){
           const A=side>0?a.left:a.right,B=side>0?b.left:b.right,n=a.normal.map(v=>v*side),endNormal=b.normal.map(v=>v*side),h=side>0?3.35:.85;
-          closedWall(walls,A,B,[A[0],A[1]+h,A[2]],[B[0],B[1]+h,B[2]],n,endNormal,.45);
+          // The low parapet is an exposed cut surface only in section mode.
+          // In the covered interior its top is buried in the restored upper wall.
+          closedWall(walls,A,B,[A[0],A[1]+h,A[2]],[B[0],B[1]+h,B[2]],n,endNormal,.45,side<0?parapetCaps:walls);
           const aa=offset(A,n,.45,h+.015),bb=offset(B,endNormal,.45,h+.015),cc=offset(A,n,.64,h+.015),dd=offset(B,endNormal,.64,h+.015);
           upQuad(caps,aa,bb,cc,dd);
           const outerA=offset(A,n,.45),outerB=offset(B,endNormal,.45);
@@ -248,6 +250,7 @@ export function createPassageEnvironments({parent,webgl=true}={}) {
       }
       geometry(floorRoot,'continuous-passage-floor',floors,M.stone,'floor',-3.4);
       geometry(wallRoot,'sectioned-passage-walls',walls,M.rock,'wall');
+      geometry(wallRoot,'section-only-parapet-caps',parapetCaps,M.rock,'parapet-cap');
       geometry(wallRoot,'visible-cut-stone-edges',caps,M.red,'cut-edge');
       geometry(wallRoot,'supported-passage-floor',foundation,M.dark,'support',-5);
       geometry(interiorShellRoot,'continuous-near-tunnel-wall',fullWall,M.rock,'wall');
@@ -287,6 +290,10 @@ export function createPassageEnvironments({parent,webgl=true}={}) {
       r.root.visible=key===activeId&&(mode==='section'||mode==='interior'||(mode==='surface'&&!surfacePort));
       r.floorRoot.visible=mode!=='surface';r.wallRoot.visible=mode!=='surface';r.contextRoot.visible=mode!=='surface';r.rimRoot.visible=true;
       r.interiorShellRoot.visible=mode==='interior';
+      // The cutaway's exposed edges and the buried parapet top are not
+      // interior surfaces. Keep both in the section but out of rendering,
+      // picking and occlusion when the full wall is restored.
+      r.wallRoot.traverse(o=>{if(o.isMesh&&['cut-edge','parapet-cap'].includes(o.userData.passageRole))o.visible=mode==='section';});
       // A cutaway deliberately paints its deck below the tall walls. Inside a
       // curved tunnel that same override lets distant walls paint over a
       // physically nearer floor. Use normal face depth for the interior deck;

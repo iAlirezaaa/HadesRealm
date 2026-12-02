@@ -283,3 +283,31 @@ for(const webgl of [true,false])test(`${webgl?'WebGL':'SVG'}: all covered tunnel
     assert.equal(joints,867);assert.ok(curved>450,'exercise the real bends, not merely straight segments');
   }finally{env.dispose();}
 });
+
+
+for(const webgl of[true,false])test(`${webgl?'WebGL':'SVG'}: exposed cutaway masonry stays out of covered passage interiors`,()=>{
+  const scene=new THREE.Scene(),env=createPassageEnvironments({parent:scene,webgl});
+  try{
+    for(const route of WORLD_PASSAGES.filter(p=>p.floorKind!=='retained-treads')){
+      const root=env.root.getObjectByName('passage-'+route.id);
+      const shell=env.root.getObjectByName(route.id+'-covered-interior');
+      const sectionOnly=[];
+      root.traverse(o=>{if(o.isMesh&&['cut-edge','parapet-cap'].includes(o.userData.passageRole))sectionOnly.push(o);});
+      assert.deepEqual(sectionOnly.map(o=>o.userData.passageRole).sort(),['cut-edge','parapet-cap'],route.id);
+      const cap=sectionOnly.find(o=>o.userData.passageRole==='parapet-cap');
+      const geometry=cap.geometry,vertices=geometry.attributes.position.array;
+      assert.equal(vertices.length/9,2*(getPassagePath(route.id).sections.length-1),'exactly one top quad for each lower near-wall segment');
+      env.setLayer('section',route.id);
+      assert.ok(sectionOnly.every(o=>visibleMeshes(env.root).includes(o)),route.id+' section exposes both cut surfaces');
+      assert.equal(shell.visible,false);
+      env.setLayer('interior',route.id);
+      assert.ok(sectionOnly.every(o=>!visibleMeshes(env.root).includes(o)),route.id+' interior excludes buried and artificial cuts');
+      assert.equal(shell.visible,true);
+      assert.ok(visibleMeshes(shell).some(o=>o.userData.passageRole==='wall'));
+      assert.ok(visibleMeshes(shell).some(o=>o.userData.passageRole==='vault'));
+      env.setLayer('section',route.id);
+      assert.ok(sectionOnly.every(o=>visibleMeshes(env.root).includes(o)),route.id+' restores the cutaway');
+      assert.equal(cap.geometry,geometry);
+    }
+  }finally{env.dispose();}
+});
