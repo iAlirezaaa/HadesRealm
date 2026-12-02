@@ -124,7 +124,10 @@ export function createCosmicMythScenes({ parent, webgl = true } = {}) {
     const provisions = namedStatic(id, 'Psyche-narrative-provisions', [-6, .16, -2]);
     box(provisions, 2.4, .9, 1.8, M.basalt, 0, .45);
     for (const side of [-1, 1]) { mesh(provisions, G.cyl, M.gold, [side * .55, 1.0, -.25], [.28, .12, .28]); mesh(provisions, G.cyl, M.bronze, [side * .35, .95, .48], [.11, .035, .11]); }
-    for (let i = 0; i < 5; i++) box(s, 1.8, .07, 1.6, M.pale, -5.2 + i * 2.0, .2, 2.4);
+    // As at Alcestis's tomb, the broad deck and the raised paving must not
+    // share a painter layer: SVG centroid sorting can cover the stone tops.
+    // Keep this layer below the .1 props and .2 actors; WebGL still uses depth.
+    for (let i = 0; i < 5; i++) box(s, 1.8, .07, 1.6, M.pale, -5.2 + i * 2.0, .2, 2.4, -.13);
     box(s, 1.65, .9, 1.8, M.basalt, -.15, .61, 0);
     const boxRoot = group(a, 'Psyche-narrative-coffer', [-.15, 1.06, 0]);
     box(boxRoot, 1.25, .65, .85, M.bronze, 0, .325); for (const side of [-1, 1]) box(boxRoot, .09, .66, .87, M.gold, side * .43, .33);
