@@ -25,6 +25,32 @@ export function largestHudFreeRect({width,height,occluders=[],margin=12}) {
   return best;
 }
 
+// The regional portrait camera used a fixed full-width band; the small Atlas
+// and translated controls can cover part of that band. Refit only when the
+// projected authored subject envelope actually intersects a visible HUD.
+export function regionHudFrame({width,height,occluders=[],projected}) {
+  if(!valid(projected))return null;
+  const margin=12, blocked=occluders.filter(valid);
+  const padded=r=>({left:r.left-margin,right:r.right+margin,top:r.top-margin,bottom:r.bottom+margin});
+  if(!blocked.some(r=>overlaps(projected,padded(r))))return null;
+  const top=Math.min(190,height*.34),bottom=height*.50;
+  // Prefer the established composition band (24px side clearance). If the
+  // Atlas consumes it, allow the other real free area rather than hide UI.
+  const band=[
+    {left:0,right:width,top:0,bottom:top-margin},
+    {left:0,right:width,top:bottom+margin,bottom:height},
+    {left:0,right:24-margin,top:0,bottom:height},
+    {left:width-24+margin,right:width,top:0,bottom:height},
+  ];
+  const adequate=r=>valid(r)&&(r.right-r.left)>=width*.25&&(r.bottom-r.top)>=height*.12;
+  const local=largestHudFreeRect({width,height,occluders:[...blocked,...band],margin});
+  if(adequate(local))return local;
+  const full=largestHudFreeRect({width,height,occluders:blocked,margin});
+  // A fully occupied screen has no readable composition; preserve the authored
+  // camera instead of retreating to an arbitrarily tiny, misleading subject.
+  return adequate(full)?full:null;
+}
+
 // These are framing envelopes, not new world geometry. Both include the whole
 // queen's existing walk. Desktop keeps the barren garden in beat 1 and the
 // passage in beat 2; portrait retains the established near-garden envelope.
