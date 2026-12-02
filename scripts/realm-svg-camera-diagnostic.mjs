@@ -44,7 +44,8 @@ try {
   };
   await page.goto(url,{waitUntil:'domcontentloaded'});
   await ready();
-  assert.ok(await page.locator('svg').count()>0,'SVG elements must exist');
+  assert.equal(await page.locator('#world-canvas').getAttribute('data-renderer'),'svg');
+  assert.ok(await page.locator('.realm-svg-renderer path').count()>30,'SVG scene has no geometry');
   const checkpoint=async name=>{
     phase=name;
     // Write the phase BEFORE sampling or interacting; a browser crash or
