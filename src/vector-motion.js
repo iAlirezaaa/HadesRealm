@@ -5,6 +5,7 @@ import { createOccluderGrid } from './svg-occluder-grid.js';
 import { outsideLateralClip } from './svg-lateral-clip.js';
 import { canSkipRootOcclusion } from './svg-root-clip.js';
 import { anyOccluderHit } from './svg-ray-any-hit.js';
+import { syncMotionRecord } from './svg-motion-sync.js';
 
 // A small, transparent projection of native moving models. The caller owns
 // animation timing, static-scene rendering, and every shared geometry/material.
@@ -37,6 +38,7 @@ export function createVectorMotionLayer({ scene, camera, canvas, roots = [], occ
   let gridCamera = -1, gridOccluders = -1, gridWidth = 0, gridHeight = 0;
   let candidateBoundsExamined = 0, candidateBoundsFullScan = 0, offscreenMeshSkips = 0, offscreenRootSkips = 0;
   const rayMetrics = { candidateRaycasts: 0 };
+  let hiddenSyncRoots = 0, hiddenSyncPairs = 0;
   const nativeRoots = [...new Set(roots.filter((root) => root?.isObject3D))];
   const nativeOccluders = [...new Set(occluders.filter((root) => root?.isObject3D))];
   const rootSet = new Set(nativeRoots);
@@ -121,20 +123,28 @@ export function createVectorMotionLayer({ scene, camera, canvas, roots = [], occ
     projectionScene.add(clone);
   });
 
+  function syncPair(pair) {
+    const { source, clone, parentPair } = pair;
+    pair.sourceVisible = source.visible && (parentPair ? parentPair.sourceVisible : ancestorsVisible(source.parent));
+    clone.visible = pair.sourceVisible;
+    clone.position.copy(source.position);
+    clone.quaternion.copy(source.quaternion);
+    clone.scale.copy(source.scale);
+    clone.matrix.copy(parentPair ? source.matrix : source.matrixWorld);
+    clone.matrixWorld.copy(source.matrixWorld);
+    clone.renderOrder = source.renderOrder;
+    clone.frustumCulled = source.frustumCulled;
+    if (source.geometry) clone.geometry = source.geometry;
+    if (source.material) clone.material = source.material;
+  }
+
   function syncModels() {
-    for (const record of records) for (const pair of record.pairs) {
-      const { source, clone, parentPair } = pair;
-      pair.sourceVisible = source.visible && (parentPair ? parentPair.sourceVisible : ancestorsVisible(source.parent));
-      clone.visible = pair.sourceVisible;
-      clone.position.copy(source.position);
-      clone.quaternion.copy(source.quaternion);
-      clone.scale.copy(source.scale);
-      clone.matrix.copy(parentPair ? source.matrix : source.matrixWorld);
-      clone.matrixWorld.copy(source.matrixWorld);
-      clone.renderOrder = source.renderOrder;
-      clone.frustumCulled = source.frustumCulled;
-      if (source.geometry) clone.geometry = source.geometry;
-      if (source.material) clone.material = source.material;
+    hiddenSyncRoots = hiddenSyncPairs = 0;
+    for (const record of records) {
+      if (!syncMotionRecord(record, ancestorsVisible, syncPair)) {
+        hiddenSyncRoots++;
+        hiddenSyncPairs += record.pairs.length;
+      }
     }
     for (const { source, clone } of lights) {
       clone.visible = ancestorsVisible(source);
@@ -330,6 +340,7 @@ export function createVectorMotionLayer({ scene, camera, canvas, roots = [], occ
       renderer: 'svg-motion', frames: frameCount, roots: records.length,
       visibleRoots, visibleMeshes, occludedRoots, occludedMeshes,
       occluders: activeOccluders.length, rayTests, candidateRaycasts: rayMetrics.candidateRaycasts, candidateBoundsExamined, candidateBoundsFullScan, offscreenMeshSkips, offscreenRootSkips,
+      hiddenSyncRoots, hiddenSyncPairs,
       drawCalls: element.childElementCount, triangles: renderer.info.render.faces,
       renderMilliseconds: Math.round(renderMilliseconds * 10) / 10, destroyed,
     };
