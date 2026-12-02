@@ -261,7 +261,12 @@ for(const webgl of [true,false])test(`${webgl?'WebGL':'SVG'}: all covered tunnel
       const {sections}=getPassagePath(route.id),segments=sections.length-1;
       const cutaway=env.root.getObjectByName(route.id+'-cutaway'),interior=env.root.getObjectByName(route.id+'-covered-interior');
       const wall=roleMesh(cutaway,'wall'),support=roleMesh(cutaway,'support'),cap=roleMesh(cutaway,'cut-edge'),near=roleMesh(interior,'wall');
-      for(const [attr,stride] of [[wall,36],[support,36],[cap,12],[near,18]])assert.equal(attr.count,segments*stride,route.id+' retained triangle count');
+      const parapet=roleMesh(cutaway,'parapet-cap');
+      // GEO-04-CUT splits the near wall's six top vertices into a
+      // section-only mesh. Retain the old combined 36-vertex contract
+      // and check the exact count of each new partition independently.
+      for(const [attr,stride] of [[wall,30],[parapet,6],[support,36],[cap,12],[near,18]])assert.equal(attr.count,segments*stride,route.id+' retained triangle count');
+      assert.equal(wall.count+parapet.count,segments*36,route.id+' combined original wall vertex count');
       for(let i=1;i<sections.length-1;i++){
         const s=sections[i],previous=sections[i-1];
         if(Math.hypot(...s.normal.map((v,k)=>v-previous.normal[k]))*.45>.001)curved++;
@@ -273,7 +278,17 @@ for(const webgl of [true,false])test(`${webgl?'WebGL':'SVG'}: all covered tunnel
             for(const segment of [i-1,i])assert.ok(hasVertex(attr,segment*stride+part,count,expected),
               route.id+' joint '+i+' side '+side+' segment '+segment+' '+label);
           };
-          for(const y of [0,h])check(wall,36,index*18,18,point(.45,y),'outer wall');
+          const wallStart=side<0?0:12,wallCount=side<0?12:18;
+          for(const y of [0,h]){
+            check(wall,30,wallStart,wallCount,point(.45,y),'outer wall');
+            check(wall,30,wallStart,wallCount,point(0,y),'inner wall');
+          }
+          // Both segments must meet at each edge of the top quad; the
+          // near top is separate but the far top is still in wall.
+          for(const d of [0,.45]){
+            if(side<0)check(parapet,6,0,6,point(d,h),'section-only parapet top');
+            else check(wall,30,24,6,point(d,h),'far wall top');
+          }
           for(const y of [-2.8,0])check(support,36,index*18,18,point(1.15,y),'outer foundation');
           for(const d of [.45,.64])check(cap,12,index*6,6,point(d,h+.015),'cut edge');
           if(side===-1)for(const y of [.85,3.35])check(near,18,0,18,point(.45,y),'covered near wall');
