@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { SVGRenderer } from 'three/addons/renderers/SVGRenderer.js';
 import { projectOccluderBounds } from './svg-occluder-bounds.js';
 import { createOccluderGrid } from './svg-occluder-grid.js';
+import { outsideLateralClip } from './svg-lateral-clip.js';
 
 // A small, transparent projection of native moving models. The caller owns
 // animation timing, static-scene rendering, and every shared geometry/material.
@@ -32,7 +33,7 @@ export function createVectorMotionLayer({ scene, camera, canvas, roots = [], occ
   const occluderCache = new WeakMap();
   const occluderGrid = createOccluderGrid();
   let gridCamera = -1, gridOccluders = -1, gridWidth = 0, gridHeight = 0;
-  let candidateBoundsExamined = 0, candidateBoundsFullScan = 0;
+  let candidateBoundsExamined = 0, candidateBoundsFullScan = 0, offscreenMeshSkips = 0;
   const nativeRoots = [...new Set(roots.filter((root) => root?.isObject3D))];
   const nativeOccluders = [...new Set(occluders.filter((root) => root?.isObject3D))];
   const rootSet = new Set(nativeRoots);
@@ -190,8 +191,8 @@ export function createVectorMotionLayer({ scene, camera, canvas, roots = [], occ
     }
   }
 
-  function pointOccluded(point) {
-    projected.copy(point).project(camera);
+  function pointOccluded(point, projectionCurrent = false) {
+    if (!projectionCurrent) projected.copy(point).project(camera);
     candidateBoundsExamined += occluderGrid.query(projected.x, projected.y, candidates);
     candidateBoundsFullScan += activeOccluders.length;
     if (!candidates.length) return false;
@@ -241,11 +242,25 @@ export function createVectorMotionLayer({ scene, camera, canvas, roots = [], occ
     const { source, visibility } = pair;
     const bounds = ensureBounds(source.geometry);
     if (!bounds) return false;
-    if (visibility.cameraRevision !== cameraRevision || visibility.occluderRevision !== occluderRevision || visibility.geometry !== source.geometry || visibility.position !== bounds.position || visibility.version !== bounds.version || !visibility.matrix.equals(source.matrixWorld)) {
+    if (visibility.cameraRevision !== cameraRevision || visibility.occluderRevision !== occluderRevision || visibility.geometry !== source.geometry || visibility.position !== bounds.position || visibility.version !== bounds.version || visibility.width !== width || visibility.height !== height || !visibility.matrix.equals(source.matrixWorld)) {
       worldPoint.copy(source.geometry.boundingSphere.center).applyMatrix4(source.matrixWorld);
-      visibility.blocked = pointOccluded(worldPoint);
+      projected.copy(worldPoint).project(camera);
+      // A centre outside NDC alone is not enough: a large mesh may cross the
+      // viewport. Skip only a wholly offscreen, rigid mesh with a two-pixel
+      // safety border. The SVG projector still owns drawing/culling.
+      const padX = 4 / width, padY = 4 / height;
+      let offscreen = false;
+      if ((Math.abs(projected.x) > 1 + padX || Math.abs(projected.y) > 1 + padY) &&
+          source.frustumCulled !== false && !source.isSkinnedMesh &&
+          !source.isInstancedMesh && !source.isBatchedMesh && !source.morphTargetInfluences?.some(value => value !== 0)) {
+        clipTransform.multiplyMatrices(viewProjection, source.matrixWorld);
+        offscreen = outsideLateralClip(source.geometry.boundingBox, clipTransform.elements, padX, padY);
+      }
+      if (offscreen) offscreenMeshSkips++;
+      visibility.blocked = offscreen ? false : pointOccluded(worldPoint, true);
       visibility.cameraRevision = cameraRevision; visibility.occluderRevision = occluderRevision;
       visibility.geometry = source.geometry; visibility.position = bounds.position; visibility.version = bounds.version;
+      visibility.width = width; visibility.height = height;
       visibility.matrix.copy(source.matrixWorld);
     }
     return visibility.blocked;
@@ -264,7 +279,7 @@ export function createVectorMotionLayer({ scene, camera, canvas, roots = [], occ
     if (destroyed) return;
     const started = performance.now();
     rayTests = visibleRoots = visibleMeshes = occludedRoots = occludedMeshes = 0;
-    candidateBoundsExamined = candidateBoundsFullScan = 0;
+    candidateBoundsExamined = candidateBoundsFullScan = offscreenMeshSkips = 0;
     scene.updateMatrixWorld(true);
     camera.updateWorldMatrix(true, false);
     if (!frameCount || !lastCamera.equals(camera.matrixWorld) || !lastProjection.equals(camera.projectionMatrix)) {
@@ -304,7 +319,7 @@ export function createVectorMotionLayer({ scene, camera, canvas, roots = [], occ
     return {
       renderer: 'svg-motion', frames: frameCount, roots: records.length,
       visibleRoots, visibleMeshes, occludedRoots, occludedMeshes,
-      occluders: activeOccluders.length, rayTests, candidateBoundsExamined, candidateBoundsFullScan,
+      occluders: activeOccluders.length, rayTests, candidateBoundsExamined, candidateBoundsFullScan, offscreenMeshSkips,
       drawCalls: element.childElementCount, triangles: renderer.info.render.faces,
       renderMilliseconds: Math.round(renderMilliseconds * 10) / 10, destroyed,
     };
