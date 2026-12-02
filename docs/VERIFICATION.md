@@ -422,3 +422,8 @@ Adds site-specific native geometry for all 27 retained environments without movi
 - PR #16، run 46860282016: دو job رندر موفق، بررسی تعداد ۲۰۵/۲۰۵ تصویر و ده داستان و شش کنترل برای هر رندر موفق، اما بررسی provenance شکست خورد (WebGL attempt 1 و SVG attempt 2). نتیجهٔ کلی شکست است.
 - PR #17، run 46870569943: WebGL موفق، SVG در build با خطای native module lightningcss پیش از رندر شکست خورد؛ job evidence اجرا نشد. [native/build مستقل](https://github.com/iAlirezaaa/HadesRealm/actions/runs/46870569824) موفق است.
 - REL-03-CI: جداسازی artifactها با شمارهٔ تلاش، نصب پاک محدود و probe واقعی minifier در نامزد تازه. نتیجهٔ مرورگر و انتشار این اصلاح هنوز تأیید نشده. QA-04 و بازبینی بصری باز می‌مانند.
+
+
+### ۲ دسامبر ۲۰۲۶ — شواهد PR #23 و QA-04-E
+
+[۲۹۹ تست و build](https://github.com/iAlirezaaa/HadesRealm/actions/runs/46924042659) و [دو ماتریس ۲۰۵ تصویری و provenance](https://github.com/iAlirezaaa/HadesRealm/actions/runs/46924042498) موفق؛ checkout `6dc7b308c4e4d168fc71970084cdb8be397bd684`، tree `3ebf99aba517d3ecb3491f9995d4799352d012ae` و تلاش ۱. فاصلهٔ دو checkpoint قفل مجدد و پایان assertion در SVG حدود ۳۱۸ ثانیه است؛ بازبینی بصری کامل و پایداری دستگاه واقعی هنوز تأیید نشده. سه آزمون مستقل QA-04-E با Raycaster شبیه‌سازی‌شده در Node موفق است؛ آزمون واقعی Three.js، build و مرورگر نامزد تازه هنوز اجرا نشده‌اند. انتشار انجام نشده است.

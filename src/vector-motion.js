@@ -4,6 +4,7 @@ import { projectOccluderBounds } from './svg-occluder-bounds.js';
 import { createOccluderGrid } from './svg-occluder-grid.js';
 import { outsideLateralClip } from './svg-lateral-clip.js';
 import { canSkipRootOcclusion } from './svg-root-clip.js';
+import { anyOccluderHit } from './svg-ray-any-hit.js';
 
 // A small, transparent projection of native moving models. The caller owns
 // animation timing, static-scene rendering, and every shared geometry/material.
@@ -35,6 +36,7 @@ export function createVectorMotionLayer({ scene, camera, canvas, roots = [], occ
   const occluderGrid = createOccluderGrid();
   let gridCamera = -1, gridOccluders = -1, gridWidth = 0, gridHeight = 0;
   let candidateBoundsExamined = 0, candidateBoundsFullScan = 0, offscreenMeshSkips = 0, offscreenRootSkips = 0;
+  const rayMetrics = { candidateRaycasts: 0 };
   const nativeRoots = [...new Set(roots.filter((root) => root?.isObject3D))];
   const nativeOccluders = [...new Set(occluders.filter((root) => root?.isObject3D))];
   const rootSet = new Set(nativeRoots);
@@ -204,10 +206,8 @@ export function createVectorMotionLayer({ scene, camera, canvas, roots = [], occ
     if (distance <= 0.04) return false;
     raycaster.near = 0;
     raycaster.far = distance - 0.04;
-    intersections.length = 0;
     rayTests++;
-    raycaster.intersectObjects(candidates, false, intersections);
-    return intersections.length > 0;
+    return anyOccluderHit(raycaster, candidates, intersections, rayMetrics);
   }
 
   function rootMeshIncluded(source) {
@@ -289,6 +289,7 @@ export function createVectorMotionLayer({ scene, camera, canvas, roots = [], occ
     const started = performance.now();
     rayTests = visibleRoots = visibleMeshes = occludedRoots = occludedMeshes = 0;
     candidateBoundsExamined = candidateBoundsFullScan = offscreenMeshSkips = offscreenRootSkips = 0;
+    rayMetrics.candidateRaycasts = 0;
     scene.updateMatrixWorld(true);
     camera.updateWorldMatrix(true, false);
     if (!frameCount || !lastCamera.equals(camera.matrixWorld) || !lastProjection.equals(camera.projectionMatrix)) {
@@ -328,7 +329,7 @@ export function createVectorMotionLayer({ scene, camera, canvas, roots = [], occ
     return {
       renderer: 'svg-motion', frames: frameCount, roots: records.length,
       visibleRoots, visibleMeshes, occludedRoots, occludedMeshes,
-      occluders: activeOccluders.length, rayTests, candidateBoundsExamined, candidateBoundsFullScan, offscreenMeshSkips, offscreenRootSkips,
+      occluders: activeOccluders.length, rayTests, candidateRaycasts: rayMetrics.candidateRaycasts, candidateBoundsExamined, candidateBoundsFullScan, offscreenMeshSkips, offscreenRootSkips,
       drawCalls: element.childElementCount, triangles: renderer.info.render.faces,
       renderMilliseconds: Math.round(renderMilliseconds * 10) / 10, destroyed,
     };
