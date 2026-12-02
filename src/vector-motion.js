@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { SVGRenderer } from 'three/addons/renderers/SVGRenderer.js';
 import { projectOccluderBounds } from './svg-occluder-bounds.js';
+import { createOccluderGrid } from './svg-occluder-grid.js';
 
 // A small, transparent projection of native moving models. The caller owns
 // animation timing, static-scene rendering, and every shared geometry/material.
@@ -29,6 +30,9 @@ export function createVectorMotionLayer({ scene, camera, canvas, roots = [], occ
   const dynamicSources = new WeakSet();
   const geometryBounds = new WeakMap();
   const occluderCache = new WeakMap();
+  const occluderGrid = createOccluderGrid();
+  let gridCamera = -1, gridOccluders = -1, gridWidth = 0, gridHeight = 0;
+  let candidateBoundsExamined = 0, candidateBoundsFullScan = 0;
   const nativeRoots = [...new Set(roots.filter((root) => root?.isObject3D))];
   const nativeOccluders = [...new Set(occluders.filter((root) => root?.isObject3D))];
   const rootSet = new Set(nativeRoots);
@@ -179,16 +183,17 @@ export function createVectorMotionLayer({ scene, camera, canvas, roots = [], occ
     previousOccluders.length = activeOccluders.length;
     for (let i = 0; i < activeOccluders.length; i++) previousOccluders[i] = activeOccluders[i];
     if (changed) occluderRevision++;
+    if (gridCamera !== cameraRevision || gridOccluders !== occluderRevision || gridWidth !== width || gridHeight !== height) {
+      occluderGrid.rebuild(activeOccluders, object => occluderCache.get(object), 1 / width, 1 / height);
+      gridCamera = cameraRevision; gridOccluders = occluderRevision;
+      gridWidth = width; gridHeight = height;
+    }
   }
 
   function pointOccluded(point) {
     projected.copy(point).project(camera);
-    candidates.length = 0;
-    const paddingX = 1 / width, paddingY = 1 / height;
-    for (const object of activeOccluders) {
-      const bounds = occluderCache.get(object);
-      if (projected.x >= bounds.minX - paddingX && projected.x <= bounds.maxX + paddingX && projected.y >= bounds.minY - paddingY && projected.y <= bounds.maxY + paddingY) candidates.push(object);
-    }
+    candidateBoundsExamined += occluderGrid.query(projected.x, projected.y, candidates);
+    candidateBoundsFullScan += activeOccluders.length;
     if (!candidates.length) return false;
     // setFromCamera handles orthographic ray origins correctly; a ray from
     // camera.position directly to the object would give incorrect visibility.
@@ -259,6 +264,7 @@ export function createVectorMotionLayer({ scene, camera, canvas, roots = [], occ
     if (destroyed) return;
     const started = performance.now();
     rayTests = visibleRoots = visibleMeshes = occludedRoots = occludedMeshes = 0;
+    candidateBoundsExamined = candidateBoundsFullScan = 0;
     scene.updateMatrixWorld(true);
     camera.updateWorldMatrix(true, false);
     if (!frameCount || !lastCamera.equals(camera.matrixWorld) || !lastProjection.equals(camera.projectionMatrix)) {
@@ -298,7 +304,7 @@ export function createVectorMotionLayer({ scene, camera, canvas, roots = [], occ
     return {
       renderer: 'svg-motion', frames: frameCount, roots: records.length,
       visibleRoots, visibleMeshes, occludedRoots, occludedMeshes,
-      occluders: activeOccluders.length, rayTests,
+      occluders: activeOccluders.length, rayTests, candidateBoundsExamined, candidateBoundsFullScan,
       drawCalls: element.childElementCount, triangles: renderer.info.render.faces,
       renderMilliseconds: Math.round(renderMilliseconds * 10) / 10, destroyed,
     };
@@ -314,6 +320,7 @@ export function createVectorMotionLayer({ scene, camera, canvas, roots = [], occ
     records.length = lights.length = nativeRoots.length = nativeOccluders.length = 0;
     activeOccluders.length = previousOccluders.length = candidates.length = intersections.length = 0;
     rootSet.clear(); seenOccluders.clear();
+    occluderGrid.rebuild([], () => null, 0, 0);
   }
 
   return { element, setSize, render, destroy, getInfo };
