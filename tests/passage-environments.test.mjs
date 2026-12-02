@@ -237,3 +237,49 @@ test('section and surface framing include the native active geometry on desktop 
     }
   }finally{env.dispose();}
 });
+
+ 
+// GEO-04-T: test both adjacent segments of the actual batched geometry.
+// Checking just the union of vertices could miss a gap: the next segment
+// already has the correct start vertex even if the previous end misses it.
+for(const webgl of [true,false])test(`${webgl?'WebGL':'SVG'}: all covered tunnel wall, cap and foundation joints share their native endpoint vertices`,()=>{
+  const parent=new THREE.Group(),env=createPassageEnvironments({parent,webgl});
+  const epsilon=8e-5; let joints=0,curved=0;
+  const roleMesh=(group,role)=>{
+    const matches=group.children.filter(o=>o.isMesh&&o.userData.passageRole===role);
+    assert.equal(matches.length,1,group.name+' '+role);
+    return matches[0].geometry.getAttribute('position');
+  };
+  const hasVertex=(attr,start,count,point)=>{
+    for(let i=start;i<start+count;i++){
+      if(Math.hypot(attr.getX(i)-point[0],attr.getY(i)-point[1],attr.getZ(i)-point[2])<epsilon)return true;
+    }
+    return false;
+  };
+  try{
+    for(const route of WORLD_PASSAGES.filter(p=>p.floorKind!=='retained-treads')){
+      const {sections}=getPassagePath(route.id),segments=sections.length-1;
+      const cutaway=env.root.getObjectByName(route.id+'-cutaway'),interior=env.root.getObjectByName(route.id+'-covered-interior');
+      const wall=roleMesh(cutaway,'wall'),support=roleMesh(cutaway,'support'),cap=roleMesh(cutaway,'cut-edge'),near=roleMesh(interior,'wall');
+      for(const [attr,stride] of [[wall,36],[support,36],[cap,12],[near,18]])assert.equal(attr.count,segments*stride,route.id+' retained triangle count');
+      for(let i=1;i<sections.length-1;i++){
+        const s=sections[i],previous=sections[i-1];
+        if(Math.hypot(...s.normal.map((v,k)=>v-previous.normal[k]))*.45>.001)curved++;
+        joints++;
+        for(const [side,index] of [[-1,0],[1,1]]){
+          const edge=side>0?s.left:s.right,h=side>0?3.35:.85;
+          const point=(distance,dy)=>edge.map((v,k)=>v+s.normal[k]*side*distance+(k===1?dy:0));
+          const check=(attr,stride,part,count,expected,label)=>{
+            for(const segment of [i-1,i])assert.ok(hasVertex(attr,segment*stride+part,count,expected),
+              route.id+' joint '+i+' side '+side+' segment '+segment+' '+label);
+          };
+          for(const y of [0,h])check(wall,36,index*18,18,point(.45,y),'outer wall');
+          for(const y of [-2.8,0])check(support,36,index*18,18,point(1.15,y),'outer foundation');
+          for(const d of [.45,.64])check(cap,12,index*6,6,point(d,h+.015),'cut edge');
+          if(side===-1)for(const y of [.85,3.35])check(near,18,0,18,point(.45,y),'covered near wall');
+        }
+      }
+    }
+    assert.equal(joints,867);assert.ok(curved>450,'exercise the real bends, not merely straight segments');
+  }finally{env.dispose();}
+});

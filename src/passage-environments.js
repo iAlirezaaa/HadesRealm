@@ -52,13 +52,15 @@ export function createPassageEnvironments({parent,webgl=true}={}) {
     if(normalY>=0)quad(out,a,b,c,d);else quad(out,a,c,b,d);
   };
   const offset=(p,n,d,y=0)=>[p[0]+n[0]*d,p[1]+y,p[2]+n[2]*d];
-  function closedWall(out,a,b,c,d,normal,thickness){
+  function closedWall(out,a,b,c,d,normal,normalEnd,thickness){
     // Inner face is oriented towards the corridor; the reverse outer face and
     // the exposed section cap are real geometry, not a double-sided solid.
     const cross=new THREE.Vector3().crossVectors(new THREE.Vector3(...b).sub(new THREE.Vector3(...a)),new THREE.Vector3(...c).sub(new THREE.Vector3(...a)));
     const wanted=new THREE.Vector3(...normal).negate();
     if(cross.dot(wanted)>=0)quad(out,a,b,c,d);else quad(out,a,c,b,d);
-    const A=offset(a,normal,thickness),B=offset(b,normal,thickness),C=offset(c,normal,thickness),D=offset(d,normal,thickness);
+    // Both endpoints use their own shared cross-section normal. Reusing the
+    // starting normal at the end creates gaps/overlaps at every curved joint.
+    const A=offset(a,normal,thickness),B=offset(b,normalEnd,thickness),C=offset(c,normal,thickness),D=offset(d,normalEnd,thickness);
     if(cross.dot(wanted)>=0)quad(out,A,C,B,D);else quad(out,A,B,C,D);
     upQuad(out,c,d,C,D);
   }
@@ -218,19 +220,19 @@ export function createPassageEnvironments({parent,webgl=true}={}) {
         // Only the far side retains its high wall; the near side is sectioned
         // to a low parapet. Both protect an unobstructed 5.6-unit interior.
         for(const side of[-1,1]){
-          const A=side>0?a.left:a.right,B=side>0?b.left:b.right,n=a.normal.map(v=>v*side),h=side>0?3.35:.85;
-          closedWall(walls,A,B,[A[0],A[1]+h,A[2]],[B[0],B[1]+h,B[2]],n,.45);
-          const aa=offset(A,n,.45,h+.015),bb=offset(B,n,.45,h+.015),cc=offset(A,n,.64,h+.015),dd=offset(B,n,.64,h+.015);
+          const A=side>0?a.left:a.right,B=side>0?b.left:b.right,n=a.normal.map(v=>v*side),endNormal=b.normal.map(v=>v*side),h=side>0?3.35:.85;
+          closedWall(walls,A,B,[A[0],A[1]+h,A[2]],[B[0],B[1]+h,B[2]],n,endNormal,.45);
+          const aa=offset(A,n,.45,h+.015),bb=offset(B,endNormal,.45,h+.015),cc=offset(A,n,.64,h+.015),dd=offset(B,endNormal,.64,h+.015);
           upQuad(caps,aa,bb,cc,dd);
-          const outerA=offset(A,n,.45),outerB=offset(B,n,.45);
-          closedWall(foundation,[outerA[0],outerA[1]-2.8,outerA[2]],[outerB[0],outerB[1]-2.8,outerB[2]],outerA,outerB,n,.7);
+          const outerA=offset(A,n,.45),outerB=offset(B,endNormal,.45);
+          closedWall(foundation,[outerA[0],outerA[1]-2.8,outerA[2]],[outerB[0],outerB[1]-2.8,outerB[2]],outerA,outerB,n,endNormal,.7);
         }
         // The missing near wall and a continuously covered vault return in
         // interior mode. They share the same cross-sections, leaving a real
         // hollow volume around the eye, with open entry and exit profiles.
-        const nearNormal=a.normal.map(v=>-v);
+        const nearNormal=a.normal.map(v=>-v),nearEndNormal=b.normal.map(v=>-v);
         closedWall(fullWall,offset(a.right,nearNormal,0,.85),offset(b.right,nearNormal,0,.85),
-          offset(a.right,nearNormal,0,3.35),offset(b.right,nearNormal,0,3.35),nearNormal,.45);
+          offset(a.right,nearNormal,0,3.35),offset(b.right,nearEndNormal,0,3.35),nearNormal,nearEndNormal,.45);
         const profile=(section,angle,outer=false)=>offset(section.center,section.normal,Math.cos(angle)*(passage.width/2+(outer?.45:0)),3.25+Math.sin(angle)*(2.55+(outer?.45:0)));
         for(let j=0;j<6;j++){
           const t0=j*Math.PI/6,t1=(j+1)*Math.PI/6;
