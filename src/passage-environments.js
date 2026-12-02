@@ -70,7 +70,10 @@ export function createPassageEnvironments({parent,webgl=true}={}) {
     if(cross.dot(direction)>=0)quad(out,a,b,c,d);else quad(out,a,c,b,d);
   }
   function arch(p,name,center,normal,width=5.6,spring=3.25,rise=2.55,m=M.cut){
-    const half=width/2+.45,at=(x,y)=>offset(center,normal,x,y);
+    // The rib centreline follows the inner vault profile, not the outer shell.
+    // At width/2+.45 the .64-wide pier is almost completely buried behind
+    // the wall, exposing only intermittent edges at diagonal headings.
+    const half=width/2,at=(x,y)=>offset(center,normal,x,y);
     const masonry=(label,a,b,width)=>{
       const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),delta=B.clone().sub(A);
       const o=box(p,label,A.clone().add(B).multiplyScalar(.5).toArray(),[width,delta.length(),.65],m,'rib');

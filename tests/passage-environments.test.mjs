@@ -326,3 +326,35 @@ for(const webgl of[true,false])test(`${webgl?'WebGL':'SVG'}: exposed cutaway mas
     }
   }finally{env.dispose();}
 });
+
+
+// GEO-04-RIB: a masonry rib must be a real, visible interior buttress,
+// not a beam centred outside the inner wall and visible only at its edge.
+for(const webgl of [true,false])test(`${webgl?'WebGL':'SVG'}: tunnel ribs expose a consistent pier face inside the native passage walls`,()=>{
+  const scene=new THREE.Scene(),env=createPassageEnvironments({parent:scene,webgl});
+  let checked=0;
+  try{
+    for(const route of WORLD_PASSAGES.filter(p=>p.floorKind!=='retained-treads')){
+      env.setLayer('interior',route.id);scene.updateMatrixWorld(true);
+      const ribs=visibleMeshes(env.root).filter(o=>o.userData.passageRole==='rib');
+      const path=getPassagePath(route.id),half=route.width/2;
+      assert.ok(ribs.length>0,route.id+' must retain physical ribs');
+      // The same eleven-unit stations as the native arch builder. Exclude
+      // the portals themselves, where the adjoining landing owns the frame.
+      for(let d=11;d<path.length-11;d+=11){
+        const sample=samplePassage(route.id,d/path.length);
+        const n=new THREE.Vector3(sample.direction[2],0,-sample.direction[0]).normalize();
+        for(const side of [-1,1]){
+          const hit=ray(sample.position,n.clone().multiplyScalar(side).toArray(),ribs,half+.5);
+          assert.ok(hit,route.id+' missing rib face at '+d+' / '+side);
+          // A .64 x .65 vertical pier centred at the inner wall plane
+          // projects .32–.456 units into the corridor at arbitrary yaw.
+          assert.ok(hit.distance>=half-.50&&hit.distance<=half-.28,
+            route.id+' buried or overhanging rib at '+d+' / '+side+': '+hit.distance);
+          checked++;
+        }
+      }
+    }
+    assert.ok(checked>60,'exercise the real stations on all four tunnels');
+  }finally{env.dispose();}
+});
