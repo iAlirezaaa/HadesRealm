@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { createMythScenes } from '../src/myth-scenes.js';
 import { createSovereignArchitecture } from '../src/underworld-architecture.js';
 import { MYTH_EPISODES, mythShot } from '../src/myth-episodes.js';
-import { fitAuthoredMythShot, fitOrpheusShot, fitPersephoneShot, fitSisyphusShot, largestHudFreeRect } from '../src/myth-framing.js';
+import { fitAuthoredMythShot, fitOrpheusShot, fitPersephoneShot, fitSisyphusShot, largestHudFreeRect, regionHudFrame } from '../src/myth-framing.js';
 import { MYTH_NARRATIVES } from '../src/myth-narrative.js';
 import { worldCameraFov } from '../src/world-camera.js';
 import { mythHudRects } from './fixtures/myth-hud-rects.mjs';
@@ -240,4 +240,29 @@ for(const[id,names,fitter]of[
     const en=fitter({shotIndex:1,width:1280,height:800,occluders:narrativeHudRects(1280,800,'en')});
     assert.ok(fa.offsetX>0&&en.offsetX<0,'language refit moves the composition clear of the current player');
   }finally{myths.dispose();}
+});
+
+// Rectangles rounded outward from svg-mobile-night-house-2.png in #12's
+// 46808675744 artifact (390x844); smaller sizes below are stress fixtures.
+test('regional portrait refit excludes the actual Atlas and keeps clear compositions unchanged',()=>{
+  const hud=[{left:14,right:375,top:12,bottom:60},{left:14,right:375,top:79,bottom:129},
+    {left:14,right:132,top:136,bottom:309},{left:205,right:375,top:136,bottom:178},
+    {left:14,right:375,top:434,bottom:747},{left:9,right:381,top:758,bottom:834}];
+  const projected={left:34,right:332,top:190,bottom:355};
+  assert.ok(overlaps(projected,hud[2]),'old subject envelope crosses Atlas');
+  const safe=regionHudFrame({width:390,height:844,occluders:hud,projected});
+  assert.ok(safe);assert.ok(safe.left>=144&&safe.right<=366&&safe.top>=190&&safe.bottom<=422);
+  assert.ok(hud.every(r=>!overlaps(safe,r)));
+  assert.equal(regionHudFrame({width:390,height:844,occluders:hud,projected:{left:158,right:310,top:211,bottom:400}}),null);
+});
+test('regional portrait refit handles compact layouts, translated overlays and a fully covered view',()=>{
+  const width=320,height=568,projected={left:30,right:290,top:195,bottom:273};
+  for(const side of ['left','right']) {
+    const nav=side==='left'?{left:14,right:132,top:136,bottom:309}:{left:188,right:306,top:136,bottom:309};
+    const hud=[nav,{left:14,right:306,top:79,bottom:129},{left:14,right:306,top:290,bottom:471},{left:9,right:311,top:482,bottom:558}];
+    const safe=regionHudFrame({width,height,occluders:hud,projected});
+    assert.ok(safe);assert.ok(hud.every(r=>!overlaps(safe,r)));
+    assert.ok(safe.right-safe.left>=width*.25&&safe.bottom-safe.top>=height*.12);
+  }
+  assert.equal(regionHudFrame({width,height,occluders:[{left:0,top:0,right:width,bottom:height}],projected}),null);
 });
