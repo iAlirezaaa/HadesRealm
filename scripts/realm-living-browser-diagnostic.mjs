@@ -47,6 +47,13 @@ try{
       const opening=await info();assert.equal(opening.renderer,mode.renderer);assert.equal(opening.motion,false);assert.equal(opening.reducedMotion,true);
       const cdp=await context.newCDPSession(page);await cdp.send('Performance.enable');
       const metrics=async()=>Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.filter(m=>['JSHeapUsedSize','Nodes','LayoutObjects'].includes(m.name)).map(m=>[m.name,m.value]));
+      // Retain the original pre-GC metrics, then sample retained heap/DOM
+      // after explicit collection. These are diagnostic observations, not FPS.
+      const retainedMetrics=async()=>{
+        await cdp.send('HeapProfiler.collectGarbage');
+        return {...await metrics(),...await cdp.send('Memory.getDOMCounters')};
+      };
+      record.baselineAfterGC=await retainedMetrics();
       const expected=['near-dock','outbound','far-dock','returning','near-dock'];
       for(const [i,sec]of [20,45,90,115,145].entries()){
         const stamp=base+sec*1000;
@@ -60,7 +67,7 @@ try{
         assert.ok(Math.abs(position[0]-(-101+24*travel))<1e-6,'rendered boat root follows the UTC crossing');
         assert.ok(position[1]<-1.2&&position[1]>-1.4,'draft is immersed');
         assert.ok(data.triangles>0||data.paths>30,'real renderer produced geometry');
-        record.samples.push({sec,...data,metrics:await metrics()});
+        record.samples.push({sec,...data,metrics:await metrics(),afterGC:await retainedMetrics()});
       }
       const held=(await info()).living;
       // Seek in the actual narrative while the world clock is held, then
@@ -93,7 +100,7 @@ try{
       const resumedInfo=await capture('visibility-resume');
       assert.equal(resumedInfo.living.ferry,ferryPose(resumed).state);
       assert.ok(resumedInfo.story.time>=seek.story.time&&resumedInfo.story.time-seek.story.time<2,'story may advance only by actual resumed frames, not the UTC jump');
-      record.visibility={synthetic:true,held:held.utc,resumed:resumedInfo.living.utc,storyBefore:seek.story.time,storyAfter:resumedInfo.story.time,metrics:await metrics()};
+      record.visibility={synthetic:true,held:held.utc,resumed:resumedInfo.living.utc,storyBefore:seek.story.time,storyAfter:resumedInfo.story.time,metrics:await metrics(),afterGC:await retainedMetrics()};
       await page.evaluate(()=>{delete document.hidden;window.__scene.destroy();});
       assert.deepEqual(errors,[]);record.passed=true;
       console.log(JSON.stringify(record));
