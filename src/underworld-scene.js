@@ -536,9 +536,14 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     for (const [index, x] of [-3.6, 0, 3.6].entries()) {
       const rise = index === 1 ? 0.33 : 0;
       box(s, 2.35, 0.32 + rise, 2.7, M.stone, x, floor + (0.32 + rise) / 2, -0.25);
+      // Each throne bears on its plinth: inset masonry supports the seat
+      // and footrest, and the back and arms extend into the same base.
+      // Keep the original walking floor, seat height and judge poses.
+      box(s, 1.45, 0.40, 0.90, M.stone, x, floor + 0.51 + rise, -0.65);
+      box(s, 0.90, 0.275, 0.50, M.stone, x, floor + 0.4475 + rise, 0.42);
       box(s, 1.7, 0.24, 1.6, M.shade, x, floor + 0.82 + rise, -0.45);
-      box(s, 1.7, 2.6, 0.28, M.dark, x, floor + 1.7 + rise, -1.18);
-      for (const side of [-1, 1]) { box(s, 0.18, 1.38, 1.55, M.stone, x + side * 0.86, floor + 1.05 + rise, -0.45); box(s, 0.27, 0.16, 1.75, M.bone, x + side * 0.86, floor + 1.75 + rise, -0.45); }
+      box(s, 1.7, 2.69, 0.28, M.dark, x, floor + 1.655 + rise, -1.18);
+      for (const side of [-1, 1]) { box(s, 0.18, 1.43, 1.55, M.stone, x + side * 0.86, floor + 1.025 + rise, -0.45); box(s, 0.27, 0.16, 1.75, M.bone, x + side * 0.86, floor + 1.75 + rise, -0.45); }
       cylinder(s, 0.39, 0.72, 1.55, index === 1 ? M.bone : M.stone, x, floor + 1.58 + rise, -0.33, 7);
       box(s, 1.05, 0.35, 0.98, M.bone, x, floor + 0.75 + rise, 0.22);
       stone(s, 0.33, M.face, x, floor + 2.55 + rise, -0.22, [0.9, 1.15, 0.92]);
