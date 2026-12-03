@@ -5,6 +5,7 @@ import { spawn } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { ferryPose } from '../src/living-clock.js';
+import { repeatedFerrySamples, ferryPan } from './living-qa-plan.mjs';
 
 const base=Date.UTC(2026,11,3),url='http://127.0.0.1:4175/';
 const modes=[{id:'webgl-desktop',viewport:{width:1280,height:800},renderer:'webgl'},{id:'svg-mobile',viewport:{width:390,height:844},renderer:'svg'}];
@@ -36,7 +37,7 @@ try{
       await page.evaluate(async()=>{
         const {createUnderworldScene}=await import('/src/underworld-scene.js');
         window.__errors=[];
-        window.__scene=createUnderworldScene({canvas:document.getElementById('world-canvas'),onReady:()=>window.__ready=true,onError:e=>window.__errors.push(String(e))});
+        window.__scene=createUnderworldScene({canvas:document.getElementById('world-canvas'),onReady:()=>window.__ready=true,onError:e=>window.__errors.push(String(e)),onCameraChange:state=>window.__camera=state});
       });
       await page.waitForFunction(()=>window.__ready===true,null,{polling:250});
       const info=()=>page.evaluate(()=>{const i=window.__scene.getInfo();return {renderer:i.renderer,motion:i.motion,reducedMotion:i.reducedMotion,triangles:i.triangles,renderMilliseconds:i.renderMilliseconds,living:i.livingWorld,story:window.__scene.getMythNarrativeState(),paths:document.querySelectorAll('.realm-svg-renderer path').length,errors:window.__errors};});
@@ -101,6 +102,53 @@ try{
       assert.equal(resumedInfo.living.ferry,ferryPose(resumed).state);
       assert.ok(resumedInfo.story.time>=seek.story.time&&resumedInfo.story.time-seek.story.time<2,'story may advance only by actual resumed frames, not the UTC jump');
       record.visibility={synthetic:true,held:held.utc,resumed:resumedInfo.living.utc,storyBefore:seek.story.time,storyAfter:resumedInfo.story.time,metrics:await metrics(),afterGC:await retainedMetrics()};
+      // Return to the same regional camera before taking additional retained
+      // samples. Compare same-view/same-UTC poses, rather than the different
+      // geometry and DOM of the Psyche view after visibility resume.
+      await page.evaluate(()=>window.__scene.focus('acheron'));await settled();
+      record.repeatBaseline=await retainedMetrics();
+      record.repeated=[];
+      const setStamp=async stamp=>{
+        await page.evaluate(stamp=>{window.__stamp=stamp;window.__scene.setMotion(true);},stamp);
+        await at(stamp);await page.evaluate(()=>window.__scene.setMotion(false));await settled();
+        const data=await info();
+        assert.deepEqual(data.errors,[]);
+        assert.equal(data.living.utc,new Date(stamp).toISOString());
+        const expected=ferryPose(stamp);
+        assert.equal(data.living.ferry,expected.state);
+        assert.ok(Math.abs(data.living.ferryTransform.position[0]-(-101+24*expected.travel))<1e-6);
+        assert.ok(data.living.ferryTransform.position[1]<-1.2&&data.living.ferryTransform.position[1]>-1.4);
+        return data;
+      };
+      for(const {day,sec,stamp} of repeatedFerrySamples(base)){
+        const data=await setStamp(stamp);
+        if(day===0){
+          const original=record.samples.find(s=>s.sec===sec);
+          assert.deepEqual(data.living.ferryTransform,original.living.ferryTransform,'same UTC gives same boat pose after intervening days');
+        }
+        record.repeated.push({day,sec,utc:data.living.utc,ferry:data.living.ferry,paths:data.paths,triangles:data.triangles,renderMilliseconds:data.renderMilliseconds,metrics:await metrics(),afterGC:await retainedMetrics()});
+      }
+      // Five independent close views using only the existing public camera
+      // controls. They supplement, not replace, the original full views.
+      record.closeups=[];
+      for(const sec of [20,45,90,115,145]){
+        await page.evaluate(()=>window.__scene.focus('acheron'));await settled();
+        const data=await setStamp(base+sec*1000);
+        await page.evaluate(()=>{
+          for(let i=0;i<16&&window.__scene.getInfo().cameraDistance>25;i++)window.__scene.zoom(1);
+        });
+        await settled();
+        const camera=await page.evaluate(()=>window.__camera);
+        const position=data.living.ferryTransform.position;
+        const pan=ferryPan(camera,position);
+        await page.evaluate(([dx,dz])=>window.__scene.pan(dx,dz),pan);await settled();
+        const close=await capture('ferry-close-'+sec);
+        const framed=await page.evaluate(()=>window.__camera);
+        assert.ok(framed.distance<=26&&framed.distance>=12,'bounded close camera');
+        assert.ok(Math.hypot(framed.target.x-position[0],framed.target.z-position[2])<.5,'camera targets boat in world space');
+        assert.deepEqual(close.living.ferryTransform,data.living.ferryTransform,'camera motion must not change held ferry');
+        record.closeups.push({sec,camera:framed,paths:close.paths,triangles:close.triangles,renderMilliseconds:close.renderMilliseconds});
+      }
       await page.evaluate(()=>{delete document.hidden;window.__scene.destroy();});
       assert.deepEqual(errors,[]);record.passed=true;
       console.log(JSON.stringify(record));
