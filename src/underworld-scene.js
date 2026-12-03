@@ -9,6 +9,8 @@ import { createWorldFlight, sampleWorldFlight } from './world-flight.js';
 
 import { REGIONS, WORLD_BOUNDS, WORLD_METRICS, RIVER, riverCenterZ, PROCESSION_ROUTES, CROWD_DISTRICTS } from './world-layout.js';
 import { createUnderworldPopulation } from './underworld-population.js';
+import { createLivingClock, ambientSeconds, ferryPose } from './living-clock.js';
+import { createLivingCreatures } from './living-creatures.js';
 import { createSovereignArchitecture } from './underworld-architecture.js';
 import { createMythScenes } from './myth-scenes.js';
 import { fitPersephoneShot, fitAuthoredMythShot, fitOrpheusShot, fitSisyphusShot, largestHudFreeRect, regionHudFrame } from './myth-framing.js';
@@ -49,6 +51,8 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   let width = 1, height = 1, frame = 0, destroyed = false, initialized = false, ready = false, paused = false;
   let dirty = true, updatingFrame = false, lastStaticFrame = -Infinity, lastMovingFrame = -Infinity, lastTick = null, elapsed = 1.5;
   let selected = null, focused = null, hovered = null, framingMode = null, renderMilliseconds = 0, navigationMode = 'pan', cameraView = 'arrival';
+  const livingClock = createLivingClock();
+  let livingStamp = livingClock.read(false);
   let mythView = null, regionViewIndex = null;
   let lastNarrativeNotice = -Infinity, lastNarrativeKey = '';
   const passageState = createPassageState();
@@ -384,12 +388,12 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   const crossingStart = new THREE.Vector3(-101, waterY + 0.14, riverZ(-101) + 8.5);
   const crossingEnd = new THREE.Vector3(-77, waterY + 0.14, riverZ(-77) - 8.5);
   const crossingYaw = Math.atan2(crossingEnd.x - crossingStart.x, crossingEnd.z - crossingStart.z);
-  animations.push((time) => {
-    const phase = (time + 10) * Math.PI * 2 / 44, travel = 0.5 - Math.cos(phase) * 0.5;
-    boat.position.lerpVectors(crossingStart, crossingEnd, travel); boat.position.y += Math.sin(time * 1.15) * 0.055;
-    boat.rotation.set(Math.sin(time * 0.8) * 0.02, crossingYaw, Math.sin(time * 0.93) * 0.035);
-    oar.rotation.y = Math.sin(time * 1.7) * 0.35; oar.rotation.x = Math.sin(time * 1.7 + 0.4) * 0.15;
-  });
+  function updateFerry(stamp) {
+    const pose=ferryPose(stamp),time=ambientSeconds(stamp);
+    boat.position.lerpVectors(crossingStart, crossingEnd, pose.travel); boat.position.y += Math.sin(time * 1.15) * 0.055;
+    boat.rotation.set(Math.sin(time * 0.8) * 0.02, crossingYaw+pose.turn, Math.sin(time * 0.93) * 0.035);
+    oar.rotation.y = Math.sin(time * 1.7) * 0.35 * pose.stroke; oar.rotation.x = Math.sin(time * 1.7 + 0.4) * 0.15 * pose.stroke;
+  }
 
   const shadeMaterial = mat('#d2c5b2', { transparent: true, opacity: 0.79, side: THREE.DoubleSide });
   const shadeFold = mat('#a89b88', { transparent: true, opacity: 0.6, side: THREE.DoubleSide });
@@ -572,7 +576,7 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   occluders.push(...regionalDetails.occluders);
   const myths = createMythScenes({ parent: world, webgl });
   motionRoots.push(...myths.motionRoots); occluders.push(...myths.occluders);
-  animations.push(time => myths.update(time));
+  // Authored scenes keep their existing seekable timeline.
   for (const episode of MYTH_EPISODES) {
     const layout = MYTH_LAYOUTS[episode.id];
     const hit = mesh(world,new THREE.CylinderGeometry(5.5,5.5,10,8),mat('#ffffff',{transparent:true,opacity:0,depthWrite:false,colorWrite:false},true),layout.position[0],layout.position[1]+5,layout.position[2]);
@@ -582,13 +586,16 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   const population = createUnderworldPopulation({ parent: world, webgl, districts: CROWD_DISTRICTS, routes: PROCESSION_ROUTES, total: 4800 });
   motionRoots.push(...population.motionRoots);
   animations.push((time) => population.update(time));
+  const livingCreatures=createLivingCreatures({parent:world,region:REGIONS['dream-gates'],webgl});
+  motionRoots.push(...livingCreatures.motionRoots);
+  livingCreatures.update(livingStamp); updateFerry(livingStamp);
   const legacyWorldRoots=scene.children.filter(object=>!object.isLight);
   let legacyVisibility=null;
   // A true cutaway has no retained land sheet or black cave closure crossing
   // its interior. Legacy world and authored route sections are separate roots.
   const passages = createPassageEnvironments({ parent: scene, webgl });
   motionRoots.push(...passages.motionRoots); occluders.push(...passages.occluders);
-  animations.push(time=>passages.update(time));
+  // Passage playback remains independent of the world clock.
 
   const selectMaterial = mat(PALETTE.red, { transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide }, true);
   const hoverMaterial = mat(PALETTE.bone, { transparent: true, opacity: 0.38, depthWrite: false, side: THREE.DoubleSide }, true);
@@ -1081,7 +1088,7 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   canvas.style.touchAction = 'none'; canvas.style.cursor = 'grab';
 
   function getInfo() {
-    return { renderer: webgl ? 'webgl' : 'svg', webgl, revision: THREE.REVISION, regions: WORLD_PLACES.length, detailedRegions: WORLD_PLACES.filter(place=>place.status==='ready').length, souls: population.getInfo().total + 12, population: population.getInfo(), architecture:architecture.getInfo(),myths:myths.getInfo(),shadesLandscape:shadesLandscape.getInfo(),shadesWaters:shadesWaters.getInfo(),depths:depthsEnvironments.getInfo(),blessed:blessedEnvironments.getInfo(),punishmentLandscapes:punishmentLandscapes.getInfo(),memory:memoryEnvironments.getInfo(),boundaries:boundaryEnvironments.getInfo(), regionalDetails:regionalDetails.getInfo(), royalExpansion:royalExpansion.getInfo(), storyExpansion:storyExpansion.getInfo(),passages:passages.getInfo(), worldWidth: WORLD_METRICS.width, worldDepth: WORLD_METRICS.depth, humanHeight: WORLD_METRICS.ordinarySoulHeight, tartarusDepth: WORLD_METRICS.tartarusDepth, focused, view: cameraView,regionViewIndex,mythId:mythView?.id||null,shotIndex:mythView?.shotIndex??null, navigationMode, cameraDistance: Math.round(camera.position.distanceTo(controls.target)), motion: motionActive(), reducedMotion: reducedMotion.matches, staticPose: !motionActive(), renderMilliseconds: Math.round(renderMilliseconds), triangles: webgl ? renderer.info.render.triangles : renderer.info.render.faces, vectorMotion: vectorMotion?.getInfo() };
+    return { renderer: webgl ? 'webgl' : 'svg', webgl, revision: THREE.REVISION, regions: WORLD_PLACES.length, detailedRegions: WORLD_PLACES.filter(place=>place.status==='ready').length, souls: population.getInfo().total + 12, population: population.getInfo(), architecture:architecture.getInfo(),myths:myths.getInfo(),shadesLandscape:shadesLandscape.getInfo(),shadesWaters:shadesWaters.getInfo(),depths:depthsEnvironments.getInfo(),blessed:blessedEnvironments.getInfo(),punishmentLandscapes:punishmentLandscapes.getInfo(),memory:memoryEnvironments.getInfo(),boundaries:boundaryEnvironments.getInfo(), regionalDetails:regionalDetails.getInfo(), royalExpansion:royalExpansion.getInfo(), storyExpansion:storyExpansion.getInfo(),passages:passages.getInfo(), worldWidth: WORLD_METRICS.width, worldDepth: WORLD_METRICS.depth, humanHeight: WORLD_METRICS.ordinarySoulHeight, tartarusDepth: WORLD_METRICS.tartarusDepth, focused, view: cameraView,regionViewIndex,mythId:mythView?.id||null,shotIndex:mythView?.shotIndex??null, navigationMode, cameraDistance: Math.round(camera.position.distanceTo(controls.target)), motion: motionActive(), reducedMotion: reducedMotion.matches, staticPose: !motionActive(), renderMilliseconds: Math.round(renderMilliseconds), triangles: webgl ? renderer.info.render.triangles : renderer.info.render.faces, vectorMotion: vectorMotion?.getInfo(), livingWorld:{utc:new Date(livingStamp).toISOString(),ferry:ferryPose(livingStamp).state,creatures:livingCreatures.getInfo()} };
   }
   function animate(now) {
     frame = 0; if (destroyed || paused || document.hidden) return;
@@ -1105,7 +1112,12 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     if (!staticDue && !moving) { updatingFrame = false; lastTick = null; return; }
     const delta=moving&&lastTick!==null?Math.min(0.15,Math.max(0,(now-lastTick)/1000)):0;
     elapsed+=delta;
-    lastTick = moving ? now : null; animations.forEach((update) => update(elapsed));
+    lastTick = moving ? now : null;
+    livingStamp=livingClock.read(moving);
+    const ambient=ambientSeconds(livingStamp);
+    animations.forEach(update=>update(ambient));
+    updateFerry(livingStamp); livingCreatures.update(livingStamp);
+    myths.update(elapsed); passages.update(elapsed);
     if(passageState.advance(delta,moving)){applyPassagePose();staticDue=true;emitPassage();}
     emitMythNarrative();
     const started = performance.now();
@@ -1148,7 +1160,7 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     reducedMotion.removeEventListener('change', refreshMotion); document.removeEventListener('visibilitychange', visibilityChange);
     canvas.removeEventListener('webglcontextlost', contextLost);
     Object.entries(pointerHandlers).forEach(([event, handler]) => canvas.removeEventListener(event, handler)); vectorMotion?.destroy();
-    population.dispose();myths.dispose();passages.dispose();regionalEnvironments.forEach(environment=>environment.dispose());regionalDetails.dispose();
+    population.dispose();myths.dispose();passages.dispose();livingCreatures.dispose();regionalEnvironments.forEach(environment=>environment.dispose());regionalDetails.dispose();
     const disposedGeometries = new Set(), disposedMaterials = new Set();
     scene.traverse((object) => {
       if (object.geometry && !disposedGeometries.has(object.geometry)) { object.geometry.dispose(); disposedGeometries.add(object.geometry); }
