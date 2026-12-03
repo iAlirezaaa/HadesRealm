@@ -30,13 +30,14 @@ for(const webgl of [true,false])test('Charon hull straddles the water surface th
     const samples=[20,45,90,115,145].map(s=>base+s*1000);
     for(const day of [-1,0,1])for(let s=0;s<180;s+=.5)samples.push(base+day*86400000+s*1000);
     function measure(){
-      boat.updateMatrixWorld(true);let low=Infinity,high=-Infinity,maxBank=0;
+      boat.updateMatrixWorld(true);let low=Infinity,high=-Infinity,maxBank=-Infinity;
       for(let i=0;i<points.count;i++){
         const p=hull.localToWorld(new THREE.Vector3().fromBufferAttribute(points,i));
         const clearance=p.y-acheronSurfaceY(p.x);
         low=Math.min(low,clearance);high=Math.max(high,clearance);
         maxBank=Math.max(maxBank,Math.abs(p.z-riverCenterZ(p.x))-acheronHalfWidth(p.x));
       }
+      assert.ok(points.count>0&&[low,high,maxBank].every(Number.isFinite),'non-empty finite hull vertex measurements');
       return {low,high,maxBank};
     }
     let oldGap=false;
