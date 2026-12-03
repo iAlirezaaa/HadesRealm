@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { RIVER, riverCenterZ } from '../src/world-layout.js';
+import { REGIONS, RIVER, riverCenterZ } from '../src/world-layout.js';
 import { acheronSurfaceY, acheronHalfWidth } from '../src/world-geography.js';
 import { ferryPose, ambientSeconds } from '../src/living-clock.js';
 
@@ -17,7 +17,7 @@ function fixture(webgl) {
   const run=new Function('scope','const {'+Object.keys(scope).join(',')+'}=scope;\n'+palette+'\n'
     +block('  function mat(','  const world =')
     +block('  const boat = new THREE.Group();','  const shadeMaterial =')
-    +"\nreturn {boat,oar,updateFerry,hull:boat.children.find(o=>o.isMesh&&o.material===M.wood)};");
+    +"\nreturn {boat,oar,updateFerry,crossingStart,crossingEnd,hull:boat.children.find(o=>o.isMesh&&o.material===M.wood)};");
   const result=run(scope);
   assert.ok(result.hull,'actual batched hull');
   return {...result,dispose(){scene.traverse(o=>o.geometry?.dispose());materials.forEach(m=>m.dispose());}};
@@ -50,5 +50,74 @@ for(const webgl of [true,false])test('Charon hull straddles the water surface th
       boat.position.y+=.24;const old=measure();oldGap||=old.low>0;
     }
     assert.ok(oldGap,'old height must reproduce a physical floating hull');
+  }finally{env.dispose();}
+});
+
+ 
+// The ferry route is linear in world space. A separating plane on each side
+// of the entire swept sphere is stronger than a few non-intersecting frames.
+// Derive dock extrema from the real authored primitive calls; use the actual
+// batched Three.js vertices for the hull, rower, and independently hinged oar.
+function dockLimits() {
+  const source=readFileSync(new URL('../src/underworld-scene.js',import.meta.url),'utf8');
+  const start=source.indexOf("  addRegion('acheron', (s) => {");
+  const end=source.indexOf('    // A long Greek portico',start);
+  assert.ok(start>=0&&end>start,'extract exactly the two dock assemblies');
+  const region=REGIONS.acheron;
+  const limits=[-Infinity,Infinity],counts=[0,0];
+  function include(x,radius) {
+    const center=region.x+x*region.scale,extent=radius*region.scale;
+    if(x<0){limits[0]=Math.max(limits[0],center+extent);counts[0]++;}
+    else {limits[1]=Math.min(limits[1],center-extent);counts[1]++;}
+  }
+  const M={wood:'wood',woodEdge:'woodEdge',stone:'stone'};
+  new Function('addRegion','box','cylinder','M',source.slice(start,end)+'\n});')(
+    (id,build)=>{assert.equal(id,'acheron');build({});},
+    (p,w,h,d,m,x)=>include(x,w/2),
+    (p,rt,rb,h,m,x)=>include(x,Math.max(rt,rb)),M);
+  assert.deepEqual(counts,[32,32],'include planks, posts, rails, landings and steps');
+  assert.ok(limits.every(Number.isFinite)&&limits[0]<limits[1]);
+  return limits;
+}
+function radiusInRoot(root,exclude) {
+  let radius=0,count=0;
+  root.updateWorldMatrix(true,true);
+  const inverse=root.matrixWorld.clone().invert();
+  root.traverse(object=>{
+    if(!object.isMesh) return;
+    for(let p=object;p;p=p.parent) if(p===exclude)return;
+    const position=object.geometry.getAttribute('position');
+    const matrix=new THREE.Matrix4().multiplyMatrices(inverse,object.matrixWorld);
+    const vertex=new THREE.Vector3();
+    for(let i=0;i<position.count;i++){
+      vertex.fromBufferAttribute(position,i).applyMatrix4(matrix);
+      radius=Math.max(radius,vertex.length());count++;
+    }
+  });
+  assert.ok(count>0&&Number.isFinite(radius)&&radius>0);
+  return radius;
+}
+for(const webgl of [true,false])test('The complete ferry swept volume stays clear of both dock assemblies ('+(webgl?'WebGL':'SVG')+')',()=>{
+  const env=fixture(webgl);
+  try{
+    const {boat,oar,crossingStart,crossingEnd,updateFerry}=env;
+    const [nearMax,farMin]=dockLimits();
+    const radius=Math.max(radiusInRoot(boat,oar),oar.position.length()+radiusInRoot(oar));
+    // Include the entire oar swing, all yaw turns and hull pitch/roll.
+    // The old endpoints are negative controls for the separating corridor.
+    assert.ok(-101-radius<=nearMax&&-77+radius>=farMin,'old route fails clearance');
+    assert.ok(Math.min(crossingStart.x,crossingEnd.x)-radius>nearMax+.1,'positive near-dock clearance for every orientation');
+    assert.ok(Math.max(crossingStart.x,crossingEnd.x)+radius<farMin-.1,'positive far-dock clearance for every orientation');
+    assert.ok(crossingStart.z>riverCenterZ(crossingStart.x)&&crossingEnd.z<riverCenterZ(crossingEnd.x),'still crosses the river');
+    for(const day of [-1,0,1])for(const sec of [20,45,90,115,145]){
+      const stamp=base+day*86400000+sec*1000;
+      updateFerry(stamp);
+      const pose=ferryPose(stamp);
+      const expected=new THREE.Vector3().lerpVectors(crossingStart,crossingEnd,pose.travel);
+      assert.ok(Math.hypot(boat.position.x-expected.x,boat.position.z-expected.z)<1e-7,'UTC route follows the cleared corridor');
+      boat.updateMatrixWorld(true);
+      const swept=new THREE.Box3().setFromObject(boat,true);
+      assert.ok(swept.min.x>nearMax+.1&&swept.max.x<farMin-.1,'actual transformed meshes remain clear: '+stamp);
+    }
   }finally{env.dispose();}
 });

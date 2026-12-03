@@ -391,8 +391,11 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   // The extruded hull starts at local y=0. Keep its lower face immersed
   // throughout the existing bob/roll, with the deck clear of the water.
   const ferryDraft = 0.10;
-  const crossingStart = new THREE.Vector3(-101, waterY - ferryDraft, riverZ(-101) + 8.5);
-  const crossingEnd = new THREE.Vector3(-77, waterY - ferryDraft, riverZ(-77) - 8.5);
+  // Moor beside the inner sides of the opposing docks, not underneath their
+  // raised decks. The swept hull/rower/oar radius fits between the complete
+  // dock assemblies (including stone landings) for every rotation.
+  const crossingStart = new THREE.Vector3(-92.9, waterY - ferryDraft, riverZ(-92.9) + 8.5);
+  const crossingEnd = new THREE.Vector3(-85.1, waterY - ferryDraft, riverZ(-85.1) - 8.5);
   const crossingYaw = Math.atan2(crossingEnd.x - crossingStart.x, crossingEnd.z - crossingStart.z);
   function updateFerry(stamp) {
     const pose=ferryPose(stamp),time=ambientSeconds(stamp);

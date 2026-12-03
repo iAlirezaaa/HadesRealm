@@ -5,6 +5,7 @@ import { spawn } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { ferryPose } from '../src/living-clock.js';
+import { riverCenterZ } from '../src/world-layout.js';
 import { repeatedFerrySamples, ferryPan } from './living-qa-plan.mjs';
 
 const base=Date.UTC(2026,11,3),url='http://127.0.0.1:4175/';
@@ -65,7 +66,8 @@ try{
         assert.equal(data.living.utc,new Date(stamp).toISOString());
         assert.equal(data.living.ferry,expected[i]);
         const position=data.living.ferryTransform.position,travel=ferryPose(stamp).travel;
-        assert.ok(Math.abs(position[0]-(-101+24*travel))<1e-6,'rendered boat root follows the UTC crossing');
+        assert.ok(Math.abs(position[0]-(-92.9+7.8*travel))<1e-6,'rendered boat root follows the UTC crossing');
+        assert.ok(Math.abs(position[2]-(riverCenterZ(-92.9)+8.5+(riverCenterZ(-85.1)-8.5-riverCenterZ(-92.9)-8.5)*travel))<1e-6,'rendered boat root follows the cleared cross-river path');
         assert.ok(position[1]<-1.2&&position[1]>-1.4,'draft is immersed');
         assert.ok(data.triangles>0||data.paths>30,'real renderer produced geometry');
         record.samples.push({sec,...data,metrics:await metrics(),afterGC:await retainedMetrics()});
@@ -116,7 +118,8 @@ try{
         assert.equal(data.living.utc,new Date(stamp).toISOString());
         const expected=ferryPose(stamp);
         assert.equal(data.living.ferry,expected.state);
-        assert.ok(Math.abs(data.living.ferryTransform.position[0]-(-101+24*expected.travel))<1e-6);
+        assert.ok(Math.abs(data.living.ferryTransform.position[0]-(-92.9+7.8*expected.travel))<1e-6);
+        assert.ok(Math.abs(data.living.ferryTransform.position[2]-(riverCenterZ(-92.9)+8.5+(riverCenterZ(-85.1)-8.5-riverCenterZ(-92.9)-8.5)*expected.travel))<1e-6);
         assert.ok(data.living.ferryTransform.position[1]<-1.2&&data.living.ferryTransform.position[1]>-1.4);
         return data;
       };
