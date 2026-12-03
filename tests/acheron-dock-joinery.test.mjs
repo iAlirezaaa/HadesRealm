@@ -12,7 +12,7 @@ function dockParts(source) {
   const M={wood:'wood',woodEdge:'woodEdge',stone:'stone',shade:'shade',rock:'rock'};
   new Function('addRegion','box','cylinder','column','M',source.slice(start,end))(
     (id,build)=>{assert.equal(id,'acheron');build({});},
-    (p,w,h,d,m,x,y,z)=>boxes.push({w,h,d,m,x,y,z}),
+    (p,w,h,d,m,x,y,z,r)=>boxes.push({w,h,d,m,x,y,z,r}),
     (p,rt,rb,h,m,x,y,z)=>piles.push({rt,rb,h,m,x,y,z}),
     ()=>{},M);
   return {boxes,piles};
@@ -53,3 +53,40 @@ function checkRails(parts) {
 const source=readFileSync(new URL('../src/underworld-scene.js',import.meta.url),'utf8');
 test('Acheron dock planks have a positive seam without changing positions',()=>checkPlanks(dockParts(source)));
 test('Acheron handrails meet all four piles per side with fixed pile bottoms',()=>checkRails(dockParts(source)));
+
+ 
+// A point in both solids witnesses positive contact, not just an overlapping
+// screen projection. For rotated stringers transform into the actual local box.
+function inside(b,x,y,z) {
+  const angle=b.r?.[0]??0,dy=y-b.y,dz=z-b.z,c=Math.cos(angle),s=Math.sin(angle);
+  return Math.abs(x-b.x)<b.w/2 && Math.abs(c*dy+s*dz)<b.h/2 && Math.abs(-s*dy+c*dz)<b.d/2;
+}
+function checkStairStructure(parts) {
+  for(const [x,z,direction,deck] of anchors)for(const side of [-1,1]){
+    const joist=parts.boxes.find(b=>close(b.x,x+side*2.65)&&close(b.w,.48)&&close(b.y,deck-.23));
+    const stringer=parts.boxes.find(b=>close(b.x,x+side*2.35)&&close(b.w,.36)&&b.r);
+    assert.ok(joist&&stringer,'continuous joist and stair stringer present');
+    const boards=parts.boxes.filter(b=>b.x===x&&b.y===deck&&b.w===5.6);
+    for(const b of boards){
+      assert.ok(inside(joist,joist.x,deck-.09,b.z)&&inside(b,joist.x,deck-.09,b.z),'every deck plank bears on the joist');
+    }
+    for(const p of parts.piles.filter(p=>close(p.x,x+side*2.9))){
+      const y=deck-.23, radius=p.rb+(p.rt-p.rb)*(y-(p.y-p.h/2))/p.h;
+      const witnessX=p.x-side*radius*.5;
+      assert.ok(inside(joist,witnessX,y,p.z),'each pile supports the joist within its inscribed radius');
+    }
+    const jointX=x+side*2.45,jointY=deck-.19,jointZ=z+direction*9.78;
+    assert.ok(inside(joist,jointX,jointY,jointZ)&&inside(stringer,jointX,jointY,jointZ),'stringer laps into deck joist');
+    const stairs=parts.boxes.filter(b=>b.x===x&&b.w===5.2);
+    assert.equal(stairs.length,6);
+    for(const b of stairs){
+      const witnessY=b.y-b.h/2+.02,witnessZ=b.z-direction*.15;
+      assert.ok(inside(b,stringer.x,witnessY,witnessZ)&&inside(stringer,stringer.x,witnessY,witnessZ),'every tread has solid contact');
+      // No top surface should protrude through the walking face.
+      const localT=direction*(b.z-z)-b.d/2;
+      const beamTop=deck-.28-(.35/.52)*(localT-10.1);
+      assert.ok(beamTop<b.y+b.h/2,'stringer remains below walking face');
+    }
+  }
+}
+test('Acheron deck joists and raked stringers form a continuous support chain',()=>checkStairStructure(dockParts(source)));

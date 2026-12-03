@@ -356,6 +356,19 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
       for (const side of [-1, 1]) box(s, 0.18, 0.2, 10.4, M.woodEdge, x + side * 2.9, deck + 0.85, z + direction * 4.5);
       box(s, 7.2, 0.45, 4, M.stone, x, deck + 0.02, z - direction * 1.3);
       for (let i = 0; i < 6; i++) box(s, 5.2, 0.18, 0.6, M.wood, x, deck - 0.16 - i * 0.35, z + direction * (10.1 + i * 0.52));
+      // Continuous timber joists carry the planks between piles. Two raked
+      // stringers lap into those joists and support all six existing treads.
+      // Keep their X envelope inside the previously cleared dock corridor.
+      const slope = 0.35 / 0.52, angle = Math.atan(slope);
+      const runStart = 9.8, runEnd = 13.0, beamHeight = 0.36;
+      const runMid = (runStart + runEnd) / 2;
+      const topMid = deck - 0.28 - slope * (runMid - 10.1);
+      for (const side of [-1, 1]) {
+        box(s, 0.48, 0.30, 10.18, M.wood, x + side * 2.65, deck - 0.23, z + direction * 4.76);
+        box(s, 0.36, beamHeight, (runEnd - runStart) / Math.cos(angle), M.wood,
+          x + side * 2.35, topMid - beamHeight / 2 * Math.cos(angle),
+          z + direction * (runMid - beamHeight / 2 * Math.sin(angle)), [direction * angle, 0, 0]);
+      }
     }
     // A long Greek portico on the near bank gives the crowd a scale reference.
     for (let i = 0; i < 9; i++) {
