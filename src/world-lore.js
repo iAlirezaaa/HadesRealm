@@ -2,6 +2,7 @@ import knowledge from './mythology/knowledge.json';
 import { WORLD_PLACES, FIRST_JOURNEY, PHASES, mapPlaceForRegion, isDetailedRegion, regionPhase } from './world-plan.js';
 import { MYTH_EPISODES } from './myth-episodes.js';
 import { storyAtlasEntry, atlasStoriesAt } from './story-atlas.js';
+import { NARRATIONS } from './narrations.js';
 
 export { knowledge };
 export const sourceById = new Map(knowledge.sources.map(item=>[item.id,item]));
@@ -86,6 +87,7 @@ export function createLoreRenderer({tr,local,esc,number,icon,heading,getVisited,
     const description=item.summary ? local(item.summary) : localized(item,item.roleFa?'role':'summary').value;
     let html='<button type="button" class="text-button lore-back" data-action="codex">'+icon('book')+esc(tr('همهٔ مدخل‌ها','All entries'))+'</button>'+heading(place?.icon || (kind==='characters'?'soul':'book'),title(item),description);
     if(isRegion) {
+      if (NARRATIONS[item.id]) html += '<p><a href="./codex/#region-'+esc(item.id)+'">'+esc(tr('شنیدن روایت فارسی و متن همراه در دانشنامه','Listen to the Persian narration and read its transcript in the Codex'))+'</a></p>';
       html+='<div class="lore-status"><span class="phase-status '+(isDetailedRegion(item.id)?'ready':'')+'">'+esc(status(item.id))+'</span><span>'+esc(tr('فاز ','Phase '))+number(regionPhase(item.id))+'</span></div>';
       if(place) html+='<button type="button" class="primary-button lore-focus" data-action="focus-region" data-region="'+place.id+'">'+icon('compass')+esc(item.id!==place.id ? tr('دیدن ناحیهٔ مرتبط','View the related area') : isDetailedRegion(item.id)?tr('کاوش نمای نزدیک','Explore the close view'):tr('جایگاه روی نقشه','Locate on the world map'))+'</button>';
       if(place && item.id!==place.id) html+='<p class="panel-note">'+esc(item.id==='charon-dock'?tr('اسکله و قایق در محیط کرانهٔ آکرون قرار دارند.','The docks and boat are part of the Acheron crossing scene.'):episodes.length?tr('دکمهٔ نقشه، ناحیهٔ مرتبط را نشان می‌دهد. روایت سه‌بعدیِ این مدخل از بخش افسانه‌ها باز می‌شود؛ صحنه‌پردازی آن، اقتباس پروژه است.','The map button shows the related region. Its staged 3D story opens below; its setting is a project interpretation.'):tr('این مدخل هنوز محیط جداگانه‌ای ندارد؛ دکمه، ناحیهٔ مرتبط در طرح پروژه را نشان می‌دهد. این ارتباط، تصمیم طراحی است.','This entry has no separate scene yet. The button locates a related area in this project’s interpretation.'))+'</p>';

@@ -8,6 +8,7 @@
 import { readFile, writeFile, mkdir, readdir, access } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { NARRATIONS, renderNarration } from '../src/narrations.js';
 
 const SCRIPT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const TICK = String.fromCharCode(96);
@@ -256,6 +257,7 @@ export async function buildCodex({ rootDir = SCRIPT_ROOT, outputDir } = {}) {
       html += '<span class="tag' + (state.ready ? ' ready' : '') + '">' + esc(state.label) + '</span><a class="tag" href="#phase-' + state.phase + '">فاز ' + count(state.phase) + '</a>';
       html += '</div>' + (state.explanation ? '<p class="note">' + esc(state.explanation) + '</p>' : '');
     } else html += '</div>';
+    if (category === 'regions') html += renderNarration(NARRATIONS[item.id], 'audio/');
     html += field('روایت و جایگاه', item.descriptionFa);
     html += field('تفاوت روایت‌ها و حدود شاهد', item.statusNote || item.variantNoteFa);
     html += field('ساکنان و همراهان', item.inhabitants);
