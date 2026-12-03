@@ -1,0 +1,103 @@
+// Focused browser test of the actual scene API and both renderers. This does
+// not replace the release matrix or assert the performance of a physical phone.
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { chromium } from 'playwright';
+import { ferryPose } from '../src/living-clock.js';
+
+const base=Date.UTC(2026,11,3),url='http://127.0.0.1:4175/';
+const modes=[{id:'webgl-desktop',viewport:{width:1280,height:800},renderer:'webgl'},{id:'svg-mobile',viewport:{width:390,height:844},renderer:'svg'}];
+const chosen=modes.filter(m=>!process.env.REALM_QA_MODE||m.id===process.env.REALM_QA_MODE);
+assert.ok(chosen.length,'known renderer');
+const out='living-browser-qa';
+await mkdir(out,{recursive:true});
+const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','--host','127.0.0.1','--port','4175','--strictPort'],{stdio:'inherit'});
+let browser;const reports=[];
+try{
+  for(let i=0;i<80;i++){try{if((await fetch(url)).ok)break;}catch{}if(i===79)throw Error('Vite did not start');await new Promise(r=>setTimeout(r,250));}
+  browser=await chromium.launch({headless:true,...(process.env.REALM_QA_BROWSER?{executablePath:process.env.REALM_QA_BROWSER}:{}),args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
+  for(const mode of chosen){
+    const context=await browser.newContext({viewport:mode.viewport,reducedMotion:'reduce',deviceScaleFactor:1});
+    const page=await context.newPage(),errors=[],record={mode:mode.id,browser:browser.version(),commit:process.env.GITHUB_SHA||null,samples:[],passed:false};
+    reports.push(record);
+    page.on('pageerror',e=>errors.push(String(e)));
+    page.on('crash',()=>errors.push('page crash'));
+    page.setDefaultTimeout(120000);
+    try{
+      // Use a minimal test-only stage on the same origin. Vite resolves the
+      // real Three.js scene module; no production global or UI is added.
+      await page.route(url+'__living_diagnostic',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><html><head><style>html,body,#stage,#world-canvas{margin:0;width:100%;height:100%;overflow:hidden}#stage{position:relative}#world-canvas{position:absolute;inset:0}</style></head><body><main id="stage"><canvas id="world-canvas"></canvas></main></body></html>'}));
+      await context.addInitScript(({stamp,svg})=>{
+        window.__stamp=stamp;Date.now=()=>window.__stamp;
+        if(svg){const original=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(type,...args){if(['webgl','webgl2','experimental-webgl'].includes(type))return null;return original.call(this,type,...args);};}
+      },{stamp:base+20000,svg:mode.renderer==='svg'});
+      await page.goto(url+'__living_diagnostic');
+      await page.evaluate(async()=>{
+        const {createUnderworldScene}=await import('/src/underworld-scene.js');
+        window.__errors=[];
+        window.__scene=createUnderworldScene({canvas:document.getElementById('world-canvas'),onReady:()=>window.__ready=true,onError:e=>window.__errors.push(String(e))});
+      });
+      await page.waitForFunction(()=>window.__ready===true,null,{polling:250});
+      const info=()=>page.evaluate(()=>{const i=window.__scene.getInfo();return {renderer:i.renderer,motion:i.motion,reducedMotion:i.reducedMotion,triangles:i.triangles,renderMilliseconds:i.renderMilliseconds,living:i.livingWorld,story:window.__scene.getMythNarrativeState(),paths:document.querySelectorAll('.realm-svg-renderer path').length,errors:window.__errors};});
+      const settled=()=>page.waitForFunction(()=>document.getElementById('world-canvas').getAttribute('aria-busy')==='false',null,{polling:250});
+      const at=stamp=>page.waitForFunction(iso=>window.__scene.getInfo().livingWorld.utc===iso,new Date(stamp).toISOString(),{polling:250});
+      const capture=async name=>{await settled();const data=await info();assert.deepEqual(data.errors,[]);await page.screenshot({path:out+'/'+mode.id+'-'+name+'.png',timeout:120000});return data;};
+      await page.evaluate(()=>window.__scene.focus('acheron'));await settled();
+      const opening=await info();assert.equal(opening.renderer,mode.renderer);assert.equal(opening.motion,false);assert.equal(opening.reducedMotion,true);
+      const cdp=await context.newCDPSession(page);await cdp.send('Performance.enable');
+      const metrics=async()=>Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.filter(m=>['JSHeapUsedSize','Nodes','LayoutObjects'].includes(m.name)).map(m=>[m.name,m.value]));
+      const expected=['near-dock','outbound','far-dock','returning','near-dock'];
+      for(const [i,sec]of [20,45,90,115,145].entries()){
+        const stamp=base+sec*1000;
+        await page.evaluate(stamp=>{window.__stamp=stamp;window.__scene.setMotion(true);},stamp);
+        await at(stamp);
+        await page.evaluate(()=>window.__scene.setMotion(false));
+        const data=await capture('ferry-'+sec);
+        assert.equal(data.living.utc,new Date(stamp).toISOString());
+        assert.equal(data.living.ferry,expected[i]);
+        const position=data.living.ferryTransform.position,travel=ferryPose(stamp).travel;
+        assert.ok(Math.abs(position[0]-(-101+24*travel))<1e-6,'rendered boat root follows the UTC crossing');
+        assert.ok(position[1]<-1.2&&position[1]>-1.4,'draft is immersed');
+        assert.ok(data.triangles>0||data.paths>30,'real renderer produced geometry');
+        record.samples.push({sec,...data,metrics:await metrics()});
+      }
+      const held=(await info()).living;
+      // Seek in the actual narrative while the world clock is held, then
+      // change the wall clock while reduced-motion remains in effect.
+      await page.evaluate(()=>{window.__scene.setMotion(null);window.__stamp+=86400000;window.__scene.focusMyth('psyche-descent',0);});
+      await settled();
+      const first=await info();
+      assert.equal(first.motion,false);assert.equal(first.living.utc,held.utc);
+      assert.equal(await page.evaluate(()=>window.__scene.seekMythBeat('psyche-descent',1)),true);
+      const seek=await capture('seek-held');
+      assert.equal(seek.story.beatIndex,1);
+      assert.notEqual(seek.story.time,first.story.time);
+      assert.deepEqual(seek.living,held,'story seek must not mutate the held world state');
+      // Headless tabs do not reliably become hidden when a second tab opens.
+      // Exercise the real visibility event handler using an explicit test
+      // visibility state; this is not a physical-device backgrounding claim.
+      await page.evaluate(()=>{
+        window.__hidden=true;
+        Object.defineProperty(document,'hidden',{configurable:true,get:()=>window.__hidden});
+        document.dispatchEvent(new Event('visibilitychange'));
+        window.__scene.setMotion(true);
+      });
+      await page.waitForTimeout(300);
+      const hidden=await info();assert.deepEqual(hidden.living,held);
+      assert.equal(hidden.story.time,seek.story.time);
+      const resumed=base+86400000+45000;
+      await page.evaluate(stamp=>{window.__stamp=stamp;window.__hidden=false;document.dispatchEvent(new Event('visibilitychange'));},resumed);
+      await at(resumed);
+      await page.evaluate(()=>window.__scene.setMotion(false));
+      const resumedInfo=await capture('visibility-resume');
+      assert.equal(resumedInfo.living.ferry,ferryPose(resumed).state);
+      assert.ok(resumedInfo.story.time>=seek.story.time&&resumedInfo.story.time-seek.story.time<2,'story may advance only by actual resumed frames, not the UTC jump');
+      record.visibility={synthetic:true,held:held.utc,resumed:resumedInfo.living.utc,storyBefore:seek.story.time,storyAfter:resumedInfo.story.time,metrics:await metrics()};
+      await page.evaluate(()=>{delete document.hidden;window.__scene.destroy();});
+      assert.deepEqual(errors,[]);record.passed=true;
+      console.log(JSON.stringify(record));
+    }catch(error){record.error=String(error);record.pageErrors=errors;await page.screenshot({path:out+'/'+mode.id+'-failure.png',timeout:15000}).catch(()=>{});throw error;}
+    finally{await context.close();}
+  }
+}finally{await writeFile(out+'/report.json',JSON.stringify(reports,null,2));await browser?.close();server.kill();}
