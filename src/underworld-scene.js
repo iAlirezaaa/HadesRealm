@@ -445,13 +445,20 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
       box(s, 0.08, 3.5, 0.14, M.redDark, side * 2.74, floor + 2.0, -0.4);
       torch(s, a, side * 4.2, floor, 2.2, side * 1.9);
     }
-    const dog = new THREE.Group(); dog.position.set(0.35, floor + 0.1, 3.15); a.add(dog); dog.name = 'three-headed-cerberus';
+    // Keep all four paws on the upper landing, not beyond its front edge.
+    const dog = new THREE.Group(); dog.position.set(0.35, floor, 1.2); a.add(dog); dog.name = 'three-headed-cerberus';
     const torso = stone(dog, 1, M.blackDog, 0, 1.35, -0.4, [1.55, 0.85, 1.05]);
     stone(dog, 0.9, M.dogEdge, 0, 1.24, -1.1, [1.25, 0.83, 1.0]);
+    let pawBottom = Infinity, pawIndex = 0;
     for (const x of [-1.0, 1.0]) for (const z of [-1.1, 0.3]) {
       box(dog, 0.39, 1.05, 0.45, M.blackDog, x, 0.67, z, [0.05, 0, x * 0.08]);
-      stone(dog, 0.33, M.dogEdge, x, 0.22, z + 0.22, [0.95, 0.55, 1.5]);
+      const paw = stone(dog, 0.33, M.dogEdge, x, 0.22, z + 0.22, [0.95, 0.55, 1.5]);
+      paw.name = 'cerberus-paw-' + (++pawIndex);
+      paw.geometry.computeBoundingBox();
+      pawBottom = Math.min(pawBottom, paw.position.y + paw.geometry.boundingBox.min.y * paw.scale.y);
     }
+    // Use the actual faceted paw minimum with a tiny contact overlap.
+    dog.position.y = floor - pawBottom - 0.005;
     const heads = [];
     for (const side of [-1, 0, 1]) {
       const head = new THREE.Group(); dog.add(head); head.position.set(side * 0.95, 1.95 + (side ? 0 : 0.28), 0.7 - Math.abs(side) * 0.15); head.rotation.y = side * 0.24;
