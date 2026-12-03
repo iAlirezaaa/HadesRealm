@@ -340,7 +340,12 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     }
     stone(s, 2.9, M.pale, 0, 5.35, -1.4, [1.6, 0.7, 0.9]);
     box(s, 3.5, 4.8, 0.15, M.void, 0, 2.4, -1.75);
-    for (let i = 0; i < 5; i++) box(s, 3.3, 0.14, 0.65, i % 2 ? M.stone : M.pale, 0, 0.08 + i * 0.09, 2.6 - i * 0.65);
+    // The five arrival treads are solid masonry, not floating slabs.
+    // Preserve the tread tops, widths, colours and run; bury the base slightly.
+    for (let i = 0; i < 5; i++) {
+      const top = 0.15 + i * 0.09, bottom = -0.01;
+      box(s, 3.3, top - bottom, 0.65, i % 2 ? M.stone : M.pale, 0, (top + bottom) / 2, 2.6 - i * 0.65);
+    }
     torch(s, a, -2.35, 0.1, 1.1, 0.4); torch(s, a, 2.35, 0.1, 1.1, 2.1);
   });
 
