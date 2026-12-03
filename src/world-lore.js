@@ -1,6 +1,8 @@
 import knowledge from './mythology/knowledge.json';
 import { WORLD_PLACES, FIRST_JOURNEY, PHASES, mapPlaceForRegion, isDetailedRegion, regionPhase } from './world-plan.js';
 import { MYTH_EPISODES } from './myth-episodes.js';
+import { storyAtlasEntry, atlasStoriesAt } from './story-atlas.js';
+import { NARRATIONS } from './narrations.js';
 
 export { knowledge };
 export const sourceById = new Map(knowledge.sources.map(item=>[item.id,item]));
@@ -25,8 +27,13 @@ export function createLoreRenderer({tr,local,esc,number,icon,heading,getVisited,
   };
   const kindName=value=>kindNames[value]?tr(...kindNames[value]):'';
   const title=item=>local(item.title);
-  const prose=value=>value ? '<p lang="fa" dir="rtl">'+esc(value)+'</p>' : '';
-  const block=(label,value)=>value ? '<section class="lore-section"><h2>'+esc(label)+'</h2>'+prose(Array.isArray(value)?value.join('؛ '):value)+'</section>' : '';
+  const localized=(item,key)=>getLanguage()==='en'&&item[key+'En']
+    ?{value:item[key+'En'],language:'en'}:{value:item[key+'Fa']||'',language:'fa'};
+  const prose=input=>{
+    const value=input?.value??input,language=input?.language||'fa';
+    return value?'<p lang="'+language+'" dir="'+(language==='en'?'ltr':'rtl')+'">'+esc(Array.isArray(value)?value.join(language==='en'?'; ':'؛ '):value)+'</p>':'';
+  };
+  const block=(label,value)=>(value?.value??value) ? '<section class="lore-section"><h2>'+esc(label)+'</h2>'+prose(value)+'</section>' : '';
   const status=id=>isDetailedRegion(id) ? tr('محیط تفصیلی آماده','Detailed scene ready') : tr('محیط تفصیلی · به‌زودی','Detailed scene · coming soon');
   function sourceLinks(references=[]) {
     return '<ul class="source-links">'+references.map(ref=>{
@@ -62,12 +69,12 @@ export function createLoreRenderer({tr,local,esc,number,icon,heading,getVisited,
     if(category==='phases') return '<p class="panel-note">'+esc(tr('محیط‌های هر پنج فاز آماده‌اند. هر روایت با سنت و منبعِ خودش خوانده می‌شود.','All five phases have detailed environments. Each account retains its own tradition and sources.'))+'</p>'+PHASES.filter(phase=>!query||normal(JSON.stringify(phase)).includes(normal(query))).map(phase=>'<article class="codex-card phase-card"><span class="phase-status '+(phase.status==='ready'?'ready':phase.status==='partial'?'partial':'')+'">'+esc(phase.status==='ready'?tr('منتشر شده','Published'):phase.status==='partial'?tr('بخشی ساخته شده','Partly built'):tr('به‌زودی','Coming soon'))+'</span><h2>'+esc(title(phase))+'</h2>'+prose(phase.descriptionFa)+'</article>').join('');
     if(category==='sources') {
       const items=knowledge.sources.filter(item=>!query||normal([item.title,item.author,item.work,item.tradition].join(' ')).includes(normal(query)));
-      return '<p class="directory-count">'+number(items.length)+' '+esc(tr('منبع و متن مرجع','reference sources'))+'</p>'+items.map(item=>'<article class="codex-card"><span class="codex-tradition">'+esc(fieldText(item.tradition))+'</span><h2><a href="'+esc(item.url)+'" target="_blank" rel="noopener noreferrer">'+esc(item.title || item.work)+'</a></h2><p>'+esc([item.author,item.passage].filter(Boolean).join(' · '))+'</p></article>').join('');
+      return '<p class="directory-count">'+number(items.length)+' '+esc(tr('منبع و متن مرجع','reference sources'))+'</p>'+items.map(item=>'<article class="codex-card"><span class="codex-tradition">'+esc(fieldText(getLanguage()==='en'&&item.traditionEn?item.traditionEn:item.tradition))+'</span><h2><a href="'+esc(item.url)+'" target="_blank" rel="noopener noreferrer">'+esc(item.title || item.work)+'</a></h2><p>'+esc([item.author,item.passage].filter(Boolean).join(' · '))+'</p></article>').join('');
     }
-    const items=knowledge[category].filter(item=>!query||normal([item.title?.fa,item.title?.en,item.summary?.fa,item.roleFa,item.summaryFa,item.descriptionFa,item.tradition,...(item.aliases||[])].join(' ')).includes(normal(query)));
+    const items=knowledge[category].filter(item=>!query||normal([item.title?.fa,item.title?.en,item.summary?.fa,item.summary?.en,item.roleFa,item.roleEn,item.summaryFa,item.summaryEn,item.descriptionFa,item.descriptionEn,item.tradition,...(item.aliases||[])].join(' ')).includes(normal(query)));
     return '<p class="directory-count">'+number(items.length)+' '+esc(tr('مدخل','entries'))+'</p>'+(items.length?items.map(item=>{
-      const description=item.summary ? local(item.summary) : item.roleFa || item.summaryFa || item.descriptionFa || '';
-      return '<button type="button" class="codex-card codex-entry" data-action="lore-entry" data-kind="'+category+'" data-id="'+item.id+'"><span class="codex-tradition">'+esc(fieldText(item.tradition) || tr('روایت اساطیری','Mythic tradition'))+'</span><h2>'+esc(title(item))+'</h2><p dir="auto">'+esc(description)+'</p>'+(category==='regions'?'<span class="phase-status '+(isDetailedRegion(item.id)?'ready':'')+'">'+esc(status(item.id))+'</span>':'')+'</button>';
+      const description=item.summary ? local(item.summary) : localized(item,item.roleFa?'role':item.summaryFa?'summary':'description').value;
+      return '<button type="button" class="codex-card codex-entry" data-action="lore-entry" data-kind="'+category+'" data-id="'+item.id+'"><span class="codex-tradition">'+esc(fieldText(getLanguage()==='en'&&item.traditionEn?item.traditionEn:item.tradition) || tr('روایت اساطیری','Mythic tradition'))+'</span><h2>'+esc(title(item))+'</h2><p dir="auto">'+esc(description)+'</p>'+(category==='regions'?'<span class="phase-status '+(isDetailedRegion(item.id)?'ready':'')+'">'+esc(status(item.id))+'</span>':'')+'</button>';
     }).join(''):'<p class="empty-state">'+esc(tr('مدخلی پیدا نشد. نام دیگری را امتحان کن.','No entry found. Try another name.'))+'</p>');
   }
   function renderEntry(selection) {
@@ -76,28 +83,37 @@ export function createLoreRenderer({tr,local,esc,number,icon,heading,getVisited,
     const isRegion=kind==='regions', place=isRegion?mapPlaceForRegion(item.id):null;
     const episodeForSubregion={'sisyphus-slope':'sisyphus','tantalus-pool':'tantalus','persephone-garden':'persephone'};
     const episodes=MYTH_EPISODES.filter(episode=>kind==='stories'?episode.storyId===item.id:kind==='characters'?episode.characterIds.includes(item.id):episode.regionId===item.id || episodeForSubregion[item.id]===episode.id);
-    const description=item.summary ? local(item.summary) : item.roleFa || item.summaryFa || '';
+    const atlasStory=kind==='stories'?storyAtlasEntry(item.id):null;
+    const description=item.summary ? local(item.summary) : localized(item,item.roleFa?'role':'summary').value;
     let html='<button type="button" class="text-button lore-back" data-action="codex">'+icon('book')+esc(tr('همهٔ مدخل‌ها','All entries'))+'</button>'+heading(place?.icon || (kind==='characters'?'soul':'book'),title(item),description);
     if(isRegion) {
+      if (NARRATIONS[item.id]) html += '<p><a href="./codex/#region-'+esc(item.id)+'">'+esc(tr('شنیدن روایت فارسی و متن همراه در دانشنامه','Listen to the Persian narration and read its transcript in the Codex'))+'</a></p>';
       html+='<div class="lore-status"><span class="phase-status '+(isDetailedRegion(item.id)?'ready':'')+'">'+esc(status(item.id))+'</span><span>'+esc(tr('فاز ','Phase '))+number(regionPhase(item.id))+'</span></div>';
       if(place) html+='<button type="button" class="primary-button lore-focus" data-action="focus-region" data-region="'+place.id+'">'+icon('compass')+esc(item.id!==place.id ? tr('دیدن ناحیهٔ مرتبط','View the related area') : isDetailedRegion(item.id)?tr('کاوش نمای نزدیک','Explore the close view'):tr('جایگاه روی نقشه','Locate on the world map'))+'</button>';
       if(place && item.id!==place.id) html+='<p class="panel-note">'+esc(item.id==='charon-dock'?tr('اسکله و قایق در محیط کرانهٔ آکرون قرار دارند.','The docks and boat are part of the Acheron crossing scene.'):episodes.length?tr('دکمهٔ نقشه، ناحیهٔ مرتبط را نشان می‌دهد. روایت سه‌بعدیِ این مدخل از بخش افسانه‌ها باز می‌شود؛ صحنه‌پردازی آن، اقتباس پروژه است.','The map button shows the related region. Its staged 3D story opens below; its setting is a project interpretation.'):tr('این مدخل هنوز محیط جداگانه‌ای ندارد؛ دکمه، ناحیهٔ مرتبط در طرح پروژه را نشان می‌دهد. این ارتباط، تصمیم طراحی است.','This entry has no separate scene yet. The button locates a related area in this project’s interpretation.'))+'</p>';
       if(!isDetailedRegion(item.id) && item.id===place?.id) html+='<p class="coming-note">'+esc(episodes.length?tr('روایت‌های متحرک این ناحیه اکنون قابل تماشا هستند؛ ساخت همهٔ زیرمکان‌ها و محیط تفصیلی قلمرو همچنان ادامه دارد.','Animated stories are available here now. The region’s complete environment and remaining places are still in development.'):tr('اطلاعات این بخش کامل در دسترس است. منظرهٔ فعلی طرح کلی جایگاه آن است؛ محیط تفصیلی در فاز بعدی ساخته می‌شود.','The research is available now. The current landscape is a spatial outline; its detailed environment is planned for a later phase.'))+'</p>';
     }
     if(episodes.length)html+='<section class="destination-bridge"><span>'+esc(tr('این افسانه را در جهان ببین','See this myth within the world'))+'</span><div class="related-places">'+episodes.map(episode=>'<button type="button" data-action="myth-start" data-myth="'+episode.id+'">'+icon('play')+esc(local(episode.title))+'</button>').join('')+'</div></section>';
-    if(isRegion) html+=renderDestinationBridge(place?.id || item.id);
-    html+=chips([fieldText(item.tradition),fieldText(item.entryType || kindName(item.kind))].filter(Boolean));
-    if(getLanguage()==='en') html+='<p class="panel-note">The complete research below is in Persian. Original source texts are linked at the end.</p>';
-    html+=block(tr('روایت و جایگاه','Account & context'),item.descriptionFa || item.summaryFa);
+    if(atlasStory) {
+      html+='<section class="lore-section"><h2>'+esc(tr('مکان‌های مرتبط روی نقشه','Related map locations'))+'</h2><p>'+esc(episodes.length?tr('این ایستگاه‌ها زمینهٔ روایت‌اند؛ ترتیب آن‌ها طراحی پروژه است.','These stops provide context; their order is project design.'):tr('این مکان‌ها قابل کاوش‌اند؛ صحنهٔ انیمیشنی اختصاصی هنوز در برنامهٔ ساخت است. ترتیب و پیوند آن‌ها طراحی پروژه است.','These places can be explored; a dedicated animated tableau is still planned. Their sequence and connections are project design.'))+'</p><div class="related-places">'+atlasStory.regions.map(id=>regionById.get(id)).filter(Boolean).map(region=>'<button type="button" data-action="focus-region" data-region="'+esc(region.id)+'">'+icon('compass')+esc(title(region))+'</button>').join('')+'</div></section>';
+    }
+    if(isRegion) {
+      const relatedStories=atlasStoriesAt(item.id).map(id=>knowledge.stories.find(story=>story.id===id)).filter(Boolean);
+      if(relatedStories.length) html+='<section class="lore-section"><h2>'+esc(tr('روایت‌های مرتبط','Related stories'))+'</h2><div class="related-places">'+relatedStories.map(story=>'<button type="button" data-action="lore-entry" data-kind="stories" data-id="'+esc(story.id)+'">'+esc(title(story))+'</button>').join('')+'</div></section>';
+      html+=renderDestinationBridge(place?.id || item.id);
+    }
+    html+=chips([fieldText(getLanguage()==='en'&&item.traditionEn?item.traditionEn:item.tradition),fieldText(item.entryType || kindName(item.kind))].filter(Boolean));
+    if(getLanguage()==='en'&&!(item.descriptionEn||item.summaryEn)) html+='<p class="panel-note">This entry’s full research is currently in Persian. Original sources are linked below.</p>';
+    html+=block(tr('روایت و جایگاه','Account & context'),localized(item,item.descriptionFa?'description':'summary'));
     html+=block(tr('تفاوت روایت‌ها','Tradition notes'),item.statusNote || item.variantNoteFa);
-    html+=block(kind==='characters'?tr('جای حضور در روایت‌ها','Locations in the accounts'):tr('ساکنان و همراهان','Inhabitants & companions'),item.inhabitants || item.locations);
-    html+=block(tr('نشانه‌ها و هویت محیطی','Appearance & environmental identity'),item.visualIdentityFa || item.appearanceFa);
-    html+=block(tr('تصمیم طراحی این پروژه','Project design interpretation'),item.designNoteFa);
+    html+=block(kind==='characters'?tr('جای حضور در روایت‌ها','Locations in the accounts'):tr('ساکنان و همراهان','Inhabitants & companions'),getLanguage()==='en'&&(item.inhabitantsEn||item.locationsEn)?{value:item.inhabitantsEn||item.locationsEn,language:'en'}:item.inhabitants || item.locations);
+    html+=block(tr('نشانه‌ها و هویت محیطی','Appearance & environmental identity'),localized(item,item.visualIdentityFa?'visualIdentity':'appearance'));
+    html+=block(tr('تصمیم طراحی این پروژه','Project design interpretation'),localized(item,'designNote'));
     if(isRegion && item.connections?.length) {
       const related=item.connections.map(id=>regionById.get(id)).filter(Boolean);
       html+='<section class="lore-section"><h2>'+esc(tr('پیوندهای پیشنهادی در نقشهٔ پروژه','Proposed connections in this map'))+'</h2><div class="related-places">'+related.map(entry=>'<button type="button" data-action="lore-entry" data-kind="regions" data-id="'+entry.id+'">'+esc(title(entry))+'</button>').join('')+'</div></section>';
     }
-    if(kind==='characters' && item.regionIds?.length) html+='<section class="lore-section"><h2>'+esc(tr('مدخل‌های مکانی مرتبط','Related place entries'))+'</h2>'+prose(item.regionLinkNoteFa)+'<div class="related-places">'+item.regionIds.map(id=>regionById.get(id)).filter(Boolean).map(entry=>'<button type="button" data-action="lore-entry" data-kind="regions" data-id="'+entry.id+'">'+esc(title(entry))+'</button>').join('')+'</div></section>';
+    if(kind==='characters' && item.regionIds?.length) html+='<section class="lore-section"><h2>'+esc(tr('مدخل‌های مکانی مرتبط','Related place entries'))+'</h2>'+prose(localized(item,'regionLinkNote'))+'<div class="related-places">'+item.regionIds.map(id=>regionById.get(id)).filter(Boolean).map(entry=>'<button type="button" data-action="lore-entry" data-kind="regions" data-id="'+entry.id+'">'+esc(title(entry))+'</button>').join('')+'</div></section>';
     const cast=kind==='stories'?item.characters: isRegion?knowledge.characters.filter(person=>(person.regionIds||[]).includes(item.id)).map(person=>person.id):[];
     if(cast?.length) html+='<section class="lore-section"><h2>'+esc(tr('شخصیت‌های مرتبط','Related inhabitants'))+'</h2><div class="related-places">'+cast.map(id=>characterById.get(id)).filter(Boolean).map(person=>'<button type="button" data-action="lore-entry" data-kind="characters" data-id="'+person.id+'">'+esc(title(person))+'</button>').join('')+'</div></section>';
     html+='<section class="lore-section"><h2>'+esc(tr('منابع این مدخل','Sources for this entry'))+'</h2>'+sourceLinks(item.sources)+'</section>';

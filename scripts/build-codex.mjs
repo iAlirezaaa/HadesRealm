@@ -8,6 +8,7 @@
 import { readFile, writeFile, mkdir, readdir, access } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { NARRATIONS, renderNarration } from '../src/narrations.js';
 
 const SCRIPT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const TICK = String.fromCharCode(96);
@@ -256,11 +257,18 @@ export async function buildCodex({ rootDir = SCRIPT_ROOT, outputDir } = {}) {
       html += '<span class="tag' + (state.ready ? ' ready' : '') + '">' + esc(state.label) + '</span><a class="tag" href="#phase-' + state.phase + '">فاز ' + count(state.phase) + '</a>';
       html += '</div>' + (state.explanation ? '<p class="note">' + esc(state.explanation) + '</p>' : '');
     } else html += '</div>';
+    if (category === 'regions') html += renderNarration(NARRATIONS[item.id], 'audio/');
     html += field('روایت و جایگاه', item.descriptionFa);
     html += field('تفاوت روایت‌ها و حدود شاهد', item.statusNote || item.variantNoteFa);
     html += field('ساکنان و همراهان', item.inhabitants);
     html += field('شمایل و هویت محیطی', item.visualIdentityFa || item.appearanceFa);
     html += field('تصمیم طراحی HadesRealm', item.designNoteFa);
+    if (item.summaryEn || item.descriptionEn) {
+      html += '<details class="english-reading" lang="en" dir="ltr"><summary>Read this entry in English</summary><div class="paper-body">' +
+        field('Account and context', item.descriptionEn || item.summaryEn) +
+        field('Appearance', item.appearanceEn) +
+        field('HadesRealm staging', item.designNoteEn) + '</div></details>';
+    }
     if (category === 'regions' && item.connections?.length) html += '<div class="field-block"><h4>پیوندهای پیشنهادی در نقشهٔ پروژه</h4>' + related(item.connections,regionById,'region') + '</div>';
     if (category === 'characters') {
       html += field('جای حضور در روایت', item.locations);

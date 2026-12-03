@@ -31,7 +31,7 @@ export function createStoryExpansionEnvironments({parent,webgl=true}={}) {
   const mark=(p,name,position=[0,0,0],kind='landmark')=>{const g=group(name,p,position);anchors[name]={regionId:p.userData.regionId,kind};return g;};
   function region(id,floorMaterial=M.cut){const p=PHASE_FIVE_REGIONS[id],f=STORY_EXPANSION_FOOTPRINTS[id],g=group('story-region-'+id,staticRoot,[p.x,p.y,p.z]);g.userData.regionId=id;counts.landforms++;polygon(g,f.outline,f.top,floorMaterial);const v=[],bottom=f.base-p.y-.1;for(let i=0;i<f.outline.length;i++){const a=f.outline[i],b=f.outline[(i+1)%f.outline.length];v.push(a[0],f.top,a[1],b[0],f.top,b[1],a[0],bottom,a[1],b[0],f.top,b[1],b[0],bottom,b[1],a[0],bottom,a[1]);}const geo=own(new THREE.BufferGeometry());geo.setAttribute('position',new THREE.Float32BufferAttribute(v,3));geo.computeVertexNormals();mesh(g,geo,M.rock,0,0,0,[1,1,1],-5.3);return g;}
   function moving(id,name){const p=PHASE_FIVE_REGIONS[id],g=group(name,root,[p.x,p.y,p.z]);g.userData.dynamic=true;g.userData.regionId=id;motionRoots.push(g);return g;}
-  function paving(p,points,width=4,m=M.stone){for(let i=1;i<points.length;i++){const a=new THREE.Vector3(...points[i-1]),b=new THREE.Vector3(...points[i]),d=b.clone().sub(a),n=Math.ceil(d.length()/2.3);for(let j=0;j<n;j++){const v=a.clone().lerp(b,(j+.5)/n);const o=box(p,width,.09,d.length()/n*.93,m,v.x,v.y,v.z,-3.1);o.rotation.y=Math.atan2(d.x,d.z);}}}
+  function paving(p,points,width=4,m=M.stone,supportY=null){for(let i=1;i<points.length;i++){const a=new THREE.Vector3(...points[i-1]),b=new THREE.Vector3(...points[i]),d=b.clone().sub(a),n=Math.ceil(d.length()/2.3);for(let j=0;j<n;j++){const v=a.clone().lerp(b,(j+.5)/n);const top=v.y+.045;const bottom=supportY===null?v.y-.045:Math.min(v.y-.045,supportY-.01);const o=box(p,width,supportY===null?.09:top-bottom,d.length()/n*.93,m,v.x,supportY===null?v.y:(top+bottom)/2,v.z,-3.1);o.rotation.y=Math.atan2(d.x,d.z);}}}
   function pillar(p,x,z,height=12,r=.8,y=.05){cylinder(p,r*1.5,.35,M.cut,x,y+.175,z);mesh(p,G.taper,M.stone,x,y+.35+height/2,z,[r,height,r]);box(p,r*2.5,.5,r*2.5,M.bone,x,y+height+.6,z);for(let j=0;j<5;j++)box(p,r*1.8,.07,.06,M.cut,x,y+.8+j*(height-1)/4,z+r*.78);}
   function urn(p,x,y,z,scale=1,m=M.bronze){const g=group('vessel',p,[x,y,z]);g.scale.setScalar(scale);cylinder(g,.22,.1,M.cut,0,.05);mesh(g,G.taper,m,0,.4,0,[.36,.68,.36]);cylinder(g,.19,.25,m,0,.84);cylinder(g,.27,.09,M.bone,0,1);for(const s of[-1,1])tube(g,[[s*.23,.76,0],[s*.45,.7,0],[s*.46,.39,0],[s*.27,.34,0]],.045,m);return g;}
   // A seated thigh reaches the chair's front edge; the lower legs are outside
@@ -207,7 +207,10 @@ export function createStoryExpansionEnvironments({parent,webgl=true}={}) {
     psyche.arms.forEach(a=>a.rotation.x=-1.05);const coffer=group('Psyche-closed-coffer',psyche.actor,[0,.80,.44]);box(coffer,.7,.35,.44,M.bronze,0,.175);box(coffer,.76,.09,.49,M.gold,0,.395);for(const s of[-1,1])box(coffer,.06,.39,.46,M.gold,s*.22,.20);box(coffer,.1,.12,.05,M.dark,0,.29,.25);
     animations.push(t=>{psyche.head.rotation.y=Math.sin(t*.14)*.055;psyche.arms[0].rotation.x=-1.05+Math.sin(t*.2)*.025;});
     const provision=mark(land,'Psyche-two-barley-cakes',[10,.1,11]);box(provision,3.3,1.3,2.3,M.cut,0,.65);for(const x of[-.55,.55])cylinder(provision,.38,.16,M.gold,x,1.42,0);
-    paving(land,[[0,.15,31],[2,.15,21],[3,.15,14],[3,.15,8],[-2,.15,13]],4.6);torch(land,-5,.1,17);torch(land,10,.1,21);
+    // The former return bend crossed its own coplanar slabs. A single clear
+    // approach still meets the tower stair foot and leads toward Psyche. Sink
+    // the underside just into the real host surface; retain the original top.
+    paving(land,[[0,.15,31],[1.6,.15,8]],4.6,M.stone,STORY_EXPANSION_FOOTPRINTS[id].top);torch(land,-5,.1,17);torch(land,10,.1,21);
     for(let i=0;i<5;i++)person(land,'Psyche-path-shade-'+i,[14+i%2*3,.1,26-i*3],1.62+i*.025,M.robe,-.3);
     batch(land);
   }

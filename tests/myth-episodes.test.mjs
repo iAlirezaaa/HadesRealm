@@ -13,9 +13,10 @@ const regionIDs=new Set(knowledge.regions.map(entry=>entry.id));
 const storyIDs=new Set(knowledge.stories.map(entry=>entry.id));
 const atlas=JSON.parse(readFileSync(new URL('../src/atlas.json',import.meta.url)));
 
-test('six staged myths resolve to sourcebook records and carry three bilingual, finite camera beats',()=>{
-  assert.equal(MYTH_EPISODES.length,6);
-  assert.equal(new Set(MYTH_EPISODES.map(episode=>episode.id)).size,6);
+test('fourteen staged myths resolve to sourcebook records and carry three bilingual, finite camera beats',()=>{
+  assert.equal(MYTH_EPISODES.length,14);
+  assert.equal(new Set(MYTH_EPISODES.map(episode=>episode.id)).size,14);
+  assert.deepEqual(MYTH_EPISODES.filter(episode=>episode.storyId).map(episode=>episode.storyId).sort(),[...storyIDs].sort(),'Every researched story must have exactly one independently reachable episode');
   for(const episode of MYTH_EPISODES){
     assert.ok(regionIDs.has(episode.regionId));
     if(episode.storyId)assert.ok(storyIDs.has(episode.storyId));
@@ -57,12 +58,15 @@ function snapshot(root){
   const records=[];root.traverse(object=>{records.push([object.name,object.visible,...object.position.toArray(),...object.quaternion.toArray(),...object.scale.toArray(),object.material?.opacity??1]);});return records;
 }
 
-test('native and vector routes retain the same six actual tableaux within a bounded geometry budget',()=>{
+test('native and vector routes retain fourteen actual tableaux within a bounded geometry budget',()=>{
   for(const webgl of [true,false]){
     const parent=new THREE.Group(),myths=createMythScenes({parent,webgl});
     assert.equal(parent.children[0],myths.root);assert.equal(myths.staticRoot.children.length,6);
-    assert.equal(myths.getInfo().tableaux,6);assert.ok(myths.getInfo().triangles<=10000);
-    assert.ok(myths.motionRoots.length>=6&&myths.motionRoots.length<=12);
+    // Eight new retellings add real actors/props to the original six stages.
+    assert.equal(myths.getInfo().tableaux,14);assert.ok(myths.getInfo().triangles<=26000);
+    // Articulated hands/feet retained from 4.8 and twelve separate SVG floor layers.
+    assert.ok(myths.getInfo().meshes<=960);
+    assert.equal(myths.motionRoots.length,17);
     for(const id of MYTH_EPISODES.map(episode=>episode.id))assert.ok(myths.motionRoots.some(root=>root.name.startsWith('myth-'+id+'-')));
     myths.root.traverse(object=>{assert.ok(!object.isInstancedMesh,'The SVG route must not silently drop story actors.');});
     for(const actor of ['Hades-Plouton','Persephone-enthroned','Persephone-returning','Orpheus','Eurydice','Sisyphus','Tantalus','Ixion']){

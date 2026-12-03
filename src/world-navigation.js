@@ -10,13 +10,13 @@ import { createAtlasExplorer } from './atlas-explorer.js';
 
 // A navigation aid for this designed geography, not a second renderer or an
 // ancient-map claim. Camera updates only move the small marker in the SVG.
-export function createWorldNavigation({ element, tr, local, esc, number, icon, onTravel, onRead, onOverview, onAtlasOpenChange, getBookmark = () => null, getVisited = () => new Set() }) {
+export function createWorldNavigation({ element, tr, local, esc, number, icon, onTravel, onRead, onPassage, onOverview, onAtlasOpenChange, getBookmark = () => null, getVisited = () => new Set() }) {
   let expanded = !window.matchMedia('(max-width: 900px)').matches;
   let focused = null, population = 0, cameraState = null, query = '';
   const layers={water:true,roads:true,relief:true};
   const width=240,height=210,margin=12;
   const {x,y,scale}=atlasProjection(WORLD_BOUNDS,width,height,margin);
-  const explorer = createAtlasExplorer({ tr, local, esc, number, icon, onTravel, onRead, onOverview, getBookmark, getVisited, onOpenChange:onAtlasOpenChange });
+  const explorer = createAtlasExplorer({ tr, local, esc, number, icon, onTravel, onRead, onPassage, onOverview, getBookmark, getVisited, onOpenChange:onAtlasOpenChange });
   const layerButton=(key,label)=>`<button type="button" class="atlas-layer" data-atlas-layer="${key}" aria-pressed="${layers[key]}">${esc(label)}</button>`;
   function elevationText(){const r=REGIONS[focused];return r?tr('تراز مرجع: ','Reference elevation: ')+number(r.y)+' '+tr('واحد','units'):tr('شمال بالا · مقیاس افقی یکسان','North up · equal horizontal scale');}
 
@@ -70,7 +70,7 @@ export function createWorldNavigation({ element, tr, local, esc, number, icon, o
         <button type="button" class="navigator-chapter" data-action="chapter-resume" data-chapter="depths">${chapterButton('depths')}</button>
         <button type="button" class="navigator-chapter" data-action="chapter-resume" data-chapter="shades">${chapterButton('shades')}</button>
         <button type="button" class="navigator-myths" data-action="myths">${icon('theatre')}${number(MYTH_EPISODES.length)} ${esc(tr('افسانهٔ زنده','living myths'))}</button>
-      </div><button id="atlas-open" type="button" class="atlas-open" data-open-atlas aria-haspopup="dialog">${icon('compass')}<span>${esc(tr('بازکردن نقشهٔ بزرگ', 'Open the full map'))}</span></button>`;
+      </div><button id="passages-open" type="button" class="navigator-passages" data-action="passages">${icon('gates')}<span>${esc(tr('طبقات و گذرگاه‌ها','Levels & passages'))}</span></button><button id="atlas-open" type="button" class="atlas-open" data-open-atlas aria-haspopup="dialog">${icon('compass')}<span>${esc(tr('بازکردن نقشهٔ بزرگ', 'Open the full map'))}</span></button>`;
     if (cameraState) updateCamera(cameraState);
     searchResults();
     explorer.refresh();
@@ -156,5 +156,5 @@ export function createWorldNavigation({ element, tr, local, esc, number, icon, o
   element.addEventListener('input', input);
   element.addEventListener('keydown', key);
   render();
-  return { render, updateBookmarks, setFocus, setPopulation, updateCamera, openAtlas:()=>explorer.open(element.querySelector('#atlas-open')), isAtlasOpen:explorer.isOpen, destroy() { explorer.destroy();element.removeEventListener('click', click); element.removeEventListener('change', change);element.removeEventListener('input',input);element.removeEventListener('keydown',key); element.replaceChildren(); } };
+  return { render, updateBookmarks, setFocus, setPopulation, updateCamera, openAtlas:origin=>explorer.open(origin||element.querySelector('#atlas-open')), isAtlasOpen:explorer.isOpen, destroy() { explorer.destroy();element.removeEventListener('click', click); element.removeEventListener('change', change);element.removeEventListener('input',input);element.removeEventListener('keydown',key); element.replaceChildren(); } };
 }

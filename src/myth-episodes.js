@@ -1,6 +1,9 @@
 // The stage positions and camera framing are contemporary spatial design.
 // Source IDs resolve against mythology/knowledge.json; none claims a canonical
 // ancient map or a literal reconstruction of the sovereigns' palace.
+import { HERO_MYTH_LAYOUTS, HERO_MYTH_EPISODES } from './hero-myth-episodes.js';
+import { COSMIC_MYTH_LAYOUTS, COSMIC_MYTH_EPISODES } from './cosmic-myth-episodes.js';
+import { mythNarrative } from './myth-narrative.js';
 const words = (fa, en) => ({ fa, en });
 const frozen = value => {
   if (value && typeof value === 'object' && !Object.isFrozen(value)) {
@@ -12,10 +15,12 @@ const frozen = value => {
 export const MYTH_LAYOUTS = frozen({
   plouton: { position:[20,28,-130], footprint:[26,18] },
   persephone: { position:[88,3.6,-113], footprint:[28,24] },
-  orpheus: { position:[-130,3.6,-78], footprint:[34,16] },
+  orpheus: { position:[-130,3.6,-78], footprint:[34,16], platform:[33,13] },
   sisyphus: { position:[101,3.6,-53], footprint:[22,20] },
   tantalus: { position:[155,3.6,-52], footprint:[22,20] },
   ixion: { position:[196,3.6,-24], footprint:[18,18] },
+  ...HERO_MYTH_LAYOUTS,
+  ...COSMIC_MYTH_LAYOUTS,
 });
 
 const shot = (id, faTitle, enTitle, fa, en, origin, target, position) => ({
@@ -100,12 +105,14 @@ export const MYTH_EPISODES = frozen([
     tradition:words('اپیتومهٔ کتابخانه و بازخوانیِ اووید','The Library Epitome and Ovid’s reception'),
     interpretation:words('در اپیتومه، چرخ با بادها در هوا می‌گردد؛ اووید ایکسیون را میان کیفرشدگان جهان زیرین می‌آورد. نصب چرخ در این محوطه، انتخابِ نمایشی پروژه با اشاره به خوانش رومی است.','In the Epitome, the wheel turns with the winds in the air; Ovid places Ixion among the underworld’s punished. Installing the wheel here is project staging informed by the Roman reception.'),
     shots:[
-      shot('wheel','پیکر و چرخ','The figure and the wheel','ایکسیون به چرخی بسته شده که از حرکت نمی‌ایستد. پره‌ها و پیکره با هم می‌گردند؛ ستون‌های ثابت، حرکت را خوانا می‌کنند.','Ixion is bound to a wheel that does not stop. The spokes and figure turn together, framed by stationary pillars.',I,[0,6,0],[15,11,23]),
+      shot('wheel','پیکر و چرخ','The figure and the wheel','ایکسیون به چرخی بسته شده که از حرکت نمی‌ایستد. پره‌ها و پیکره با هم می‌گردند؛ ستون‌های ثابت، حرکت را خوانا می‌کنند.','Ixion is bound to a wheel that does not stop. The spokes and figure turn together, framed by stationary pillars.',I,[0,6,0],[0,12,25]),
       shot('rotation','دورِ بی‌پایان','The unending turn','چرخش آهسته و پیوسته، تکرار را نشان می‌دهد. نور محدودِ لبه، شکل چرخ را در برابر سنگِ تیره حفظ می‌کند.','The slow continuous rotation conveys repetition. A restrained rim light keeps the wheel’s form clear against dark stone.',I,[0,6,0],[3,7,15]),
       shot('traditions','جایگاهِ یک روایت','A story’s setting','این صحنه کنار کیفرهای دیگر چیده شده است، اما روایت یونانی و رومی محلِ یکسانی برای چرخ توصیف نمی‌کنند. منابع هر دو خوانش در دسترس‌اند.','This scene stands beside other punishments, but the Greek and Roman accounts do not give the wheel an identical setting. Sources for both readings remain available.',I,[0,6,0],[-15,14,23]),
     ],
   },
-]);
+  ...HERO_MYTH_EPISODES,
+  ...COSMIC_MYTH_EPISODES,
+].map(episode => ({ ...episode, narrative: mythNarrative(episode.id) })));
 
 export function mythEpisode(id) { return MYTH_EPISODES.find(episode=>episode.id===id) || null; }
 export const getMythEpisode = mythEpisode;

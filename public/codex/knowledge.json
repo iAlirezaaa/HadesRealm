@@ -3173,6 +3173,40 @@
       "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
     },
     {
+      "id": "cupid",
+      "title": {
+        "fa": "کوپید / آمور",
+        "en": "Cupid / Amor"
+      },
+      "roleFa": "نجات‌دهندهٔ پسوخه در روایتِ رومیِ آپولیوس",
+      "roleEn": "Psyche's rescuer in Apuleius's Roman account",
+      "descriptionFa": "در کتاب ششمِ دگردیسی‌ها، کوپید پس از فروکش‌کردنِ زخم خود از حبس می‌گریزد و با بال‌هایش نزد پسوخه می‌رود. پسوخه با گشودن صندوق پروسرپینا به خوابی مرگ‌مانند افتاده است. کوپید خواب را از چهرهٔ او پاک می‌کند و دوباره در صندوق می‌گذارد؛ سپس با نوک پیکانش او را بیدار می‌کند و می‌خواهد امانت را به ونوس برساند. این کنش به روایتِ لاتینیِ آپولیوس تعلق دارد؛ حضور پیکره در مسیرِ پسوخه به معنی سکونت دائمیِ او در جهان زیرین نیست.",
+      "descriptionEn": "In book six of the Metamorphoses, Cupid escapes confinement after his wound has healed and flies to Psyche. Opening Proserpina's box has left her in a deathlike sleep. He wipes the sleep from her face and puts it back in the box, then wakes her with the tip of his arrow and tells her to take the entrusted gift to Venus. This action belongs to Apuleius's Latin account. Placing his figure on Psyche's route does not make him a permanent inhabitant of the underworld.",
+      "appearanceFa": "بال‌ها و پیکان در بند ۶.۲۱ نام برده می‌شوند. اندازهٔ بال‌ها، نسبت بدن، جامه و چهرهٔ مدل، انتخابِ هنریِ پروژه‌اند؛ شکلِ یک شیء باستانیِ مشخص را بازسازی نمی‌کنند.",
+      "appearanceEn": "Wings and an arrow are explicitly mentioned in 6.21. The model's wing size, bodily proportions, clothing and face are artistic choices; they do not reconstruct a particular ancient object.",
+      "tradition": "رومی؛ رمان لاتینیِ آپولیوس",
+      "traditionEn": "Roman literature; Apuleius’s Latin novel",
+      "locations": [
+        "راه بازگشت پسوخه در روایتِ آپولیوس"
+      ],
+      "locationsEn": [
+        "Psyche's return route in Apuleius"
+      ],
+      "sources": [
+        {
+          "id": "apuleius-ass6",
+          "passage": "۶.۲۱"
+        }
+      ],
+      "designNoteFa": "بازگشتِ خواب به صندوق و بیدارشدنِ پسوخه باید دو کنش قابل فهم باشند. بسته‌شدن درِ صندوق، تغییر حالت بدن و حرکت محدودِ بال‌ها، فشرده‌سازیِ نمایشی‌اند. نوک پیکان نشانهٔ بیداریِ این بند است؛ خشونت یا مبارزهٔ تازه‌ای به روایت افزوده نمی‌شود. صندوق، خواب و نجات هیچ قفل یا زمانِ انتظار برای کاربر ایجاد نمی‌کنند.",
+      "designNoteEn": "Returning the sleep to the box and waking Psyche should be two intelligible actions. The closing lid, changing posture and restrained wing movement are theatrical compression. The arrow tip marks the awakening in this passage; no new violence or combat is added. The box, sleep and rescue impose no lock or waiting period on the visitor.",
+      "regionIds": [
+        "psyche-descent"
+      ],
+      "regionLinkNoteFa": "این پیوند، صحنهٔ اقتباسیِ نجات پسوخه را در اطلس در دسترس می‌گذارد؛ حضور دائمی یا مکانِ دقیقِ روایت را اثبات نمی‌کند.",
+      "regionLinkNoteEn": "This link makes the adapted rescue scene accessible in the atlas; it does not establish permanent residence or the account's exact geography."
+    },
+    {
       "id": "sisyphus",
       "title": {
         "fa": "سیزیف",
@@ -3530,6 +3564,7 @@
         "en": "Persephone's abduction and return"
       },
       "summaryFa": "هادس پرسفونه را با موافقت زئوس می‌رباید؛ دمتر جست‌وجو و سپس از رویاندن زمین خودداری می‌کند. هکاته شنونده فریاد و همراه جست‌وجو است؛ هرمس پیام بازگشت را می‌آورد. انار مانع بازگشت کامل می‌شود و توافق، اقامت میان دو جهان را تقسیم می‌کند. برای خط اصلی یونانی، سرود دمتر با نسبت یک‌سوم پایین و دوسوم بالا مبناست. نسخه اووید با شش ماه در هر قلمرو جدا ثبت می‌شود.",
+      "summaryEn": "Hades abducts Persephone with Zeus's consent. Demeter searches for her and then withholds the earth's growth. Hecate hears the cry and accompanies the search; Hermes brings the message of return. The pomegranate prevents a complete return, and an agreement divides Persephone's residence between the two worlds. The principal Greek account here follows the Homeric Hymn to Demeter: one third of the year below and two thirds above. Ovid's version, with six months in each realm, is recorded separately.",
       "characters": [
         "hades",
         "persephone",
@@ -3547,7 +3582,8 @@
           "passage": "۵.۵۶۴–۵۷۱"
         }
       ],
-      "designNoteFa": "باغ و کاخ را با یک مسیر رفت‌وبرگشت معنایی به هم متصل کند؛ روایت ربایش و اختیار ملکه هر دو دیده شوند. رشد گیاه در این مسیر انتخاب اجرایی است."
+      "designNoteFa": "باغ و کاخ را با یک مسیر رفت‌وبرگشت معنایی به هم متصل کند؛ روایت ربایش و اختیار ملکه هر دو دیده شوند. رشد گیاه در این مسیر انتخاب اجرایی است.",
+      "designNoteEn": "Connect garden and palace through a meaningful outward-and-return route. Both the abduction and the queen's authority should remain visible in the account. Plant growth along this route is an implementation choice."
     },
     {
       "id": "odysseus-nekyia",
@@ -3556,6 +3592,7 @@
         "en": "Odysseus' Nekyia"
       },
       "summaryFa": "اودیسئوس برای یافتن راه بازگشت نزد تیرسیاس، در آستانه جهان مردگان آیینی برپا می‌کند. الپنور درخواست دفن و یادبود دارد؛ دیدار مادر لمس‌ناپذیری سایه را آشکار می‌کند و گفت‌وگو با پهلوانان لایه‌های حافظه، حسرت و رنج را می‌گشاید. فهرست داوری و کیفر در ادامه دیدار می‌آید، اما متن راهنمای گردش از همه منطقه‌ها به ترتیب ثابت نیست.",
+      "summaryEn": "To learn the way home from Tiresias, Odysseus performs a rite at the boundary of the world of the dead. Elpenor asks for burial and a memorial; the encounter with Odysseus's mother reveals the shade's intangible nature, while conversations with heroes open layers of memory, longing and suffering. Scenes of judgment and punishment follow within the encounter, but the text is not a guide to touring every region in a fixed order.",
       "characters": [
         "odysseus",
         "tiresias",
@@ -3577,7 +3614,8 @@
           "passage": "۱۱.۱–۶۴۰"
         }
       ],
-      "designNoteFa": "سناریوی اصلی بازدید سایت می‌تواند سفر برای یافتن پاسخ باشد: قصد انتخاب می‌شود، راهنما مقصد را نشان می‌دهد و گفت‌وگو به اثر یا لینک واقعی می‌رسد."
+      "designNoteFa": "سناریوی اصلی بازدید سایت می‌تواند سفر برای یافتن پاسخ باشد: قصد انتخاب می‌شود، راهنما مقصد را نشان می‌دهد و گفت‌وگو به اثر یا لینک واقعی می‌رسد.",
+      "designNoteEn": "A principal route through the site can take the form of a journey to find an answer: the visitor chooses an intention, a guide points toward a destination, and the conversation leads to an actual work or link."
     },
     {
       "id": "hermes-procession",
@@ -3586,6 +3624,7 @@
         "en": "Hermes leads the shades"
       },
       "summaryFa": "پس از کشته‌شدن خواستگاران، هرمس جان‌هایشان را گرد می‌آورد و از مسیرهای نمناک و مرزهای کیهانی تا آسفودل می‌برد. تشبیه صدا به خفاشان، کیفیتی جمعی و لرزان ایجاد می‌کند. این صحنه برای حرکت محیط شاهد مناسبی است و برای هر روح، مأموریت جنگی یا دلیل مجازات نمی‌سازد.",
+      "summaryEn": "After the suitors are killed, Hermes gathers their souls and leads them along damp paths and across cosmic boundaries to Asphodel. The comparison of their cries to bats gives the company a collective, trembling quality. This passage offers evidence for environmental procession movement; it does not assign every soul a combat mission or a reason for punishment.",
       "characters": [
         "hermes",
         "shades"
@@ -3596,7 +3635,8 @@
           "passage": "۲۴.۱–۲۲"
         }
       ],
-      "designNoteFa": "روح‌ها گروهی و با فاصله‌های متغیر حرکت کنند، مکث داشته باشند و گاهی با اشاره هرمس مسیر عوض کنند. حلقه انیمیشن صرفاً گردش یکسان دوازده شبح نباشد."
+      "designNoteFa": "روح‌ها گروهی و با فاصله‌های متغیر حرکت کنند، مکث داشته باشند و گاهی با اشاره هرمس مسیر عوض کنند. حلقه انیمیشن صرفاً گردش یکسان دوازده شبح نباشد.",
+      "designNoteEn": "The shades should move in groups with varying spacing, pause, and occasionally change direction at Hermes's gesture. The animation loop should do more than circulate twelve identical ghosts."
     },
     {
       "id": "heracles-cerberus",
@@ -3605,6 +3645,7 @@
         "en": "Heracles and Cerberus"
       },
       "summaryFa": "هراکلس زنده وارد می‌شود، با سایه‌ها و زندانیان برخورد می‌کند، تسئوس را آزاد و سنگ آسکالافوس را کنار می‌زند. نزاع او با گله‌بان به میانجیگری پرسفونه متوقف می‌شود. سپس هادس گرفتن سربروس را بدون سلاح مجاز می‌کند؛ هراکلس سگ را موقتاً به جهان بالا می‌برد و بازمی‌گرداند. رویدادها مرز اجازه، استثنا و قدرت را می‌نمایانند.",
+      "summaryEn": "Heracles enters alive, encounters shades and prisoners, frees Theseus, and lifts the stone from Ascalaphus. His fight with the herdsman is stopped by Persephone's intervention. Hades then permits him to take Cerberus provided he uses no weapons; Heracles temporarily brings the dog to the world above and returns him. These events explore the boundaries of permission, exception and power.",
       "characters": [
         "heracles",
         "hades",
@@ -3621,7 +3662,8 @@
           "passage": "۲.۵.۱۲"
         }
       ],
-      "designNoteFa": "در دیوارنگاره یا داستان اختیاری ارائه شود؛ سربروس پس از پایان همچنان نگهبان باقی بماند. نقش پرسفونه در توقف خشونت حذف نشود."
+      "designNoteFa": "در دیوارنگاره یا داستان اختیاری ارائه شود؛ سربروس پس از پایان همچنان نگهبان باقی بماند. نقش پرسفونه در توقف خشونت حذف نشود.",
+      "designNoteEn": "Present the account as a wall image or an optional story. Cerberus must remain the guardian after it ends. Persephone's role in stopping the violence should not be omitted."
     },
     {
       "id": "orpheus-eurydice",
@@ -3630,6 +3672,7 @@
         "en": "Orpheus and Eurydice"
       },
       "summaryFa": "پس از مرگ اورودیکه بر اثر نیش مار، اورفئوس با قدرت موسیقی برای بازگشتش درخواست می‌کند. اجازه مشروط داده می‌شود و نگاه زودهنگام، بازگشت را قطع می‌کند. بند کتابخانه داستان را فشرده نقل می‌کند؛ گفت‌وگوی تازه یا انگیزه‌های درونیِ افزوده باید بازنویسی معاصر شمرده شوند.",
+      "summaryEn": "After Eurydice dies from a snakebite, Orpheus appeals through the power of music for her return. Permission is granted on a condition, and his premature backward glance breaks the return. The Library relates the story briefly; any newly written dialogue or added inner motives must be identified as contemporary retelling.",
       "characters": [
         "orpheus",
         "eurydice",
@@ -3641,7 +3684,8 @@
           "passage": "۱.۳.۲"
         }
       ],
-      "designNoteFa": "به گالری روایت و انیمیشن راه بدهد. حرکت دوربین و دکمه بازگشت مرورگر نباید ناخواسته شرط اسطوره را بشکند و کاربر را تنبیه کند."
+      "designNoteFa": "به گالری روایت و انیمیشن راه بدهد. حرکت دوربین و دکمه بازگشت مرورگر نباید ناخواسته شرط اسطوره را بشکند و کاربر را تنبیه کند.",
+      "designNoteEn": "Connect the account to the story and animation gallery. Camera movement and the browser's Back button must not accidentally break the myth's condition or punish the visitor."
     },
     {
       "id": "chair-forgetfulness",
@@ -3650,6 +3694,7 @@
         "en": "The Chair of Forgetfulness"
       },
       "summaryFa": "تسئوس و پیریتوس برای ربودن ملکه می‌آیند؛ پذیراییِ هادس به صندلی و بند مارسان بدل می‌شود. هراکلس بعداً فقط تسئوس را بیرون می‌آورد. در نسخه اپیتومه، باقی‌ماندن پیریتوس دائمی است. نام و مفهوم فراموشی به این صحنه تعلق دارد، اما قرارگیری معماری آن در نقشه بازی بازسازی ماست.",
+      "summaryEn": "Theseus and Pirithous arrive intending to abduct the queen; Hades's welcome becomes a seat and serpent bonds. Heracles later brings only Theseus out. In the Epitome's version, Pirithous remains permanently. The name and idea of forgetfulness belong to this scene, but the placement of its architecture on the game map is our reconstruction.",
       "characters": [
         "theseus-pirithous",
         "hades",
@@ -3666,7 +3711,8 @@
           "passage": "۲.۵.۱۲"
         }
       ],
-      "designNoteFa": "نمایش یک صندلی خالی و یک صندلی اشغال‌شده می‌تواند پایان روایت را بدون متن طولانی منتقل کند؛ پاک‌کردن داده کاربر هیچ‌وقت جزئی از آن نباشد."
+      "designNoteFa": "نمایش یک صندلی خالی و یک صندلی اشغال‌شده می‌تواند پایان روایت را بدون متن طولانی منتقل کند؛ پاک‌کردن داده کاربر هیچ‌وقت جزئی از آن نباشد.",
+      "designNoteEn": "One empty seat beside one occupied seat can convey the ending without a long explanation. Erasing the visitor's data must never be part of this story."
     },
     {
       "id": "alcestis-return",
@@ -3675,6 +3721,7 @@
         "en": "Alcestis returns"
       },
       "summaryFa": "هسته مشترک، مرگ آلکستیس به جای آدمتوس و بازگشت اوست. در اوریپید، هراکلس با تاناتوس کنار گور کشتی می‌گیرد. کتابخانه هم بازفرستادن او به دست کوره را نقل می‌کند و هم روایت جنگ هراکلس با هادس را. انتخاب یکی برای صحنه سه‌بعدی باید همراه برچسب منبع باشد.",
+      "summaryEn": "The shared core is Alcestis's death in Admetus's place and her return. In Euripides, Heracles wrestles with Thanatos beside the tomb. The Library records both her being sent back by Kore and an alternative in which Heracles fights Hades. Choosing one account for the three-dimensional scene requires an explicit source label.",
       "characters": [
         "alcestis",
         "heracles",
@@ -3692,7 +3739,8 @@
           "passage": "۱.۹.۱۵"
         }
       ],
-      "designNoteFa": "در دانشنامه گزینه مقایسه روایت‌ها فراهم شود؛ نمایش همه گزینه‌ها در یک خط داستانی ادغام‌شده دقت پژوهش را از بین می‌برد."
+      "designNoteFa": "در دانشنامه گزینه مقایسه روایت‌ها فراهم شود؛ نمایش همه گزینه‌ها در یک خط داستانی ادغام‌شده دقت پژوهش را از بین می‌برد.",
+      "designNoteEn": "Provide a way to compare the accounts in the codex. Combining every alternative into a single storyline would erase their distinctions and undermine the research."
     },
     {
       "id": "psyche-descent",
@@ -3701,11 +3749,13 @@
         "en": "Psyche's descent"
       },
       "summaryFa": "پسوخه طبق راهنمایی برج مسیر تاینارون، قایق، سگ و کاخ را طی می‌کند. دو سکه و دو خوراک برای رفت و برگشت اهمیت دارند. گشودن صندوق در بازگشت، خواب مرگ‌مانند می‌آورد و کوپید او را نجات می‌دهد. این روایت لاتینی در یک رمان آمده و نباید به شکل دستورالعمل آیینی همه یونانیان معرفی شود.",
+      "summaryEn": "Following the tower's guidance, Psyche travels by way of Taenarum, the boat, the dog and the palace. Two coins and two cakes matter for the outward and return journeys. Opening the box on the way back brings a deathlike sleep, and Cupid rescues her. This Latin account occurs in a novel and must not be presented as a ritual instruction followed by all Greeks.",
       "characters": [
         "psyche",
         "charon",
         "cerberus",
-        "persephone"
+        "persephone",
+        "cupid"
       ],
       "sources": [
         {
@@ -3713,7 +3763,8 @@
           "passage": "۶.۱۸–۲۱"
         }
       ],
-      "designNoteFa": "برای داستان فرعیِ حمل یک امانت مناسب است. اگر به محصول وصل می‌شود، امانت همان مجموعه آثار یا نشان ذخیره‌شده مخاطب باشد، نه ارز لازم برای محتوا."
+      "designNoteFa": "برای داستان فرعیِ حمل یک امانت مناسب است. اگر به محصول وصل می‌شود، امانت همان مجموعه آثار یا نشان ذخیره‌شده مخاطب باشد، نه ارز لازم برای محتوا.",
+      "designNoteEn": "The account suits an optional story about carrying an entrusted gift. If connected to the product, that gift can stand for the visitor's saved collection of works or bookmark, not currency required to access content."
     },
     {
       "id": "titan-war",
@@ -3722,6 +3773,7 @@
         "en": "The Titanomachy"
       },
       "summaryFa": "آزادی صد‌دستان و پیوستنشان به زئوس در نبرد، نتیجه جنگ با تیتان‌ها را تغییر می‌دهد. حبس قدرت‌های کیهانی در تارتاروس از نخستین کارکردهای مهم این ژرفا در منابع این دفتر است. این زندانیان با مردگان معمولی و کیفرهای اخلاقی انسان‌ها یک گروه نیستند.",
+      "summaryEn": "Freeing the Hundred-Handers and bringing them into battle on Zeus's side changes the outcome of the war against the Titans. The confinement of cosmic powers in Tartarus is among the earliest important functions of this depth in the sources assembled here. These prisoners are not the same group as ordinary dead people or humans undergoing moral punishments.",
       "characters": [
         "titans",
         "hecatoncheires"
@@ -3736,7 +3788,8 @@
           "passage": "۱.۲.۱"
         }
       ],
-      "designNoteFa": "تارتاروس لایهٔ عمیق و دارای مقیاس کیهانی باشد. دروازهٔ مفرغی، سه نگهبان و نشانه‌های نیروی محبوس، جنگِ نسل‌های خدایان را از کیفرهای انسانیِ گذرگاه جدا کنند. همراه‌بودن این صحنه‌ها در نقشه، تصمیمِ نمایش است."
+      "designNoteFa": "تارتاروس لایهٔ عمیق و دارای مقیاس کیهانی باشد. دروازهٔ مفرغی، سه نگهبان و نشانه‌های نیروی محبوس، جنگِ نسل‌های خدایان را از کیفرهای انسانیِ گذرگاه جدا کنند. همراه‌بودن این صحنه‌ها در نقشه، تصمیمِ نمایش است.",
+      "designNoteEn": "Tartarus should be a deep layer with a cosmic sense of scale. A bronze gate, three guardians and signs of confined power should distinguish the war between divine generations from the human punishments in the passage. Bringing these scenes together on the map is a presentation choice."
     },
     {
       "id": "plato-judgment",
@@ -3745,6 +3798,7 @@
         "en": "Plato's judgment of souls"
       },
       "summaryFa": "در اسطوره گرگیاس، داوری پیشین زیر تأثیر لباس، ثروت و منزلت خطا می‌کرد. اکنون جانِ مرده بی‌پرده در برابر داور قرار می‌گیرد. سه قاضی در چمنزارِ تقاطع قرار دارند، با مسیرهایی به جزایر نیک‌بختان و تارتاروس؛ مینوس اختلاف را حل می‌کند. این ساختار حامل استدلال اخلاقی افلاطون است، نه نقشه یگانه همه باورهای باستان.",
+      "summaryEn": "In the myth told in the Gorgias, earlier judgments were distorted by clothing, wealth and status. The dead soul now stands exposed before the judge. Three judges occupy a meadow at a crossroads, with routes toward the Isles of the Blessed and Tartarus; Minos resolves difficult cases. This arrangement carries Plato's ethical argument rather than supplying the single map of every ancient belief.",
       "characters": [
         "minos",
         "rhadamanthys",
@@ -3756,7 +3810,8 @@
           "passage": "۵۲۳a–۵۲۴b"
         }
       ],
-      "designNoteFa": "در هاب لینک، دادگاه می‌تواند محل روشن‌کردن قصد و انتخاب مسیر باشد. این تبدیل عملکردی اقتباس مدرن است؛ شخصیت و ارزش اخلاقی کاربر را ارزیابی نمی‌کند."
+      "designNoteFa": "در هاب لینک، دادگاه می‌تواند محل روشن‌کردن قصد و انتخاب مسیر باشد. این تبدیل عملکردی اقتباس مدرن است؛ شخصیت و ارزش اخلاقی کاربر را ارزیابی نمی‌کند.",
+      "designNoteEn": "Within the link hub, the court can help visitors clarify an intention and choose a route. That functional adaptation is modern; it does not evaluate the visitor's character or moral worth."
     }
   ]
 }

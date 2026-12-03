@@ -1,0 +1,45 @@
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { chromium } from 'playwright';
+const url='http://127.0.0.1:4179/';
+const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port','4179','--strictPort'],{stdio:'inherit'});
+let browser;
+try {
+ for(let i=0;i<80;i++){try{if((await fetch(url)).ok)break;}catch{}if(i===79)throw Error('Preview unavailable');await new Promise(r=>setTimeout(r,250));}
+ browser=await chromium.launch({headless:true,args:['--disable-dev-shm-usage']});
+ const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
+ await context.addInitScript(()=>{const orig=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(type,...args){return /webgl/i.test(type)?null:orig.call(this,type,...args);};});
+ const page=await context.newPage();page.setDefaultTimeout(90000);
+ await page.goto(url,{waitUntil:'domcontentloaded'});
+ const ready=()=>page.waitForFunction(()=>document.querySelector('#world-canvas')?.getAttribute('aria-busy')==='false'&&document.querySelector('#loading')?.hidden);
+ await ready();assert.equal(await page.locator('#world-canvas').getAttribute('data-renderer'),'svg');
+ const travel=async id=>{if(await page.locator('.navigator-toggle').getAttribute('aria-expanded')==='false')await page.locator('.navigator-toggle').click();await page.locator('#realm-travel').selectOption(id);await ready();};
+ await travel('styx');
+ const player=page.locator('.region-narration audio');await player.waitFor({state:'visible'});
+ assert.ok(await player.evaluate(a=>a.paused&&!a.autoplay));
+ await player.evaluate(a=>{window.styxAudio=a;return a.play();});
+ await page.waitForFunction(()=>window.styxAudio.currentTime>0.4);
+ const start=await player.evaluate(a=>a.currentTime);
+ await page.locator('[data-place-view]:not([aria-current="step"])').first().click();await ready();
+ await page.locator('[data-place-route]').click();
+ await page.waitForFunction(t=>window.styxAudio.currentTime>t+0.2,start);
+ const playing=await player.evaluate(a=>({same:a===window.styxAudio,time:a.currentTime,paused:a.paused,duration:a.duration}));
+ assert.ok(playing.same&&!playing.paused&&playing.time>start&&Math.abs(playing.duration-91.92)<0.5);
+ const pauseAt=await player.evaluate(a=>{a.pause();return a.currentTime;});
+ await page.locator('[data-place-route]').click();
+ await page.locator('[data-place-view]:not([aria-current="step"])').first().click();await ready();
+ const held=await player.evaluate(a=>({same:a===window.styxAudio,paused:a.paused,time:a.currentTime}));
+ assert.ok(held.same&&held.paused&&Math.abs(held.time-pauseAt)<0.1);
+ await player.evaluate(a=>a.play());await travel('acheron');
+ assert.ok(await page.evaluate(()=>window.styxAudio.paused));assert.equal(await player.count(),0);
+ console.log(JSON.stringify({map:{start,playing,paused:held,exitStopped:true}}));
+ await page.goto(url+'codex/#region-styx');
+ const codex=page.locator('#region-styx .region-narration'),audio=codex.locator('audio');
+ assert.ok((await codex.textContent()).includes('لبهٔ پرتگاه'));
+ assert.ok(await audio.evaluate(a=>a.paused&&!a.autoplay));
+ await audio.evaluate(a=>a.play());
+ await page.waitForFunction(()=>document.querySelector('#region-styx audio').currentTime>0.4);
+ const media=await audio.evaluate(a=>({duration:a.duration,time:a.currentTime,src:a.currentSrc}));
+ assert.ok(Math.abs(media.duration-91.92)<0.5&&media.src.endsWith('styx-2026-12-02.fa.mp3'));
+ await audio.evaluate(a=>a.pause());console.log(JSON.stringify({codex:media}));
+}finally{await browser?.close();server.kill();}

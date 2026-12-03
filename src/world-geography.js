@@ -1,6 +1,7 @@
 import { REGIONS, RIVER, riverCenterZ } from './world-layout.js';
 import { ACHEROUSIA_LAKE, PHASE_FOUR_APPROACHES, NORTHERN_COAST_WATERLINE, TAENARUM_COAST_WATERLINE } from './phase-four-layout.js';
 import { EXPANSION_APRONS, EXPANSION_CONNECTIONS, EXPANSION_HILLS } from './phase-five-geography.js';
+import { MYTH_LAYOUTS } from './myth-episodes.js';
 
 // All shapes below are authored game geography, not claims about ancient
 // cosmography. Keep the regional anchors, local stages and ferry unchanged.
@@ -69,6 +70,18 @@ export const TERRAIN_APRONS=Object.freeze([
   {id:'avernus-foothills',outline:AVERNUS_GROUND_OUTLINE,top:6.30,base:3.4,reach:8},
   {id:'mourning-foothills',outline:local('mourning-fields',[[-46,-11],[-40,-34],[-20,-43],[17,-42],[39,-29],[46,-3],[40,33],[14,39],[-21,35],[-42,20]]),top:10,base:3.4,reach:12},
 ]);
+// The Orpheus court precedes the later Elysian foothill. Excavate its actual
+// platform with a small construction clearance; retain the actor path, roads,
+// cameras and the surrounding slope. Triangle clipping happens in the native
+// relief builder, so a large original face cannot bridge this ground bed.
+const orpheusCourt=MYTH_LAYOUTS.orpheus;
+export const TERRAIN_COURTS=Object.freeze([Object.freeze({
+  id:'orpheus-court',floor:3.414,
+  minX:orpheusCourt.position[0]-orpheusCourt.platform[0]/2-.2,
+  maxX:orpheusCourt.position[0]+orpheusCourt.platform[0]/2+.2,
+  minZ:orpheusCourt.position[2]-orpheusCourt.platform[1]/2-.2,
+  maxZ:orpheusCourt.position[2]+orpheusCourt.platform[1]/2+.2,
+})]);
 // Interstitial hills give the expanded country continuous changes of relief
 // without piling new rocks into the populated stages or over the water.
 export const RELIEF_HILLS=Object.freeze([
@@ -117,6 +130,18 @@ export const WORLD_CONNECTIONS=Object.freeze([
   road('phlegethon-east-bank',4,[[206,3.47,-60],[234,3.53,-37],[241,3.53,-15],[230,3.53,1],[218,3.60,13]]),
   road('punishment-approach',4,[[83,3.53,-27],[87,3.53,-43],[95,3.53,-49]]),
 ]);
+// The two Elysium-side legs of this existing road cross coarse apron faces.
+// Use the rendered strip's own sections, with .2 clearance at either edge;
+// no control point, deck height or visible road width is changed.
+const mourningRoad=WORLD_CONNECTIONS.find(route=>route.id==='west-to-mourning');
+const mourningSections=stripSections(mourningRoad.points,mourningRoad.width+.4,2.5);
+export const TERRAIN_ROAD_CUTS=Object.freeze(mourningSections.slice(1).flatMap((section,index)=>{
+  const previous=mourningSections[index];
+  if(previous.center[2]>-82.999999||section.center[2]<-159.000001)return [];
+  return [Object.freeze({id:'mourning-road-'+index,floor:Math.min(previous.center[1],section.center[1])-.08,
+    polygon:Object.freeze([previous.left,previous.right,section.right,section.left].map(point=>Object.freeze([point[0],point[2]]))),
+  })];
+}));
 // Exact local join equations are also used by the existing regional scenes.
 export const cocytusX=t=>-214+Math.sin(t*Math.PI*1.65-.7)*2.25;
 export const phlegethonX=t=>211+Math.sin(t*Math.PI*1.7-.9)*2.7;
