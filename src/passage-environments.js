@@ -261,7 +261,20 @@ export function createPassageEnvironments({parent,webgl=true}={}) {
       for(let d=0;d<path.length;d+=11){
         const sample=samplePassage(passage.id,d/path.length),direction=sample.direction,norm=Math.hypot(direction[0],direction[2])||1,n=[direction[2]/norm,0,-direction[0]/norm];
         arch(wallRoot,'tunnel-rib-'+Math.round(d),sample.floor,n,passage.width,3.25,2.55,d%33<1?M.bone:M.cut);
-        if(d>3){const lamp=offset(sample.floor,n,passage.width/2-.2,1.75);box(wallRoot,'wall-lamp-bracket',lamp,[.12,.16,.3],M.bronze,'light');mesh(wallRoot,'steady-lamp',G.rock,M.ember,[lamp[0],lamp[1]+.22,lamp[2]],[.09,.22,.09],'light');}
+        if(d>3){
+          // Anchor to the actual interpolated high-wall edge rather than a
+          // world-axis box floating short of the masonry on straight runs.
+          const i=path.distances.findIndex(value=>value>=d);
+          const t=(d-path.distances[i-1])/(path.distances[i]-path.distances[i-1]);
+          const edge=path.sections[i-1].left.map((v,k)=>v+(path.sections[i].left[k]-v)*t);
+          const radial=new THREE.Vector3(edge[0]-sample.floor[0],0,edge[2]-sample.floor[2]).normalize();
+          const lamp=offset(edge,radial.toArray(),-.2,1.75);
+          // Local X follows the wall normal. The .66-unit bracket reaches
+          // .13 units into the solid wall, supporting the existing flame.
+          const bracket=box(wallRoot,'wall-lamp-bracket',lamp,[.66,.16,.3],M.bronze,'light');
+          bracket.rotation.y=Math.atan2(-radial.z,radial.x);
+          mesh(wallRoot,'steady-lamp',G.rock,M.ember,[lamp[0],lamp[1]+.22,lamp[2]],[.09,.22,.09],'light');
+        }
       }
       landingContext(passage,contextRoot);
     }

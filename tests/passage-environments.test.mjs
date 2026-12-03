@@ -358,3 +358,45 @@ for(const webgl of [true,false])test(`${webgl?'WebGL':'SVG'}: tunnel ribs expose
     assert.ok(checked>60,'exercise the real stations on all four tunnels');
   }finally{env.dispose();}
 });
+
+ 
+// GEO-04-LAMP: the native bronze mounting must cross the inner wall plane,
+// not merely look close to it from the camera.
+for(const webgl of [true,false])test(`${webgl?'WebGL':'SVG'}: passage lamp brackets embed into the high wall in both views`,()=>{
+  const scene=new THREE.Scene(),env=createPassageEnvironments({parent:scene,webgl});
+  let checked=0;
+  try{
+    for(const route of WORLD_PASSAGES.filter(p=>p.floorKind!=='retained-treads')){
+      const path=getPassagePath(route.id);
+      for(const mode of ['section','interior']){
+        env.setLayer(mode,route.id);scene.updateMatrixWorld(true);
+        const cutaway=env.root.getObjectByName(route.id+'-cutaway');
+        const walls=visibleMeshes(cutaway).filter(o=>o.userData.passageRole==='wall');
+        const brackets=visibleMeshes(cutaway).filter(o=>o.userData.passageRole==='light'&&o.material.color.getHexString()==='8c7651');
+        assert.ok(walls.length&&brackets.length,route.id+' retains wall and bronze mounts');
+        for(let d=11;d<path.length;d+=11){
+          const sample=samplePassage(route.id,d/path.length);
+          const i=path.distances.findIndex(value=>value>=d);
+          const f=(d-path.distances[i-1])/(path.distances[i]-path.distances[i-1]);
+          const edge=new THREE.Vector3(...path.sections[i-1].left).lerp(new THREE.Vector3(...path.sections[i].left),f);
+          edge.y+=1.75;
+          const origin=new THREE.Vector3(...sample.floor);origin.y+=1.75;
+          const axis=edge.clone().sub(origin);axis.y=0;axis.normalize();
+          const wall=ray(origin.toArray(),axis.toArray(),walls,route.width);
+          const front=ray(origin.toArray(),axis.toArray(),brackets,route.width);
+          assert.ok(wall&&front,route.id+' missing wall or bracket at '+d);
+          close(wall.distance,edge.distanceTo(origin),1e-3);
+          const projection=wall.distance-front.distance;
+          assert.ok(projection>.48&&projection<.58,route.id+' bracket front '+projection);
+          const outerOrigin=wall.point.clone().addScaledVector(axis,.4);
+          const back=ray(outerOrigin.toArray(),axis.clone().negate().toArray(),brackets,.4);
+          assert.ok(back,route.id+' floating bracket at '+d+' '+mode);
+          const penetration=.4-back.distance;
+          assert.ok(penetration>.08&&penetration<.18,route.id+' bracket wall penetration '+penetration);
+          checked++;
+        }
+      }
+    }
+    assert.ok(checked>100,'check real mounting stations across all four tunnels and both modes');
+  }finally{env.dispose();}
+});
