@@ -355,6 +355,9 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
       for (const side of [-1, 1]) for (const step of [0, 3, 6, 9]) cylinder(s, 0.17, 0.24, deck + 3 + 0.85, M.wood, x + side * 2.9, (deck - 3 + 0.85) / 2, z + direction * step, 6);
       for (const side of [-1, 1]) box(s, 0.18, 0.2, 10.4, M.woodEdge, x + side * 2.9, deck + 0.85, z + direction * 4.5);
       box(s, 7.2, 0.45, 4, M.stone, x, deck + 0.02, z - direction * 1.3);
+      // Split the 0.345-unit rise from each shore into two walking rises.
+      // The stone threshold overlaps the existing landing and embeds in the bank.
+      box(s, 5.6, 0.30, 1.2, M.stone, x, deck - 0.08, z - direction * 3.8);
       for (let i = 0; i < 6; i++) box(s, 5.2, 0.18, 0.6, M.wood, x, deck - 0.16 - i * 0.35, z + direction * (10.1 + i * 0.52));
       // Continuous timber joists carry the planks between piles. Two raked
       // stringers lap into those joists and support all six existing treads.
@@ -372,9 +375,11 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     }
     // A long Greek portico on the near bank gives the crowd a scale reference.
     for (let i = 0; i < 9; i++) {
-      column(s, -32 + i * 3.2, 21, 1.9, 5.6, 0.38);
-      box(s, 3.25, 0.38, 2.1, M.shade, -32 + i * 3.2, 7.7, 21);
+      // Seat the shaft into the existing plinth, preserving the capital height.
+      column(s, -32 + i * 3.2, 21, 1.83, 5.67, 0.38);
     }
+    // One continuous lintel retains the old silhouette without coplanar overlaps.
+    box(s, 28.85, 0.38, 2.1, M.shade, -19.2, 7.7, 21);
     box(s, 29, 0.25, 5.6, M.rock, -19.3, 1.72, 21);
   });
 
