@@ -589,6 +589,11 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   const livingCreatures=createLivingCreatures({parent:world,region:REGIONS['dream-gates'],webgl});
   motionRoots.push(...livingCreatures.motionRoots);
   livingCreatures.update(livingStamp); updateFerry(livingStamp);
+  function updateAmbientWorld(stamp) {
+    const ambient=ambientSeconds(stamp);
+    animations.forEach(update=>update(ambient));
+    updateFerry(stamp); livingCreatures.update(stamp);
+  }
   const legacyWorldRoots=scene.children.filter(object=>!object.isLight);
   let legacyVisibility=null;
   // A true cutaway has no retained land sheet or black cave closure crossing
@@ -596,6 +601,10 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   const passages = createPassageEnvironments({ parent: scene, webgl });
   motionRoots.push(...passages.motionRoots); occluders.push(...passages.occluders);
   // Passage playback remains independent of the world clock.
+  function updateWorldFrame(stamp, narrativeElapsed) {
+    updateAmbientWorld(stamp);
+    myths.update(narrativeElapsed); passages.update(narrativeElapsed);
+  }
 
   const selectMaterial = mat(PALETTE.red, { transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide }, true);
   const hoverMaterial = mat(PALETTE.bone, { transparent: true, opacity: 0.38, depthWrite: false, side: THREE.DoubleSide }, true);
@@ -1114,10 +1123,7 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     elapsed+=delta;
     lastTick = moving ? now : null;
     livingStamp=livingClock.read(moving);
-    const ambient=ambientSeconds(livingStamp);
-    animations.forEach(update=>update(ambient));
-    updateFerry(livingStamp); livingCreatures.update(livingStamp);
-    myths.update(elapsed); passages.update(elapsed);
+    updateWorldFrame(livingStamp, elapsed);
     if(passageState.advance(delta,moving)){applyPassagePose();staticDue=true;emitPassage();}
     emitMythNarrative();
     const started = performance.now();

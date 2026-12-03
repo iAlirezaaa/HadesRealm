@@ -20,9 +20,9 @@ async function nativeWorld() {
   const start=source.indexOf('  function mat('),end=source.indexOf('  const legacyWorldRoots=');
   assert.ok(start>0&&end>start);
   const palette=source.match(/const PALETTE = [^\n]+;/)?.[0];assert.ok(palette);
-  new Function('scope',`const {${Object.keys(scope).join(',')}}=scope;\n${palette}\n${source.slice(start,end)}`)(scope);
+  const {updateAmbientWorld}=new Function('scope',`const {${Object.keys(scope).join(',')}}=scope;\n${palette}\n${source.slice(start,end)}\nreturn {updateAmbientWorld};`)(scope);
   return {scene,minDistance:Number(source.match(/controls\.minDistance = ([\d.]+)/)[1]),
-    update(time){scope.animations.forEach(fn=>fn(time));scene.updateMatrixWorld(true);},
+    update(time){updateAmbientWorld(scope.livingStamp+time*1000);scene.updateMatrixWorld(true);},
     dispose(){const resources=new Set();scene.traverse(object=>{
       if(object.geometry)resources.add(object.geometry);
       for(const material of Array.isArray(object.material)?object.material:[object.material])if(material)resources.add(material);

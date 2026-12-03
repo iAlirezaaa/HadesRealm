@@ -46,11 +46,11 @@ async function actualWorld() {
   const start=source.indexOf('  function mat('),end=source.indexOf('  const legacyWorldRoots=');
   assert.ok(start>0&&end>start,'the native scene construction boundary must remain explicit');
   const palette=source.match(/const PALETTE = [^\n]+;/)?.[0];assert.ok(palette);
-  const build=new Function('scope',`const {${Object.keys(scope).join(',')}}=scope;\n${palette}\n${source.slice(start,end)}\nreturn {myths,regionalEnvironments,population};`);
+  const build=new Function('scope',`const {${Object.keys(scope).join(',')}}=scope;\n${palette}\n${source.slice(start,end)}\nreturn {myths,regionalEnvironments,population,updateWorldFrame};`);
   const native=build(scope);
   assert.equal(native.regionalEnvironments.length,9);
   assert.equal(native.population.getInfo().total,4800);
-  return {scene,...native,update(time){scope.animations.forEach(fn=>fn(time));scene.updateMatrixWorld(true);},dispose(){disposeScene(scene);}};
+  return {scene,...native,update(time,stamp=scope.livingStamp+time*1000){native.updateWorldFrame(stamp,time);scene.updateMatrixWorld(true);},dispose(){disposeScene(scene);}};
 }
 
 const descendant=(object,ancestor)=>{for(let current=object;current;current=current.parent)if(current===ancestor)return true;return false;};
