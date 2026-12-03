@@ -525,7 +525,11 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
       }
       // Continuous side lintel, butted against the rear beam at z = -6.35.
       box(s, 0.9, 0.4, 10.6, M.bone, side * 8.6, 4.8, -1.05);
-      for (let row = 0; row < 3; row++) box(s, 2.3, 0.25 + row * 0.23, 8.4, M.shade, side * (6.2 + row * 0.7), (0.25 + row * 0.23) / 2, -0.6);
+      // Partition the old stepped solid into disjoint strips; preserve its
+      // outside silhouette and all tread heights without coplanar end faces.
+      for (const [inner, outer, height] of [[5.05, 5.75, 0.25], [5.75, 6.45, 0.48], [6.45, 8.75, 0.71]]) {
+        box(s, outer - inner, height, 8.4, M.shade, side * (inner + outer) / 2, height / 2, -0.6);
+      }
     }
     for (let i = -3; i <= 3; i++) {
       column(s, i * 2.4, -6.8, 0, 4.6, 0.28);
