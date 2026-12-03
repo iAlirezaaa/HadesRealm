@@ -1153,9 +1153,11 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
       }
     } catch (error) { updatingFrame = false; paused = true; onError?.(error); return; }
     renderMilliseconds = performance.now() - started; lastMovingFrame = now; dirty = false;
-    if (!cameraFlight) canvas.setAttribute('aria-busy', 'false');
     if (staticDue || !ready) emitLabels();
-    if (cameraChangePending) emitCameraState();
+    // A paused scene may never schedule another frame. Flush the final camera
+    // notification before marking the render settled, even inside the throttle.
+    if (cameraChangePending) emitCameraState(!moving && !cameraFlight);
+    if (!cameraFlight) canvas.setAttribute('aria-busy', 'false');
     if (!ready) { ready = true; onReady?.(getInfo()); }
     updatingFrame = false; if (moving || dirty || cameraFlight) frame = requestAnimationFrame(animate);
   }
