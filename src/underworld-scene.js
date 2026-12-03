@@ -522,14 +522,16 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     for (const side of [-1, 1]) {
       for (let i = 0; i < 5; i++) {
         column(s, side * 8.6, -5.7 + i * 2.2, 0, 4.6, 0.28);
-        box(s, 0.9, 0.4, 2.3, M.bone, side * 8.6, 4.8, -5.7 + i * 2.2);
       }
+      // Continuous side lintel, butted against the rear beam at z = -6.35.
+      box(s, 0.9, 0.4, 10.6, M.bone, side * 8.6, 4.8, -1.05);
       for (let row = 0; row < 3; row++) box(s, 2.3, 0.25 + row * 0.23, 8.4, M.shade, side * (6.2 + row * 0.7), (0.25 + row * 0.23) / 2, -0.6);
     }
     for (let i = -3; i <= 3; i++) {
       column(s, i * 2.4, -6.8, 0, 4.6, 0.28);
-      box(s, 2.45, 0.4, 0.9, M.bone, i * 2.4, 4.8, -6.8);
     }
+    // Preserve the original outer span, without overlapping coplanar blocks.
+    box(s, 16.85, 0.4, 0.9, M.bone, 0, 4.8, -6.8);
     for (const x of [-5.0, -2.5, 2.5, 5.0]) column(s, x, -2.65, floor, 4.05, 0.29);
     box(s, 11.1, 0.4, 0.72, M.bone, 0, floor + 4.16, -2.65);
     box(s, 11.3, 0.14, 0.9, M.light, 0, floor + 4.43, -2.65);
