@@ -109,7 +109,7 @@ test('the research bundle has the complete release scope and stable, unique IDs'
   assert.match(knowledge.researchedAt, /^\d{4}-\d{2}-\d{2}$/);
   assert.ok(Number.isFinite(Date.parse(knowledge.researchedAt)));
   bilingual(knowledge.scope, 'scope');
-  for (const [name, count] of Object.entries({ sources: 56, regions: 42, characters: 41, stories: 10 })) {
+  for (const [name, count] of Object.entries({ sources: 56, regions: 42, characters: 42, stories: 10 })) {
     assert.ok(Array.isArray(knowledge[name]), `${name} must be a collection`);
     assert.equal(knowledge[name].length, count, `${name} release coverage changed`);
     unique(knowledge[name].map(entry => entry.id), name);
@@ -118,6 +118,21 @@ test('the research bundle has the complete release scope and stable, unique IDs'
     }
   }
   // IDs are scoped by collection: Styx can be both a region and a deity.
+});
+
+
+// LIVE-01 adds a single new group without replacing any of the 41 retained IDs.
+test('Oneiroi extend the existing character coverage and link to their sourced habitat', () => {
+  const retained = ["hades","persephone","demeter","hermes","charon","cerberus","hecate","thanatos","hypnos","nyx","minos","rhadamanthys","aeacus","erinyes","styx","iris","hecatoncheires","titans","shades","tiresias","elpenor","odysseus","orpheus","eurydice","heracles","theseus-pirithous","alcestis","psyche","cupid","sisyphus","tantalus","tityus","ixion","danaids","ascalaphus","menoetes","eurynomus","aeneas","cumaean-sibyl","dido","warrior-shades"];
+  assert.deepEqual([...characterById.keys()].sort(), [...retained, 'oneiroi'].sort());
+  const dreams = characterById.get('oneiroi');
+  bilingual(dreams.title, 'oneiroi.title');
+  text(dreams.descriptionFa, 'oneiroi.descriptionFa');
+  text(dreams.descriptionEn, 'oneiroi.descriptionEn');
+  assert.deepEqual(dreams.regionIds, ['dream-gates']);
+  assert.ok(regionById.get('dream-gates').inhabitants.some(name => name.includes('ارواح رؤیا')));
+  assert.deepEqual(dreams.sources.map(ref => ref.id).sort(), ['geo-odyssey24', 'hesiod-theogony']);
+  references(dreams, 'oneiroi');
 });
 
 test('every source has an inspectable HTTPS URL, provenance and a passage locator', () => {
