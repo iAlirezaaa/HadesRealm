@@ -348,8 +348,11 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   // broad native ribbon rather than a decorative moat around a single city.
   addRegion('acheron', (s) => {
     for (const [x, z, direction, deck] of [[-13, 16, -1, 1.9], [11, -16, 1, 4.7]]) {
-      for (let i = 0; i < 15; i++) box(s, 5.6, 0.2, 0.72, i % 3 ? M.wood : M.woodEdge, x, deck, z + direction * i * 0.68);
-      for (const side of [-1, 1]) for (const step of [0, 3, 6, 9]) cylinder(s, 0.17, 0.24, deck + 3, M.wood, x + side * 2.9, (deck - 3) / 2, z + direction * step, 6);
+      // Leave a 0.02-unit seam between planks instead of overlapping their coplanar tops.
+      for (let i = 0; i < 15; i++) box(s, 5.6, 0.2, 0.66, i % 3 ? M.wood : M.woodEdge, x, deck, z + direction * i * 0.68);
+      // The same piles support the deck and the handrails; their lower ends
+      // stay fixed while their tops meet the centre of the rail.
+      for (const side of [-1, 1]) for (const step of [0, 3, 6, 9]) cylinder(s, 0.17, 0.24, deck + 3 + 0.85, M.wood, x + side * 2.9, (deck - 3 + 0.85) / 2, z + direction * step, 6);
       for (const side of [-1, 1]) box(s, 0.18, 0.2, 10.4, M.woodEdge, x + side * 2.9, deck + 0.85, z + direction * 4.5);
       box(s, 7.2, 0.45, 4, M.stone, x, deck + 0.02, z - direction * 1.3);
       for (let i = 0; i < 6; i++) box(s, 5.2, 0.18, 0.6, M.wood, x, deck - 0.16 - i * 0.35, z + direction * (10.1 + i * 0.52));
