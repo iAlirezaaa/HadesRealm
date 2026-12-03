@@ -566,7 +566,9 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     torch(s, a, -5.2, floor, 2.65, 1.3); torch(s, a, 5.2, floor, 2.65, 3.6);
     // The branching paths belong to the designed navigation; no visitor is
     // assigned a moral score or sent to a destination as a punishment.
-    for (const x of [-2.3, 0, 2.3]) box(s, 0.55, 0.07, 1.1, M.pale, x, 0.08, 4.2);
+    // Ground these inlaid route markers in the mainland; keep their top
+    // height and footprint, with a small buried footing below local y = 0.
+    for (const x of [-2.3, 0, 2.3]) box(s, 0.55, 0.125, 1.1, M.pale, x, 0.0525, 4.2);
   });
 
   function flower(parent, x, z, base, scale = 1) {
