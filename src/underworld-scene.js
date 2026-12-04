@@ -300,9 +300,41 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     }
     return vertices;
   }
+  // Solid mainland roads use one continuous deck and grounded sides.
+  // Keep the original spline, width and visible top; dashed trail markers
+  // intentionally retain their separate meshes.
+  function groundedMainlandRoadVertices(curve, count, pathWidth) {
+    const half = pathWidth / 2, bottom = 3.39, vertices = [];
+    const tri = (a, b, c) => vertices.push(...a, ...b, ...c);
+    const sections = Array.from({length: count + 1}, (_, i) => {
+      const p = curve.getPoint(i / count), t = curve.getTangent(i / count);
+      const length = Math.hypot(t.x, t.z);
+      const ox = t.z / length * half, oz = -t.x / length * half;
+      const y = p.y + .05;
+      const left = [p.x + ox, y, p.z + oz], right = [p.x - ox, y, p.z - oz];
+      return {left, right, floorLeft: [left[0], bottom, left[2]], floorRight: [right[0], bottom, right[2]]};
+    });
+    for (let i = 1; i < sections.length; i++) {
+      const a = sections[i - 1], b = sections[i];
+      tri(a.left, a.right, b.left); tri(a.right, b.right, b.left);
+      tri(a.left, b.left, a.floorLeft); tri(b.left, b.floorLeft, a.floorLeft);
+      tri(a.right, a.floorRight, b.right); tri(b.right, a.floorRight, b.floorRight);
+    }
+    const a = sections[0], b = sections.at(-1);
+    tri(a.left, a.floorLeft, a.right); tri(a.right, a.floorLeft, a.floorRight);
+    tri(b.left, b.right, b.floorLeft); tri(b.right, b.floorRight, b.floorLeft);
+    return vertices;
+  }
   function path(points, pathWidth = 4, material = M.stone, dashed = false) {
     const curve = new THREE.CatmullRomCurve3(points.map(([x, y, z]) => new THREE.Vector3(x, y, z)));
     const count = Math.max(8, Math.ceil(curve.getLength() / (dashed ? 5.0 : 3.0)));
+    if (!dashed) {
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.Float32BufferAttribute(groundedMainlandRoadVertices(curve, count, pathWidth), 3));
+      geometry.computeVertexNormals();
+      mesh(staticTerrain, geometry, material);
+      return;
+    }
     for (let i = 0; i < count; i++) {
       const point = curve.getPoint(i / count), tangent = curve.getTangent(i / count);
       box(staticTerrain, pathWidth, 0.10, dashed ? 1.2 : 3.4, material, point.x, point.y, point.z, [0, Math.atan2(tangent.x, tangent.z), 0]);
