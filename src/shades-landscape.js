@@ -98,16 +98,31 @@ export function createShadesLandscape({ parent, webgl = true } = {}) {
   // alternate in the SVG painter; individual segments are at most four units.
   function path(p, points, width, y = 3.43, material = M.path) {
     const vertices = [];
+    // Share one mitered cross-section at each bend instead of leaving
+    // triangular gaps and coplanar overlaps between independent strips.
+    const normals = points.slice(1).map(([bx, bz], i) => {
+      const [ax, az] = points[i], dx = bx - ax, dz = bz - az;
+      const length = Math.hypot(dx, dz);
+      return [-dz / length, dx / length];
+    });
+    const offsets = points.map((_, i) => {
+      const prev = normals[Math.max(0, i - 1)], next = normals[Math.min(i, normals.length - 1)];
+      const dot = prev[0] * next[0] + prev[1] * next[1];
+      // Bound extreme miters; all current bends retain full normal width.
+      const factor = width / 2 / Math.max(0.5, 1 + dot);
+      return [(prev[0] + next[0]) * factor, (prev[1] + next[1]) * factor];
+    });
     for (let i = 1; i < points.length; i++) {
       const [ax, az] = points[i - 1], [bx, bz] = points[i];
       const dx = bx - ax, dz = bz - az, length = Math.hypot(dx, dz), steps = Math.ceil(length / 4);
-      const nx = -dz / length * width / 2, nz = dx / length * width / 2;
+      const crossSection = t => {
+        const x = t === 1 ? bx : ax + dx * t, z = t === 1 ? bz : az + dz * t;
+        const nx = t === 1 ? offsets[i][0] : offsets[i - 1][0] + (offsets[i][0] - offsets[i - 1][0]) * t;
+        const nz = t === 1 ? offsets[i][1] : offsets[i - 1][1] + (offsets[i][1] - offsets[i - 1][1]) * t;
+        return [[x + nx, y, z + nz], [x - nx, y, z - nz]];
+      };
       for (let j = 0; j < steps; j++) {
-        const t = j / steps, u = (j + 1) / steps;
-        const a = [ax + dx * t + nx, y, az + dz * t + nz];
-        const b = [ax + dx * t - nx, y, az + dz * t - nz];
-        const c = [ax + dx * u + nx, y, az + dz * u + nz];
-        const d = [ax + dx * u - nx, y, az + dz * u - nz];
+        const [a, b] = crossSection(j / steps), [c, d] = crossSection((j + 1) / steps);
         vertices.push(...a, ...c, ...b, ...b, ...c, ...d);
       }
     }
