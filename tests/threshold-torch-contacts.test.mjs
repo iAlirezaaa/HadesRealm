@@ -12,7 +12,7 @@ function fixtures(code){
   new Function('addRegion','stone','poplar','box','cylinder','animations','M',code.slice(a,b)+code.slice(c,d))(
     (id,build)=>{assert.equal(id,'threshold');build(statics,moving);},()=>{},()=>{},
     (p,w,h,d,m,x,y,z)=>boxes.push({p,w,h,d,m,x,y,z}),
-    (p,rt,rb,h,m,x,y,z,n)=>{const o={p,rt,rb,h,m,x,y,z,n,scale:{},rotation:{}};cylinders.push(o);return o;},
+    (p,rt,rb,h,m,x,y,z,n)=>{const o={p,rt,rb,h,m,x,y,z,n,position:{x,y,z},scale:{},rotation:{}};cylinders.push(o);return o;},
     animations,new Proxy({},{get:(_,key)=>key}));
   return {bases:boxes.filter(b=>near(b.w,.56)&&near(b.d,.56)),boxes,cylinders,animations,statics,moving};
 }
@@ -43,6 +43,21 @@ test('Threshold torch bowls, flames, and phase motion retain the original positi
     const phase=i?2.1:.4;
     assert.ok(near(flame.scale.y,.86+Math.sin(2*5.2+phase)*.15));
     assert.ok(near(flame.rotation.z,Math.sin(2*2.8+phase)*.09));
+  }
+});
+test('Torch flame base remains seated in its bowl through flicker and lean',()=>{
+  const f=fixtures(source);
+  for(const [i,side] of [-1,1].entries()){
+    const [,bowl,flame]=f.cylinders.filter(b=>near(b.x,side*2.35));
+    for(let j=0;j<=1200;j++){
+      f.animations[i](j/24);
+      const a=flame.rotation.z, h=flame.h/2*flame.scale.y;
+      const baseX=flame.position.x+h*Math.sin(a);
+      const baseY=flame.position.y-h*Math.cos(a);
+      assert.ok(near(baseX,bowl.x)&&near(baseY,top(bowl)-.02),'base center anchored inside bowl');
+      assert.ok(baseY+flame.rb*Math.abs(Math.sin(a))<top(bowl),'tilted base rim cannot float above bowl');
+      assert.ok(Math.abs(baseX-bowl.x)+flame.rb<=bowl.rt,'base stays within bowl radius');
+    }
   }
 });
 test('Native southern land supports both threshold torch plinth footprints',async()=>{

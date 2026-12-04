@@ -427,7 +427,16 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     cylinder(statics, 0.12, 0.19, 1.1, M.shade, x, y + 0.55, z, 6);
     cylinder(statics, 0.3, 0.14, 0.2, M.dark, x, y + 1.13, z, 6);
     const flame = cylinder(moving, 0.01, 0.2, 0.72, M.ember, x, y + 1.57, z, 5);
-    animations.push((time) => { flame.scale.y = 0.86 + Math.sin(time * 5.2 + phase) * 0.15; flame.rotation.z = Math.sin(time * 2.8 + phase) * 0.09; });
+    // Anchor the base in the bowl while the flame changes height and leans.
+    // A centered scale previously opened a visible gap at the shorter poses.
+    animations.push((time) => {
+      const scale = 0.86 + Math.sin(time * 5.2 + phase) * 0.15;
+      const lean = Math.sin(time * 2.8 + phase) * 0.09;
+      flame.scale.y = scale; flame.rotation.z = lean;
+      const halfHeight = 0.36 * scale;
+      flame.position.x = x - halfHeight * Math.sin(lean);
+      flame.position.y = y + 1.21 + halfHeight * Math.cos(lean);
+    });
   }
   function poplar(parent, x, z, scale = 1, base = 0) {
     cylinder(parent, 0.12 * scale, 0.22 * scale, 2.1 * scale, M.shade, x, base + 1.05 * scale, z, 5);
