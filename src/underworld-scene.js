@@ -333,10 +333,13 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   // human scale along long processional avenues without inventing new myths.
   for (let i = 0; i < 14; i++) {
     const x = -27 + i * 4.1, z = 16 - i * 1.45;
+    const variation = (i % 3) * 0.25;
+    // Keep the capital silhouette; seat the plinth in the mainland and
+    // extend each taller shaft upwards rather than floating its capital.
     for (const side of [-1, 1]) {
-      box(staticTerrain, 1.4, 0.38, 1.4, M.shade, x, 3.6, z + side * 7);
-      cylinder(staticTerrain, 0.33, 0.48, 3.8 + (i % 3) * 0.25, M.stone, x, 5.6, z + side * 7, 6);
-      box(staticTerrain, 1.1, 0.22, 1.1, M.pale, x, 7.61 + (i % 3) * 0.25, z + side * 7);
+      box(staticTerrain, 1.4, 0.40, 1.4, M.shade, x, 3.59, z + side * 7);
+      cylinder(staticTerrain, 0.33, 0.48, 3.81 + variation, M.stone, x, 5.605 + variation / 2, z + side * 7, 6);
+      box(staticTerrain, 1.1, 0.22, 1.1, M.pale, x, 7.61 + variation, z + side * 7);
     }
   }
   for (let i = 0; i < 24; i++) {
