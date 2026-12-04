@@ -573,8 +573,15 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
       // Ground the flanking pedestals without moving their caps or narrowing the gate.
       box(s, 2.4, 2.61, 1.25, M.dark, side * 5.2, 1.295, -0.7);
       box(s, 2.65, 0.2, 1.5, M.stone, side * 5.2, 2.69, -0.7);
-      box(s, 0.34, 4.0, 2.7, M.wood, side * 2.55, floor + 2.0, -1.7, [0, side * 0.38, 0]);
-      box(s, 0.08, 3.5, 0.14, M.redDark, side * 2.74, floor + 2.0, -0.4);
+      const doorYaw = side * 0.38, doorX = side * 2.55, doorZ = -1.7;
+      box(s, 0.34, 4.0, 2.7, M.wood, doorX, floor + 2.0, doorZ, [0, doorYaw, 0]);
+      // Seat the red vertical trim on the inner face of the rotated leaf.
+      // A world-axis offset left it detached; use the door's own local frame.
+      const trimX = -side * 0.20, trimZ = 1.23;
+      const c = Math.cos(doorYaw), sn = Math.sin(doorYaw);
+      box(s, 0.08, 3.5, 0.14, M.redDark,
+        doorX + c * trimX + sn * trimZ, floor + 2.0,
+        doorZ - sn * trimX + c * trimZ, [0, doorYaw, 0]);
       // Keep the full torch foot inside the upper landing's front edge.
       torch(s, a, side * 4.2, floor, 2.1, side * 1.9);
     }
