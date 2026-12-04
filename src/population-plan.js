@@ -47,7 +47,20 @@ export function preparePopulationRoute(route) {
     cumulative.push(cumulative.at(-1) + length);
   }
   const width = Math.max(0.5, finite(route.width ?? 5, `Route ${route.id} width`));
-  return { ...route, points, width, cumulative, length: cumulative.at(-1), speed: Math.max(0, finite(route.speed ?? 0.5, `Route ${route.id} speed`)) };
+  // A shared cross-section at each joint prevents lateral lanes jumping when
+  // the active segment changes. Average (do not normalize) adjacent normals
+  // so the lateral envelope never expands at bends.
+  const normals = points.slice(1).map((b, i) => {
+    const a = points[i], dx = b[0] - a[0], dz = b[2] - a[2];
+    const horizontal = Math.hypot(dx, dz) || 1;
+    return [dz / horizontal, -dx / horizontal];
+  });
+  const laneNormals = points.map((_, i) => {
+    if (i === 0) return normals[0];
+    if (i === points.length - 1) return normals.at(-1);
+    return [(normals[i - 1][0] + normals[i][0]) / 2, (normals[i - 1][1] + normals[i][1]) / 2];
+  });
+  return { ...route, points, width, cumulative, laneNormals, length: cumulative.at(-1), speed: Math.max(0, finite(route.speed ?? 0.5, `Route ${route.id} speed`)) };
 }
 
 // Open processions walk back along the same supported ground at their endpoint.
@@ -61,10 +74,13 @@ export function sampleProcession(route, distance, lateral = 0, out = {}) {
   while (segment < route.points.length - 1 && travel > route.cumulative[segment]) segment++;
   const a = route.points[segment - 1], b = route.points[segment];
   const part = Math.min(1, Math.max(0, (travel - route.cumulative[segment - 1]) / (route.cumulative[segment] - route.cumulative[segment - 1])));
-  const dx = b[0] - a[0], dz = b[2] - a[2], horizontal = Math.hypot(dx, dz) || 1;
-  out.x = a[0] + dx * part + dz / horizontal * lateral;
+  const dx = b[0] - a[0], dz = b[2] - a[2];
+  const n0 = route.laneNormals[segment - 1], n1 = route.laneNormals[segment];
+  const nx = n0[0] + (n1[0] - n0[0]) * part;
+  const nz = n0[1] + (n1[1] - n0[1]) * part;
+  out.x = a[0] + dx * part + nx * lateral;
   out.y = a[1] + (b[1] - a[1]) * part;
-  out.z = a[2] + dz * part - dx / horizontal * lateral;
+  out.z = a[2] + dz * part + nz * lateral;
   out.heading = Math.atan2(dx, dz) + (forward ? 0 : Math.PI);
   return out;
 }
