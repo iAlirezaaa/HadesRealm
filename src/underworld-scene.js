@@ -258,6 +258,48 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     const object = stone(staticTerrain, radius, i % 3 ? M.rock : M.shade, x, 0.3, riverZ(x) + side * (16.2 + random() * 1.3), [1.6, 1.1, 1.0]);
     object.rotation.y = random() * Math.PI;
   }
+  // Replace overlapping entrance paving with continuous, grounded approaches.
+  // The solid stair itself owns the intervening walking surface.
+  function thresholdRoadVertices(entry) {
+    const front = entry.z + (2.6 + .65 / 2) * entry.scale;
+    const rear = entry.z + (2.6 - 4 * .65 - .65 / 2) * entry.scale;
+    const low = entry.y + .15 * entry.scale;
+    const high = entry.y + (.15 + 4 * .09) * entry.scale;
+    const bottom = entry.y - .01, half = 7.4 / 2;
+    const runs = [
+      [[entry.x, .68, 117], [entry.x, low, front]],
+      [[entry.x, high, rear], [-128, .73, 91], [-110, .73, 77]]
+    ];
+    const vertices = [];
+    const tri = (a, b, c) => vertices.push(...a, ...b, ...c);
+    for (const points of runs) {
+      const sections = points.map((p, i) => {
+        const a = points[Math.max(0, i - 1)], b = points[Math.min(points.length - 1, i + 1)];
+        // At the stair seam the cross-section must be parallel to its edge.
+        const stairSeam = p[2] === front || p[2] === rear;
+        const dx = stairSeam ? 0 : b[0] - a[0], dz = b[2] - a[2];
+        const length = Math.hypot(dx, dz), ox = dz / length * half, oz = -dx / length * half;
+        const left = [p[0] + ox, p[1], p[2] + oz], right = [p[0] - ox, p[1], p[2] - oz];
+        return {left, right, floorLeft: [left[0], bottom, left[2]], floorRight: [right[0], bottom, right[2]]};
+      });
+      for (let i = 1; i < sections.length; i++) {
+        const a = sections[i - 1], b = sections[i];
+        tri(a.left, a.right, b.left); tri(a.right, b.right, b.left);
+        tri(a.left, b.left, a.floorLeft); tri(b.left, b.floorLeft, a.floorLeft);
+        tri(a.right, a.floorRight, b.right); tri(b.right, a.floorRight, b.floorRight);
+      }
+      // Close exposed ends only: stair faces already close the two seams.
+      if (points[0][2] !== rear) {
+        const a = sections[0];
+        tri(a.left, a.floorLeft, a.right); tri(a.right, a.floorLeft, a.floorRight);
+      }
+      if (points.at(-1)[2] !== front) {
+        const b = sections.at(-1);
+        tri(b.left, b.right, b.floorLeft); tri(b.right, b.floorRight, b.floorLeft);
+      }
+    }
+    return vertices;
+  }
   function path(points, pathWidth = 4, material = M.stone, dashed = false) {
     const curve = new THREE.CatmullRomCurve3(points.map(([x, y, z]) => new THREE.Vector3(x, y, z)));
     const count = Math.max(8, Math.ceil(curve.getLength() / (dashed ? 5.0 : 3.0)));
@@ -266,7 +308,10 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
       box(staticTerrain, pathWidth, 0.10, dashed ? 1.2 : 3.4, material, point.x, point.y, point.z, [0, Math.atan2(tangent.x, tangent.z), 0]);
     }
   }
-  path([[-130, 0.68, 117], [-128, 0.68, 91], [-110, 0.68, 77]], 7.4, M.pale);
+  const thresholdRoad = new THREE.BufferGeometry();
+  thresholdRoad.setAttribute('position', new THREE.Float32BufferAttribute(thresholdRoadVertices(REGIONS.threshold), 3));
+  thresholdRoad.computeVertexNormals();
+  mesh(staticTerrain, thresholdRoad, M.pale);
   path([[-76, 3.48, 35], [-63, 3.48, 31], [-38, 3.48, 28]], 8, M.pale);
   path([[-38, 3.48, 18], [-10, 3.48, 5], [24, 3.48, -3]], 9, M.pale);
   path([[10, 3.48, -17], [-30, 3.48, -23], [-92, 3.48, -48]], 5.2, M.stone, true);
