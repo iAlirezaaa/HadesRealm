@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {REGIONS} from '../src/world-layout.js';
 const source=readFileSync(new URL('../src/underworld-scene.js',import.meta.url),'utf8');
 const near=(a,b,epsilon=1e-8)=>Math.abs(a-b)<epsilon;
 function actualGeometry(source){
@@ -12,7 +13,7 @@ function actualGeometry(source){
 const pathCalls=source.split('\n').filter(line=>/^  path\(\[/.test(line)).join('\n');
 function authoredPaths(){
   const result=[];
-  new Function('path','M','REGIONS',pathCalls)((points,width,material,dashed=false)=>result.push({points,width,material,dashed}),{pale:'pale',stone:'stone',shade:'shade'},{tartarus:{x:109,radius:24,z:-20}});
+  new Function('path','M','REGIONS',pathCalls)((points,width,material,dashed=false,shoreWidth=null)=>result.push({points,width,material,dashed,shoreWidth}),{pale:'pale',stone:'stone',shade:'shade'},REGIONS);
   return result;
 }
 function helper(){
@@ -62,14 +63,70 @@ test('The authored mainland solid paths retain four routes and dashed markers re
   assert.ok(result.markers.every(m=>m.h===.1&&m.d===1.2),'dashed markers remain boxes');
   assert.deepEqual(result.roads.map(r=>r.material),calls.filter(r=>!r.dashed).map(r=>r.material));
 });
-function collectWithRegions(THREE,REGIONS={tartarus:{x:109,radius:24,z:-20}}){
+function collectWithRegions(THREE,regions=REGIONS){
   const roads=[],markers=[];
   new Function('THREE','staticTerrain','M','mesh','box','REGIONS',actualGeometry(source)+pathCalls)(
     THREE,{}, {pale:'pale',stone:'stone',shade:'shade'},
     (_,geometry,material)=>roads.push({geometry,material}),
-    (_,w,h,d,m,x,y,z,rotation)=>markers.push({w,h,d,m,x,y,z,rotation}),REGIONS);
+    (_,w,h,d,m,x,y,z,rotation)=>markers.push({w,h,d,m,x,y,z,rotation}),regions);
   return {roads,markers};
 }
+
+function topFaces(values){
+  const result=[];
+  for(let i=0;i<values.length;i+=9){
+    const a=Array.from(values.slice(i,i+3)),b=Array.from(values.slice(i+3,i+6)),c=Array.from(values.slice(i+6,i+9));
+    if((b[2]-a[2])*(c[0]-a[0])-(b[0]-a[0])*(c[2]-a[2])>1e-8)result.push([a,b,c]);
+  }
+  return result;
+}
+function northThreshold(){
+  const a=source.indexOf("  addRegion('acheron', (s) => {"),b=source.indexOf('  // Test the ferry',a),boxes=[];
+  assert.ok(a>=0&&b>a);
+  new Function('addRegion','box','cylinder','column','M',source.slice(a,b))(
+    (_,build)=>build({}),(_s,w,h,d,m,x,y,z)=>boxes.push({w,h,d,x,y,z}),()=>{},()=>{},{});
+  const step=boxes.find(b=>b.x===11&&b.w===5.6&&b.h===.30&&b.d===1.2);
+  assert.ok(step,'actual north threshold');
+  const region=REGIONS.acheron;
+  assert.equal(region.scale,1);
+  return {minX:region.x+step.x-step.w/2,maxX:region.x+step.x+step.w/2,
+    minZ:region.z+step.z-step.d/2,maxZ:region.z+step.z+step.d/2,top:region.y+step.y+step.h/2};
+}
+function overlapArea(face,rect){
+  let poly=face.map(p=>[p[0],p[2]]);
+  for(const [axis,value,sign] of [[0,rect.minX,1],[0,rect.maxX,-1],[1,rect.minZ,1],[1,rect.maxZ,-1]]){
+    const next=[];
+    for(let i=0;i<poly.length;i++){
+      const a=poly[i],b=poly[(i+1)%poly.length],da=(a[axis]-value)*sign,db=(b[axis]-value)*sign;
+      if(da>=0)next.push(a);
+      if((da>=0)!==(db>=0)){
+        const t=da/(da-db);next.push(a.map((v,j)=>v+t*(b[j]-v)));
+      }
+    }
+    poly=next;
+  }
+  return Math.abs(poly.reduce((sum,a,i)=>{const b=poly[(i+1)%poly.length];return sum+a[0]*b[1]-a[1]*b[0];},0))/2;
+}
+test('North dock road meets the full stone threshold edge without a duplicate seam face',()=>{
+  const route=authoredPaths().find(r=>r.shoreWidth!==null),rect=northThreshold();
+  assert.ok(route,'explicit far dock profile');
+  const build=new Function(actualGeometry(source)+'return northDockRoadVertices;')();
+  const v=build(route.points,route.width,route.shoreWidth);
+  assert.equal(v.length,14*9);
+  assert.ok(v.every(Number.isFinite));
+  const tops=topFaces(v);
+  assert.equal(tops.length,4,'both sections have two upward triangles');
+  const seam=tops.flat().filter(p=>near(p[2],rect.minZ));
+  assert.ok(seam.length>=2&&seam.every(p=>near(p[1],rect.top)));
+  assert.ok(seam.some(p=>near(p[0],rect.minX))&&seam.some(p=>near(p[0],rect.maxX)));
+  for(const p of seam)assert.ok(p[0]>=rect.minX-1e-8&&p[0]<=rect.maxX+1e-8);
+  for(const face of tops)assert.ok(overlapArea(face,rect)<1e-8,'road must not overpaint the stone threshold');
+  for(let i=0;i<v.length;i+=9)assert.ok(![v[i+2],v[i+5],v[i+8]].every(z=>near(z,rect.minZ)),'no duplicate vertical seam cap');
+  assert.ok(near(Math.min(...v.filter((_,i)=>i%3===1)),3.39));
+  const far=tops.flat().filter(p=>near(p[1],3.53));
+  assert.ok(far.some(p=>Math.hypot(p[0]+38,p[2]-28)>3.999&&Math.hypot(p[0]+38,p[2]-28)<4.001),'original 8-unit approach width at gate');
+});
+
 test('Real Three.js road meshes and mainland raycasts cover center and both edges at every section',async()=>{
   const THREE=await import('three');
   const {REGIONS}=await import('../src/world-layout.js');
@@ -90,6 +147,21 @@ test('Real Three.js road meshes and mainland raycasts cover center and both edge
     for(let i=0;i<roads.length;i++){
       const {geometry}=roads[i],route=routes[i];
       const mesh=new THREE.Mesh(geometry,material);mesh.updateMatrixWorld(true);
+      if(route.shoreWidth!==null){
+        assert.equal(geometry.getAttribute('position').count,14*3);
+        const tops=topFaces(geometry.getAttribute('position').array);
+        assert.equal(tops.length,4);
+        // Sample every triangle's interior and both edge neighborhoods, with
+        // barycentric expected height on the slightly sloped first section.
+        for(const face of tops)for(const w of [[1/3,1/3,1/3],[.8,.1,.1],[.1,.8,.1],[.1,.1,.8],[.45,.45,.1],[.1,.45,.45],[.45,.1,.45]]){
+          const p=face[0].map((_,k)=>face.reduce((sum,v,j)=>sum+w[j]*v[k],0));
+          ray.set(new THREE.Vector3(p[0],5,p[2]),new THREE.Vector3(0,-1,0));
+          const deck=ray.intersectObject(mesh,false)[0],floor=ray.intersectObject(ground,false)[0];
+          assert.ok(deck&&near(deck.point.y,p[1],1e-5),'north approach deck');
+          assert.ok(floor&&near(floor.point.y,3.4,1e-5),'mainland beneath north approach');
+        }
+        continue;
+      }
       const curve=new THREE.CatmullRomCurve3(route.points.map(p=>new THREE.Vector3(...p)));
       const count=Math.max(8,Math.ceil(curve.getLength()/3));
       assert.equal(geometry.getAttribute('position').count,(6*count+4)*3);

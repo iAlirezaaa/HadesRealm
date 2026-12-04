@@ -309,8 +309,7 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   // Keep the original spline, width and visible top; dashed trail markers
   // intentionally retain their separate meshes.
   function groundedMainlandRoadVertices(curve, count, pathWidth) {
-    const half = pathWidth / 2, bottom = 3.39, vertices = [];
-    const tri = (a, b, c) => vertices.push(...a, ...b, ...c);
+    const half = pathWidth / 2, bottom = 3.39;
     const sections = Array.from({length: count + 1}, (_, i) => {
       const p = curve.getPoint(i / count), t = curve.getTangent(i / count);
       const length = Math.hypot(t.x, t.z);
@@ -319,6 +318,23 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
       const left = [p.x + ox, y, p.z + oz], right = [p.x - ox, y, p.z - oz];
       return {left, right, floorLeft: [left[0], bottom, left[2]], floorRight: [right[0], bottom, right[2]]};
     });
+    return groundedRoadSectionVertices(sections);
+  }
+  // The far-bank landing has an X-aligned outer edge. Use three authored
+  // sections instead of turning a full-width spline inside that short seam.
+  function northDockRoadVertices(points, pathWidth, shoreWidth) {
+    const sections = points.map((p, i) => {
+      const a = points[Math.max(0, i - 1)], b = points[Math.min(points.length - 1, i + 1)];
+      const dx = i === 0 ? 0 : b[0] - a[0], dz = i === 0 ? -1 : b[2] - a[2];
+      const half = (i === 0 ? shoreWidth : pathWidth) / 2, length = Math.hypot(dx, dz);
+      const ox = dz / length * half, oz = -dx / length * half, y = p[1] + .05;
+      const left = [p[0] + ox, y, p[2] + oz], right = [p[0] - ox, y, p[2] - oz];
+      return {left, right, floorLeft: [left[0], 3.39, left[2]], floorRight: [right[0], 3.39, right[2]]};
+    });
+    return groundedRoadSectionVertices(sections, false);
+  }
+  function groundedRoadSectionVertices(sections, closeStart = true) {
+    const vertices = [], tri = (a, b, c) => vertices.push(...a, ...b, ...c);
     for (let i = 1; i < sections.length; i++) {
       const a = sections[i - 1], b = sections[i];
       tri(a.left, a.right, b.left); tri(a.right, b.right, b.left);
@@ -326,16 +342,16 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
       tri(a.right, a.floorRight, b.right); tri(b.right, a.floorRight, b.floorRight);
     }
     const a = sections[0], b = sections.at(-1);
-    tri(a.left, a.floorLeft, a.right); tri(a.right, a.floorLeft, a.floorRight);
+    if (closeStart) { tri(a.left, a.floorLeft, a.right); tri(a.right, a.floorLeft, a.floorRight); }
     tri(b.left, b.right, b.floorLeft); tri(b.right, b.floorRight, b.floorLeft);
     return vertices;
   }
-  function path(points, pathWidth = 4, material = M.stone, dashed = false) {
+  function path(points, pathWidth = 4, material = M.stone, dashed = false, shoreWidth = null) {
     const curve = new THREE.CatmullRomCurve3(points.map(([x, y, z]) => new THREE.Vector3(x, y, z)));
     const count = Math.max(8, Math.ceil(curve.getLength() / (dashed ? 5.0 : 3.0)));
     if (!dashed) {
       const geometry = new THREE.BufferGeometry();
-      geometry.setAttribute('position', new THREE.Float32BufferAttribute(groundedMainlandRoadVertices(curve, count, pathWidth), 3));
+      geometry.setAttribute('position', new THREE.Float32BufferAttribute(shoreWidth === null ? groundedMainlandRoadVertices(curve, count, pathWidth) : northDockRoadVertices(points, pathWidth, shoreWidth), 3));
       geometry.computeVertexNormals();
       mesh(staticTerrain, geometry, material);
       return;
@@ -349,7 +365,8 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   thresholdRoad.setAttribute('position', new THREE.Float32BufferAttribute(thresholdRoadVertices(REGIONS.threshold, REGIONS.acheron), 3));
   thresholdRoad.computeVertexNormals();
   mesh(staticTerrain, thresholdRoad, M.pale);
-  path([[-76, 3.48, 35], [-63, 3.48, 31], [-38, 3.48, 28]], 8, M.pale);
+  // Meet the far dock's actual stone threshold, rather than approaching its side.
+  path([[REGIONS.acheron.x + 11, REGIONS.acheron.y + 4.7 - .08 + .15 - .05, REGIONS.acheron.z - 16 - 3.8 - .6], [-63, 3.48, 31], [-38, 3.48, 28]], 8, M.pale, false, 5.6);
   path([[-38, 3.48, 18], [-10, 3.48, 5], [24, 3.48, -3]], 9, M.pale);
   path([[10, 3.48, -17], [-30, 3.48, -23], [-92, 3.48, -48]], 5.2, M.stone, true);
   path([[-105, 3.48, -62], [-116, 3.48, -80], [-127, 16.1, -101]], 5, M.stone, true);
