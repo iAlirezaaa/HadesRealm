@@ -693,9 +693,14 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   const horizon = new THREE.Group(); world.add(horizon);
   // Broken porticoes sit at the distant edges, remaining environmental art.
   for (const [cx, cz, base] of [[-179, -60, 3.4], [91, -157, 3.4]]) {
+    // Two surviving lintel runs rest on three columns each. The isolated
+    // broken column stays short; the other capitals meet the lintel soffit.
     for (let i = 0; i < 7; i++) {
-      column(horizon, cx + i * 3.7, cz, base, 5.1 + i % 2 * 1.1, 0.5);
-      if (i % 3) box(horizon, 3.8, 0.5, 1.7, M.shade, cx + i * 3.7 + 1.8, base + 6.4, cz);
+      column(horizon, cx + i * 3.7, cz, base, i === 0 ? 5.1 : 6.2, 0.5);
+    }
+    // Merge each coplanar pair without changing its exterior ends or the gap.
+    for (const first of [1, 4]) {
+      box(horizon, 7.5, 0.5, 1.7, M.shade, cx + first * 3.7 + 3.65, base + 6.4, cz);
     }
   }
   batch(horizon); occluders.push(horizon);
