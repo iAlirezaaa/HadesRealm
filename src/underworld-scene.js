@@ -559,7 +559,9 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     for (const x of [-3.5, 3.5]) for (const z of [-1.5, 1.2]) column(s, x, z, floor, 4.65, 0.48);
     box(s, 8.4, 0.65, 3.8, M.bone, 0, floor + 4.8, -0.15);
     box(s, 8.8, 0.19, 4.1, M.light, 0, floor + 5.22, -0.15);
-    for (let x = -3.6; x <= 3.6; x += 0.8) box(s, 0.15, 0.39, 0.08, M.shade, x, floor + 4.83, 1.8);
+    // Seat the dentils in the architrave face (z=1.75); use integer indices
+    // so floating-point accumulation cannot omit the symmetric final dentil.
+    for (let i = 0; i < 10; i++) box(s, 0.15, 0.39, 0.08, M.shade, -3.6 + i * 0.8, floor + 4.83, 1.78);
     for (const side of [-1, 1]) {
       // Ground the flanking pedestals without moving their caps or narrowing the gate.
       box(s, 2.4, 2.61, 1.25, M.dark, side * 5.2, 1.295, -0.7);
