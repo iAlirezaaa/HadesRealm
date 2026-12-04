@@ -47,7 +47,8 @@ export const REGIONS = Object.freeze({
 export const PROCESSION_ROUTES = Object.freeze([
   { id: 'entrance-procession', points: [[-164, 0.7, 137], [-145, 0.7, 128], [-130, 0.7, 120]], width: 8, count: 160, speed: 0.7 },
   { id: 'waiting-shore', points: [[-170, 0.7, 99], [-143, 0.7, 90], [-120, 0.7, 79], [-105, 0.7, 76]], width: 8, count: 330, speed: 0.52 },
-  { id: 'crossing-to-gate', points: [[-77, 3.5, 34], [-65, 3.5, 30], [-53, 3.5, 28]], width: 7, count: 180, speed: 0.61 },
+  // Keep the procession on the approach, clear of the raised gate stairs and side plinth.
+  { id: 'crossing-to-gate', points: [[-77, 3.5, 34], [-65, 3.5, 32], [-56, 3.5, 32]], width: 7, count: 180, speed: 0.61 },
   // Align the crowd with the column aisle; preserve width, endpoints and count.
   { id: 'sacred-way', points: [[-29, 3.5, 16], [-13, 3.5, 11], [2, 3.5, 5.7], [18, 3.5, 1]], width: 10, count: 330, speed: 0.6 },
   { id: 'asphodel-walk', points: [[1, 3.5, -14], [-25, 3.5, -19], [-51, 3.5, -34], [-72, 3.5, -49]], width: 9, count: 380, speed: 0.38 },
