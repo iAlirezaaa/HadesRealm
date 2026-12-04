@@ -50,3 +50,29 @@ test('250 court walkers retain population and clear masonry at nine times',()=>{
   }
   assert.ok(min>2,'walker clearance '+min);
 });
+
+const asphodelDefinition=PROCESSION_ROUTES.find(x=>x.id==='asphodel-walk');
+test('Asphodel walking lanes leave the court from outside its western masonry',()=>{
+  const route=preparePopulationRoute(asphodelDefinition),boxes=courtFootprints();
+  const lanes=Math.floor(route.width/1.15),limit=(.5-.5/lanes)*route.width*.88+.11;
+  let min=Infinity,bank=Infinity;
+  for(let i=0;i<=2000;i++)for(let j=0;j<=20;j++){
+    const pt=sampleProcession(route,route.length*i/2000,-limit+2*limit*j/20);
+    min=Math.min(min,clearance(pt,boxes));
+    bank=Math.min(bank,riverCenterZ(pt.x)-RIVER.halfWidth-pt.z-.4);
+  }
+  assert.ok(min>2,'asphodel lane clearance '+min);
+  assert.ok(bank>30,'north bank clearance '+bank);
+  assert.equal(route.width,9);
+  assert.deepEqual(route.points.slice(1),[[-25,3.5,-19],[-51,3.5,-34],[-72,3.5,-49]]);
+});
+test('380 Asphodel walkers clear court masonry at nine times without population loss',()=>{
+  const plan=createPopulationPlan({routes:PROCESSION_ROUTES,districts:CROWD_DISTRICTS});
+  const crowd=plan.records.filter(r=>r.zoneId==='asphodel-walk'),boxes=courtFootprints();
+  assert.equal(plan.total,4800);assert.equal(crowd.length,380);assert.equal(asphodelDefinition.speed,.38);
+  let min=Infinity;
+  for(const rec of crowd)for(const t of [0,20,45,90,115,145,86400,1796342400,1796428800]){
+    min=Math.min(min,clearance(soulPoseAt(rec,t),boxes));
+  }
+  assert.ok(min>2,'asphodel walker clearance '+min);
+});
