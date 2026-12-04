@@ -390,3 +390,11 @@ head پیشین `238576c624ce57f35feacf2e2f5fcffa3a7c604a`: [native/build](https
 
 
 - **۴ دسامبر / LIVE-02-ASPHODEL-ORPHEUS-CLEARANCE (P0):** حفظ حریم صحنهٔ اورفئوس برای ۵۴۰ روح ثابت شمال آسفودل؛ ۴۰۲ آزمون نامزد قبلی و دو بررسی مستقیم JS جدید موفق؛ CI، تراکم بصری و تماس با کف باز. [معیار پذیرش](UPGRADE-BACKLOG.fa.md). بدون انتشار.
+
+
+### QA-ATLAS-PAN-PAINT — تفکیک paint انتخاب مکان از ورودی صفحه‌کلید (۴ دسامبر ۲۰۲۶)
+**اولویت:** P0 مانع پذیرش نامزد · **وابستگی:** CAM-02، QA-01، LIVE-02 · **وضعیت:** اصلاح آزمون و تشخیص محتمل؛ CI تازه و بازبینی تصویری باز.
+
+head مبنا `13154af769b27cdb1716dbfc0234521e3d3de557`: [native/build](https://github.com/iAlirezaaa/HadesRealm/actions/runs/47407361180) طبق log job 145301372947 دارای ۴۰۴/۴۰۴ آزمون و build موفق؛ [رندر](https://github.com/iAlirezaaa/HadesRealm/actions/runs/47407361050) در SVG موبایل موفق، در WebGL دسکتاپ [job 145301372359](https://github.com/iAlirezaaa/HadesRealm/actions/runs/47407361050/job/145301372359) با assertion «Down must pan south in RTL as well as LTR» در verifyAtlasExplorer شکست خورد، evidence اجرا نشد. [جهان زنده](https://github.com/iAlirezaaa/HadesRealm/actions/runs/47407361059) موفق. انتشار مجاز نیست.
+
+کد واقعی atlas-model با ابعاد نمونهٔ ۸۹۰×۵۴۰ و ۳۹۰×۲۲۰ نشان داد اگر snapshot مربوط به انتخاب کاخ یک paint عقب باشد، assertion شرق به‌اشتباه موفق و assertion جنوب ناموفق می‌شود؛ پس از ترتیب صحیح، هر دو حرکت معتبرند. این بازتولید محاسباتی است، نه اثبات منشأ شکست مرورگر. در آزمون مرورگر قبل از baseline هر gesture دو RAF تسویه می‌شود؛ پس از انتخاب کاخ، viewBox مشخص بر اساس مرکز کاخ، viewport واقعی و زوم ۱٫۹۶ انتظار می‌رود. assertionهای شرق/جنوب حفظ و ثابت‌ماندن محور عمود و زوم اضافه شدند. کد تولید، مهلت‌ها، تعداد تصاویر و هندسه بدون تغییر. parse کد آزمون جدید در JS موفق؛ اجرای مرورگر/Node کامل محلی به علت DNS GitHub و نبود checkout انجام نشد. **معیار پذیرش:** native/build و دو renderer و evidence و جهان زندهٔ همین head، اجرای واقعی کل ورودی‌های اطلس؛ اگر شکست تکرار شد از مختصات ثبت‌شده برای تشخیص تولید/resize استفاده شود، نه کاهش assertion یا افزایش timeout. PR #8 ادغام‌شده و #9 مستقل. main `cd01883f2528ea9209eff2561064db9318be3eb1` و gitlink ناشر `9acf9148b58ae710e163955825108d3c9fff6688` مستقیماً خوانده شدند؛ محتوای زنده و تصاویر نامزد بررسی نشدند. صوت/Gemini و انتشار بدون تغییر.
