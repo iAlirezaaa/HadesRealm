@@ -260,15 +260,19 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   }
   // Replace overlapping entrance paving with continuous, grounded approaches.
   // The solid stair itself owns the intervening walking surface.
-  function thresholdRoadVertices(entry) {
+  function thresholdRoadVertices(entry, dock) {
     const front = entry.z + (2.6 + .65 / 2) * entry.scale;
     const rear = entry.z + (2.6 - 4 * .65 - .65 / 2) * entry.scale;
     const low = entry.y + .15 * entry.scale;
     const high = entry.y + (.15 + 4 * .09) * entry.scale;
     const bottom = entry.y - .01, half = 7.4 / 2;
+    // Enter the near landing through the bay between the portico columns.
+    // Use the stone shore threshold's outer face, not the raised timber deck.
+    const dockX = dock.x - 13 - 1.4, dockZ = dock.z + 16 + 3.8 + .6;
+    const dockTop = dock.y + 1.9 - .08 + .15;
     const runs = [
       [[entry.x, .68, 117], [entry.x, low, front]],
-      [[entry.x, high, rear], [-128, .73, 91], [-110, .73, 77]]
+      [[entry.x, high, rear], [-128, .73, 91], [-110, .73, dockZ + 5.6], [dockX, .73, dockZ + 5.6], [dockX, dockTop, dockZ]]
     ];
     const vertices = [];
     const tri = (a, b, c) => vertices.push(...a, ...b, ...c);
@@ -278,7 +282,8 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
         // At the stair seam the cross-section must be parallel to its edge.
         const stairSeam = p[2] === front || p[2] === rear;
         const dx = stairSeam ? 0 : b[0] - a[0], dz = b[2] - a[2];
-        const length = Math.hypot(dx, dz), ox = dz / length * half, oz = -dx / length * half;
+        const width = i >= 3 ? .9 : half;
+        const length = Math.hypot(dx, dz), ox = dz / length * width, oz = -dx / length * width;
         const left = [p[0] + ox, p[1], p[2] + oz], right = [p[0] - ox, p[1], p[2] - oz];
         return {left, right, floorLeft: [left[0], bottom, left[2]], floorRight: [right[0], bottom, right[2]]};
       });
@@ -288,12 +293,12 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
         tri(a.left, b.left, a.floorLeft); tri(b.left, b.floorLeft, a.floorLeft);
         tri(a.right, a.floorRight, b.right); tri(b.right, a.floorRight, b.floorRight);
       }
-      // Close exposed ends only: stair faces already close the two seams.
+      // Close exposed ends only: stair and dock threshold faces close the seams.
       if (points[0][2] !== rear) {
         const a = sections[0];
         tri(a.left, a.floorLeft, a.right); tri(a.right, a.floorLeft, a.floorRight);
       }
-      if (points.at(-1)[2] !== front) {
+      if (points.at(-1)[2] !== front && points.at(-1)[2] !== dockZ) {
         const b = sections.at(-1);
         tri(b.left, b.right, b.floorLeft); tri(b.right, b.floorRight, b.floorLeft);
       }
@@ -341,7 +346,7 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     }
   }
   const thresholdRoad = new THREE.BufferGeometry();
-  thresholdRoad.setAttribute('position', new THREE.Float32BufferAttribute(thresholdRoadVertices(REGIONS.threshold), 3));
+  thresholdRoad.setAttribute('position', new THREE.Float32BufferAttribute(thresholdRoadVertices(REGIONS.threshold, REGIONS.acheron), 3));
   thresholdRoad.computeVertexNormals();
   mesh(staticTerrain, thresholdRoad, M.pale);
   path([[-76, 3.48, 35], [-63, 3.48, 31], [-38, 3.48, 28]], 8, M.pale);
