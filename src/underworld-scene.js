@@ -561,11 +561,13 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     box(s, 8.8, 0.19, 4.1, M.light, 0, floor + 5.22, -0.15);
     for (let x = -3.6; x <= 3.6; x += 0.8) box(s, 0.15, 0.39, 0.08, M.shade, x, floor + 4.83, 1.8);
     for (const side of [-1, 1]) {
-      box(s, 2.4, 2.4, 1.25, M.dark, side * 5.2, 1.4, -0.7);
+      // Ground the flanking pedestals without moving their caps or narrowing the gate.
+      box(s, 2.4, 2.61, 1.25, M.dark, side * 5.2, 1.295, -0.7);
       box(s, 2.65, 0.2, 1.5, M.stone, side * 5.2, 2.69, -0.7);
       box(s, 0.34, 4.0, 2.7, M.wood, side * 2.55, floor + 2.0, -1.7, [0, side * 0.38, 0]);
       box(s, 0.08, 3.5, 0.14, M.redDark, side * 2.74, floor + 2.0, -0.4);
-      torch(s, a, side * 4.2, floor, 2.2, side * 1.9);
+      // Keep the full torch foot inside the upper landing's front edge.
+      torch(s, a, side * 4.2, floor, 2.1, side * 1.9);
     }
     // Keep all four paws on the upper landing, not beyond its front edge.
     const dog = new THREE.Group(); dog.position.set(0.35, floor, 1.2); a.add(dog); dog.name = 'three-headed-cerberus';
