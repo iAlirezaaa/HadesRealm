@@ -346,6 +346,10 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
       const top = 0.15 + i * 0.09, bottom = -0.01;
       box(s, 3.3, top - bottom, 0.65, i % 2 ? M.stone : M.pale, 0, (top + bottom) / 2, 2.6 - i * 0.65);
     }
+    // Ground the existing torch stems without changing their flames or phases.
+    for (const side of [-1, 1]) {
+      box(s, 0.56, 0.13, 0.56, M.stone, side * 2.35, 0.055, 1.1);
+    }
     torch(s, a, -2.35, 0.1, 1.1, 0.4); torch(s, a, 2.35, 0.1, 1.1, 2.1);
   });
 
