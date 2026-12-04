@@ -60,7 +60,24 @@ export function preparePopulationRoute(route) {
     if (i === points.length - 1) return normals.at(-1);
     return [(normals[i - 1][0] + normals[i][0]) / 2, (normals[i - 1][1] + normals[i][1]) / 2];
   });
-  return { ...route, points, width, cumulative, laneNormals, length: cumulative.at(-1), speed: Math.max(0, finite(route.speed ?? 0.5, `Route ${route.id} speed`)) };
+  // Unwrap segment bearings once, so turns take the short arc even across ±π.
+  const headings = normals.map(([nx, nz]) => Math.atan2(-nz, nx));
+  for (let i = 1; i < headings.length; i++) {
+    const delta = headings[i] - headings[i - 1];
+    headings[i] = headings[i - 1] + Math.atan2(Math.sin(delta), Math.cos(delta));
+  }
+  const jointWindows = cumulative.map((d, i) => {
+    if (i === 0 || i === cumulative.length - 1) return 0;
+    return Math.min(1.2, (d - cumulative[i - 1]) / 4, (cumulative[i + 1] - d) / 4);
+  });
+  const turnStart = Math.min(.9, cumulative[1] / 4);
+  const turnEnd = Math.min(.9, (cumulative.at(-1) - cumulative.at(-2)) / 4);
+  return { ...route, points, width, cumulative, laneNormals, headings, jointWindows, turnStart, turnEnd, length: cumulative.at(-1), speed: Math.max(0, finite(route.speed ?? 0.5, `Route ${route.id} speed`)) };
+}
+
+function smoothUnit(t) {
+  const u = Math.max(0, Math.min(1, t));
+  return u * u * (3 - 2 * u);
 }
 
 // Open processions walk back along the same supported ground at their endpoint.
@@ -81,7 +98,28 @@ export function sampleProcession(route, distance, lateral = 0, out = {}) {
   out.x = a[0] + dx * part + nx * lateral;
   out.y = a[1] + (b[1] - a[1]) * part;
   out.z = a[2] + dz * part + nz * lateral;
-  out.heading = Math.atan2(dx, dz) + (forward ? 0 : Math.PI);
+  // Blend bearings only near joints, preserving the straight-segment facing.
+  const start = route.cumulative[segment - 1], end = route.cumulative[segment];
+  const w0 = route.jointWindows[segment - 1], w1 = route.jointWindows[segment];
+  let heading = route.headings[segment - 1];
+  if (w0 && travel - start < w0) {
+    const prev = route.headings[segment - 2];
+    heading = prev + (heading - prev) * smoothUnit(.5 + (travel - start) / (2 * w0));
+  } else if (w1 && end - travel < w1) {
+    const next = route.headings[segment];
+    heading += (next - heading) * smoothUnit(.5 - (end - travel) / (2 * w1));
+  }
+  // Turn on the existing path near each reflection; no extra state or position
+  // changes. The period seam differs by 2π, the same physical orientation.
+  let turn = forward ? 0 : Math.PI;
+  if (Math.abs(wrapped - route.length) < route.turnEnd) {
+    turn = Math.PI * smoothUnit((wrapped - route.length + route.turnEnd) / (2 * route.turnEnd));
+  } else if (wrapped < route.turnStart) {
+    turn = Math.PI * (smoothUnit((wrapped + route.turnStart) / (2 * route.turnStart)) - 1);
+  } else if (wrapped > period - route.turnStart) {
+    turn = Math.PI * (1 + smoothUnit((wrapped - period + route.turnStart) / (2 * route.turnStart)));
+  }
+  out.heading = heading + turn;
   return out;
 }
 
