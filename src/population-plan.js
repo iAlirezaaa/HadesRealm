@@ -154,11 +154,13 @@ export function createPopulationPlan({ districts = [], routes = [], total = POPU
     distribution.push({ id: district.id, kind: 'district', count });
     for (let i = 0; i < count; i++) {
       const record = makeRecord(district.id, i);
-      let placed = false;
+      let placed = false, retryRandom;
       for (let attempt = 0; attempt < 40; attempt++) {
-        const fraction = attempt ? random() : (i + 0.35 + random() * 0.3) / Math.max(1, count);
+        // Rejected placements must not shift the seeded population in other districts.
+        const candidateRandom = attempt ? (retryRandom ??= randomSequence(seed ^ Math.imul(definitionIndex + 1, 0x9e3779b1) ^ Math.imul(i + 1, 0x85ebca6b))) : random;
+        const fraction = attempt ? candidateRandom() : (i + 0.35 + candidateRandom() * 0.3) / Math.max(1, count);
         const radius = Math.sqrt(minimum * minimum + fraction * (1 - minimum * minimum));
-        const angle = i * GOLDEN_ANGLE + (random() - 0.5) * 0.38 + attempt * 1.7;
+        const angle = i * GOLDEN_ANGLE + (candidateRandom() - 0.5) * 0.38 + attempt * 1.7;
         record.x = x + Math.cos(angle) * radiusX * radius;
         record.y = y;
         record.z = z + Math.sin(angle) * radiusZ * radius;
