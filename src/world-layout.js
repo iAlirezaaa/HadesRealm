@@ -58,7 +58,8 @@ export const PROCESSION_ROUTES = Object.freeze([
 ]);
 export const CROWD_DISTRICTS = Object.freeze([
   { id: 'asphodel-shades', x: -106, z: -39, y: 3.55, radiusX: 54, radiusZ: 28, count: 1650 },
-  { id: 'asphodel-north', x: -82, z: -84, y: 3.55, radiusX: 33, radiusZ: 17, count: 540 },
+  // Keep the northern shades east of the authored Orpheus court footprint.
+  { id: 'asphodel-north', x: -82, z: -84, y: 3.55, radiusX: 30, radiusZ: 17, count: 540 },
   { id: 'court-gathering', x: 43, z: 24, y: 3.55, radiusX: 30, radiusZ: 17, count: 650 },
   { id: 'arrival-shore', x: -175, z: 115, y: 0.75, radiusX: 28, radiusZ: 17, count: 330 },
 ]);
