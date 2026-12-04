@@ -548,9 +548,11 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
       for (let i = 0; i < 5; i++) {
         const x = side * (6.2 + i * 1.8);
         column(s, x, -2.1, 0.2, 4.2, 0.31);
-        box(s, 1.85, 0.36, 2.6, M.stone, x, 4.55, -2.1);
-        box(s, 1.85, 0.23, 3.5, M.rock, x, 0.12, -2.1);
       }
+      // Continuous colonnade beams and plinths replace overlapping blocks.
+      // Preserve the outer profile and seat the plinth slightly in the floor.
+      box(s, 9.05, 0.36, 2.6, M.stone, side * 9.8, 4.55, -2.1);
+      box(s, 9.05, 0.245, 3.5, M.rock, side * 9.8, 0.1125, -2.1);
       box(s, 1.8, 6.3, 3.1, M.rock, side * 14.3, 3.15, -2.1);
       box(s, 2.2, 0.3, 3.5, M.bone, side * 14.3, 6.45, -2.1);
     }
