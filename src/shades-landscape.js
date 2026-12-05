@@ -374,7 +374,8 @@ export function createShadesLandscape({ parent, webgl = true } = {}) {
   }
   for (const [x,z,rotation] of [[-197,-5,.7],[-200,-3,-.3],[-205,1,.5],[-190,-11,-.5]]) shade(grove,'Grove-silent-shade',x,z,rotation);
   const waterMotion = moving('grove-water-and-reeds');
-  waterMotion.position.set(-221,3.49,8);
+  // Keep the entire horizontal ripple sweep inside the mitered inlet.
+  waterMotion.position.set(-218,3.49,8);
   for (let i = 0; i < 5; i++) {
     const ripple = box(waterMotion, 1.3 + i*.35, .015, .045, M.waterLine, -.8 + i*.11, .02, -1.8 + i*.8);
     updates.push(time=>{ripple.position.x=-.8+i*.11+Math.sin(time*.46+i)*.3;});
