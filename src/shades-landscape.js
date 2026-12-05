@@ -96,7 +96,7 @@ export function createShadesLandscape({ parent, webgl = true } = {}) {
   }
   // Bare paths are a single shallow surface. No stacked or buried slabs can
   // alternate in the SVG painter; individual segments are at most four units.
-  function path(p, points, width, y = 3.43, material = M.path) {
+  function path(p, points, width, y = 3.43, material = M.path, ends = {}) {
     const vertices = [];
     // Share one mitered cross-section at each bend instead of leaving
     // triangular gaps and coplanar overlaps between independent strips.
@@ -112,6 +112,8 @@ export function createShadesLandscape({ parent, webgl = true } = {}) {
       const factor = width / 2 / Math.max(0.5, 1 + dot);
       return [(prev[0] + next[0]) * factor, (prev[1] + next[1]) * factor];
     });
+    if (ends.start) offsets[0] = ends.start;
+    if (ends.end) offsets[offsets.length - 1] = ends.end;
     for (let i = 1; i < points.length; i++) {
       const [ax, az] = points[i - 1], [bx, bz] = points[i];
       const dx = bx - ax, dz = bz - az, length = Math.hypot(dx, dz), steps = Math.ceil(length / 4);
@@ -129,6 +131,19 @@ export function createShadesLandscape({ parent, webgl = true } = {}) {
     const geometry = own(new THREE.BufferGeometry());
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
     geometry.computeVertexNormals(); mesh(p, geometry, material);
+  }
+  // Shared cross-section for separately batched ribbons of different widths.
+  // Solve both signed normal projections to preserve the full widths.
+  function ribbonJunction(a, b, c, incomingWidth, outgoingWidth) {
+    const normal = (p, q) => {
+      const dx = q[0] - p[0], dz = q[1] - p[1], length = Math.hypot(dx, dz);
+      return [-dz / length, dx / length];
+    };
+    const n = normal(a, b), m = normal(b, c);
+    const det = n[0] * m[1] - n[1] * m[0];
+    if (Math.abs(det) < .000001) throw new Error('Ribbon junction requires a nonparallel authored bend');
+    return [(incomingWidth * m[1] - outgoingWidth * n[1]) / (2 * det),
+      (n[0] * outgoingWidth - m[0] * incomingWidth) / (2 * det)];
   }
   function distanceToPath(x, z, points) {
     let distance = Infinity;
@@ -177,7 +192,9 @@ export function createShadesLandscape({ parent, webgl = true } = {}) {
   const meadow = group('asphodel-native-meadow'), meadowPaths = group('asphodel-bare-paths');
   const westPath = [[-34, -24], [-58, -38], [-77, -48], [-98, -43], [-121, -34], [-146, -30], [-170, -17], [-187, -10]];
   const northPath = [[-77, -48], [-84, -61], [-84, -76], [-95, -91], [-106, -101]];
-  path(meadowPaths, westPath, 3.5);
+  const grovePath = [[-187, -10], [-195, -9], [-201, -5], [-208, 3], [-218, 8]];
+  const groveJoin = ribbonJunction(westPath.at(-2), westPath.at(-1), grovePath[1], 3.5, 3.6);
+  path(meadowPaths, westPath, 3.5, 3.43, M.path, {end: groveJoin});
   path(meadowPaths, northPath, 2.6, 3.435, M.soil);
   const rnd = randomGenerator(0x41535048);
   const meadowClear = (x, z) => (
@@ -247,9 +264,8 @@ export function createShadesLandscape({ parent, webgl = true } = {}) {
   for (const [x, z] of [[-71,-53],[-69,-56],[-89,-51]]) shade(meadow, 'Meadow-silent-shade', x, z, -.5);
 
   const grove = group('persephone-grove-native-trees'), grovePaths = group('persephone-grove-shore');
-  const grovePath = [[-187, -10], [-195, -9], [-201, -5], [-208, 3], [-218, 8]];
   const poplarAisle = [[-201, -5], [-202, -16], [-199, -28], [-201, -37]];
-  path(grovePaths, grovePath, 3.6);
+  path(grovePaths, grovePath, 3.6, 3.43, M.path, {start: groveJoin});
   path(grovePaths, poplarAisle, 2.7, 3.435, M.soil);
   // A quiet inlet beside the grove. It is an authored edge of water, not a
   // claim that this patch is the full cosmic Oceanus or the Charon crossing.

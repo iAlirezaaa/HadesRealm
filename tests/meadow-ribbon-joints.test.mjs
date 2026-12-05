@@ -11,7 +11,7 @@ function authoredPaths(){
     return {name,points:JSON.parse(points[1]),width:Number(call[1]),y:Number(call[2]||3.43)};
   });
 }
-function verticesFor({points,width,y}){
+function verticesFor({name}){
   const start=source.indexOf('  function path('),end=source.indexOf('  function distanceToPath(');
   assert.ok(start>=0&&end>start);
   let vertices;
@@ -20,8 +20,13 @@ function verticesFor({points,width,y}){
     BufferGeometry:class{setAttribute(name,value){assert.equal(name,'position');vertices=value.array;}computeVertexNormals(){}},
     Float32BufferAttribute:class{constructor(values,size){assert.equal(size,3);this.array=Float32Array.from(values);}}
   };
-  const path=new Function('THREE','M','own','mesh',source.slice(start,end)+String.fromCharCode(10)+'return path;')(THREE,{path:1},g=>g,()=>{});
-  path({},points,width,y);
+  // Evaluate the actual authored invocation and any shared endpoint declaration.
+  const declarations=names.map(name=>source.match(new RegExp('const '+name+' = (\\[\\[.*?\\]\\]);'))[0]).join('\n');
+  const join=source.match(/const groveJoin = [^;]+;/)?.[0]||'';
+  const call=source.match(new RegExp('^  path\\(\\w+, '+name+', .*\\);$','m'))[0];
+  new Function('THREE','M','own','mesh','meadowPaths','grovePaths',
+    source.slice(start,end)+'\n'+declarations+'\n'+join+'\n'+call)(
+    THREE,{path:1,soil:2,water:3},g=>g,()=>{},{},{});
   return vertices;
 }
 test('Five meadow and grove ribbons share exact Float32 edges at every subdivision and bend',()=>{
@@ -54,4 +59,13 @@ test('Meadow and grove ribbons retain width, level, subdivision count and upward
     }
     assert.equal(cursor,v.length);
   }
+});
+
+test('West Asphodel and Persephone grove share the full cross-section without changing either width',()=>{
+  const paths=authoredPaths(), west=verticesFor(paths.find(p=>p.name==='westPath'));
+  const grove=verticesFor(paths.find(p=>p.name==='grovePath'));
+  assert.deepEqual([...west.slice(-15,-12)],[...grove.slice(0,3)],'left shared endpoint');
+  assert.deepEqual([...west.slice(-3)],[...grove.slice(6,9)],'right shared endpoint');
+  assert.equal(paths.find(p=>p.name==='westPath').width,3.5);
+  assert.equal(paths.find(p=>p.name==='grovePath').width,3.6);
 });
