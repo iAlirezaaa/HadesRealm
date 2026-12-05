@@ -682,15 +682,33 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     dog.position.y = floor - pawBottom - 0.005;
     const heads = [];
     for (const side of [-1, 0, 1]) {
-      const head = new THREE.Group(); dog.add(head); head.position.set(side * 0.95, 1.95 + (side ? 0 : 0.28), 0.7 - Math.abs(side) * 0.15); head.rotation.y = side * 0.24;
+      const head = new THREE.Group(); head.name = 'cerberus-head-' + (side + 1); dog.add(head); head.position.set(side * 0.95, 1.95 + (side ? 0 : 0.28), 0.7 - Math.abs(side) * 0.15); head.rotation.y = side * 0.24;
       cylinder(head, 0.39, 0.5, 0.85, M.blackDog, 0, -0.3, -0.15, 6, [0.35, 0, 0]);
-      stone(head, 0.6, M.blackDog, 0, 0.23, 0.11, [0.83, 1.0, 1.12]);
+      const skull = stone(head, 0.6, M.blackDog, 0, 0.23, 0.11, [0.83, 1.0, 1.12]);
       box(head, 0.57, 0.36, 0.65, M.dogEdge, 0, 0.01, 0.7);
       box(head, 0.44, 0.14, 0.08, M.night, 0, 0.12, 1.04);
       box(head, 0.46, 0.055, 0.47, M.night, 0, -0.14, 0.72);
       for (const x of [-0.34, 0.34]) {
         cylinder(head, 0.015, 0.22, 0.56, M.blackDog, x, 0.85, -0.05, 4, [0.05, 0, -x * 0.5]);
-        mesh(head, new THREE.CircleGeometry(0.065, 5), M.eyes, x * 0.8, 0.37, 0.61);
+        // Attach the eye to the actual faceted skull, not a fixed Z plane.
+        // The slightly wider anchor leaves the full five-sided eye inside
+        // one facet; the tiny normal offset avoids coplanar z-fighting.
+        head.updateWorldMatrix(true, true);
+        const eyeRay = new THREE.Raycaster(
+          head.localToWorld(new THREE.Vector3(Math.sign(x) * 0.31, 0.37, 1.5)),
+          new THREE.Vector3(0, 0, -1).transformDirection(head.matrixWorld));
+        const eyeHit = eyeRay.intersectObject(skull, false)[0];
+        const eye = mesh(head, new THREE.CircleGeometry(0.065, 5), M.eyes);
+        if (eyeHit?.face) {
+          const normal = eyeHit.face.normal.clone()
+            .applyMatrix3(new THREE.Matrix3().getNormalMatrix(skull.matrix)).normalize();
+          eye.position.copy(head.worldToLocal(eyeHit.point)).addScaledVector(normal, 0.003);
+          eye.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), normal);
+        } else {
+          // Keep the landmark usable if a future skull model changes shape.
+          // The geometry regression requires that this fallback is never used.
+          eye.position.set(x * 0.8, 0.37, 0.61);
+        }
       }
       batch(head); heads.push({ head, side });
     }
