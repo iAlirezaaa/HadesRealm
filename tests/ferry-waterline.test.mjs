@@ -17,7 +17,7 @@ function fixture(webgl) {
   const run=new Function('scope','const {'+Object.keys(scope).join(',')+'}=scope;\n'+palette+'\n'
     +block('  function mat(','  const world =')
     +block('  const boat = new THREE.Group();','  const shadeMaterial =')
-    +"\nreturn {boat,oar,updateFerry,crossingStart,crossingEnd,hull:boat.children.find(o=>o.isMesh&&o.material===M.wood)};");
+    +"\nreturn {boat,oar,updateFerry,crossingStart,crossingEnd,blade:oar.children.find(o=>o.isMesh&&o.material===M.stone),hull:boat.children.find(o=>o.isMesh&&o.material===M.wood)};");
   const result=run(scope);
   assert.ok(result.hull,'actual batched hull');
   return {...result,dispose(){scene.traverse(o=>o.geometry?.dispose());materials.forEach(m=>m.dispose());}};
@@ -118,6 +118,39 @@ for(const webgl of [true,false])test('The complete ferry swept volume stays clea
       boat.updateMatrixWorld(true);
       const swept=new THREE.Box3().setFromObject(boat,true);
       assert.ok(swept.min.x>nearMax+.1&&swept.max.x<farMin-.1,'actual transformed meshes remain clear: '+stamp);
+    }
+  }finally{env.dispose();}
+});
+
+
+// Verify the actual batched blade through wet power strokes and dry recovery.
+for(const webgl of [true,false])test('Charon blade enters water and recovers in both directions ('+(webgl?'WebGL':'SVG')+')',()=>{
+  const env=fixture(webgl);
+  try{
+    const {boat,blade,updateFerry}=env;
+    assert.ok(blade,'actual batched blade');
+    const points=blade.geometry.getAttribute('position');
+    assert.ok(points.count>0);
+    const counts={outbound:{wet:0,dry:0},returning:{wet:0,dry:0}};
+    for(const day of [-1,0,1])for(let tick=0;tick<5400;tick++){
+      const stamp=base+day*86400000+tick*100;
+      updateFerry(stamp);boat.updateMatrixWorld(true);
+      let low=Infinity;
+      for(let i=0;i<points.count;i++){
+        const p=blade.localToWorld(new THREE.Vector3().fromBufferAttribute(points,i));
+        low=Math.min(low,p.y-acheronSurfaceY(p.x));
+        assert.ok(Math.abs(p.z-riverCenterZ(p.x))<acheronHalfWidth(p.x),'blade stays between banks');
+      }
+      assert.ok(Number.isFinite(low)&&low>-.7,'bounded blade immersion: '+stamp+' '+low);
+      const state=ferryPose(stamp).state;
+      if(counts[state]){
+        if(low<-.03)counts[state].wet++;
+        if(low>.05)counts[state].dry++;
+      }else assert.ok(low>.05,'blade lifted at either dock');
+    }
+    for(const [state,count] of Object.entries(counts)){
+      assert.ok(count.wet>100,state+' has repeated wet strokes');
+      assert.ok(count.dry>100,state+' has repeated dry recovery');
     }
   }finally{env.dispose();}
 });

@@ -541,7 +541,11 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     const pose=ferryPose(stamp),time=ambientSeconds(stamp);
     boat.position.lerpVectors(crossingStart, crossingEnd, pose.travel); boat.position.y += Math.sin(time * 1.15) * 0.055;
     boat.rotation.set(Math.sin(time * 0.8) * 0.02, crossingYaw+pose.turn, Math.sin(time * 0.93) * 0.035);
-    oar.rotation.y = Math.sin(time * 1.7) * 0.35 * pose.stroke; oar.rotation.x = Math.sin(time * 1.7 + 0.4) * 0.15 * pose.stroke;
+    // Dip the blade during the positive yaw sweep; lift it on recovery.
+    // The UTC travel envelope returns both rotations to zero at the docks.
+    const strokePhase = time * 1.7;
+    oar.rotation.y = Math.sin(strokePhase) * 0.35 * pose.stroke;
+    oar.rotation.x = (0.28 + 0.32 * Math.cos(strokePhase)) * pose.stroke;
   }
 
   const shadeMaterial = mat('#d2c5b2', { transparent: true, opacity: 0.79, side: THREE.DoubleSide });
