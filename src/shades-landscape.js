@@ -278,13 +278,22 @@ export function createShadesLandscape({ parent, webgl = true } = {}) {
     counts.poplars++;
     const tree = group('Grove-poplar-' + counts.poplars, grove); tree.position.set(x, 3.4, z);
     const topX = lean * height;
-    beam(tree, [0, 0, 0], [topX, height * .76, .35], .63, M.silver, true);
+    const trunk = beam(tree, [0, 0, 0], [topX, height * .76, .35], .63, M.silver, true);
     for (const side of [-1,1]) {
       beam(tree, [0, height * .34, .06], [topX + side * 2.05, height * .68, -.2], .24, M.bark, true);
       beam(tree, [0, .35, 0], [side * 2.15, .05, side * .8], .25, M.bark, true);
     }
     // Silver bark scars are grouped into a few broad patches, not surface noise.
-    for (let i = 0; i < 3; i++) box(tree, .24, .12, .075, M.bark, -.1, 3.5 + i * 3.1, .54);
+    // Attach each scar to the actual tapered hexagonal trunk, not a fixed
+    // tree-space Z plane. Its centre straddles the front-left face.
+    const face = -Math.PI / 6;
+    for (let i = 0; i < 3; i++) {
+      const t = (3.5 + i * 3.1) / trunk.scale.y;
+      const apothem = (1 - .63 * t) * Math.cos(Math.PI / 6);
+      const scar = box(trunk, .24 / trunk.scale.x, .12 / trunk.scale.y, .075 / trunk.scale.z,
+        M.bark, Math.sin(face) * apothem, t - .5, Math.cos(face) * apothem);
+      scar.rotation.y = face;
+    }
     for (let layer = 0; layer < 4; layer++) {
       const y = height * (.47 + layer * .135), r = layer === 3 ? 1.55 : 2.5 - layer * .17;
       rock(tree, topX * y / height + Math.sin(layer + x) * .4, y, Math.cos(layer + z) * .3, [r, height * .17, r * .74], layer % 3 ? M.leaf : M.leafLight);
