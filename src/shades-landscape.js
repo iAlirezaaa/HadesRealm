@@ -256,18 +256,32 @@ export function createShadesLandscape({ parent, webgl = true } = {}) {
     guideArm.rotation.z = -.12 + Math.sin(time * .42) * .09;
     hermes.rotation.y = -.46 + Math.sin(time * .19) * .04;
   });
+  // Keep the upper robe and listening gesture unchanged, but anchor the
+  // hem to the mainland reference floor (3.4). The tiny embedding margin
+  // avoids a visible gap after Float32 batching.
+  function groundShadeRobe(person, robe) {
+    const bottom = (3.395 - person.position.y) / person.scale.y;
+    const top = 1.27;
+    robe.position.y = (top + bottom) / 2;
+    robe.scale.y = top - bottom;
+  }
   function shade(container, name, x, z, facing = 0, height = 1.7) {
     const person = group(name, container); person.position.set(x, 3.55, z); person.rotation.y = facing;
     person.scale.setScalar(height / 1.7);
-    mesh(person, G.robe, M.shade, 0, .66, 0, [.45, 1.22, .39]);
+    const robe = mesh(person, G.robe, M.shade, 0, .66, 0, [.45, 1.22, .39]);
+    groundShadeRobe(person, robe);
     rock(person, 0, 1.47, 0, [.18, .24, .18], M.bone);
     for (const side of [-1, 1]) beam(person, [side * .21, 1.12, 0], [side * .31, .53, .13], .065, M.shade);
-    counts.authoredShades++; return person;
+    counts.authoredShades++; return {person, robe};
   }
   for (const [i, x, z, facing] of [[0,-80,-44,.75],[1,-83,-42,1.1],[2,-85,-46,.6]]) {
     const walker = moving('asphodel-near-shade-' + i);
-    const person = shade(walker, 'Shade-listening-' + i, x, z, facing, 1.65 + i * .06);
-    updates.push(time => { person.position.y = 3.55 + Math.sin(time * .51 + i * 2) * .055; person.rotation.y = facing + Math.sin(time * .28 + i) * .08; });
+    const {person, robe} = shade(walker, 'Shade-listening-' + i, x, z, facing, 1.65 + i * .06);
+    updates.push(time => {
+      person.position.y = 3.55 + Math.sin(time * .51 + i * 2) * .055;
+      person.rotation.y = facing + Math.sin(time * .28 + i) * .08;
+      groundShadeRobe(person, robe);
+    });
   }
   for (const [x, z] of [[-71,-53],[-69,-56],[-89,-51]]) shade(meadow, 'Meadow-silent-shade', x, z, -.5);
 
