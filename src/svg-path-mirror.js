@@ -37,13 +37,19 @@ export function syncSvgPaths(source, target) {
       continue;
     }
     stats.reused++;
-    for (const attr of Array.from(to.attributes)) {
+    // NamedNodeMap is live; reverse traversal permits removals without a
+    // temporary attribute array per retained SVG path.
+    const previousAttributes = to.attributes;
+    for (let j = previousAttributes.length - 1; j >= 0; j--) {
+      const attr = previousAttributes[j];
       if (!from.hasAttributeNS(attr.namespaceURI, attr.localName)) {
         to.removeAttributeNS(attr.namespaceURI, attr.localName);
         stats.attributeWrites++;
       }
     }
-    for (const attr of from.attributes) {
+    const nextAttributes = from.attributes;
+    for (let j = 0; j < nextAttributes.length; j++) {
+      const attr = nextAttributes[j];
       if (to.getAttributeNS(attr.namespaceURI, attr.localName) !== attr.value) {
         to.setAttributeNS(attr.namespaceURI, attr.name, attr.value);
         stats.attributeWrites++;

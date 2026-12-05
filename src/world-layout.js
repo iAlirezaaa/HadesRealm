@@ -46,15 +46,26 @@ export const REGIONS = Object.freeze({
 // These public routes also constrain the crowd simulation to existing ground.
 export const PROCESSION_ROUTES = Object.freeze([
   { id: 'entrance-procession', points: [[-164, 0.7, 137], [-145, 0.7, 128], [-130, 0.7, 120]], width: 8, count: 160, speed: 0.7 },
-  { id: 'waiting-shore', points: [[-170, 0.7, 99], [-143, 0.7, 90], [-120, 0.7, 79], [-105, 0.7, 76]], width: 8, count: 330, speed: 0.52 },
-  { id: 'crossing-to-gate', points: [[-77, 3.5, 34], [-65, 3.5, 30], [-53, 3.5, 28]], width: 7, count: 180, speed: 0.61 },
-  { id: 'sacred-way', points: [[-29, 3.5, 16], [-13, 3.5, 9], [2, 3.5, 2], [18, 3.5, 1]], width: 10, count: 330, speed: 0.6 },
-  { id: 'asphodel-walk', points: [[1, 3.5, -14], [-25, 3.5, -19], [-51, 3.5, -34], [-72, 3.5, -49]], width: 9, count: 380, speed: 0.38 },
-  { id: 'court-procession', points: [[58, 3.5, 29], [51, 3.5, 15], [45, 3.5, 5], [37, 3.5, 1]], width: 9, count: 250, speed: 0.49 },
+  // Keep the waiting souls south of the Acheron portico's plinth and columns.
+  { id: 'waiting-shore', points: [[-170, 0.7, 99], [-143, 0.7, 90], [-120, 0.7, 86], [-105, 0.7, 85]], width: 8, count: 330, speed: 0.52 },
+  // Keep the procession on the approach, clear of the raised gate stairs and side plinth.
+  { id: 'crossing-to-gate', points: [[-77, 3.5, 34], [-65, 3.5, 32], [-56, 3.5, 32]], width: 7, count: 180, speed: 0.61 },
+  // Align the crowd with the column aisle; preserve width, endpoints and count.
+  { id: 'sacred-way', points: [[-29, 3.5, 16], [-13, 3.5, 11], [2, 3.5, 5.7], [18, 3.5, 1]], width: 10, count: 330, speed: 0.6 },
+  // Start west of the court's outer plinths rather than inside the masonry.
+  { id: 'asphodel-walk', points: [[-11, 3.5, -14], [-25, 3.5, -19], [-51, 3.5, -34], [-72, 3.5, -49]], width: 9, count: 380, speed: 0.38 },
+  // Turn before the raised court stairs and side plinths.
+  { id: 'court-procession', points: [[58, 3.5, 29], [51, 3.5, 15], [45, 3.5, 8], [41, 3.5, 5]], width: 9, count: 250, speed: 0.49 },
 ]);
 export const CROWD_DISTRICTS = Object.freeze([
-  { id: 'asphodel-shades', x: -106, z: -39, y: 3.55, radiusX: 54, radiusZ: 28, count: 1650 },
-  { id: 'asphodel-north', x: -82, z: -84, y: 3.55, radiusX: 33, radiusZ: 17, count: 540 },
+  // Reserve the authored Hermes guide (including his gesturing arm) and six
+  // nearby shades in shades-landscape.js; these are stationary scene actors.
+  { id: 'asphodel-shades', x: -106, z: -39, y: 3.55, radiusX: 54, radiusZ: 28, count: 1650, exclusions: [
+    { x: -77, z: -48, radius: 2.2 },
+    ...[[-80,-44],[-83,-42],[-85,-46],[-71,-53],[-69,-56],[-89,-51]].map(([x,z]) => ({ x, z, radius: 1.05 })),
+  ] },
+  // Keep the northern shades east of the authored Orpheus court footprint.
+  { id: 'asphodel-north', x: -82, z: -84, y: 3.55, radiusX: 30, radiusZ: 17, count: 540 },
   { id: 'court-gathering', x: 43, z: 24, y: 3.55, radiusX: 30, radiusZ: 17, count: 650 },
   { id: 'arrival-shore', x: -175, z: 115, y: 0.75, radiusX: 28, radiusZ: 17, count: 330 },
 ]);

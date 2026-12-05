@@ -9,6 +9,8 @@ import { createWorldFlight, sampleWorldFlight } from './world-flight.js';
 
 import { REGIONS, WORLD_BOUNDS, WORLD_METRICS, RIVER, riverCenterZ, PROCESSION_ROUTES, CROWD_DISTRICTS } from './world-layout.js';
 import { createUnderworldPopulation } from './underworld-population.js';
+import { createLivingClock, ambientSeconds, ferryPose } from './living-clock.js';
+import { createLivingCreatures } from './living-creatures.js';
 import { createSovereignArchitecture } from './underworld-architecture.js';
 import { createMythScenes } from './myth-scenes.js';
 import { fitPersephoneShot, fitAuthoredMythShot, fitOrpheusShot, fitSisyphusShot, largestHudFreeRect, regionHudFrame } from './myth-framing.js';
@@ -49,6 +51,8 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   let width = 1, height = 1, frame = 0, destroyed = false, initialized = false, ready = false, paused = false;
   let dirty = true, updatingFrame = false, lastStaticFrame = -Infinity, lastMovingFrame = -Infinity, lastTick = null, elapsed = 1.5;
   let selected = null, focused = null, hovered = null, framingMode = null, renderMilliseconds = 0, navigationMode = 'pan', cameraView = 'arrival';
+  const livingClock = createLivingClock();
+  let livingStamp = livingClock.read(false);
   let mythView = null, regionViewIndex = null;
   let lastNarrativeNotice = -Infinity, lastNarrativeKey = '';
   const passageState = createPassageState();
@@ -254,16 +258,115 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     const object = stone(staticTerrain, radius, i % 3 ? M.rock : M.shade, x, 0.3, riverZ(x) + side * (16.2 + random() * 1.3), [1.6, 1.1, 1.0]);
     object.rotation.y = random() * Math.PI;
   }
-  function path(points, pathWidth = 4, material = M.stone, dashed = false) {
+  // Replace overlapping entrance paving with continuous, grounded approaches.
+  // The solid stair itself owns the intervening walking surface.
+  function thresholdRoadVertices(entry, dock) {
+    const front = entry.z + (2.6 + .65 / 2) * entry.scale;
+    const rear = entry.z + (2.6 - 4 * .65 - .65 / 2) * entry.scale;
+    const low = entry.y + .15 * entry.scale;
+    const high = entry.y + (.15 + 4 * .09) * entry.scale;
+    const bottom = entry.y - .01, half = 7.4 / 2;
+    // Enter the near landing through the bay between the portico columns.
+    // Use the stone shore threshold's outer face, not the raised timber deck.
+    const dockX = dock.x - 13 - 1.4, dockZ = dock.z + 16 + 3.8 + .6;
+    const dockTop = dock.y + 1.9 - .08 + .15;
+    const runs = [
+      [[entry.x, .68, 117], [entry.x, low, front]],
+      [[entry.x, high, rear], [-128, .73, 91], [-110, .73, dockZ + 5.6], [dockX, .73, dockZ + 5.6], [dockX, dockTop, dockZ]]
+    ];
+    const vertices = [];
+    const tri = (a, b, c) => vertices.push(...a, ...b, ...c);
+    for (const points of runs) {
+      const sections = points.map((p, i) => {
+        const a = points[Math.max(0, i - 1)], b = points[Math.min(points.length - 1, i + 1)];
+        // At the stair seam the cross-section must be parallel to its edge.
+        const stairSeam = p[2] === front || p[2] === rear;
+        const dx = stairSeam ? 0 : b[0] - a[0], dz = b[2] - a[2];
+        const width = i >= 3 ? .9 : half;
+        const length = Math.hypot(dx, dz), ox = dz / length * width, oz = -dx / length * width;
+        const left = [p[0] + ox, p[1], p[2] + oz], right = [p[0] - ox, p[1], p[2] - oz];
+        return {left, right, floorLeft: [left[0], bottom, left[2]], floorRight: [right[0], bottom, right[2]]};
+      });
+      for (let i = 1; i < sections.length; i++) {
+        const a = sections[i - 1], b = sections[i];
+        tri(a.left, a.right, b.left); tri(a.right, b.right, b.left);
+        tri(a.left, b.left, a.floorLeft); tri(b.left, b.floorLeft, a.floorLeft);
+        tri(a.right, a.floorRight, b.right); tri(b.right, a.floorRight, b.floorRight);
+      }
+      // Close exposed ends only: stair and dock threshold faces close the seams.
+      if (points[0][2] !== rear) {
+        const a = sections[0];
+        tri(a.left, a.floorLeft, a.right); tri(a.right, a.floorLeft, a.floorRight);
+      }
+      if (points.at(-1)[2] !== front && points.at(-1)[2] !== dockZ) {
+        const b = sections.at(-1);
+        tri(b.left, b.right, b.floorLeft); tri(b.right, b.floorRight, b.floorLeft);
+      }
+    }
+    return vertices;
+  }
+  // Solid mainland roads use one continuous deck and grounded sides.
+  // Keep the original spline, width and visible top; dashed trail markers
+  // intentionally retain their separate meshes.
+  function groundedMainlandRoadVertices(curve, count, pathWidth) {
+    const half = pathWidth / 2, bottom = 3.39;
+    const sections = Array.from({length: count + 1}, (_, i) => {
+      const p = curve.getPoint(i / count), t = curve.getTangent(i / count);
+      const length = Math.hypot(t.x, t.z);
+      const ox = t.z / length * half, oz = -t.x / length * half;
+      const y = p.y + .05;
+      const left = [p.x + ox, y, p.z + oz], right = [p.x - ox, y, p.z - oz];
+      return {left, right, floorLeft: [left[0], bottom, left[2]], floorRight: [right[0], bottom, right[2]]};
+    });
+    return groundedRoadSectionVertices(sections);
+  }
+  // The far-bank landing has an X-aligned outer edge. Use three authored
+  // sections instead of turning a full-width spline inside that short seam.
+  function northDockRoadVertices(points, pathWidth, shoreWidth) {
+    const sections = points.map((p, i) => {
+      const a = points[Math.max(0, i - 1)], b = points[Math.min(points.length - 1, i + 1)];
+      const dx = i === 0 ? 0 : b[0] - a[0], dz = i === 0 ? -1 : b[2] - a[2];
+      const half = (i === 0 ? shoreWidth : pathWidth) / 2, length = Math.hypot(dx, dz);
+      const ox = dz / length * half, oz = -dx / length * half, y = p[1] + .05;
+      const left = [p[0] + ox, y, p[2] + oz], right = [p[0] - ox, y, p[2] - oz];
+      return {left, right, floorLeft: [left[0], 3.39, left[2]], floorRight: [right[0], 3.39, right[2]]};
+    });
+    return groundedRoadSectionVertices(sections, false);
+  }
+  function groundedRoadSectionVertices(sections, closeStart = true) {
+    const vertices = [], tri = (a, b, c) => vertices.push(...a, ...b, ...c);
+    for (let i = 1; i < sections.length; i++) {
+      const a = sections[i - 1], b = sections[i];
+      tri(a.left, a.right, b.left); tri(a.right, b.right, b.left);
+      tri(a.left, b.left, a.floorLeft); tri(b.left, b.floorLeft, a.floorLeft);
+      tri(a.right, a.floorRight, b.right); tri(b.right, a.floorRight, b.floorRight);
+    }
+    const a = sections[0], b = sections.at(-1);
+    if (closeStart) { tri(a.left, a.floorLeft, a.right); tri(a.right, a.floorLeft, a.floorRight); }
+    tri(b.left, b.right, b.floorLeft); tri(b.right, b.floorRight, b.floorLeft);
+    return vertices;
+  }
+  function path(points, pathWidth = 4, material = M.stone, dashed = false, shoreWidth = null) {
     const curve = new THREE.CatmullRomCurve3(points.map(([x, y, z]) => new THREE.Vector3(x, y, z)));
     const count = Math.max(8, Math.ceil(curve.getLength() / (dashed ? 5.0 : 3.0)));
+    if (!dashed) {
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.Float32BufferAttribute(shoreWidth === null ? groundedMainlandRoadVertices(curve, count, pathWidth) : northDockRoadVertices(points, pathWidth, shoreWidth), 3));
+      geometry.computeVertexNormals();
+      mesh(staticTerrain, geometry, material);
+      return;
+    }
     for (let i = 0; i < count; i++) {
       const point = curve.getPoint(i / count), tangent = curve.getTangent(i / count);
       box(staticTerrain, pathWidth, 0.10, dashed ? 1.2 : 3.4, material, point.x, point.y, point.z, [0, Math.atan2(tangent.x, tangent.z), 0]);
     }
   }
-  path([[-130, 0.68, 117], [-128, 0.68, 91], [-110, 0.68, 77]], 7.4, M.pale);
-  path([[-76, 3.48, 35], [-63, 3.48, 31], [-38, 3.48, 28]], 8, M.pale);
+  const thresholdRoad = new THREE.BufferGeometry();
+  thresholdRoad.setAttribute('position', new THREE.Float32BufferAttribute(thresholdRoadVertices(REGIONS.threshold, REGIONS.acheron), 3));
+  thresholdRoad.computeVertexNormals();
+  mesh(staticTerrain, thresholdRoad, M.pale);
+  // Meet the far dock's actual stone threshold, rather than approaching its side.
+  path([[REGIONS.acheron.x + 11, REGIONS.acheron.y + 4.7 - .08 + .15 - .05, REGIONS.acheron.z - 16 - 3.8 - .6], [-63, 3.48, 31], [-38, 3.48, 28]], 8, M.pale, false, 5.6);
   path([[-38, 3.48, 18], [-10, 3.48, 5], [24, 3.48, -3]], 9, M.pale);
   path([[10, 3.48, -17], [-30, 3.48, -23], [-92, 3.48, -48]], 5.2, M.stone, true);
   path([[-105, 3.48, -62], [-116, 3.48, -80], [-127, 16.1, -101]], 5, M.stone, true);
@@ -284,10 +387,13 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   // human scale along long processional avenues without inventing new myths.
   for (let i = 0; i < 14; i++) {
     const x = -27 + i * 4.1, z = 16 - i * 1.45;
+    const variation = (i % 3) * 0.25;
+    // Keep the capital silhouette; seat the plinth in the mainland and
+    // extend each taller shaft upwards rather than floating its capital.
     for (const side of [-1, 1]) {
-      box(staticTerrain, 1.4, 0.38, 1.4, M.shade, x, 3.6, z + side * 7);
-      cylinder(staticTerrain, 0.33, 0.48, 3.8 + (i % 3) * 0.25, M.stone, x, 5.6, z + side * 7, 6);
-      box(staticTerrain, 1.1, 0.22, 1.1, M.pale, x, 7.61 + (i % 3) * 0.25, z + side * 7);
+      box(staticTerrain, 1.4, 0.40, 1.4, M.shade, x, 3.59, z + side * 7);
+      cylinder(staticTerrain, 0.33, 0.48, 3.81 + variation, M.stone, x, 5.605 + variation / 2, z + side * 7, 6);
+      box(staticTerrain, 1.1, 0.22, 1.1, M.pale, x, 7.61 + variation, z + side * 7);
     }
   }
   for (let i = 0; i < 24; i++) {
@@ -321,7 +427,16 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     cylinder(statics, 0.12, 0.19, 1.1, M.shade, x, y + 0.55, z, 6);
     cylinder(statics, 0.3, 0.14, 0.2, M.dark, x, y + 1.13, z, 6);
     const flame = cylinder(moving, 0.01, 0.2, 0.72, M.ember, x, y + 1.57, z, 5);
-    animations.push((time) => { flame.scale.y = 0.86 + Math.sin(time * 5.2 + phase) * 0.15; flame.rotation.z = Math.sin(time * 2.8 + phase) * 0.09; });
+    // Anchor the base in the bowl while the flame changes height and leans.
+    // A centered scale previously opened a visible gap at the shorter poses.
+    animations.push((time) => {
+      const scale = 0.86 + Math.sin(time * 5.2 + phase) * 0.15;
+      const lean = Math.sin(time * 2.8 + phase) * 0.09;
+      flame.scale.y = scale; flame.rotation.z = lean;
+      const halfHeight = 0.36 * scale;
+      flame.position.x = x - halfHeight * Math.sin(lean);
+      flame.position.y = y + 1.21 + halfHeight * Math.cos(lean);
+    });
   }
   function poplar(parent, x, z, scale = 1, base = 0) {
     cylinder(parent, 0.12 * scale, 0.22 * scale, 2.1 * scale, M.shade, x, base + 1.05 * scale, z, 5);
@@ -336,7 +451,16 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     }
     stone(s, 2.9, M.pale, 0, 5.35, -1.4, [1.6, 0.7, 0.9]);
     box(s, 3.5, 4.8, 0.15, M.void, 0, 2.4, -1.75);
-    for (let i = 0; i < 5; i++) box(s, 3.3, 0.14, 0.65, i % 2 ? M.stone : M.pale, 0, 0.08 + i * 0.09, 2.6 - i * 0.65);
+    // The five arrival treads are solid masonry, not floating slabs.
+    // Preserve the tread tops, widths, colours and run; bury the base slightly.
+    for (let i = 0; i < 5; i++) {
+      const top = 0.15 + i * 0.09, bottom = -0.01;
+      box(s, 3.3, top - bottom, 0.65, i % 2 ? M.stone : M.pale, 0, (top + bottom) / 2, 2.6 - i * 0.65);
+    }
+    // Ground the existing torch stems without changing their flames or phases.
+    for (const side of [-1, 1]) {
+      box(s, 0.56, 0.13, 0.56, M.stone, side * 2.35, 0.055, 1.1);
+    }
     torch(s, a, -2.35, 0.1, 1.1, 0.4); torch(s, a, 2.35, 0.1, 1.1, 2.1);
   });
 
@@ -344,17 +468,38 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   // broad native ribbon rather than a decorative moat around a single city.
   addRegion('acheron', (s) => {
     for (const [x, z, direction, deck] of [[-13, 16, -1, 1.9], [11, -16, 1, 4.7]]) {
-      for (let i = 0; i < 15; i++) box(s, 5.6, 0.2, 0.72, i % 3 ? M.wood : M.woodEdge, x, deck, z + direction * i * 0.68);
-      for (const side of [-1, 1]) for (const step of [0, 3, 6, 9]) cylinder(s, 0.17, 0.24, deck + 3, M.wood, x + side * 2.9, (deck - 3) / 2, z + direction * step, 6);
+      // Leave a 0.02-unit seam between planks instead of overlapping their coplanar tops.
+      for (let i = 0; i < 15; i++) box(s, 5.6, 0.2, 0.66, i % 3 ? M.wood : M.woodEdge, x, deck, z + direction * i * 0.68);
+      // The same piles support the deck and the handrails; their lower ends
+      // stay fixed while their tops meet the centre of the rail.
+      for (const side of [-1, 1]) for (const step of [0, 3, 6, 9]) cylinder(s, 0.17, 0.24, deck + 3 + 0.85, M.wood, x + side * 2.9, (deck - 3 + 0.85) / 2, z + direction * step, 6);
       for (const side of [-1, 1]) box(s, 0.18, 0.2, 10.4, M.woodEdge, x + side * 2.9, deck + 0.85, z + direction * 4.5);
       box(s, 7.2, 0.45, 4, M.stone, x, deck + 0.02, z - direction * 1.3);
+      // Split the 0.345-unit rise from each shore into two walking rises.
+      // The stone threshold overlaps the existing landing and embeds in the bank.
+      box(s, 5.6, 0.30, 1.2, M.stone, x, deck - 0.08, z - direction * 3.8);
       for (let i = 0; i < 6; i++) box(s, 5.2, 0.18, 0.6, M.wood, x, deck - 0.16 - i * 0.35, z + direction * (10.1 + i * 0.52));
+      // Continuous timber joists carry the planks between piles. Two raked
+      // stringers lap into those joists and support all six existing treads.
+      // Keep their X envelope inside the previously cleared dock corridor.
+      const slope = 0.35 / 0.52, angle = Math.atan(slope);
+      const runStart = 9.8, runEnd = 13.0, beamHeight = 0.36;
+      const runMid = (runStart + runEnd) / 2;
+      const topMid = deck - 0.28 - slope * (runMid - 10.1);
+      for (const side of [-1, 1]) {
+        box(s, 0.48, 0.30, 10.18, M.wood, x + side * 2.65, deck - 0.23, z + direction * 4.76);
+        box(s, 0.36, beamHeight, (runEnd - runStart) / Math.cos(angle), M.wood,
+          x + side * 2.35, topMid - beamHeight / 2 * Math.cos(angle),
+          z + direction * (runMid - beamHeight / 2 * Math.sin(angle)), [direction * angle, 0, 0]);
+      }
     }
     // A long Greek portico on the near bank gives the crowd a scale reference.
     for (let i = 0; i < 9; i++) {
-      column(s, -32 + i * 3.2, 21, 1.9, 5.6, 0.38);
-      box(s, 3.25, 0.38, 2.1, M.shade, -32 + i * 3.2, 7.7, 21);
+      // Seat the shaft into the existing plinth, preserving the capital height.
+      column(s, -32 + i * 3.2, 21, 1.83, 5.67, 0.38);
     }
+    // One continuous lintel retains the old silhouette without coplanar overlaps.
+    box(s, 28.85, 0.38, 2.1, M.shade, -19.2, 7.7, 21);
     box(s, 29, 0.25, 5.6, M.rock, -19.3, 1.72, 21);
   });
 
@@ -375,40 +520,101 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   cylinder(boat, 0.26, 0.02, 0.48, M.pale, 0, 1.57, 1.02, 5, [0.15, 0, 0]);
   cylinder(boat, 0.26, 0.36, 0.17, M.dark, 0, 2.16, 0.72, 8);
   box(boat, 0.52, 0.08, 0.2, M.shade, 0, 2.1, 1.0);
-  for (const side of [-1, 1]) cylinder(boat, 0.09, 0.11, 0.65, M.face, side * 0.38, 1.43, 0.95, 5, [0.5, 0, -side * 0.8]);
+  cylinder(boat, 0.09, 0.11, 0.65, M.face, -0.38, 1.43, 0.95, 5, [0.5, 0, 0.8]);
   batch(boat);
   const oar = new THREE.Group(); oar.position.set(0.76, 1.35, 0.85); boat.add(oar);
-  box(oar, 0.09, 0.09, 3.5, M.woodEdge, 0.08, -0.25, 0.5, [0.18, -0.6, -0.15]);
-  box(oar, 0.31, 0.08, 0.65, M.stone, 0.94, -0.48, 1.77, [0.18, -0.6, -0.15]);
+  // The blade lies toward positive local X and Z. Match the shaft's yaw
+  // to that direction so the two solids overlap throughout the oar swing.
+  box(oar, 0.09, 0.09, 3.5, M.woodEdge, 0.08, -0.25, 0.5, [0.18, 0.6, -0.15]);
+  box(oar, 0.31, 0.08, 0.65, M.stone, 0.94, -0.48, 1.77, [0.18, 0.6, -0.15]);
   batch(oar);
-  const crossingStart = new THREE.Vector3(-101, waterY + 0.14, riverZ(-101) + 8.5);
-  const crossingEnd = new THREE.Vector3(-77, waterY + 0.14, riverZ(-77) - 8.5);
+  // Keep the working hand on a fixed point of the moving shaft, even at the
+  // neutral dock pose. Solve in boat-local space so hull yaw/roll cannot break
+  // contact. The other arm remains the original free/balancing arm.
+  const gripOnShaft = new THREE.Vector3(0, 0, -0.9)
+    .applyEuler(new THREE.Euler(0.18, 0.6, -0.15)).add(new THREE.Vector3(0.08, -0.25, 0.5));
+  const gripShoulder = new THREE.Vector3(0.22, 1.53, 0.8);
+  const gripLength = 0.29;
+  const gripUpper = cylinder(boat, 0.09, 0.105, 0.31, M.face, 0, 0, 0, 5);
+  const gripLower = cylinder(boat, 0.075, 0.09, 0.31, M.face, 0, 0, 0, 5);
+  const gripHand = stone(boat, 0.095, M.face, 0, 0, 0);
+  gripUpper.name = 'charon-grip-upper'; gripLower.name = 'charon-grip-lower'; gripHand.name = 'charon-grip-hand';
+  const gripTarget = new THREE.Vector3(), gripAxis = new THREE.Vector3();
+  const gripElbow = new THREE.Vector3(), gripBend = new THREE.Vector3(), gripSegment = new THREE.Vector3();
+  const gripUp = new THREE.Vector3(0, 1, 0);
+  function placeGripSegment(mesh, a, b) {
+    mesh.position.copy(a).add(b).multiplyScalar(0.5);
+    mesh.quaternion.setFromUnitVectors(gripUp, gripSegment.subVectors(b, a).normalize());
+  }
+  function updateCharonGrip() {
+    gripTarget.copy(gripOnShaft).applyEuler(oar.rotation).add(oar.position);
+    gripAxis.subVectors(gripTarget, gripShoulder);
+    const reach = gripAxis.length();
+    gripAxis.normalize();
+    // Project an outward elbow hint onto the plane perpendicular to the reach.
+    gripBend.set(1, 0, 0).addScaledVector(gripAxis, -gripAxis.x).normalize();
+    gripElbow.copy(gripShoulder).addScaledVector(gripAxis, reach * 0.5)
+      .addScaledVector(gripBend, Math.sqrt(Math.max(0, gripLength * gripLength - reach * reach * 0.25)));
+    placeGripSegment(gripUpper, gripShoulder, gripElbow);
+    placeGripSegment(gripLower, gripElbow, gripTarget);
+    gripHand.position.copy(gripTarget);
+  }
+  // The extruded hull starts at local y=0. Keep its lower face immersed
+  // throughout the existing bob/roll, with the deck clear of the water.
+  const ferryDraft = 0.10;
+  // Moor beside the inner sides of the opposing docks, not underneath their
+  // raised decks. The swept hull/rower/oar radius fits between the complete
+  // dock assemblies (including stone landings) for every rotation.
+  const crossingStart = new THREE.Vector3(-92.9, waterY - ferryDraft, riverZ(-92.9) + 8.5);
+  const crossingEnd = new THREE.Vector3(-85.1, waterY - ferryDraft, riverZ(-85.1) - 8.5);
   const crossingYaw = Math.atan2(crossingEnd.x - crossingStart.x, crossingEnd.z - crossingStart.z);
-  animations.push((time) => {
-    const phase = (time + 10) * Math.PI * 2 / 44, travel = 0.5 - Math.cos(phase) * 0.5;
-    boat.position.lerpVectors(crossingStart, crossingEnd, travel); boat.position.y += Math.sin(time * 1.15) * 0.055;
-    boat.rotation.set(Math.sin(time * 0.8) * 0.02, crossingYaw, Math.sin(time * 0.93) * 0.035);
-    oar.rotation.y = Math.sin(time * 1.7) * 0.35; oar.rotation.x = Math.sin(time * 1.7 + 0.4) * 0.15;
-  });
+  function updateFerry(stamp) {
+    const pose=ferryPose(stamp),time=ambientSeconds(stamp);
+    boat.position.lerpVectors(crossingStart, crossingEnd, pose.travel); boat.position.y += Math.sin(time * 1.15) * 0.055;
+    boat.rotation.set(Math.sin(time * 0.8) * 0.02, crossingYaw+pose.turn, Math.sin(time * 0.93) * 0.035);
+    // Dip the blade during the positive yaw sweep; lift it on recovery.
+    // The UTC travel envelope returns both rotations to zero at the docks.
+    const strokePhase = time * 1.7;
+    oar.rotation.y = Math.sin(strokePhase) * 0.35 * pose.stroke;
+    oar.rotation.x = (0.28 + 0.32 * Math.cos(strokePhase)) * pose.stroke;
+    updateCharonGrip();
+  }
 
   const shadeMaterial = mat('#d2c5b2', { transparent: true, opacity: 0.79, side: THREE.DoubleSide });
   const shadeFold = mat('#a89b88', { transparent: true, opacity: 0.6, side: THREE.DoubleSide });
+  // These twelve actors are the near-bank waiting group, not passengers
+  // already crossing the water. Keep them on the existing southern landform
+  // until the boarding geometry and passenger transfer are implemented.
+  function queueShadePose(index, time) {
+    const scale = 0.78 + index % 4 * 0.085;
+    const x = -89 + index * 1.25 + Math.sin(time / 13) * 0.25;
+    return {
+      x, y: 0.6 - 0.195 * scale,
+      z: riverZ(x) + 24 + Math.sin(time * 0.18 + index * 1.63) * 0.12,
+      yaw: -Math.PI / 2 + Math.sin(time * 0.13 + index * 1.63) * 0.08,
+      scale,
+    };
+  }
   const shadePose = [];
   for (let i = 0; i < 12; i++) {
     const shade = new THREE.Group(); shade.name = 'acheron-shade-' + (i + 1); shade.userData.motionRadius = 0.75; scene.add(shade); motionRoots.push(shade);
     cylinder(shade, 0.28, 0.52, 1.25, shadeMaterial, 0, 0.82, 0, 6);
     stone(shade, 0.38, shadeMaterial, 0, 1.65, 0, [0.9, 1.2, 0.85]);
     const face = mesh(shade, new THREE.CircleGeometry(0.15, 6), M.void, 0, 1.64, 0.31); face.scale.y = 1.3;
-    cylinder(shade, 0.3, 0, 0.7, shadeFold, 0, 0.05, -0.15, 5, [0.28, 0, 0]);
-    batch(shade); shade.scale.setScalar(0.78 + i % 4 * 0.085); shadePose.push({ shade, x: -137 + i * 9.4, lane: (i % 3 - 1) * 5.1, phase: i * 1.63 });
+    // Raise the trailing fold to the robe hem so grounding does not bury it.
+    cylinder(shade, 0.3, 0, 0.7, shadeFold, 0, 0.53, -0.15, 5, [0.28, 0, 0]);
+    batch(shade); shade.scale.setScalar(queueShadePose(i, 0).scale); shadePose.push({ shade, index: i });
   }
-  animations.push((time) => {
-    for (const entry of shadePose) {
-      const x = -145 + ((entry.x + 145 + time * (0.25 + entry.phase % 0.12)) % 126);
-      entry.shade.position.set(x, waterY + 0.25 + Math.sin(time * 1.4 + entry.phase) * 0.14, riverZ(x) + entry.lane + Math.sin(time * 0.3 + entry.phase) * 0.28);
-      entry.shade.rotation.set(0, 0.55 + Math.sin(time * 0.32 + entry.phase) * 0.25, Math.sin(time * 0.7 + entry.phase) * 0.04);
+  function updateShadeQueue(time) {
+    for (const {shade,index} of shadePose) {
+      const p = queueShadePose(index, time);
+      shade.position.set(p.x, p.y, p.z);
+      shade.rotation.set(0, p.yaw, 0);
     }
-  });
+  }
+  // Position the queue even before the first ambient tick (paused/reduced motion).
+  updateShadeQueue(0);
+  animations.push(updateShadeQueue);
   const currents = [];
   for (let i = 0; i < 27; i++) {
     const root = new THREE.Group(); root.name = 'acheron-current-' + i; root.userData.motionRadius = 0.8; scene.add(root); motionRoots.push(root);
@@ -426,24 +632,39 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     const floor = steps(s, 10.1, 5.3, 3);
     for (const side of [-1, 1]) {
       for (let i = 0; i < 5; i++) {
-        const x = side * (6.2 + i * 1.8);
+        const x = side * (6.2 + i * 1.65);
         column(s, x, -2.1, 0.2, 4.2, 0.31);
-        box(s, 1.85, 0.36, 2.6, M.stone, x, 4.55, -2.1);
-        box(s, 1.85, 0.23, 3.5, M.rock, x, 0.12, -2.1);
       }
-      box(s, 1.8, 6.3, 3.1, M.rock, side * 14.3, 3.15, -2.1);
+      // Butt both continuous bands against the inner face of the end pier.
+      // Preserve five evenly spaced columns per side and their headroom.
+      const inner = 5.275, outer = 13.4;
+      const span = outer - inner, center = side * (inner + outer) / 2;
+      box(s, span, 0.36, 2.6, M.stone, center, 4.55, -2.1);
+      box(s, span, 0.245, 3.5, M.rock, center, 0.1125, -2.1);
+      box(s, 1.8, 6.31, 3.1, M.rock, side * 14.3, 3.145, -2.1);
       box(s, 2.2, 0.3, 3.5, M.bone, side * 14.3, 6.45, -2.1);
     }
     for (const x of [-3.5, 3.5]) for (const z of [-1.5, 1.2]) column(s, x, z, floor, 4.65, 0.48);
     box(s, 8.4, 0.65, 3.8, M.bone, 0, floor + 4.8, -0.15);
     box(s, 8.8, 0.19, 4.1, M.light, 0, floor + 5.22, -0.15);
-    for (let x = -3.6; x <= 3.6; x += 0.8) box(s, 0.15, 0.39, 0.08, M.shade, x, floor + 4.83, 1.8);
+    // Seat the dentils in the architrave face (z=1.75); use integer indices
+    // so floating-point accumulation cannot omit the symmetric final dentil.
+    for (let i = 0; i < 10; i++) box(s, 0.15, 0.39, 0.08, M.shade, -3.6 + i * 0.8, floor + 4.83, 1.78);
     for (const side of [-1, 1]) {
-      box(s, 2.4, 2.4, 1.25, M.dark, side * 5.2, 1.4, -0.7);
+      // Ground the flanking pedestals without moving their caps or narrowing the gate.
+      box(s, 2.4, 2.61, 1.25, M.dark, side * 5.2, 1.295, -0.7);
       box(s, 2.65, 0.2, 1.5, M.stone, side * 5.2, 2.69, -0.7);
-      box(s, 0.34, 4.0, 2.7, M.wood, side * 2.55, floor + 2.0, -1.7, [0, side * 0.38, 0]);
-      box(s, 0.08, 3.5, 0.14, M.redDark, side * 2.74, floor + 2.0, -0.4);
-      torch(s, a, side * 4.2, floor, 2.2, side * 1.9);
+      const doorYaw = side * 0.38, doorX = side * 2.55, doorZ = -1.7;
+      box(s, 0.34, 4.0, 2.7, M.wood, doorX, floor + 2.0, doorZ, [0, doorYaw, 0]);
+      // Seat the red vertical trim on the inner face of the rotated leaf.
+      // A world-axis offset left it detached; use the door's own local frame.
+      const trimX = -side * 0.20, trimZ = 1.23;
+      const c = Math.cos(doorYaw), sn = Math.sin(doorYaw);
+      box(s, 0.08, 3.5, 0.14, M.redDark,
+        doorX + c * trimX + sn * trimZ, floor + 2.0,
+        doorZ - sn * trimX + c * trimZ, [0, doorYaw, 0]);
+      // Keep the full torch foot inside the upper landing's front edge.
+      torch(s, a, side * 4.2, floor, 2.1, side * 1.9);
     }
     // Keep all four paws on the upper landing, not beyond its front edge.
     const dog = new THREE.Group(); dog.position.set(0.35, floor, 1.2); a.add(dog); dog.name = 'three-headed-cerberus';
@@ -461,15 +682,33 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     dog.position.y = floor - pawBottom - 0.005;
     const heads = [];
     for (const side of [-1, 0, 1]) {
-      const head = new THREE.Group(); dog.add(head); head.position.set(side * 0.95, 1.95 + (side ? 0 : 0.28), 0.7 - Math.abs(side) * 0.15); head.rotation.y = side * 0.24;
+      const head = new THREE.Group(); head.name = 'cerberus-head-' + (side + 1); dog.add(head); head.position.set(side * 0.95, 1.95 + (side ? 0 : 0.28), 0.7 - Math.abs(side) * 0.15); head.rotation.y = side * 0.24;
       cylinder(head, 0.39, 0.5, 0.85, M.blackDog, 0, -0.3, -0.15, 6, [0.35, 0, 0]);
-      stone(head, 0.6, M.blackDog, 0, 0.23, 0.11, [0.83, 1.0, 1.12]);
+      const skull = stone(head, 0.6, M.blackDog, 0, 0.23, 0.11, [0.83, 1.0, 1.12]);
       box(head, 0.57, 0.36, 0.65, M.dogEdge, 0, 0.01, 0.7);
       box(head, 0.44, 0.14, 0.08, M.night, 0, 0.12, 1.04);
       box(head, 0.46, 0.055, 0.47, M.night, 0, -0.14, 0.72);
       for (const x of [-0.34, 0.34]) {
         cylinder(head, 0.015, 0.22, 0.56, M.blackDog, x, 0.85, -0.05, 4, [0.05, 0, -x * 0.5]);
-        mesh(head, new THREE.CircleGeometry(0.065, 5), M.eyes, x * 0.8, 0.37, 0.61);
+        // Attach the eye to the actual faceted skull, not a fixed Z plane.
+        // The slightly wider anchor leaves the full five-sided eye inside
+        // one facet; the tiny normal offset avoids coplanar z-fighting.
+        head.updateWorldMatrix(true, true);
+        const eyeRay = new THREE.Raycaster(
+          head.localToWorld(new THREE.Vector3(Math.sign(x) * 0.31, 0.37, 1.5)),
+          new THREE.Vector3(0, 0, -1).transformDirection(head.matrixWorld));
+        const eyeHit = eyeRay.intersectObject(skull, false)[0];
+        const eye = mesh(head, new THREE.CircleGeometry(0.065, 5), M.eyes);
+        if (eyeHit?.face) {
+          const normal = eyeHit.face.normal.clone()
+            .applyMatrix3(new THREE.Matrix3().getNormalMatrix(skull.matrix)).normalize();
+          eye.position.copy(head.worldToLocal(eyeHit.point)).addScaledVector(normal, 0.003);
+          eye.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), normal);
+        } else {
+          // Keep the landmark usable if a future skull model changes shape.
+          // The geometry regression requires that this fallback is never used.
+          eye.position.set(x * 0.8, 0.37, 0.61);
+        }
       }
       batch(head); heads.push({ head, side });
     }
@@ -491,23 +730,34 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     for (const side of [-1, 1]) {
       for (let i = 0; i < 5; i++) {
         column(s, side * 8.6, -5.7 + i * 2.2, 0, 4.6, 0.28);
-        box(s, 0.9, 0.4, 2.3, M.bone, side * 8.6, 4.8, -5.7 + i * 2.2);
       }
-      for (let row = 0; row < 3; row++) box(s, 2.3, 0.25 + row * 0.23, 8.4, M.shade, side * (6.2 + row * 0.7), (0.25 + row * 0.23) / 2, -0.6);
+      // Continuous side lintel, butted against the rear beam at z = -6.35.
+      box(s, 0.9, 0.4, 10.6, M.bone, side * 8.6, 4.8, -1.05);
+      // Partition the old stepped solid into disjoint strips; preserve its
+      // outside silhouette and all tread heights without coplanar end faces.
+      for (const [inner, outer, height] of [[5.05, 5.75, 0.25], [5.75, 6.45, 0.48], [6.45, 8.75, 0.71]]) {
+        box(s, outer - inner, height, 8.4, M.shade, side * (inner + outer) / 2, height / 2, -0.6);
+      }
     }
     for (let i = -3; i <= 3; i++) {
       column(s, i * 2.4, -6.8, 0, 4.6, 0.28);
-      box(s, 2.45, 0.4, 0.9, M.bone, i * 2.4, 4.8, -6.8);
     }
+    // Preserve the original outer span, without overlapping coplanar blocks.
+    box(s, 16.85, 0.4, 0.9, M.bone, 0, 4.8, -6.8);
     for (const x of [-5.0, -2.5, 2.5, 5.0]) column(s, x, -2.65, floor, 4.05, 0.29);
     box(s, 11.1, 0.4, 0.72, M.bone, 0, floor + 4.16, -2.65);
     box(s, 11.3, 0.14, 0.9, M.light, 0, floor + 4.43, -2.65);
     for (const [index, x] of [-3.6, 0, 3.6].entries()) {
       const rise = index === 1 ? 0.33 : 0;
       box(s, 2.35, 0.32 + rise, 2.7, M.stone, x, floor + (0.32 + rise) / 2, -0.25);
+      // Each throne bears on its plinth: inset masonry supports the seat
+      // and footrest, and the back and arms extend into the same base.
+      // Keep the original walking floor, seat height and judge poses.
+      box(s, 1.45, 0.40, 0.90, M.stone, x, floor + 0.51 + rise, -0.65);
+      box(s, 0.90, 0.275, 0.50, M.stone, x, floor + 0.4475 + rise, 0.42);
       box(s, 1.7, 0.24, 1.6, M.shade, x, floor + 0.82 + rise, -0.45);
-      box(s, 1.7, 2.6, 0.28, M.dark, x, floor + 1.7 + rise, -1.18);
-      for (const side of [-1, 1]) { box(s, 0.18, 1.38, 1.55, M.stone, x + side * 0.86, floor + 1.05 + rise, -0.45); box(s, 0.27, 0.16, 1.75, M.bone, x + side * 0.86, floor + 1.75 + rise, -0.45); }
+      box(s, 1.7, 2.69, 0.28, M.dark, x, floor + 1.655 + rise, -1.18);
+      for (const side of [-1, 1]) { box(s, 0.18, 1.43, 1.55, M.stone, x + side * 0.86, floor + 1.025 + rise, -0.45); box(s, 0.27, 0.16, 1.75, M.bone, x + side * 0.86, floor + 1.75 + rise, -0.45); }
       cylinder(s, 0.39, 0.72, 1.55, index === 1 ? M.bone : M.stone, x, floor + 1.58 + rise, -0.33, 7);
       box(s, 1.05, 0.35, 0.98, M.bone, x, floor + 0.75 + rise, 0.22);
       stone(s, 0.33, M.face, x, floor + 2.55 + rise, -0.22, [0.9, 1.15, 0.92]);
@@ -524,7 +774,9 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     torch(s, a, -5.2, floor, 2.65, 1.3); torch(s, a, 5.2, floor, 2.65, 3.6);
     // The branching paths belong to the designed navigation; no visitor is
     // assigned a moral score or sent to a destination as a punishment.
-    for (const x of [-2.3, 0, 2.3]) box(s, 0.55, 0.07, 1.1, M.pale, x, 0.08, 4.2);
+    // Ground these inlaid route markers in the mainland; keep their top
+    // height and footprint, with a small buried footing below local y = 0.
+    for (const x of [-2.3, 0, 2.3]) box(s, 0.55, 0.125, 1.1, M.pale, x, 0.0525, 4.2);
   });
 
   function flower(parent, x, z, base, scale = 1) {
@@ -552,9 +804,14 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   const horizon = new THREE.Group(); world.add(horizon);
   // Broken porticoes sit at the distant edges, remaining environmental art.
   for (const [cx, cz, base] of [[-179, -60, 3.4], [91, -157, 3.4]]) {
+    // Two surviving lintel runs rest on three columns each. The isolated
+    // broken column stays short; the other capitals meet the lintel soffit.
     for (let i = 0; i < 7; i++) {
-      column(horizon, cx + i * 3.7, cz, base, 5.1 + i % 2 * 1.1, 0.5);
-      if (i % 3) box(horizon, 3.8, 0.5, 1.7, M.shade, cx + i * 3.7 + 1.8, base + 6.4, cz);
+      column(horizon, cx + i * 3.7, cz, base, i === 0 ? 5.1 : 6.2, 0.5);
+    }
+    // Merge each coplanar pair without changing its exterior ends or the gap.
+    for (const first of [1, 4]) {
+      box(horizon, 7.5, 0.5, 1.7, M.shade, cx + first * 3.7 + 3.65, base + 6.4, cz);
     }
   }
   batch(horizon); occluders.push(horizon);
@@ -579,7 +836,7 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   occluders.push(...regionalDetails.occluders);
   const myths = createMythScenes({ parent: world, webgl });
   motionRoots.push(...myths.motionRoots); occluders.push(...myths.occluders);
-  animations.push(time => myths.update(time));
+  // Authored scenes keep their existing seekable timeline.
   for (const episode of MYTH_EPISODES) {
     const layout = MYTH_LAYOUTS[episode.id];
     const hit = mesh(world,new THREE.CylinderGeometry(5.5,5.5,10,8),mat('#ffffff',{transparent:true,opacity:0,depthWrite:false,colorWrite:false},true),layout.position[0],layout.position[1]+5,layout.position[2]);
@@ -589,13 +846,25 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   const population = createUnderworldPopulation({ parent: world, webgl, districts: CROWD_DISTRICTS, routes: PROCESSION_ROUTES, total: 4800 });
   motionRoots.push(...population.motionRoots);
   animations.push((time) => population.update(time));
+  const livingCreatures=createLivingCreatures({parent:world,region:REGIONS['dream-gates'],webgl});
+  motionRoots.push(...livingCreatures.motionRoots);
+  livingCreatures.update(livingStamp); updateFerry(livingStamp);
+  function updateAmbientWorld(stamp) {
+    const ambient=ambientSeconds(stamp);
+    animations.forEach(update=>update(ambient));
+    updateFerry(stamp); livingCreatures.update(stamp);
+  }
   const legacyWorldRoots=scene.children.filter(object=>!object.isLight);
   let legacyVisibility=null;
   // A true cutaway has no retained land sheet or black cave closure crossing
   // its interior. Legacy world and authored route sections are separate roots.
   const passages = createPassageEnvironments({ parent: scene, webgl });
   motionRoots.push(...passages.motionRoots); occluders.push(...passages.occluders);
-  animations.push(time=>passages.update(time));
+  // Passage playback remains independent of the world clock.
+  function updateWorldFrame(stamp, narrativeElapsed) {
+    updateAmbientWorld(stamp);
+    myths.update(narrativeElapsed); passages.update(narrativeElapsed);
+  }
 
   const selectMaterial = mat(PALETTE.red, { transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide }, true);
   const hoverMaterial = mat(PALETTE.bone, { transparent: true, opacity: 0.38, depthWrite: false, side: THREE.DoubleSide }, true);
@@ -1088,7 +1357,7 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   canvas.style.touchAction = 'none'; canvas.style.cursor = 'grab';
 
   function getInfo() {
-    return { renderer: webgl ? 'webgl' : 'svg', webgl, revision: THREE.REVISION, regions: WORLD_PLACES.length, detailedRegions: WORLD_PLACES.filter(place=>place.status==='ready').length, souls: population.getInfo().total + 12, population: population.getInfo(), architecture:architecture.getInfo(),myths:myths.getInfo(),shadesLandscape:shadesLandscape.getInfo(),shadesWaters:shadesWaters.getInfo(),depths:depthsEnvironments.getInfo(),blessed:blessedEnvironments.getInfo(),punishmentLandscapes:punishmentLandscapes.getInfo(),memory:memoryEnvironments.getInfo(),boundaries:boundaryEnvironments.getInfo(), regionalDetails:regionalDetails.getInfo(), royalExpansion:royalExpansion.getInfo(), storyExpansion:storyExpansion.getInfo(),passages:passages.getInfo(), worldWidth: WORLD_METRICS.width, worldDepth: WORLD_METRICS.depth, humanHeight: WORLD_METRICS.ordinarySoulHeight, tartarusDepth: WORLD_METRICS.tartarusDepth, focused, view: cameraView,regionViewIndex,mythId:mythView?.id||null,shotIndex:mythView?.shotIndex??null, navigationMode, cameraDistance: Math.round(camera.position.distanceTo(controls.target)), motion: motionActive(), reducedMotion: reducedMotion.matches, staticPose: !motionActive(), renderMilliseconds: Math.round(renderMilliseconds), triangles: webgl ? renderer.info.render.triangles : renderer.info.render.faces, vectorMotion: vectorMotion?.getInfo() };
+    return { renderer: webgl ? 'webgl' : 'svg', webgl, revision: THREE.REVISION, regions: WORLD_PLACES.length, detailedRegions: WORLD_PLACES.filter(place=>place.status==='ready').length, souls: population.getInfo().total + 12, population: population.getInfo(), architecture:architecture.getInfo(),myths:myths.getInfo(),shadesLandscape:shadesLandscape.getInfo(),shadesWaters:shadesWaters.getInfo(),depths:depthsEnvironments.getInfo(),blessed:blessedEnvironments.getInfo(),punishmentLandscapes:punishmentLandscapes.getInfo(),memory:memoryEnvironments.getInfo(),boundaries:boundaryEnvironments.getInfo(), regionalDetails:regionalDetails.getInfo(), royalExpansion:royalExpansion.getInfo(), storyExpansion:storyExpansion.getInfo(),passages:passages.getInfo(), worldWidth: WORLD_METRICS.width, worldDepth: WORLD_METRICS.depth, humanHeight: WORLD_METRICS.ordinarySoulHeight, tartarusDepth: WORLD_METRICS.tartarusDepth, focused, view: cameraView,regionViewIndex,mythId:mythView?.id||null,shotIndex:mythView?.shotIndex??null, navigationMode, cameraDistance: Math.round(camera.position.distanceTo(controls.target)), motion: motionActive(), reducedMotion: reducedMotion.matches, staticPose: !motionActive(), renderMilliseconds: Math.round(renderMilliseconds), triangles: webgl ? renderer.info.render.triangles : renderer.info.render.faces, vectorMotion: vectorMotion?.getInfo(), livingWorld:{utc:new Date(livingStamp).toISOString(),ferry:ferryPose(livingStamp).state,ferryTransform:{position:boat.position.toArray(),rotation:[boat.rotation.x,boat.rotation.y,boat.rotation.z],oar:[oar.rotation.x,oar.rotation.y]},creatures:livingCreatures.getInfo()} };
   }
   function animate(now) {
     frame = 0; if (destroyed || paused || document.hidden) return;
@@ -1112,7 +1381,9 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     if (!staticDue && !moving) { updatingFrame = false; lastTick = null; return; }
     const delta=moving&&lastTick!==null?Math.min(0.15,Math.max(0,(now-lastTick)/1000)):0;
     elapsed+=delta;
-    lastTick = moving ? now : null; animations.forEach((update) => update(elapsed));
+    lastTick = moving ? now : null;
+    livingStamp=livingClock.read(moving);
+    updateWorldFrame(livingStamp, elapsed);
     if(passageState.advance(delta,moving)){applyPassagePose();staticDue=true;emitPassage();}
     emitMythNarrative();
     const started = performance.now();
@@ -1132,9 +1403,11 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
       }
     } catch (error) { updatingFrame = false; paused = true; onError?.(error); return; }
     renderMilliseconds = performance.now() - started; lastMovingFrame = now; dirty = false;
-    if (!cameraFlight) canvas.setAttribute('aria-busy', 'false');
     if (staticDue || !ready) emitLabels();
-    if (cameraChangePending) emitCameraState();
+    // A paused scene may never schedule another frame. Flush the final camera
+    // notification before marking the render settled, even inside the throttle.
+    if (cameraChangePending) emitCameraState(!moving && !cameraFlight);
+    if (!cameraFlight) canvas.setAttribute('aria-busy', 'false');
     if (!ready) { ready = true; onReady?.(getInfo()); }
     updatingFrame = false; if (moving || dirty || cameraFlight) frame = requestAnimationFrame(animate);
   }
@@ -1155,7 +1428,7 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     reducedMotion.removeEventListener('change', refreshMotion); document.removeEventListener('visibilitychange', visibilityChange);
     canvas.removeEventListener('webglcontextlost', contextLost);
     Object.entries(pointerHandlers).forEach(([event, handler]) => canvas.removeEventListener(event, handler)); vectorMotion?.destroy();
-    population.dispose();myths.dispose();passages.dispose();regionalEnvironments.forEach(environment=>environment.dispose());regionalDetails.dispose();
+    population.dispose();myths.dispose();passages.dispose();livingCreatures.dispose();regionalEnvironments.forEach(environment=>environment.dispose());regionalDetails.dispose();
     const disposedGeometries = new Set(), disposedMaterials = new Set();
     scene.traverse((object) => {
       if (object.geometry && !disposedGeometries.has(object.geometry)) { object.geometry.dispose(); disposedGeometries.add(object.geometry); }
