@@ -122,3 +122,28 @@ test('Western external joins retain union and all climbing faces without duplica
     console.log(id,{samples,oldOverlap,newOverlap,lost,added});
   }
 });
+
+test('Northern three-way junction preserves paving union and climbing faces',()=>{
+  const ids=['northern-district-road','hades-treasury-approach','horn-ivory-gates-approach'];
+  const raw=ids.map(build);
+  const trimmed=raw.map((v,i)=>raw.slice(0,i).reduce((deck,mask)=>subtractCoplanarRoadOverlap(deck,mask),v));
+  const slopes=v=>Array.from({length:v.length/9},(_,i)=>v.slice(i*9,i*9+9)).filter(t=>Math.max(t[1],t[4],t[7])-Math.min(t[1],t[4],t[7])>1e-9);
+  const flat=v=>Array.from({length:v.length/9},(_,i)=>v.slice(i*9,i*9+9)).filter(t=>[1,4,7].every(i=>Math.abs(t[i]-3.53)<1e-9)).flat();
+  assert.deepEqual(trimmed[0],raw[0]);
+  for(let i=0;i<raw.length;i++){
+    assert.ok(trimmed[i].length>0&&trimmed[i].every(Number.isFinite));
+    assert.deepEqual(slopes(trimmed[i]),slopes(raw[i]));
+  }
+  const before=raw.map(flat),after=trimmed.map(flat);
+  let oldOverlap=0,newOverlap=0,lost=0,added=0,samples=0;
+  for(let x=120.013;x<148;x+=.047)for(let z=-360.021;z< -332;z+=.053){
+    const a=before.reduce((n,v)=>n+Number(covered(v,x,z)),0);
+    const b=after.reduce((n,v)=>n+Number(covered(v,x,z)),0);
+    oldOverlap+=a>1;newOverlap+=b>1;lost+=a>0&&b===0;added+=a===0&&b>0;samples++;
+  }
+  assert.ok(oldOverlap>1000,'negative control must reproduce duplicate paving');
+  assert.equal(newOverlap,0);assert.equal(lost,0);assert.equal(added,0);
+  assert.ok(Math.abs(area(raw[1])-area(trimmed[1])-4.809048052124581)<1e-7);
+  assert.ok(Math.abs(area(raw[2])-area(trimmed[2])-7.383453457166297)<1e-7);
+  console.log({samples,oldOverlap,newOverlap,lost,added});
+});

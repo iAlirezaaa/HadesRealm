@@ -200,6 +200,8 @@ export function createWorldRelief({world,roads,mesh,box,stone,mat,M,occluders,mo
     ['garden-approach',['western-network-link','asphodel-network-link','west-to-mourning']],
     ['cocytus-approach',['western-network-link']],
     ['ascalaphus-orchard-approach',['garden-approach']],
+    ['hades-treasury-approach',['northern-district-road']],
+    ['horn-ivory-gates-approach',['northern-district-road','hades-treasury-approach']],
   ]);
   const primaryDecks=new Map([...new Set([...primaryByBranch.values()].flat())].map(id=>{
     const route=WORLD_CONNECTIONS.find(r=>r.id===id);
