@@ -21,3 +21,11 @@ export function ferryPan(camera, position) {
   return [(dx*Math.cos(heading)-dz*Math.sin(heading))/step,
     (dx*Math.sin(heading)+dz*Math.cos(heading))/step];
 }
+
+// Fixed evidence targets from the hand/oar gap investigation, not generic
+// phase representatives. Include a separate neutral dock pose as a control.
+export const FERRY_GRIP_EVIDENCE = Object.freeze([
+  Object.freeze({id:'grip-outbound', stamp:Date.UTC(2026,11,3,0,6,51,200), state:'outbound'}),
+  Object.freeze({id:'grip-returning', stamp:Date.UTC(2026,11,3,0,1,52,0), state:'returning'}),
+  Object.freeze({id:'grip-docked', stamp:Date.UTC(2026,11,3,0,0,20,0), state:'near-dock'}),
+]);

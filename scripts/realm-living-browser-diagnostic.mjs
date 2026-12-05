@@ -6,7 +6,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { ferryPose } from '../src/living-clock.js';
 import { riverCenterZ } from '../src/world-layout.js';
-import { repeatedFerrySamples, ferryPan } from './living-qa-plan.mjs';
+import { repeatedFerrySamples, ferryPan, FERRY_GRIP_EVIDENCE } from './living-qa-plan.mjs';
 
 const base=Date.UTC(2026,11,3),url='http://127.0.0.1:4175/';
 const modes=[{id:'webgl-desktop',viewport:{width:1280,height:800},renderer:'webgl'},{id:'svg-mobile',viewport:{width:390,height:844},renderer:'svg'}];
@@ -134,23 +134,28 @@ try{
       // Five independent close views using only the existing public camera
       // controls. They supplement, not replace, the original full views.
       record.closeups=[];
-      for(const sec of [20,45,90,115,145]){
+      const closePlan=[20,45,90,115,145].map(sec=>({sec,stamp:base+sec*1000,id:'ferry-close-'+sec,maxDistance:26}));
+      for(const sample of FERRY_GRIP_EVIDENCE) closePlan.push({...sample,maxDistance:17});
+      for(const sample of closePlan){
+        const {sec,stamp,id,maxDistance,state}=sample;
         await page.evaluate(()=>window.__scene.focus('acheron'));await settled();
-        const data=await setStamp(base+sec*1000);
-        await page.evaluate(()=>{
-          for(let i=0;i<16&&window.__scene.getInfo().cameraDistance>25;i++)window.__scene.zoom(1);
-        });
+        const data=await setStamp(stamp);
+        if(state)assert.equal(data.living.ferry,state,'fixed grip evidence phase: '+id);
+        await page.evaluate(limit=>{
+          for(let i=0;i<16&&window.__scene.getInfo().cameraDistance>limit;i++)window.__scene.zoom(1);
+        },maxDistance-1);
         await settled();
         const camera=await page.evaluate(()=>window.__camera);
         const position=data.living.ferryTransform.position;
         const pan=ferryPan(camera,position);
         await page.evaluate(([dx,dz])=>window.__scene.pan(dx,dz),pan);await settled();
-        const close=await capture('ferry-close-'+sec);
+        const close=await capture(id);
         const framed=await page.evaluate(()=>window.__camera);
-        assert.ok(framed.distance<=26&&framed.distance>=12,'bounded close camera');
+        assert.ok(framed.distance<=maxDistance&&framed.distance>=12,'bounded close camera: '+id);
         assert.ok(Math.hypot(framed.target.x-position[0],framed.target.z-position[2])<.5,'camera targets boat in world space');
         assert.deepEqual(close.living.ferryTransform,data.living.ferryTransform,'camera motion must not change held ferry');
-        record.closeups.push({sec,camera:framed,paths:close.paths,triangles:close.triangles,renderMilliseconds:close.renderMilliseconds});
+        assert.equal(close.living.utc,new Date(stamp).toISOString(),'capture retains exact UTC');
+        record.closeups.push({sec,id,utc:close.living.utc,ferry:close.living.ferry,ferryTransform:close.living.ferryTransform,camera:framed,paths:close.paths,triangles:close.triangles,renderMilliseconds:close.renderMilliseconds});
       }
       await page.evaluate(()=>{delete document.hidden;window.__scene.destroy();});
       assert.deepEqual(errors,[]);record.passed=true;
