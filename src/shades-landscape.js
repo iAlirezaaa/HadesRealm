@@ -349,13 +349,15 @@ export function createShadesLandscape({ parent, webgl = true } = {}) {
     cylinder(grove,.61,7.2,M.stone,x,7.4,z);
     box(grove,1.8,.45,1.8,M.bone,x,11.2,z);
   }
-  box(grove,1.5,.62,10.7,M.stone,-181,11.75,-10.5);
+  // Extend the lintel underside to both capital tops; retain its upper face.
+  box(grove,1.5,.635,10.7,M.stone,-181,11.7425,-10.5);
   box(grove,1.65,.17,10.95,M.bone,-181,12.14,-10.5);
   // Low stele and offerings at the edge of the opening; no invented lettering.
-  box(grove,2.1,.4,1.7,M.basalt,-194,3.65,-18);
+  // Extend only the two offering supports down to mainland level (3.4).
+  box(grove,2.1,.45,1.7,M.basalt,-194,3.625,-18);
   box(grove,1.35,3.1,.65,M.stone,-194,5.35,-18);
   rock(grove,-194,7.02,-18,[.8,.54,.41],M.bone);
-  cylinder(grove,.42,.1,M.gold,-192.5,3.85,-17.9);
+  cylinder(grove,.42,.5,M.gold,-192.5,3.65,-17.9);
   cylinder(grove,.21,.6,M.bark,-192.5,4.18,-17.9);
   const groveRandom = randomGenerator(0x47524f56);
   for (let i = 0; i < 96; i++) {
