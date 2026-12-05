@@ -523,8 +523,10 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   for (const side of [-1, 1]) cylinder(boat, 0.09, 0.11, 0.65, M.face, side * 0.38, 1.43, 0.95, 5, [0.5, 0, -side * 0.8]);
   batch(boat);
   const oar = new THREE.Group(); oar.position.set(0.76, 1.35, 0.85); boat.add(oar);
-  box(oar, 0.09, 0.09, 3.5, M.woodEdge, 0.08, -0.25, 0.5, [0.18, -0.6, -0.15]);
-  box(oar, 0.31, 0.08, 0.65, M.stone, 0.94, -0.48, 1.77, [0.18, -0.6, -0.15]);
+  // The blade lies toward positive local X and Z. Match the shaft's yaw
+  // to that direction so the two solids overlap throughout the oar swing.
+  box(oar, 0.09, 0.09, 3.5, M.woodEdge, 0.08, -0.25, 0.5, [0.18, 0.6, -0.15]);
+  box(oar, 0.31, 0.08, 0.65, M.stone, 0.94, -0.48, 1.77, [0.18, 0.6, -0.15]);
   batch(oar);
   // The extruded hull starts at local y=0. Keep its lower face immersed
   // throughout the existing bob/roll, with the deck clear of the water.
