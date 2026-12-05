@@ -194,6 +194,11 @@ export function createWorldRelief({world,roads,mesh,box,stone,mat,M,occluders,mo
     ['punishment-approach',['judgement-to-east']],
     ['tityos-rock-approach',['eastern-district-road']],
     ['danaid-court-approach',['eastern-district-road']],
+    // Remaining measured regional joins; preserve the main bank/district decks.
+    ['avernus-approach',['mourning-approach']],
+    ['warriors-meadow-approach',['northwestern-district-road']],
+    ['taenarum-coast-road',['west-bank-link']],
+    ['acherousia-approach',['south-bank-link']],
     // Four-way western junction: use a stable ownership order. Raw earlier
     // masks cover the same union as their trimmed decks, including triple joins.
     ['asphodel-network-link',['western-network-link']],

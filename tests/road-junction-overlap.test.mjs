@@ -169,3 +169,79 @@ test('Danaid court branch preserves the eastern junction union and climbing face
   assert.equal(newOverlap,0);assert.equal(lost,0);assert.equal(added,0);
   console.log({samples,oldOverlap,newOverlap,lost,added});
 });
+
+test('Remaining four regional joins retain their exact paving union and slopes',()=>{
+  const joins=[
+  {
+    "p": "mourning-approach",
+    "id": "avernus-approach",
+    "y": 3.47,
+    "window": [
+      -134,
+      -127,
+      -232,
+      -226
+    ],
+    "area": 3.4725337757411125
+  },
+  {
+    "p": "northwestern-district-road",
+    "id": "warriors-meadow-approach",
+    "y": 3.53,
+    "window": [
+      -235,
+      -229,
+      -357,
+      -351
+    ],
+    "area": 3.1826908445024173
+  },
+  {
+    "p": "west-bank-link",
+    "id": "taenarum-coast-road",
+    "y": 0.7,
+    "window": [
+      -234,
+      -230,
+      123,
+      132
+    ],
+    "area": 2.363153373962234
+  },
+  {
+    "p": "south-bank-link",
+    "id": "acherousia-approach",
+    "y": 0.7,
+    "window": [
+      -45,
+      -41,
+      127,
+      135
+    ],
+    "area": 0.9915555632603059
+  }
+];
+  for(const {p,id,y,window,area:expected} of joins){
+    const primary=build(p),branch=build(id),clipped=subtractCoplanarRoadOverlap(branch,primary);
+    const faces=v=>Array.from({length:v.length/9},(_,i)=>v.slice(i*9,i*9+9));
+    const slopes=v=>faces(v).filter(t=>Math.max(t[1],t[4],t[7])-Math.min(t[1],t[4],t[7])>1e-9);
+    assert.ok(clipped.length>0&&clipped.every(Number.isFinite),id);
+    assert.deepEqual(slopes(clipped),slopes(branch),id+' changed a climbing face');
+    assert.ok(Math.abs(area(branch)-area(clipped)-expected)<1e-7,id+' removed area');
+    const [x0,x1,z0,z1]=window;
+    const flat=v=>faces(v).filter(t=>[1,4,7].every(i=>Math.abs(t[i]-y)<1e-9))
+      .filter(t=>Math.max(t[0],t[3],t[6])>=x0&&Math.min(t[0],t[3],t[6])<=x1
+        &&Math.max(t[2],t[5],t[8])>=z0&&Math.min(t[2],t[5],t[8])<=z1).flat();
+    const a=flat(primary),b=flat(branch),c=flat(clipped);
+    let samples=0,oldOverlap=0,newOverlap=0,lost=0,added=0;
+    for(let x=x0+.0073;x<x1;x+=.025)for(let z=z0+.0131;z<z1;z+=.027){
+      const p=covered(a,x,z),q=covered(b,x,z),r=covered(c,x,z);
+      samples++;oldOverlap+=p&&q;newOverlap+=p&&r;
+      lost+=(p||q)&&!(p||r);added+=(p||r)&&!(p||q);
+    }
+    assert.ok(oldOverlap>100,id+' negative control');
+    assert.equal(newOverlap,0,id+' duplicate paving');
+    assert.equal(lost,0,id+' coverage lost');assert.equal(added,0,id+' coverage added');
+    console.log(id,{samples,oldOverlap,newOverlap,lost,added});
+  }
+});

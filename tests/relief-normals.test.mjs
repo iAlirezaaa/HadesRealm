@@ -11,7 +11,7 @@ import { WORLD_CONNECTIONS, stripSections } from '../src/world-geography.js';
 // orpheus-relief.test.mjs verifies its original outside heights separately.
 const previousGeometry={
   // Measured flat junction clips, including a four-way western join. Preserve exact Float32 fingerprints.
-  "continuous-road-decks": [11649, "835673bf89347f30c60c3b725cef497e8751ebf20b03012f16d6cf528a5340f6"],
+  "continuous-road-decks": [11697, "2dca244e29b43e8ec03d5422ea9db9249b2a56fe8b38c255bcdaa09f1565bf27"],
   "continuous-road-shoulders": [22932, "ec38f4fc0840ad701f6fe2ead3d75075914c5d3f9ba8ff1de6474d6821a1eaf2"],
   "bridge-parapets": [1356, "74f5fa49e4a0cc14ec0eadc569b66d1bb6ba67557fd3c3e9b3bee027216cda76"],
   "connected-terrain-relief": [51438, "a4bbaf4b6973a16da815bf45fc221b8232c00a2f8138c3796cba68a0969cf43b"],
@@ -145,6 +145,54 @@ test('junction clipping changes only the intended road deck fingerprint',()=>{
   const eastFinal=decks.flatMap(d=>d.id===danaid.id?danaidTrimmed:northIds.includes(d.id)?northTrimmed[northIds.indexOf(d.id)]:outerTrimmed.get(d.id)??(d.id===branch.id?clipped:d.id===tityos.id?trimmed:westernIds.includes(d.id)?westernTrimmed[westernIds.indexOf(d.id)]:d.vertices));
   assert.equal(eastFinal.length/3,11649);
   assert.equal(roadVertexDigest(eastFinal),"835673bf89347f30c60c3b725cef497e8751ebf20b03012f16d6cf528a5340f6");
+  const regionalJoins=[
+  {
+    "primary": "mourning-approach",
+    "id": "avernus-approach",
+    "rawCount": 384,
+    "rawHash": "a31b2bb8908358ab9f76926a4a36c3364e224490b50f5504067993f8ec18f91a",
+    "newCount": 402,
+    "newHash": "8504afb152fbf9ab95d2285f889fdc552cfb4b5cfc0c60be5dbb170de02f1c03"
+  },
+  {
+    "primary": "northwestern-district-road",
+    "id": "warriors-meadow-approach",
+    "rawCount": 258,
+    "rawHash": "74e301b348b5528780d587e572b37d6f0467a5c85b6c962ba7c5fe92b49b5a9a",
+    "newCount": 273,
+    "newHash": "d46d9566a307a379f64bb7a8e364a1eeb24dc28f9022eaefac6fb5d8bad85bf9"
+  },
+  {
+    "primary": "west-bank-link",
+    "id": "taenarum-coast-road",
+    "rawCount": 192,
+    "rawHash": "ddf6576be0a329e7f29cffb3d7c12ea7f641e40001c6d771bafdc98f4644533f",
+    "newCount": 198,
+    "newHash": "09afff214f203c79bfc3f5983aad6ec86a2287603dea8f37cd83b628259c860d"
+  },
+  {
+    "primary": "south-bank-link",
+    "id": "acherousia-approach",
+    "rawCount": 198,
+    "rawHash": "7bc94c6cf0330d891997162fc274c28100685ae285bcf87d4238ba3dcebd7314",
+    "newCount": 207,
+    "newHash": "99f2426cb422424c752017ac9a7de5494acc80be8c5435ba1f5cc143a40349cf"
+  }
+];
+  const regionalTrimmed=new Map();
+  for(const {primary,id,rawCount,rawHash,newCount,newHash} of regionalJoins){
+    const raw=decks.find(d=>d.id===id).vertices,mask=decks.find(d=>d.id===primary).vertices;
+    const result=subtractCoplanarRoadOverlap(raw,mask);
+    assert.equal(raw.length/3,rawCount);
+    assert.equal(roadVertexDigest(raw),rawHash);
+    assert.equal(result.length/3,newCount);
+    assert.equal(roadVertexDigest(result),newHash);
+    regionalTrimmed.set(id,result);
+  }
+  const regionalFinal=decks.flatMap(d=>regionalTrimmed.get(d.id)??(d.id===danaid.id?danaidTrimmed:northIds.includes(d.id)?northTrimmed[northIds.indexOf(d.id)]:outerTrimmed.get(d.id)??(d.id===branch.id?clipped:d.id===tityos.id?trimmed:westernIds.includes(d.id)?westernTrimmed[westernIds.indexOf(d.id)]:d.vertices)));
+  assert.equal(regionalFinal.length/3,11697);
+  assert.equal(roadVertexDigest(regionalFinal),"2dca244e29b43e8ec03d5422ea9db9249b2a56fe8b38c255bcdaa09f1565bf27");
+
 });
 
 test('native terrain, hill caps, road decks and water surfaces face upward',()=>{
