@@ -2,14 +2,17 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import * as THREE from 'three';
-import { createWorldRelief } from '../src/world-relief.js';
+import { createWorldRelief, stripVertices, subtractCoplanarRoadOverlap } from '../src/world-relief.js';
+import { WORLD_CONNECTIONS, stripSections } from '../src/world-geography.js';
 
 // The winding fix retains these positions/counts. The connected terrain's
 // baseline additionally includes the bounded 4.8 Orpheus court and adjoining
 // Mourning Fields road excavations;
 // orpheus-relief.test.mjs verifies its original outside heights separately.
 const previousGeometry={
-  "continuous-road-decks": [11466, "d4bcbe6a21c6c8606c45b11bc45d91fad2d662ea51283b0e2b62a65e818afbee"],
+  // GEO-04-JUDGEMENT-PUNISHMENT-JUNCTION: only the clipped branch changes
+  // (22 -> 26 triangles). Keep an exact Float32 vertex fingerprint.
+  "continuous-road-decks": [11478, "1d4a4f4f67b95755437cafe87d279949b714bf42374f69855a6c76ffd6bd5b87"],
   "continuous-road-shoulders": [22932, "ec38f4fc0840ad701f6fe2ead3d75075914c5d3f9ba8ff1de6474d6821a1eaf2"],
   "bridge-parapets": [1356, "74f5fa49e4a0cc14ec0eadc569b66d1bb6ba67557fd3c3e9b3bee027216cda76"],
   "connected-terrain-relief": [51438, "a4bbaf4b6973a16da815bf45fc221b8232c00a2f8138c3796cba68a0969cf43b"],
@@ -49,6 +52,28 @@ function dispose(scene){
   geometry.forEach(resource=>resource.dispose());materials.forEach(resource=>resource.dispose());
 }
 const digest=text=>createHash('sha256').update(text).digest('hex');
+const untrimmedRoadDeckHash="d4bcbe6a21c6c8606c45b11bc45d91fad2d662ea51283b0e2b62a65e818afbee";
+function roadVertexDigest(vertices){
+  const positions=new Float32Array(vertices),points=[];
+  for(let i=0;i<positions.length;i+=3)points.push([positions[i],positions[i+1],positions[i+2]].join(','));
+  return digest(points.sort().join(';'));
+}
+
+test('junction clipping changes only the intended road deck fingerprint',()=>{
+  const decks=WORLD_CONNECTIONS.map(route=>({id:route.id,vertices:stripVertices(stripSections(route.points,route.width,2.5))}));
+  const original=decks.flatMap(deck=>deck.vertices);
+  // Retain the historical exact snapshot for all untrimmed authored roads.
+  assert.equal(original.length/3,11466);
+  assert.equal(roadVertexDigest(original),untrimmedRoadDeckHash);
+  const primary=decks.find(deck=>deck.id==='judgement-to-east');
+  const branch=decks.find(deck=>deck.id==='punishment-approach');
+  assert.ok(primary&&branch);
+  assert.equal(branch.vertices.length/3,66);
+  assert.equal(roadVertexDigest(branch.vertices),"c1f2912c0ada3ea31097bc84171edb1256f6191a5ba52d5b77590036bfb476f4");
+  const clipped=subtractCoplanarRoadOverlap(branch.vertices,primary.vertices);
+  assert.equal(clipped.length/3,78);
+  assert.equal(roadVertexDigest(clipped),"201bd362cbe9d8ef3fd922fd06c3f74701399847b8c41c6d2fd5245ee4390e25");
+});
 
 test('native terrain, hill caps, road decks and water surfaces face upward',()=>{
   const scene=makeRelief(),downward=[];
