@@ -6,8 +6,11 @@ const SOUL_TONES = ['#c5b9a5', '#a79b88', '#d5c9b8', '#8e8577'];
 const NOMINAL_HEIGHT = 1.7;
 
 function volumeSilhouette() {
-  const robe = new THREE.CylinderGeometry(0.17, 0.31, 1.16, 5, 1, true);
-  robe.translate(0, 0.72, 0);
+  // The authored district/route anchors sit 0.10–0.15 above the country floor.
+  // Extend only the hem below the anchor; preserve the head, top of the robe,
+  // actor transforms, and triangle count in both renderers.
+  const robe = new THREE.CylinderGeometry(0.17, 0.31, 1.48, 5, 1, true);
+  robe.translate(0, 0.56, 0);
   const head = new THREE.OctahedronGeometry(0.2, 0); head.scale(0.86, 1.06, 0.86); head.translate(0, 1.48, 0);
   const parts = [robe, head].map((geometry) => geometry.index ? geometry.toNonIndexed() : geometry.clone());
   const geometry = mergeGeometries(parts, false);
@@ -20,8 +23,8 @@ function vectorSilhouette() {
   // All 4,800 people remain represented even on the SVG rendering path.
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute([
-    -0.31, 0.12, 0, 0.31, 0.12, 0, 0.19, 1.28, 0,
-    -0.31, 0.12, 0, 0.19, 1.28, 0, -0.19, 1.28, 0,
+    -0.31, -0.18, 0, 0.31, -0.18, 0, 0.19, 1.28, 0,
+    -0.31, -0.18, 0, 0.19, 1.28, 0, -0.19, 1.28, 0,
     0, 1.7, 0, -0.18, 1.48, 0, 0, 1.27, 0,
     0, 1.7, 0, 0, 1.27, 0, 0.18, 1.48, 0,
   ], 3));
