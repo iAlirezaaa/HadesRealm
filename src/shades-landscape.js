@@ -238,6 +238,8 @@ export function createShadesLandscape({ parent, webgl = true } = {}) {
   }
   const guideHead = group('Hermes-head', hermes); guideHead.position.set(0, 2.76, 0);
   rock(guideHead, 0, 0, 0, [.3, .38, .29], M.bone);
+  // Bridge the shoulder and head volumes without moving the head pivot.
+  cylinder(hermes, .13, .26, M.bone, 0, 2.48, 0).name = 'Hermes-neck';
   cylinder(guideHead, .54, .08, M.bark, 0, .31, 0);
   rock(guideHead, 0, .37, -.02, [.32, .15, .29], M.cloth);
   const guideArm = group('Hermes-guiding-arm', hermes); guideArm.position.set(-.53, 2.2, 0);
