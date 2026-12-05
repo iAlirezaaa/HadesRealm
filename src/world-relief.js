@@ -189,12 +189,17 @@ export function createWorldRelief({world,roads,mesh,box,stone,mat,M,occluders,mo
   // Continuous ribbon with a continuous shoulder rather than horizontal
   // stepping blocks. The existing bridge retains its individual piers.
   const decks=[],shoulders=[],bridgeRails=[];
-  const primaryJunction= WORLD_CONNECTIONS.find(route=>route.id==='judgement-to-east');
-  const primaryJunctionDeck=primaryJunction?stripVertices(stripSections(primaryJunction.points,primaryJunction.width,2.5)):[];
+  // Keep main roads intact; remove only measured duplicate flat paving.
+  const primaryByBranch=new Map([['punishment-approach','judgement-to-east'],['tityos-rock-approach','eastern-district-road']]);
+  const primaryDecks=new Map([...new Set(primaryByBranch.values())].map(id=>{
+    const route=WORLD_CONNECTIONS.find(r=>r.id===id);
+    return [id,route?stripVertices(stripSections(route.points,route.width,2.5)):[]];
+  }));
   for(const route of WORLD_CONNECTIONS){
     const sections=stripSections(route.points,route.width,2.5);
     const deck=stripVertices(sections);
-    decks.push(...(route.id==='punishment-approach'?subtractCoplanarRoadOverlap(deck,primaryJunctionDeck):deck));
+    const primary=primaryDecks.get(primaryByBranch.get(route.id));
+    decks.push(...(primary?subtractCoplanarRoadOverlap(deck,primary):deck));
     for(const side of ['left','right']){
       const profile=sections.map(s=>{
         const p=s[side],c=s.center,dx=p[0]-c[0],dz=p[2]-c[2],d=Math.hypot(dx,dz)||1;

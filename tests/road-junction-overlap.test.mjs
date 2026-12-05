@@ -49,3 +49,20 @@ test('Junction trimming preserves elevated and disjoint road triangles',()=>{
   assert.deepEqual(subtractCoplanarRoadOverlap(disjoint,primary),disjoint);
   assert.deepEqual(subtractCoplanarRoadOverlap(branch,[]),branch);
 });
+
+test('Tityos branch has no duplicate flat paving and preserves its climbing faces',()=>{
+  const primary=build('eastern-district-road'),branch=build('tityos-rock-approach');
+  const clipped=subtractCoplanarRoadOverlap(branch,primary);
+  assert.ok(clipped.length>0&&clipped.every(Number.isFinite));
+  let oldOverlap=0,newOverlap=0,lost=0,added=0;
+  for(let x=358.037;x<383;x+=.113)for(let z=-292.071;z< -230;z+=.137){
+    const a=covered(primary,x,z),b=covered(branch,x,z),c=covered(clipped,x,z);
+    oldOverlap+=a&&b;newOverlap+=a&&c;
+    lost+=(a||b)&&!(a||c);added+=(a||c)&&!(a||b);
+  }
+  assert.ok(oldOverlap>1500,'negative control must reproduce overlap');
+  assert.equal(newOverlap,0);assert.equal(lost,0);assert.equal(added,0);
+  assert.ok(Math.abs(area(branch)-area(clipped)-24.25447)<1e-4);
+  const slopes=v=>Array.from({length:v.length/9},(_,i)=>v.slice(i*9,i*9+9)).filter(t=>Math.max(t[1],t[4],t[7])-Math.min(t[1],t[4],t[7])>1e-9);
+  assert.deepEqual(slopes(clipped),slopes(branch),'preserve every nonflat face');
+});

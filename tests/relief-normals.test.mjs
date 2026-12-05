@@ -10,9 +10,8 @@ import { WORLD_CONNECTIONS, stripSections } from '../src/world-geography.js';
 // Mourning Fields road excavations;
 // orpheus-relief.test.mjs verifies its original outside heights separately.
 const previousGeometry={
-  // GEO-04-JUDGEMENT-PUNISHMENT-JUNCTION: only the clipped branch changes
-  // (22 -> 26 triangles). Keep an exact Float32 vertex fingerprint.
-  "continuous-road-decks": [11478, "1d4a4f4f67b95755437cafe87d279949b714bf42374f69855a6c76ffd6bd5b87"],
+  // Two measured flat junction clips. Preserve exact Float32 fingerprints.
+  "continuous-road-decks": [11502, "dc89b5296956e1b70520897b62ca0ce8785fbaf2771db60ec1674ac9ba2b02c8"],
   "continuous-road-shoulders": [22932, "ec38f4fc0840ad701f6fe2ead3d75075914c5d3f9ba8ff1de6474d6821a1eaf2"],
   "bridge-parapets": [1356, "74f5fa49e4a0cc14ec0eadc569b66d1bb6ba67557fd3c3e9b3bee027216cda76"],
   "connected-terrain-relief": [51438, "a4bbaf4b6973a16da815bf45fc221b8232c00a2f8138c3796cba68a0969cf43b"],
@@ -73,6 +72,16 @@ test('junction clipping changes only the intended road deck fingerprint',()=>{
   const clipped=subtractCoplanarRoadOverlap(branch.vertices,primary.vertices);
   assert.equal(clipped.length/3,78);
   assert.equal(roadVertexDigest(clipped),"201bd362cbe9d8ef3fd922fd06c3f74701399847b8c41c6d2fd5245ee4390e25");
+  const prior=decks.flatMap(d=>d.id===branch.id?clipped:d.vertices);
+  assert.equal(prior.length/3,11478);
+  assert.equal(roadVertexDigest(prior),"1d4a4f4f67b95755437cafe87d279949b714bf42374f69855a6c76ffd6bd5b87");
+  const east=decks.find(d=>d.id==="eastern-district-road"),tityos=decks.find(d=>d.id==="tityos-rock-approach");
+  assert.ok(east&&tityos);
+  assert.equal(tityos.vertices.length/3,264);
+  assert.equal(roadVertexDigest(tityos.vertices),"06aee8f51e2771fa817a210fcb34d6865c25f54b1b7e12b794be3840aa2b8ff3");
+  const trimmed=subtractCoplanarRoadOverlap(tityos.vertices,east.vertices);
+  assert.equal(trimmed.length/3,288);
+  assert.equal(roadVertexDigest(trimmed),"ba58b7e9542d3f18eb5a6f33042459792c73b6a1e9c35631997e30ac2f1939d6");
 });
 
 test('native terrain, hill caps, road decks and water surfaces face upward',()=>{
