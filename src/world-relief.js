@@ -193,6 +193,7 @@ export function createWorldRelief({world,roads,mesh,box,stone,mat,M,occluders,mo
   const primaryByBranch=new Map([
     ['punishment-approach',['judgement-to-east']],
     ['tityos-rock-approach',['eastern-district-road']],
+    ['danaid-court-approach',['eastern-district-road']],
     // Four-way western junction: use a stable ownership order. Raw earlier
     // masks cover the same union as their trimmed decks, including triple joins.
     ['asphodel-network-link',['western-network-link']],

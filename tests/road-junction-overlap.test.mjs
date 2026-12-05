@@ -147,3 +147,25 @@ test('Northern three-way junction preserves paving union and climbing faces',()=
   assert.ok(Math.abs(area(raw[2])-area(trimmed[2])-7.383453457166297)<1e-7);
   console.log({samples,oldOverlap,newOverlap,lost,added});
 });
+
+
+test('Danaid court branch preserves the eastern junction union and climbing faces',()=>{
+  const primary=build('eastern-district-road'),branch=build('danaid-court-approach');
+  const clipped=subtractCoplanarRoadOverlap(branch,primary);
+  const faces=v=>Array.from({length:v.length/9},(_,i)=>v.slice(i*9,i*9+9));
+  const flat=v=>faces(v).filter(t=>[1,4,7].every(i=>Math.abs(t[i]-3.53)<1e-9)).flat();
+  const slopes=v=>faces(v).filter(t=>Math.max(t[1],t[4],t[7])-Math.min(t[1],t[4],t[7])>1e-9);
+  assert.ok(clipped.length>0&&clipped.every(Number.isFinite));
+  assert.deepEqual(slopes(clipped),slopes(branch));
+  assert.ok(Math.abs(area(branch)-area(clipped)-4.108770271011508)<1e-7);
+  const a=flat(primary),b=flat(branch),c=flat(clipped);
+  let samples=0,oldOverlap=0,newOverlap=0,lost=0,added=0;
+  for(let x=347.0073;x<365;x+=.025)for(let z=-222.0131;z< -200;z+=.027){
+    const p=covered(a,x,z),q=covered(b,x,z),r=covered(c,x,z);
+    samples++;oldOverlap+=p&&q;newOverlap+=p&&r;
+    lost+=(p||q)&&!(p||r);added+=(p||r)&&!(p||q);
+  }
+  assert.ok(oldOverlap>1000,'negative control must reproduce duplicate paving');
+  assert.equal(newOverlap,0);assert.equal(lost,0);assert.equal(added,0);
+  console.log({samples,oldOverlap,newOverlap,lost,added});
+});
