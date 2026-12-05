@@ -169,10 +169,14 @@ export function createShadesLandscape({ parent, webgl = true } = {}) {
       positions.push(...a, ...b, ...c);
       for (let i = 0; i < 3; i++) colors.push(color.r, color.g, color.b);
     }
-    triangle([-.018, 0, 0], [.018, 0, 0], [.012, .87, 0], stem);
-    triangle([-.018, 0, 0], [.012, .87, 0], [-.012, .87, 0], stem);
-    triangle([0, 0, -.018], [0, .87, .012], [0, 0, .018], stem);
-    triangle([0, 0, -.018], [0, .87, -.012], [0, .87, .012], stem);
+    // The flower anchor stays at 3.48 to preserve the blooms. Extend only
+    // the stalk below it: .18 * the minimum scale (.48) spans the .08
+    // mainland gap, with a small embedding margin for Float32 coordinates.
+    const rootY = -.18;
+    triangle([-.018, rootY, 0], [.018, rootY, 0], [.012, .87, 0], stem);
+    triangle([-.018, rootY, 0], [.012, .87, 0], [-.012, .87, 0], stem);
+    triangle([0, rootY, -.018], [0, .87, .012], [0, rootY, .018], stem);
+    triangle([0, rootY, -.018], [0, .87, -.012], [0, .87, .012], stem);
     triangle([0, .05, 0], [-.27, .53, .05], [-.11, .16, .06], stem);
     triangle([0, .02, 0], [.31, .4, -.05], [.12, .08, -.12], stem);
     for (const [cx, cy, cz, radius] of [[0, .88, 0, .17], [.13, .58, .04, .135]]) {
