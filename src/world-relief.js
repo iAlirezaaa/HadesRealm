@@ -190,16 +190,24 @@ export function createWorldRelief({world,roads,mesh,box,stone,mat,M,occluders,mo
   // stepping blocks. The existing bridge retains its individual piers.
   const decks=[],shoulders=[],bridgeRails=[];
   // Keep main roads intact; remove only measured duplicate flat paving.
-  const primaryByBranch=new Map([['punishment-approach','judgement-to-east'],['tityos-rock-approach','eastern-district-road']]);
-  const primaryDecks=new Map([...new Set(primaryByBranch.values())].map(id=>{
+  const primaryByBranch=new Map([
+    ['punishment-approach',['judgement-to-east']],
+    ['tityos-rock-approach',['eastern-district-road']],
+    // Four-way western junction: use a stable ownership order. Raw earlier
+    // masks cover the same union as their trimmed decks, including triple joins.
+    ['asphodel-network-link',['western-network-link']],
+    ['west-to-mourning',['western-network-link','asphodel-network-link']],
+    ['garden-approach',['western-network-link','asphodel-network-link','west-to-mourning']],
+  ]);
+  const primaryDecks=new Map([...new Set([...primaryByBranch.values()].flat())].map(id=>{
     const route=WORLD_CONNECTIONS.find(r=>r.id===id);
     return [id,route?stripVertices(stripSections(route.points,route.width,2.5)):[]];
   }));
   for(const route of WORLD_CONNECTIONS){
     const sections=stripSections(route.points,route.width,2.5);
     const deck=stripVertices(sections);
-    const primary=primaryDecks.get(primaryByBranch.get(route.id));
-    decks.push(...(primary?subtractCoplanarRoadOverlap(deck,primary):deck));
+    const primaries=primaryByBranch.get(route.id)||[];
+    decks.push(...primaries.reduce((v,id)=>subtractCoplanarRoadOverlap(v,primaryDecks.get(id)),deck));
     for(const side of ['left','right']){
       const profile=sections.map(s=>{
         const p=s[side],c=s.center,dx=p[0]-c[0],dz=p[2]-c[2],d=Math.hypot(dx,dz)||1;

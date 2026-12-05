@@ -66,3 +66,28 @@ test('Tityos branch has no duplicate flat paving and preserves its climbing face
   const slopes=v=>Array.from({length:v.length/9},(_,i)=>v.slice(i*9,i*9+9)).filter(t=>Math.max(t[1],t[4],t[7])-Math.min(t[1],t[4],t[7])>1e-9);
   assert.deepEqual(slopes(clipped),slopes(branch),'preserve every nonflat face');
 });
+
+test('Four-way western junction preserves the flat union without duplicate paving',()=>{
+  const ids=['western-network-link','asphodel-network-link','west-to-mourning','garden-approach'];
+  const raw=ids.map(build);
+  const trimmed=raw.map((deck,i)=>raw.slice(0,i).reduce((v,primary)=>subtractCoplanarRoadOverlap(v,primary),deck));
+  const faces=v=>Array.from({length:v.length/9},(_,i)=>v.slice(i*9,i*9+9));
+  const flat=v=>faces(v).filter(t=>[1,4,7].every(i=>Math.abs(t[i]-3.53)<1e-9)).flat();
+  const slopes=v=>faces(v).filter(t=>Math.max(t[1],t[4],t[7])-Math.min(t[1],t[4],t[7])>1e-9);
+  assert.deepEqual(trimmed[0],raw[0]);
+  for(let i=0;i<raw.length;i++){
+    assert.ok(trimmed[i].length>0&&trimmed[i].every(Number.isFinite));
+    assert.deepEqual(slopes(trimmed[i]),slopes(raw[i]),ids[i]+' changed a climbing face');
+  }
+  const before=raw.map(flat),after=trimmed.map(flat);
+  let oldOverlap=0,newOverlap=0,lost=0,added=0;
+  for(let x=-184.037;x< -100;x+=.113)for(let z=-90.071;z< -28;z+=.137){
+    const a=before.reduce((s,v)=>s+Number(covered(v,x,z)),0);
+    const b=after.reduce((s,v)=>s+Number(covered(v,x,z)),0);
+    oldOverlap+=a>1;newOverlap+=b>1;
+    lost+=a>0&&b===0;added+=a===0&&b>0;
+  }
+  assert.ok(oldOverlap>1600,'negative control must reproduce the western overlap');
+  assert.equal(newOverlap,0);assert.equal(lost,0);assert.equal(added,0);
+  assert.ok(Math.abs(raw.reduce((s,v)=>s+area(v),0)-trimmed.reduce((s,v)=>s+area(v),0)-26.435692052)<1e-6);
+});
