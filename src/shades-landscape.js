@@ -364,7 +364,12 @@ export function createShadesLandscape({ parent, webgl = true } = {}) {
     const x = -223 + groveRandom()*47, z = -37 + groveRandom()*53;
     if (distanceToPath(x,z,grovePath)<2.5 || distanceToPath(x,z,poplarAisle)<2 || (x>-208&&x<-191&&z>-15&&z<5)) continue;
     const scale = .5 + groveRandom()*.36;
-    mesh(grove,G.flower,M.flower,x,3.48,z,[scale,scale,scale]).rotation.y=groveRandom()*Math.PI*2;
+    // Keep the existing random stream for all dry-land flowers. The inlet
+    // has 7-unit width and mitered corners (up to 3.895 from its centreline);
+    // a 4.5-unit buffer also covers the largest flower's horizontal footprint.
+    const rotation = groveRandom()*Math.PI*2;
+    if (distanceToPath(x,z,shore) < 4.5) continue;
+    mesh(grove,G.flower,M.flower,x,3.48,z,[scale,scale,scale]).rotation.y=rotation;
     counts.flowers++;
   }
   for (const [x,z,rotation] of [[-197,-5,.7],[-200,-3,-.3],[-205,1,.5],[-190,-11,-.5]]) shade(grove,'Grove-silent-shade',x,z,rotation);
