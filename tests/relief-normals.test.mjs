@@ -11,7 +11,7 @@ import { WORLD_CONNECTIONS, stripSections } from '../src/world-geography.js';
 // orpheus-relief.test.mjs verifies its original outside heights separately.
 const previousGeometry={
   // Measured flat junction clips, including a four-way western join. Preserve exact Float32 fingerprints.
-  "continuous-road-decks": [11559, "6fd1e312e7eaae3006ae16dd950ac572754231667880a43b3e33ad14a321f01c"],
+  "continuous-road-decks": [11583, "73fcc64ab8ba283ecb778a85e82e18198df0e2783cb162635b95de444c95d05e"],
   "continuous-road-shoulders": [22932, "ec38f4fc0840ad701f6fe2ead3d75075914c5d3f9ba8ff1de6474d6821a1eaf2"],
   "bridge-parapets": [1356, "74f5fa49e4a0cc14ec0eadc569b66d1bb6ba67557fd3c3e9b3bee027216cda76"],
   "connected-terrain-relief": [51438, "a4bbaf4b6973a16da815bf45fc221b8232c00a2f8138c3796cba68a0969cf43b"],
@@ -103,6 +103,24 @@ test('junction clipping changes only the intended road deck fingerprint',()=>{
   const final=decks.flatMap(d=>d.id===branch.id?clipped:d.id===tityos.id?trimmed:westernIds.includes(d.id)?westernTrimmed[westernIds.indexOf(d.id)]:d.vertices);
   assert.equal(final.length/3,11559);
   assert.equal(roadVertexDigest(final),"6fd1e312e7eaae3006ae16dd950ac572754231667880a43b3e33ad14a321f01c");
+  const outerPairs=[["western-network-link","cocytus-approach"],["garden-approach","ascalaphus-orchard-approach"]];
+  const outerSnapshots=[[132,"01fc1747bcc45c944f6a098c91768ecec0e6c6abc4de68603c68c5b8c4d1ab00",147,"cd0428867453cd412a129206fe259a97a276c57c435e28580abbbcae9f656f56"],[294,"ed85c3bb0cf00e2f1d279bae4302a7e8bab9d0c3f7493526c76bc559b78d2a75",303,"bb26a4fee57c05b9aa107684c8c2dc2bca06bad010edecb54854c1d871a6572d"]];
+  const outerTrimmed=new Map();
+  for(let i=0;i<outerPairs.length;i++){
+    const [primary,id]=outerPairs[i];
+    const v=decks.find(d=>d.id===id).vertices;
+    const mask=decks.find(d=>d.id===primary).vertices;
+    const result=subtractCoplanarRoadOverlap(v,mask);
+    const [beforeCount,beforeHash,afterCount,afterHash]=outerSnapshots[i];
+    assert.equal(v.length/3,beforeCount);
+    assert.equal(roadVertexDigest(v),beforeHash);
+    assert.equal(result.length/3,afterCount);
+    assert.equal(roadVertexDigest(result),afterHash);
+    outerTrimmed.set(id,result);
+  }
+  const latest=decks.flatMap(d=>outerTrimmed.get(d.id)??(d.id===branch.id?clipped:d.id===tityos.id?trimmed:westernIds.includes(d.id)?westernTrimmed[westernIds.indexOf(d.id)]:d.vertices));
+  assert.equal(latest.length/3,11583);
+  assert.equal(roadVertexDigest(latest),"73fcc64ab8ba283ecb778a85e82e18198df0e2783cb162635b95de444c95d05e");
 });
 
 test('native terrain, hill caps, road decks and water surfaces face upward',()=>{

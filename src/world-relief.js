@@ -198,6 +198,8 @@ export function createWorldRelief({world,roads,mesh,box,stone,mat,M,occluders,mo
     ['asphodel-network-link',['western-network-link']],
     ['west-to-mourning',['western-network-link','asphodel-network-link']],
     ['garden-approach',['western-network-link','asphodel-network-link','west-to-mourning']],
+    ['cocytus-approach',['western-network-link']],
+    ['ascalaphus-orchard-approach',['garden-approach']],
   ]);
   const primaryDecks=new Map([...new Set([...primaryByBranch.values()].flat())].map(id=>{
     const route=WORLD_CONNECTIONS.find(r=>r.id===id);

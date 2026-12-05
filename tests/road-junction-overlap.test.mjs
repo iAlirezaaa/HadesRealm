@@ -91,3 +91,34 @@ test('Four-way western junction preserves the flat union without duplicate pavin
   assert.equal(newOverlap,0);assert.equal(lost,0);assert.equal(added,0);
   assert.ok(Math.abs(raw.reduce((s,v)=>s+area(v),0)-trimmed.reduce((s,v)=>s+area(v),0)-26.435692052)<1e-6);
 });
+
+test('Western external joins retain union and all climbing faces without duplicate flat paving',()=>{
+  const pairs=[['western-network-link','cocytus-approach'],['garden-approach','ascalaphus-orchard-approach']];
+  const western=['western-network-link','asphodel-network-link','west-to-mourning','garden-approach'];
+  const raw=western.map(build);
+  const trimmed=raw.map((deck,i)=>raw.slice(0,i).reduce((v,primary)=>subtractCoplanarRoadOverlap(v,primary),deck));
+  const faces=v=>Array.from({length:v.length/9},(_,i)=>v.slice(i*9,i*9+9));
+  const flat=v=>faces(v).filter(t=>[1,4,7].every(i=>Math.abs(t[i]-3.53)<1e-9)).flat();
+  const slopes=v=>faces(v).filter(t=>Math.max(t[1],t[4],t[7])-Math.min(t[1],t[4],t[7])>1e-9);
+  const windows=[[-187,-179,-86,-77],[-185,-176,-18,-9]];
+  const expected=[3.3851164325,.1039486651];
+  for(let i=0;i<pairs.length;i++){
+    const [primary,id]=pairs[i],branch=build(id);
+    const clipped=subtractCoplanarRoadOverlap(branch,build(primary));
+    assert.ok(clipped.length>0&&clipped.every(Number.isFinite));
+    assert.deepEqual(slopes(clipped),slopes(branch));
+    assert.ok(Math.abs(area(branch)-area(clipped)-expected[i])<1e-7);
+    const before=[...trimmed.map(flat),flat(branch)],after=[...trimmed.map(flat),flat(clipped)];
+    const [x0,x1,z0,z1]=windows[i];
+    let oldOverlap=0,newOverlap=0,lost=0,added=0,samples=0;
+    for(let x=x0+.0073;x<x1;x+=.025)for(let z=z0+.0131;z<z1;z+=.027){
+      const a=before.reduce((n,v)=>n+Number(covered(v,x,z)),0);
+      const b=after.reduce((n,v)=>n+Number(covered(v,x,z)),0);
+      oldOverlap+=a>1;newOverlap+=b>1;
+      lost+=a>0&&b===0;added+=a===0&&b>0;samples++;
+    }
+    assert.ok(oldOverlap>50,id+' negative control');
+    assert.equal(newOverlap,0);assert.equal(lost,0);assert.equal(added,0);
+    console.log(id,{samples,oldOverlap,newOverlap,lost,added});
+  }
+});
