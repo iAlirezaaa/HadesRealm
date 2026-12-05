@@ -582,22 +582,39 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
 
   const shadeMaterial = mat('#d2c5b2', { transparent: true, opacity: 0.79, side: THREE.DoubleSide });
   const shadeFold = mat('#a89b88', { transparent: true, opacity: 0.6, side: THREE.DoubleSide });
+  // These twelve actors are the near-bank waiting group, not passengers
+  // already crossing the water. Keep them on the existing southern landform
+  // until the boarding geometry and passenger transfer are implemented.
+  function queueShadePose(index, time) {
+    const scale = 0.78 + index % 4 * 0.085;
+    const x = -89 + index * 1.25 + Math.sin(time / 13) * 0.25;
+    return {
+      x, y: 0.6 - 0.195 * scale,
+      z: riverZ(x) + 24 + Math.sin(time * 0.18 + index * 1.63) * 0.12,
+      yaw: -Math.PI / 2 + Math.sin(time * 0.13 + index * 1.63) * 0.08,
+      scale,
+    };
+  }
   const shadePose = [];
   for (let i = 0; i < 12; i++) {
     const shade = new THREE.Group(); shade.name = 'acheron-shade-' + (i + 1); shade.userData.motionRadius = 0.75; scene.add(shade); motionRoots.push(shade);
     cylinder(shade, 0.28, 0.52, 1.25, shadeMaterial, 0, 0.82, 0, 6);
     stone(shade, 0.38, shadeMaterial, 0, 1.65, 0, [0.9, 1.2, 0.85]);
     const face = mesh(shade, new THREE.CircleGeometry(0.15, 6), M.void, 0, 1.64, 0.31); face.scale.y = 1.3;
-    cylinder(shade, 0.3, 0, 0.7, shadeFold, 0, 0.05, -0.15, 5, [0.28, 0, 0]);
-    batch(shade); shade.scale.setScalar(0.78 + i % 4 * 0.085); shadePose.push({ shade, x: -137 + i * 9.4, lane: (i % 3 - 1) * 5.1, phase: i * 1.63 });
+    // Raise the trailing fold to the robe hem so grounding does not bury it.
+    cylinder(shade, 0.3, 0, 0.7, shadeFold, 0, 0.53, -0.15, 5, [0.28, 0, 0]);
+    batch(shade); shade.scale.setScalar(queueShadePose(i, 0).scale); shadePose.push({ shade, index: i });
   }
-  animations.push((time) => {
-    for (const entry of shadePose) {
-      const x = -145 + ((entry.x + 145 + time * (0.25 + entry.phase % 0.12)) % 126);
-      entry.shade.position.set(x, waterY + 0.25 + Math.sin(time * 1.4 + entry.phase) * 0.14, riverZ(x) + entry.lane + Math.sin(time * 0.3 + entry.phase) * 0.28);
-      entry.shade.rotation.set(0, 0.55 + Math.sin(time * 0.32 + entry.phase) * 0.25, Math.sin(time * 0.7 + entry.phase) * 0.04);
+  function updateShadeQueue(time) {
+    for (const {shade,index} of shadePose) {
+      const p = queueShadePose(index, time);
+      shade.position.set(p.x, p.y, p.z);
+      shade.rotation.set(0, p.yaw, 0);
     }
-  });
+  }
+  // Position the queue even before the first ambient tick (paused/reduced motion).
+  updateShadeQueue(0);
+  animations.push(updateShadeQueue);
   const currents = [];
   for (let i = 0; i < 27; i++) {
     const root = new THREE.Group(); root.name = 'acheron-current-' + i; root.userData.motionRadius = 0.8; scene.add(root); motionRoots.push(root);
