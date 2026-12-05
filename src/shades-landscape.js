@@ -224,7 +224,9 @@ export function createShadesLandscape({ parent, webgl = true } = {}) {
   }
   // The ancient evidence supplies a guiding figure and wand; the meeting at
   // this particular bend and its restrained palette are project staging.
-  const guide = moving('asphodel-Hermes-guide'); guide.position.set(-77, 3.55, -48);
+  // Hermes' sandal soles are at local y=0. Rest them on the west path
+  // (3.43); its north spur rises only .005 at the shared junction.
+  const guide = moving('asphodel-Hermes-guide'); guide.position.set(-77, 3.43, -48);
   const hermes = group('Hermes-Psychopompos', guide); hermes.rotation.y = -.46;
   mesh(hermes, G.robe, M.cloth, 0, 1.45, 0, [.8, 1.55, .7]);
   box(hermes, 1.02, .29, .6, M.cloth, 0, 2.26, -.03);
