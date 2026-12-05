@@ -520,7 +520,7 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   cylinder(boat, 0.26, 0.02, 0.48, M.pale, 0, 1.57, 1.02, 5, [0.15, 0, 0]);
   cylinder(boat, 0.26, 0.36, 0.17, M.dark, 0, 2.16, 0.72, 8);
   box(boat, 0.52, 0.08, 0.2, M.shade, 0, 2.1, 1.0);
-  for (const side of [-1, 1]) cylinder(boat, 0.09, 0.11, 0.65, M.face, side * 0.38, 1.43, 0.95, 5, [0.5, 0, -side * 0.8]);
+  cylinder(boat, 0.09, 0.11, 0.65, M.face, -0.38, 1.43, 0.95, 5, [0.5, 0, 0.8]);
   batch(boat);
   const oar = new THREE.Group(); oar.position.set(0.76, 1.35, 0.85); boat.add(oar);
   // The blade lies toward positive local X and Z. Match the shaft's yaw
@@ -528,6 +528,37 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   box(oar, 0.09, 0.09, 3.5, M.woodEdge, 0.08, -0.25, 0.5, [0.18, 0.6, -0.15]);
   box(oar, 0.31, 0.08, 0.65, M.stone, 0.94, -0.48, 1.77, [0.18, 0.6, -0.15]);
   batch(oar);
+  // Keep the working hand on a fixed point of the moving shaft, even at the
+  // neutral dock pose. Solve in boat-local space so hull yaw/roll cannot break
+  // contact. The other arm remains the original free/balancing arm.
+  const gripOnShaft = new THREE.Vector3(0, 0, -0.9)
+    .applyEuler(new THREE.Euler(0.18, 0.6, -0.15)).add(new THREE.Vector3(0.08, -0.25, 0.5));
+  const gripShoulder = new THREE.Vector3(0.22, 1.53, 0.8);
+  const gripLength = 0.29;
+  const gripUpper = cylinder(boat, 0.09, 0.105, 0.31, M.face, 0, 0, 0, 5);
+  const gripLower = cylinder(boat, 0.075, 0.09, 0.31, M.face, 0, 0, 0, 5);
+  const gripHand = stone(boat, 0.095, M.face, 0, 0, 0);
+  gripUpper.name = 'charon-grip-upper'; gripLower.name = 'charon-grip-lower'; gripHand.name = 'charon-grip-hand';
+  const gripTarget = new THREE.Vector3(), gripAxis = new THREE.Vector3();
+  const gripElbow = new THREE.Vector3(), gripBend = new THREE.Vector3(), gripSegment = new THREE.Vector3();
+  const gripUp = new THREE.Vector3(0, 1, 0);
+  function placeGripSegment(mesh, a, b) {
+    mesh.position.copy(a).add(b).multiplyScalar(0.5);
+    mesh.quaternion.setFromUnitVectors(gripUp, gripSegment.subVectors(b, a).normalize());
+  }
+  function updateCharonGrip() {
+    gripTarget.copy(gripOnShaft).applyEuler(oar.rotation).add(oar.position);
+    gripAxis.subVectors(gripTarget, gripShoulder);
+    const reach = gripAxis.length();
+    gripAxis.normalize();
+    // Project an outward elbow hint onto the plane perpendicular to the reach.
+    gripBend.set(1, 0, 0).addScaledVector(gripAxis, -gripAxis.x).normalize();
+    gripElbow.copy(gripShoulder).addScaledVector(gripAxis, reach * 0.5)
+      .addScaledVector(gripBend, Math.sqrt(Math.max(0, gripLength * gripLength - reach * reach * 0.25)));
+    placeGripSegment(gripUpper, gripShoulder, gripElbow);
+    placeGripSegment(gripLower, gripElbow, gripTarget);
+    gripHand.position.copy(gripTarget);
+  }
   // The extruded hull starts at local y=0. Keep its lower face immersed
   // throughout the existing bob/roll, with the deck clear of the water.
   const ferryDraft = 0.10;
@@ -546,6 +577,7 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     const strokePhase = time * 1.7;
     oar.rotation.y = Math.sin(strokePhase) * 0.35 * pose.stroke;
     oar.rotation.x = (0.28 + 0.32 * Math.cos(strokePhase)) * pose.stroke;
+    updateCharonGrip();
   }
 
   const shadeMaterial = mat('#d2c5b2', { transparent: true, opacity: 0.79, side: THREE.DoubleSide });

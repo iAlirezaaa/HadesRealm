@@ -154,3 +154,48 @@ for(const webgl of [true,false])test('Charon blade enters water and recovers in 
     }
   }finally{env.dispose();}
 });
+
+
+// Verify the articulated working arm on the actual moving batched shaft.
+// The old model has two fixed arms and no connected hand.
+for(const webgl of [true,false])test('Charon working hand follows the shaft with rigid arm links ('+(webgl?'WebGL':'SVG')+')',()=>{
+  const env=fixture(webgl);
+  try{
+    const {boat,oar,updateFerry}=env;
+    const upper=boat.getObjectByName('charon-grip-upper');
+    const lower=boat.getObjectByName('charon-grip-lower');
+    const hand=boat.getObjectByName('charon-grip-hand');
+    assert.ok(upper?.isMesh&&lower?.isMesh&&hand?.isMesh,'articulated working arm is present');
+    const shaft=oar.children.find(o=>o.isMesh&&o.material!==env.blade.material);
+    assert.ok(shaft?.isMesh,'actual batched shaft');
+    shaft.geometry.computeBoundingBox();
+    const point=new THREE.Vector3(0,0,-.9).applyEuler(new THREE.Euler(.18,.6,-.15)).add(new THREE.Vector3(.08,-.25,.5));
+    const center=new THREE.Vector3(.08,-.25,.5);
+    const localCenter=shaft.worldToLocal(oar.localToWorld(center.clone()));
+    assert.ok(shaft.geometry.boundingBox.containsPoint(localCenter),'shaft has real geometry around authored center');
+    const shoulder=new THREE.Vector3(.22,1.53,.8);
+    const end=(mesh,sign)=>boat.worldToLocal(mesh.localToWorld(new THREE.Vector3(0,sign*.145,0)));
+    function measure(stamp){
+      updateFerry(stamp);boat.updateMatrixWorld(true);
+      const target=boat.worldToLocal(oar.localToWorld(point.clone()));
+      const actual=boat.worldToLocal(hand.getWorldPosition(new THREE.Vector3()));
+      assert.ok(actual.distanceTo(target)<1e-7,'hand remains on the shaft: '+stamp);
+      assert.ok(end(upper,-1).distanceTo(shoulder)<1e-7,'shoulder connection');
+      assert.ok(end(upper,1).distanceTo(end(lower,-1))<1e-7,'elbow connection');
+      assert.ok(end(lower,1).distanceTo(actual)<1e-7,'wrist connection');
+      const pointOnMesh=shaft.worldToLocal(oar.localToWorld(point.clone()));
+      assert.ok(shaft.geometry.boundingBox.containsPoint(pointOnMesh),'grip lies inside actual shaft bounds');
+      return [upper.position.toArray(),upper.quaternion.toArray(),lower.position.toArray(),lower.quaternion.toArray(),hand.position.toArray()];
+    }
+    const counts={};
+    for(const day of [-1,0,1])for(let tick=0;tick<540;tick++){
+      const stamp=base+day*86400000+tick*1000;
+      measure(stamp);const state=ferryPose(stamp).state;counts[state]=(counts[state]||0)+1;
+    }
+    for(const state of ['outbound','returning','near-dock','far-dock'])assert.ok(counts[state]>0,state);
+    for(const stamp of [Date.parse('2026-12-03T00:06:51.200Z'),Date.parse('2026-12-03T00:01:52.000Z'),base+20000]){
+      const first=measure(stamp);measure(stamp+72000);
+      assert.deepEqual(measure(stamp),first,'same held UTC reconstructs identical arm pose');
+    }
+  }finally{env.dispose();}
+});
