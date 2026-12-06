@@ -472,7 +472,12 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
       for (let i = 0; i < 15; i++) box(s, 5.6, 0.2, 0.66, i % 3 ? M.wood : M.woodEdge, x, deck, z + direction * i * 0.68);
       // The same piles support the deck and the handrails; their lower ends
       // stay fixed while their tops meet the centre of the rail.
-      for (const side of [-1, 1]) for (const step of [0, 3, 6, 9]) cylinder(s, 0.17, 0.24, deck + 3 + 0.85, M.wood, x + side * 2.9, (deck - 3 + 0.85) / 2, z + direction * step, 6);
+      for (const side of [-1, 1]) for (const step of [0, 3, 6, 9]) {
+        // Move only the far inner end pile along its existing joist/rail,
+        // clearing the deeper low landing without widening the dock corridor.
+        const pileRun = direction === 1 && side === -1 && step === 9 ? 8.35 : step;
+        cylinder(s, 0.17, 0.24, deck + 3 + 0.85, M.wood, x + side * 2.9, (deck - 3 + 0.85) / 2, z + direction * pileRun, 6);
+      }
       for (const side of [-1, 1]) box(s, 0.18, 0.2, 10.4, M.woodEdge, x + side * 2.9, deck + 0.85, z + direction * 4.5);
       box(s, 7.2, 0.45, 4, M.stone, x, deck + 0.02, z - direction * 1.3);
       // Split the 0.345-unit rise from each shore into two walking rises.
@@ -523,9 +528,13 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
             beamTopAt(endRun/2)-.18*Math.cos(returnAngle),
             turnZ-(endRun/2-.18*Math.sin(returnAngle)),[-returnAngle,0,0]);
           for(const u of [.35,1.8,3.12]) pile(px,turnZ-u,beamTopAt(u)-.10);
+          // Support both ends of the longer landing, not just its middle.
           pile(px,turnZ-endRun-.18,lowerTop-.07);
+          pile(px,turnZ-endRun-.72,lowerTop-.07);
         }
-        box(s,laneWidth,.18,.36,M.woodEdge,laneX,lowerTop-.09,turnZ-endRun-.18);
+        // A .90-deep working landing provides room for a future hinge.
+        // Preserve the original stair seam and finished elevation.
+        box(s,laneWidth,.18,.90,M.woodEdge,laneX,lowerTop-.09,turnZ-endRun-.45);
         // Guard the exposed river-facing side of the narrow return flight.
         // Keep the outer edge within the old cleared X envelope; leave the
         // turn and lower landing open for the future boarding connection.

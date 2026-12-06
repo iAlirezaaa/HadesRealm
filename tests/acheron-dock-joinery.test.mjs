@@ -39,8 +39,9 @@ function checkRails(parts) {
     const posts=parts.piles.filter(p=>close(p.x,postX)&&p.rt===.17);
     assert.equal(posts.length,4);
     for(const step of [0,3,6,9]){
-      const p=posts.find(p=>close(p.z,z+direction*step));
-      assert.ok(p,'preserve each support position');
+      const pileRun=direction===1&&side===-1&&step===9?8.35:step;
+      const p=posts.find(p=>close(p.z,z+direction*pileRun));
+      assert.ok(p,'preserve supports except the explicitly relocated far inner end pile');
       assert.ok(close(p.y-p.h/2,-3),'keep original buried pile bottom');
       assert.ok(close(p.y+p.h/2,rail.y),'post reaches the centre of the rail');
       assert.ok(p.y+p.h/2>rail.y-rail.h/2,'positive vertical overlap');
@@ -124,7 +125,7 @@ test('Far Acheron landing has a continuous supported return flight at ferry heig
   const original=boxes.filter(b=>b.x===11&&b.w===5.2).sort((a,b)=>a.z-b.z);
   const lane=boxes.filter(b=>close(b.x,7.88)&&b.w===.96);
   const treads=lane.filter(b=>b.d===.26).sort((a,b)=>b.z-a.z);
-  const landing=lane.find(b=>b.d===.36);
+  const landing=lane.find(b=>b.d===.90);
   const turn=boxes.find(b=>close(b.x,8.5)&&b.w===2.2);
   const top=b=>b.y+b.h/2;
   assert.equal(treads.length,14);assert.ok(turn&&landing);
@@ -154,15 +155,21 @@ test('Far Acheron landing has a continuous supported return flight at ferry heig
       const p=piles.find(q=>close(q.x,px)&&close(q.z,-3-u)&&q.rt===.12);
       assert.ok(p&&close(p.y-p.h/2,-3)&&inside(beam,p.x,p.y+p.h/2-.01,p.z),'pile overlaps actual stringer');
     }
-    const p=piles.find(q=>close(q.x,px)&&close(q.z,landing.z)&&q.rt===.12);
-    assert.ok(p&&inside(landing,p.x,p.y+p.h/2-.01,p.z),'low landing bears on piles');
+    for(const offset of [-.27,.27]){
+      const p=piles.find(q=>close(q.x,px)&&close(q.z,landing.z+offset)&&q.rt===.12);
+      assert.ok(p&&inside(landing,p.x,p.y+p.h/2-.01,p.z),'both ends of low landing bear on piles');
+    }
   }
   for(const px of [7.7,9.3]){
     const p=piles.find(q=>close(q.x,px)&&close(q.z,turn.z)&&q.rt===.12);
     assert.ok(p&&inside(turn,p.x,p.y+p.h/2-.01,p.z),'turn platform bears on piles');
   }
-  // Nearest old pier is at z=-7: leave clearance from the low landing.
-  assert.ok(landing.z-landing.d/2 > -7+.24);
+  // Verify the clearance using the actual relocated pier, not a relaxed limit.
+  const pier=piles.find(p=>close(p.x,8.1)&&close(p.z,-7.65)&&p.rt===.17);
+  assert.ok(pier&&landing.z-landing.d/2>pier.z+pier.rb+.1,'positive longitudinal clearance from inner pier');
+  for(const p of piles.filter(p=>p.rt===.12&&close(p.z,landing.z-.27))){
+    assert.ok(Math.hypot(p.x-pier.x,p.z-pier.z)>p.rb+pier.rb+.1,'new low supports clear original deck pier');
+  }
 });
 
 test('Far Acheron return flight guards its exposed edge without narrowing the cleared dock envelope',()=>{
@@ -186,4 +193,17 @@ test('Far Acheron return flight guards its exposed edge without narrowing the cl
   }
   assert.ok(rail.x-rail.w/2>=7.4&&posts.every(p=>p.x-p.rb>=7.4),'old dock X envelope preserved');
   assert.ok(Math.abs(rail.r[0]+Math.atan(.175/.24))<1e-9,'guard follows stair slope');
+});
+
+// A future gangway hinge requires a flat supported landing, not an assertion
+// that a passenger can already cross. The existing .36-deep landing fails.
+test('Far low landing has room for a .80-wide hinge footprint and four supports',()=>{
+  const {boxes,piles}=dockParts(source);
+  const b=boxes.find(q=>close(q.x,7.88)&&q.w===.96&&q.d===.90);
+  assert.ok(b,'expanded working landing exists');
+  assert.ok(b.d>=.80+.09&&b.w>=.80+.15,'hinge footprint with end margins');
+  assert.ok(close(b.y+b.h/2,.43)&&close(b.z+b.d/2,-6.36));
+  const supports=piles.filter(p=>p.rt===.12&&[7.64,8.12].some(x=>close(x,p.x))&&[-7.08,-6.54].some(z=>close(z,p.z)));
+  assert.equal(supports.length,4);
+  for(const p of supports)assert.ok(inside(b,p.x,p.y+p.h/2-.01,p.z),'support actually intersects landing');
 });
