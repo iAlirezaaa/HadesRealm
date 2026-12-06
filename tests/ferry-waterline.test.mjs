@@ -12,14 +12,27 @@ function fixture(webgl) {
   const source=readFileSync(new URL('../src/underworld-scene.js',import.meta.url),'utf8');
   const block=(a,b)=>{const start=source.indexOf(a),end=source.indexOf(b,start+1);assert.ok(start>=0&&end>start,'production extraction boundary');return source.slice(start,end);};
   const palette=source.match(/const PALETTE = [^\n]+;/)?.[0];assert.ok(palette);
+  // The isolated boat extraction omits the earlier road-building block.
+  // Reconstruct its input from the same authored path call and real vertex
+  // generator, rather than masking a missing dependency with an empty array.
+  const roadLine=source.split('\n').find(line=>line.startsWith('  path([[REGIONS.acheron.x + 11,'));
+  assert.ok(roadLine,'production far-bank road call');
+  const roadVertices=new Function(block('  function northDockRoadVertices(','  // Retain the actual first upward triangle')+'\nreturn northDockRoadVertices;')();
+  let farDockRoadSurface;
+  new Function('path','REGIONS','M',roadLine)((points,width,material,dashed,shoreWidth)=>{
+    assert.equal(dashed,false,'solid far-bank road');
+    farDockRoadSurface=roadVertices(points,width,shoreWidth).slice(0,9);
+  },REGIONS,{});
+  assert.ok(farDockRoadSurface?.length===9&&farDockRoadSurface.every(Number.isFinite),'real far-bank triangle');
   const scene=new THREE.Scene(),materials=new Set();
-  const scope={THREE,mergeGeometries,webgl,scene,materials,motionRoots:[],waterY:RIVER.waterY,riverZ:riverCenterZ,ferryPose,ambientSeconds,ferryTransferTimeline,ferryTransferSample};
+  const scope={THREE,mergeGeometries,webgl,scene,materials,motionRoots:[],waterY:RIVER.waterY,riverZ:riverCenterZ,ferryPose,ambientSeconds,ferryTransferTimeline,ferryTransferSample,farDockRoadSurface};
   const run=new Function('scope','const {'+Object.keys(scope).join(',')+'}=scope;\n'+palette+'\n'
     +block('  function mat(','  const world =')
     +block('  const boat = new THREE.Group();','  const shadeMaterial =')
     +"\nreturn {boat,oar,updateFerry,crossingStart,crossingEnd,farGangwayRoot,farGangwayPivot,farGangwayDeck,gangwayLayout,nearGangwayRoot,nearGangwayPivot,nearGangwayDeck,nearLayout,blade:oar.children.find(o=>o.isMesh&&o.material===M.stone),hull:boat.children.find(o=>o.isMesh&&o.material===M.wood)};");
   const result=run(scope);
   assert.ok(result.hull,'actual batched hull');
+  assert.equal(result.boat.userData.ferryFarRoadRoutes.length,2,'both road continuations use the actual triangle');
   return {...result,dispose(){scene.traverse(o=>o.geometry?.dispose());materials.forEach(m=>m.dispose());}};
 }
 const base=Date.UTC(2026,11,3);

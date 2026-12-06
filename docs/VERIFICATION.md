@@ -1151,3 +1151,12 @@ head پیشین `ad5ea5e2668ec3eee016b9f56dca5a6f5d9d2e0e` در [native/build](h
 
 مبنای `f803997950503ff7f5131b69ecec5f3137e125ef` در [native/build](https://github.com/iAlirezaaa/HadesRealm/actions/runs/47702578974)، [renderer/evidence](https://github.com/iAlirezaaa/HadesRealm/actions/runs/47702578972) و [diagnostic](https://github.com/iAlirezaaa/HadesRealm/actions/runs/47702578979) success. main cd01883f و pin عمومی 9acf9148 مستقیم خوانده شدند؛ #28 draft. بدون ادغام/انتشار، بدون تغییر صوت، workflow یا artifact.
 
+### LIVE-01-FERRY-ROAD-FIXTURE — بازیابی آزمون‌های قایق (۶ دسامبر ۲۰۲۶ UTC)
+
+**اولویت:** P0 · **وابستگی:** LIVE-01-FERRY-FAR-ROAD، QA-01 · **وضعیت:** اصلاح fixture نامزد؛ CI و پذیرش نهایی باز.
+
+در head `cbd68dec176278ba4da59801099b509754a5fa89`، [native 47709157447 / job 146270536468](https://github.com/iAlirezaaa/HadesRealm/actions/runs/47709157447/job/146270536468) ۴۷۵ موفق از ۴۹۵، ۲۰ شکست پیش از assertion هندسی با ReferenceError: farDockRoadSurface is not defined، build رد شده (skipped). [renderer/evidence](https://github.com/iAlirezaaa/HadesRealm/actions/runs/47709157482) و [diagnostic](https://github.com/iAlirezaaa/HadesRealm/actions/runs/47709157451) همین SHA موفق بودند، اما جایگزین native نیستند.
+
+در fixture فایل `tests/ferry-waterline.test.mjs`، فراخوانی تألیفی راه و تولید رأس واقعی northDockRoadVertices از منبع استخراج و اولین مثلث به scope قایق تزریق شد؛ به‌جای آرایهٔ خالی، دو ادامهٔ مسیر واقعی الزامی است. هیچ assertion قبلی، هندسه، موتور زمان یا کد محصول تغییر نکرد. بررسی V8 روی توابع واقعی: syntax، ۹ مؤلفهٔ محدود مثلث، دو ادامهٔ مسیر با نقاط شروع یکسان با پایان مسیر ساحلی و مقصدهای جدا موفق؛ این اجرای ۲۰ آزمون Three.js نیست. DNS محلی github.com و registry.npmjs.org در دسترس نبود و Three.js محلی یافت نشد.
+
+**معیار پذیرش:** تمام ۲۰ آزمون قبلی بدون تضعیف و native/build کامل روی SHA تازه، دو renderer/evidence و diagnostic موفق؛ سپس ادامهٔ صف و اتصال حرکت، کنترل برخورد واقعی و تصاویر هندآف. main cd01883f و pin عمومی 9acf9148 خوانده شدند؛ #28 draft؛ انتشار متوقف تا تأیید. صوت/Gemini، workflow، artifact و #9 بدون تغییر.
