@@ -676,7 +676,7 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
       endZ-x*Math.sin(a)+z*Math.cos(a)];
     const dx=target[0]-hinge[0],dy=target[1]-hinge[1],dz=target[2]-hinge[2];
     const run=Math.hypot(dx,dz);
-    return {hinge,target,width,thickness,length:Math.hypot(run,dy),
+    return {hinge,target,landing:[landingX,landingTop,landingZ],width,thickness,length:Math.hypot(run,dy),
       yaw:Math.atan2(dx,dz),pitch:Math.atan2(dy,run)};
   }
   const gangwayLayout=farGangwayLayout(crossingEnd.x,crossingEnd.y,crossingEnd.z,crossingYaw,waterY,riverZ(-88));
@@ -702,9 +702,36 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     const target=[startX+x*Math.cos(yaw)+z*Math.sin(yaw),startY+.485+.01-thickness/2,
       startZ-x*Math.sin(yaw)+z*Math.cos(yaw)];
     const dx=target[0]-hinge[0],dy=target[1]-hinge[1],dz=target[2]-hinge[2],run=Math.hypot(dx,dz);
-    return {hinge,target,width,thickness,length:Math.hypot(run,dy),yaw:Math.atan2(dx,dz),pitch:Math.atan2(dy,run)};
+    return {hinge,target,landing:[-88-13+3,waterY+1.9-1.83,regionZ+16-12.78],width,thickness,length:Math.hypot(run,dy),yaw:Math.atan2(dx,dz),pitch:Math.atan2(dy,run)};
   }
   const nearLayout=nearGangwayLayout(crossingStart.x,crossingStart.y,crossingStart.z,crossingYaw,waterY,riverZ(-88));
+  // A settled transfer uses the upper face of the actual rigid plank, not
+  // its pivot axis. The route joins the supported landing, plank, sill and
+  // deck, then the already checked berth paths. No actor follows it yet:
+  // bank/stair approaches, body clearance and UTC crossing timing remain gates.
+  function ferryTransferRoutes(layout, origin, yaw, plan) {
+    const c=Math.cos(yaw),s=Math.sin(yaw);
+    const toWorld=([x,y,z])=>[origin.x+x*c+z*s,origin.y+y,origin.z-x*s+z*c];
+    const localZ=p=>(p[0]-origin.x)*s+(p[2]-origin.z)*c;
+    const normal=[-Math.sin(layout.yaw)*Math.sin(layout.pitch),
+      Math.cos(layout.pitch),-Math.cos(layout.yaw)*Math.sin(layout.pitch)];
+    const top=p=>p.map((v,i)=>v+normal[i]*layout.thickness/2);
+    const hingeTop=top(layout.hinge),tipTop=top(layout.target);
+    // x=.60 is the intentional overlap of the sill and main deck.
+    const deckEdge=toWorld([.60,.49,localZ(tipTop)]);
+    const prefix=[layout.landing,hingeTop,tipTop,deckEdge];
+    return plan.berths.map(({candidateIndex,path})=>({
+      candidateIndex,path:[...prefix,...path.map(toWorld)].map(p=>p.slice()),
+    }));
+  }
+  const transferPlan=boat.userData.ferryPassengerPlan;
+  const nearTransfer=ferryTransferRoutes(nearLayout,crossingStart,crossingYaw,transferPlan);
+  const farTransfer=ferryTransferRoutes(gangwayLayout,crossingEnd,crossingYaw+Math.PI,transferPlan);
+  boat.userData.ferryTransferRoutes={
+    boarding:nearTransfer,
+    disembarking:farTransfer.reverse().map(r=>({candidateIndex:r.candidateIndex,path:r.path.reverse()})),
+    reserve:transferPlan.reserve.slice(),
+  };
   const nearGangwayRoot=new THREE.Group(); nearGangwayRoot.name='acheron-near-gangway';
   nearGangwayRoot.position.set(...nearLayout.hinge); nearGangwayRoot.rotation.y=nearLayout.yaw;
   scene.add(nearGangwayRoot); motionRoots.push(nearGangwayRoot);

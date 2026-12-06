@@ -212,3 +212,70 @@ test('Occupied ferry berths clear the moving shaft; the third forward slot is no
   assert.ok(actual>.15,'sampled moving shaft clearance: '+actual);
   assert.ok(movingShaftClearance([[-.34,.49,-.12]],p)<0,'forward-slot conservative overlap rejects an unverified third berth');
 });
+
+ 
+// Trace the full landing-to-berth centreline against the real authored
+// walking surfaces. This checks support, not full-body collision or animation.
+function transferRoutes(layout,origin,yaw,plan){
+  return new Function(block('  function ferryTransferRoutes(','  const transferPlan=')+'return ferryTransferRoutes;')()(layout,origin,yaw,plan);
+}
+function deckWalkingSurfaces(){
+  const out=[],box=(p,w,h,l,m,x=0,y=0,z=0)=>out.push({c:[x,y,z],h:[w/2,h/2,l/2]});
+  const deck=source.match(/box\(boat, 1\.25, [^;]+;/)?.[0];
+  const sill=source.match(/box\(boat, 0\.24, [^;]+;/)?.[0];
+  assert.ok(deck&&sill,'actual deck and sill calls');
+  new Function('boat','box','M',deck+sill)({},box,{dark:1,woodEdge:2});
+  return out;
+}
+function supportAt(p,layout,origin,yaw,landing,surfaces){
+  const eps=1e-7,heights=[];
+  const inside=(p,b)=>Math.abs(p[0]-b.c[0])<=b.h[0]+eps&&Math.abs(p[2]-b.c[2])<=b.h[2]+eps;
+  if(inside(p,landing))heights.push(landing.c[1]+landing.h[1]);
+  const q=ry(sub(p,layout.hinge),-layout.yaw);
+  const y=(Math.sin(layout.pitch)*q[2]+layout.thickness/2)/Math.cos(layout.pitch);
+  const v=rx([q[0],y,q[2]],layout.pitch);
+  if(Math.abs(v[0])<=layout.width/2+eps&&v[2]>=-eps&&v[2]<=layout.length+eps)heights.push(layout.hinge[1]+y);
+  const local=ry(sub(p,toArray(origin)),-yaw);
+  for(const b of surfaces)if(inside(local,b))heights.push(origin.y+b.c[1]+b.h[1]);
+  return heights.length?Math.max(...heights):null;
+}
+for(const [name,layout,origin,yaw] of cases)test(name+' transfer centerlines connect actual landing, plank, sill and both berths without unsupported samples',()=>{
+  const plan=passengerPlan(),routes=transferRoutes(layout,origin,yaw,plan);
+  assert.deepEqual(routes.map(r=>r.candidateIndex),[0,4]);
+  assert.deepEqual(plan.reserve,[8]);
+  const landing=dockObstacles().find(o=>o.kind==='box'&&Math.abs(o.local[0]-(name==='near'?-10:7.88))<1e-8
+    &&Math.abs(o.h[0]-(name==='near'?.55:.48))<1e-8&&Math.abs(o.h[2]-(name==='near'?.48:.45))<1e-8);
+  assert.ok(landing,'actual supported landing');
+  const surfaces=deckWalkingSurfaces();
+  for(const route of routes){
+    assert.deepEqual(route.path[0],layout.landing);
+    const end=ry(sub(route.path.at(-1),toArray(origin)),-yaw);
+    const berth=plan.berths.find(b=>b.candidateIndex===route.candidateIndex).path.at(-1);
+    assert.ok(Math.hypot(...sub(end,berth))<1e-8,'actual berth endpoint');
+    for(let i=1;i<route.path.length;i++){
+      const a=route.path[i-1],b=route.path[i],n=Math.ceil(Math.hypot(...sub(b,a))/.01);
+      assert.ok(n>0,'nondegenerate route segment');
+      for(let k=0;k<=n;k++){
+        const p=add(a,mul(sub(b,a),k/n)),h=supportAt(p,layout,origin,yaw,landing,surfaces);
+        assert.ok(h!==null,'unsupported '+name+' '+JSON.stringify(p));
+        assert.ok(Math.abs(p[1]-h)<=.015,'surface contact '+name+' '+JSON.stringify({p,h}));
+      }
+    }
+  }
+});
+test('Transfer data uses near boarding order and reversed far disembarking order; no third passenger',()=>{
+  const plan=passengerPlan(),boat={userData:{ferryPassengerPlan:plan}};
+  const [n,f]=cases;
+  new Function('boat','nearLayout','gangwayLayout','crossingStart','crossingEnd','crossingYaw',
+    block('  function ferryTransferRoutes(','  const nearGangwayRoot='))(
+    boat,n[1],f[1],n[2],f[2],n[3]);
+  const routes=boat.userData.ferryTransferRoutes;
+  assert.deepEqual(routes.boarding.map(r=>r.candidateIndex),[0,4]);
+  assert.deepEqual(routes.disembarking.map(r=>r.candidateIndex),[4,0]);
+  assert.deepEqual(routes.reserve,[8]);
+  for(const r of routes.disembarking)assert.deepEqual(r.path.at(-1),f[1].landing);
+  // Both routes must be independent arrays, even where they share a plank.
+  const before=routes.boarding[1].path[0][0];
+  routes.boarding[0].path[0][0]+=100;
+  assert.equal(routes.boarding[1].path[0][0],before);
+});
