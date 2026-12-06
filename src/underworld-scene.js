@@ -478,9 +478,17 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
       // Split the 0.345-unit rise from each shore into two walking rises.
       // The stone threshold overlaps the existing landing and embeds in the bank.
       box(s, 5.6, 0.30, 1.2, M.stone, x, deck - 0.08, z - direction * 3.8);
-      for (let i = 0; i < 6; i++) box(s, 5.2, 0.18, 0.6, M.wood, x, deck - 0.16 - i * 0.35, z + direction * (10.1 + i * 0.52));
+      // Eleven treads halve the walking rise (0.35 -> 0.175). Preserve
+      // the old 9.8..13.0 run, end heights, width and stringer envelope.
+      for (let i = 0; i < 11; i++) {
+        const run = 10.1 + i * 0.26;
+        const first = i === 0, last = i === 10;
+        const center = first ? 10.02 : last ? 12.78 : run;
+        const depth = first || last ? 0.44 : 0.28;
+        box(s, 5.2, 0.18, depth, M.wood, x, deck - 0.16 - i * 0.175, z + direction * center);
+      }
       // Continuous timber joists carry the planks between piles. Two raked
-      // stringers lap into those joists and support all six existing treads.
+      // stringers lap into those joists and support all eleven treads.
       // Keep their X envelope inside the previously cleared dock corridor.
       const slope = 0.35 / 0.52, angle = Math.atan(slope);
       const runStart = 9.8, runEnd = 13.0, beamHeight = 0.36;

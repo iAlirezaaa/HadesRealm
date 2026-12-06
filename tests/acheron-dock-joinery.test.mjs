@@ -77,10 +77,10 @@ function checkStairStructure(parts) {
     }
     const jointX=x+side*2.45,jointY=deck-.19,jointZ=z+direction*9.78;
     assert.ok(inside(joist,jointX,jointY,jointZ)&&inside(stringer,jointX,jointY,jointZ),'stringer laps into deck joist');
-    const stairs=parts.boxes.filter(b=>b.x===x&&b.w===5.2);
-    assert.equal(stairs.length,6);
-    for(const b of stairs){
-      const witnessY=b.y-b.h/2+.02,witnessZ=b.z-direction*.15;
+    const stairs=parts.boxes.filter(b=>b.x===x&&b.w===5.2).sort((a,b)=>direction*(a.z-b.z));
+    assert.equal(stairs.length,11);
+    for(const [i,b] of stairs.entries()){
+      const witnessY=b.y-b.h/2+.02,witnessZ=z+direction*(10.1+i*.26-.10);
       assert.ok(inside(b,stringer.x,witnessY,witnessZ)&&inside(stringer,stringer.x,witnessY,witnessZ),'every tread has solid contact');
       // No top surface should protrude through the walking face.
       const localT=direction*(b.z-z)-b.d/2;
@@ -90,3 +90,29 @@ function checkStairStructure(parts) {
   }
 }
 test('Acheron deck joists and raked stringers form a continuous support chain',()=>checkStairStructure(dockParts(source)));
+
+// Keep both ends of the stairs and the swept-volume envelope fixed, while
+// halving the rise. Require a real exposed tread, no longitudinal gaps,
+// and positive overlap rather than a projection-only staircase.
+test('Acheron stairs provide eleven walkable rises on both docks',()=>{
+  const {boxes}=dockParts(source);
+  for(const [x,z,direction,deck] of anchors){
+    const stairs=boxes.filter(b=>b.x===x&&b.w===5.2).sort((a,b)=>direction*(a.z-b.z));
+    assert.equal(stairs.length,11);
+    const front=b=>direction*(b.z-z)-b.d/2;
+    const back=b=>direction*(b.z-z)+b.d/2;
+    const top=b=>b.y+b.h/2;
+    assert.ok(close(front(stairs[0]),9.8)&&close(back(stairs.at(-1)),13));
+    assert.ok(close(top(stairs[0]),deck-.07)&&close(top(stairs.at(-1)),deck-1.82));
+    const lastBoard=boxes.filter(b=>b.x===x&&b.y===deck&&b.w===5.6).at(-1);
+    assert.ok(lastBoard&&back(lastBoard)-front(stairs[0])>.04);
+    assert.ok(close(top(lastBoard)-top(stairs[0]),.17));
+    for(let i=1;i<stairs.length;i++){
+      const prev=stairs[i-1],next=stairs[i];
+      assert.ok(close(top(prev)-top(next),.175),'bounded walking rise');
+      assert.ok(close(back(prev)-front(next),.02),'no gap, no excessive overhang');
+      assert.ok(back(next)-back(prev)>=.239999,'usable exposed tread run');
+      assert.ok(top(next)>prev.y-prev.h/2,'positive vertical contact');
+    }
+  }
+});
