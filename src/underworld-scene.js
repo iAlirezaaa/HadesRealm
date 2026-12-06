@@ -526,6 +526,18 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
           pile(px,turnZ-endRun-.18,lowerTop-.07);
         }
         box(s,laneWidth,.18,.36,M.woodEdge,laneX,lowerTop-.09,turnZ-endRun-.18);
+        // Guard the exposed river-facing side of the narrow return flight.
+        // Keep the outer edge within the old cleared X envelope; leave the
+        // turn and lower landing open for the future boarding connection.
+        const railX=laneX-.39, railRise=.82, postEmbed=.06;
+        for(const i of [0,4,8,count-1]){
+          const treadTop=top-rise*(i+1);
+          cylinder(s,.065,.065,railRise+postEmbed,M.wood,railX,
+            treadTop+(railRise-postEmbed)/2,turnZ-.11-i*run,6);
+        }
+        const railSpan=(count-1)*run;
+        box(s,.14,.14,railSpan/Math.cos(returnAngle)+.14,M.woodEdge,railX,
+          top-rise*(count+1)/2+railRise,turnZ-.11-railSpan/2,[-returnAngle,0,0]);
       }
     }
     // A long Greek portico on the near bank gives the crowd a scale reference.

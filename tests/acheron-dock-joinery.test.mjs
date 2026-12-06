@@ -164,3 +164,26 @@ test('Far Acheron landing has a continuous supported return flight at ferry heig
   // Nearest old pier is at z=-7: leave clearance from the low landing.
   assert.ok(landing.z-landing.d/2 > -7+.24);
 });
+
+test('Far Acheron return flight guards its exposed edge without narrowing the cleared dock envelope',()=>{
+  const {boxes,piles}=dockParts(source);
+  const rail=boxes.find(b=>close(b.x,7.49)&&b.w===.14&&b.r);
+  assert.ok(rail,'exposed edge needs a continuous raked guard');
+  const posts=piles.filter(p=>close(p.x,7.49)&&p.rt===.065);
+  assert.equal(posts.length,4);
+  const treads=boxes.filter(b=>close(b.x,7.88)&&b.w===.96&&b.d===.26).sort((a,b)=>b.z-a.z);
+  assert.equal(treads.length,14);
+  for(const i of [0,4,8,13]){
+    const b=treads[i],p=posts.find(q=>close(q.z,b.z)),top=b.y+b.h/2;
+    assert.ok(p&&close(p.y-p.h/2,top-.06)&&close(p.y+p.h/2,top+.82),'post embeds in its tread and reaches rail');
+    assert.ok(inside(b,p.x,top-.03,p.z),'post has positive tread contact');
+    assert.ok(inside(rail,p.x,top+.81,p.z),'post has positive rail contact');
+  }
+  for(const b of treads){
+    const top=b.y+b.h/2;
+    assert.ok(inside(rail,rail.x,top+.82,b.z),'continuous guard across every tread');
+    assert.ok(b.x+b.w/2-(rail.x+rail.w/2)>=.799999,'preserve at least .8 clear width');
+  }
+  assert.ok(rail.x-rail.w/2>=7.4&&posts.every(p=>p.x-p.rb>=7.4),'old dock X envelope preserved');
+  assert.ok(Math.abs(rail.r[0]+Math.atan(.175/.24))<1e-9,'guard follows stair slope');
+});
