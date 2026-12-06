@@ -61,6 +61,53 @@ for(const webgl of [true,false])test('Actual batched waiting shades are grounded
         return b;
       });
       for(let i=0;i<boxes.length-1;i++)assert.ok(boxes[i].max.x<boxes[i+1].min.x,'no overlap between adjacent shade bounds');
+      // Measure every actual batched vertex, not a nominal cylinder width.
+      // Radial clearance holds for any orientation on the .62-wide plank.
+      let eligible=0;
+      for(const {shade,index} of shadePose){
+        const p=queuePose(index,time);
+        assert.equal(shade.userData.boardingCandidate,p.boardingCandidate);
+        assert.equal(shade.scale.y,p.scale);
+        assert.equal(shade.scale.x,p.horizontalScale);
+        assert.equal(shade.scale.z,p.horizontalScale);
+        let radius=0,vertices=0;
+        shade.traverse(mesh=>{
+          if(!mesh.isMesh)return;
+          const position=mesh.geometry.getAttribute('position');
+          for(let i=0;i<position.count;i++){
+            const v=mesh.localToWorld(new THREE.Vector3().fromBufferAttribute(position,i));
+            radius=Math.max(radius,Math.hypot(v.x-shade.position.x,v.z-shade.position.z));
+            vertices++;
+          }
+        });
+        assert.ok(vertices>0&&Number.isFinite(radius));
+        if(p.boardingCandidate){
+          eligible++;
+          assert.ok(radius<=.25,'at least .06 clearance on each side of the .62 plank');
+          assert.ok(radius/.60>.31,'old unmodified silhouette fails the plank width');
+        }else{
+          assert.equal(p.horizontalScale,p.scale,'other nine silhouettes unchanged');
+          assert.ok(radius>.31,'do not classify wider shades as eligible');
+        }
+      }
+      assert.equal(eligible,3);
     }
   }finally{scene.traverse(o=>o.geometry?.dispose());materials.forEach(m=>m.dispose());}
+});
+
+test('Only three narrow-robed shades are designated for future single-file transfer',()=>{
+  const candidates=[];
+  for(let i=0;i<12;i++){
+    const p=queuePose(i,0);
+    if(p.boardingCandidate)candidates.push(i);
+    assert.equal(p.scale,.78+i%4*.085,'original height scale');
+    assert.equal(p.horizontalScale,p.scale*(p.boardingCandidate?.60:1));
+    assert.equal(p.y,.6-.195*p.scale,'unchanged ground contact');
+    for(const time of [0,20,90,180,411.2,86400]){
+      const q=queuePose(i,time);
+      assert.equal(q.horizontalScale,p.horizontalScale);
+      assert.equal(q.boardingCandidate,p.boardingCandidate);
+    }
+  }
+  assert.deepEqual(candidates,[0,4,8]);
 });

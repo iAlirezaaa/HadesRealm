@@ -716,12 +716,17 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   // until the boarding geometry and passenger transfer are implemented.
   function queueShadePose(index, time) {
     const scale = 0.78 + index % 4 * 0.085;
+    // Three narrow-robed shades are the prospective single-file passengers.
+    // Preserve their height and hem, and leave the other nine silhouettes
+    // unchanged. Eligibility is not permission to cross a moving gangway.
+    const boardingCandidate = index % 4 === 0;
+    const horizontalScale = scale * (boardingCandidate ? 0.60 : 1);
     const x = -89 + index * 1.25 + Math.sin(time / 13) * 0.25;
     return {
       x, y: 0.6 - 0.195 * scale,
       z: riverZ(x) + 24 + Math.sin(time * 0.18 + index * 1.63) * 0.12,
       yaw: -Math.PI / 2 + Math.sin(time * 0.13 + index * 1.63) * 0.08,
-      scale,
+      scale, horizontalScale, boardingCandidate,
     };
   }
   const shadePose = [];
@@ -732,7 +737,11 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     const face = mesh(shade, new THREE.CircleGeometry(0.15, 6), M.void, 0, 1.64, 0.31); face.scale.y = 1.3;
     // Raise the trailing fold to the robe hem so grounding does not bury it.
     cylinder(shade, 0.3, 0, 0.7, shadeFold, 0, 0.53, -0.15, 5, [0.28, 0, 0]);
-    batch(shade); shade.scale.setScalar(queueShadePose(i, 0).scale); shadePose.push({ shade, index: i });
+    batch(shade);
+    const initial = queueShadePose(i, 0);
+    shade.scale.set(initial.horizontalScale, initial.scale, initial.horizontalScale);
+    shade.userData.boardingCandidate = initial.boardingCandidate;
+    shadePose.push({ shade, index: i });
   }
   function updateShadeQueue(time) {
     for (const {shade,index} of shadePose) {
