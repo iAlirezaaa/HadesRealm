@@ -329,3 +329,66 @@ test('Near ferry approach descends the authored stairs from separate holding pos
     assert.ok(shifted[i].path.every((p,j)=>p.every((v,k)=>close(v,routes[i].path[j][k]+offset[k]))));
   }
 });
+
+
+test('Far ferry holding positions continue over the stone threshold into the actual road surface',()=>{
+  const {boxes}=dockParts(source);
+  const a=source.indexOf('  function ferryFarShoreRoutes('),b=source.indexOf('  boat.userData.ferryFarShoreRoutes=',a);
+  const c=source.indexOf('  function ferryFarRoadRoutes('),d=source.indexOf('  boat.userData.ferryFarRoadRoutes=',c);
+  assert.ok(a>=0&&b>a&&c>=0&&d>c,'production shore and road functions exist');
+  const shore=new Function(source.slice(a,b)+'return ferryFarShoreRoutes;')();
+  const extend=new Function(source.slice(c,d)+'return ferryFarRoadRoutes;')();
+  const region={x:-88,y:-1.2,z:67+Math.sin(-88*.018)*12};
+  const origin=[region.x,region.y,region.z],world=p=>p.map((v,i)=>v+origin[i]);
+  const routes=shore({landing:world([7.88,.43,-6.81])},{berths:[{candidateIndex:0},{candidateIndex:4}]});
+  const line=source.split('\n').find(l=>l.startsWith('  path([[REGIONS.acheron.x + 11,'));
+  assert.ok(line,'actual road call');
+  let roadArgs;
+  new Function('path','REGIONS','M',line)((...args)=>{roadArgs=args},{acheron:region},{});
+  const gs=source.indexOf('  function northDockRoadVertices('),ge=source.indexOf('  // Retain the actual first upward triangle',gs);
+  assert.ok(gs>=0&&ge>gs);
+  const build=new Function(source.slice(gs,ge)+'return northDockRoadVertices;')();
+  const vertices=build(roadArgs[0],roadArgs[1],roadArgs[4]);
+  const first=vertices.slice(0,9);
+  const continuations=extend(routes,first);
+  assert.deepEqual(continuations.map(r=>r.candidateIndex),[4,0]);
+  const platform=boxes.find(q=>close(q.x,11)&&close(q.w,7.2)&&close(q.d,4));
+  const threshold=boxes.find(q=>close(q.x,11)&&close(q.w,5.6)&&close(q.d,1.2));
+  assert.ok(platform&&threshold);
+  const surfaces=[platform,threshold].map(q=>({...q,x:q.x+region.x,y:q.y+region.y,z:q.z+region.z}));
+  const triangles=[vertices.slice(0,9),vertices.slice(9,18)].map(v=>[v.slice(0,3),v.slice(3,6),v.slice(6,9)]);
+  function height(x,z,tri){
+    const [a,b,c]=tri,dx=b[0]-a[0],dz=b[2]-a[2],ex=c[0]-a[0],ez=c[2]-a[2];
+    const den=dx*ez-dz*ex,u=((x-a[0])*ez-(z-a[2])*ex)/den,v=(dx*(z-a[2])-dz*(x-a[0]))/den;
+    return u>=-1e-8&&v>=-1e-8&&u+v<=1+1e-8?a[1]+u*(b[1]-a[1])+v*(c[1]-a[1]):null;
+  }
+  const footprint=.25;
+  for(let k=0;k<continuations.length;k++){
+    const route=continuations[k];
+    assert.deepEqual(route.path[0],routes[k].path.at(-1),'no discontinuity at holding position');
+    assert.ok(close(route.path.at(-2)[2],region.z-20.4));
+    const end=route.path.at(-1);
+    assert.ok(end[2]<region.z-20.4-footprint,'end inside road, not at seam');
+    assert.ok(triangles.some(tri=>height(end[0],end[2],tri)!==null));
+    for(let i=1;i<route.path.length;i++){
+      const a=route.path[i-1],b=route.path[i],n=Math.ceil(Math.hypot(...b.map((v,j)=>v-a[j]))/.005);
+      assert.ok(n>0);
+      for(let j=0;j<=n;j++){
+        const p=a.map((v,k)=>v+(b[k]-v)*j/n);
+        // Probe the centre and circumference of the conservative footprint
+        // against the actual stone boxes and the two upward road triangles.
+        for(let m=-1;m<24;m++){
+          const x=p[0]+(m<0?0:footprint*Math.cos(m*Math.PI/12)),z=p[2]+(m<0?0:footprint*Math.sin(m*Math.PI/12));
+          const tops=surfaces.filter(q=>Math.abs(x-q.x)<=q.w/2+1e-8&&Math.abs(z-q.z)<=q.d/2+1e-8).map(q=>q.y+q.h/2);
+          for(const tri of triangles){const y=height(x,z,tri);if(y!==null)tops.push(y);}
+          assert.ok(tops.length,'supported footprint '+[x,z]);
+          const upper=Math.max(...tops);
+          assert.ok(p[1]>=upper-1e-8&&p[1]-upper<=.17500001,'bounded rise/drop '+[p,upper]);
+        }
+      }
+    }
+  }
+  const ends=continuations.map(r=>r.path.at(-1));
+  assert.ok(Math.hypot(ends[0][0]-ends[1][0],ends[0][2]-ends[1][2])>2*footprint);
+  assert.deepEqual(extend(routes,[]),[]);
+});

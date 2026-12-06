@@ -346,12 +346,17 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     tri(b.left, b.right, b.floorLeft); tri(b.right, b.floorRight, b.floorLeft);
     return vertices;
   }
+  // Retain the actual first upward triangle of the far-bank road for the
+  // passenger continuation. No second, independently authored road profile.
+  let farDockRoadSurface=null;
   function path(points, pathWidth = 4, material = M.stone, dashed = false, shoreWidth = null) {
     const curve = new THREE.CatmullRomCurve3(points.map(([x, y, z]) => new THREE.Vector3(x, y, z)));
     const count = Math.max(8, Math.ceil(curve.getLength() / (dashed ? 5.0 : 3.0)));
     if (!dashed) {
       const geometry = new THREE.BufferGeometry();
-      geometry.setAttribute('position', new THREE.Float32BufferAttribute(shoreWidth === null ? groundedMainlandRoadVertices(curve, count, pathWidth) : northDockRoadVertices(points, pathWidth, shoreWidth), 3));
+      const vertices=shoreWidth === null ? groundedMainlandRoadVertices(curve, count, pathWidth) : northDockRoadVertices(points, pathWidth, shoreWidth);
+      if(shoreWidth!==null)farDockRoadSurface=vertices.slice(0,9);
+      geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
       geometry.computeVertexNormals();
       mesh(staticTerrain, geometry, material);
       return;
@@ -779,6 +784,28 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     });
   }
   boat.userData.ferryFarShoreRoutes=ferryFarShoreRoutes(gangwayLayout,transferPlan);
+  // Continue from the separate upper holding positions across the actual
+  // stone threshold and into the first triangle of the authored road.
+  // Keep the conservative robe guide high until the footprint clears the
+  // upper landing edge; the road slopes down slightly, so its seam height
+  // is a conservative support guide for this short continuation.
+  function ferryFarRoadRoutes(shoreRoutes, surface) {
+    if(!Array.isArray(surface)||surface.length!==9||!surface.every(Number.isFinite))return [];
+    const a=surface.slice(0,3),b=surface.slice(3,6),c=surface.slice(6,9);
+    if(a[1]!==b[1]||a[2]!==b[2]||c[1]>a[1]||c[2]>=a[2])return [];
+    const radius=.25,lead=.08,platformEdge=a[2]+1.1;
+    const release=platformEdge-radius;
+    return shoreRoutes.map(({candidateIndex,path})=>{
+      const start=path.at(-1).slice(),x=start[0];
+      const seam=[x,a[1],a[2]];
+      // Move a quarter of the way into the actual upward triangle, keeping
+      // the two lanes apart. This is an onward waypoint, not a final exit.
+      const road=[x+(c[0]-x)*.25,a[1],a[2]+(c[2]-a[2])*.25];
+      return {candidateIndex,path:[start,[x,start[1],release],
+        [x,a[1],release-lead],seam,road]};
+    });
+  }
+  boat.userData.ferryFarRoadRoutes=ferryFarRoadRoutes(boat.userData.ferryFarShoreRoutes,farDockRoadSurface);
   // Near-bank approaches end exactly at the supported side landing, where
   // the timed gangway route starts. Build uphill first so each riser can be
   // anticipated by the robe footprint, then reverse for the actual boarding.
