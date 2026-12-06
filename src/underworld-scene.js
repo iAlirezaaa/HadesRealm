@@ -740,6 +740,45 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   nearGangwayDeck.name='acheron-near-gangway-deck';
   cylinder(nearGangwayRoot,.05,.05,.76,M.wood,0,0,0,8,[0,0,Math.PI/2]);
   nearGangwayPivot.rotation.x=-farGangwayStowed;
+  // Far-bank egress is separate from the timed gangway crossing. It starts
+  // at the shared low landing, follows the two actual stair flights, then
+  // splits on the high stone landing. The continuous height guide anticipates
+  // each riser by a conservative robe radius; it is NOT an actor transform.
+  function ferryFarShoreRoutes(layout, plan) {
+    const radius=.25, lead=.08;
+    const origin=[layout.landing[0]-7.88,layout.landing[1]-.43,layout.landing[2]+6.81];
+    let x=7.88,y=.43,z=-6.81;
+    const path=[];
+    const push=()=>path.push([origin[0]+x,origin[1]+y,origin[2]+z]);
+    push();
+    function rise(edge,next,direction) {
+      z=edge-direction*(radius+lead); push();
+      z=edge-direction*radius; y=next; push();
+    }
+    // Ascend the narrow return flight in the direction of increasing Z.
+    for(let i=12;i>=0;i--)rise(-3.11-i*.24-.13,2.88-.175*(i+1),1);
+    rise(-3,2.88,1);
+    z=-2.6;push(); x=9.1;push();
+    // Turn onto the main eleven-tread flight and ascend toward the bank.
+    for(let i=9;i>=0;i--){
+      const edge=i===0?-5.76:-16+10.1+i*.26+.14;
+      rise(edge,4.63-i*.175,-1);
+    }
+    rise(-6.15,4.8,-1);
+    rise(-15.3,4.945,-1);
+    z=-16.5;push();
+    // First passenger crosses the wide platform before the second arrives.
+    // Both endpoints are separate, supported holding positions, not the
+    // final onward road; the lower landing must not become a waiting spot.
+    return plan.berths.slice().reverse().map(({candidateIndex},i)=>{
+      const endX=i===0?12.4:9.1;
+      const points=path.map(p=>p.slice());
+      if(endX!==x)points.push([origin[0]+endX,origin[1]+y,origin[2]+z]);
+      points.push([origin[0]+endX,origin[1]+y,origin[2]-18.3]);
+      return {candidateIndex,path:points};
+    });
+  }
+  boat.userData.ferryFarShoreRoutes=ferryFarShoreRoutes(gangwayLayout,transferPlan);
   let ferryTransferSlot=null;
   function updateFerry(stamp) {
     const pose=ferryPose(stamp),time=ambientSeconds(stamp);

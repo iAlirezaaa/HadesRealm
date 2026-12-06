@@ -239,3 +239,43 @@ test('Near Acheron side landing overlaps the final tread and supports the comple
     assert.ok(lx>.50&&lx<.84&&lz>-.94&&lz<-.02,'both oblique walking edges overlap deck or sill');
   }
 });
+
+test('Far ferry egress follows both authored flights and separates the two holding positions',()=>{
+  const {boxes,piles}=dockParts(source);
+  const start=source.indexOf('  function ferryFarShoreRoutes(');
+  const end=source.indexOf('  boat.userData.ferryFarShoreRoutes=',start);
+  assert.ok(start>=0&&end>start,'actual egress function exists');
+  const routes=new Function(source.slice(start,end)+'return ferryFarShoreRoutes;')()(
+    {landing:[7.88,.43,-6.81]}, {berths:[{candidateIndex:0},{candidateIndex:4}]});
+  assert.deepEqual(routes.map(r=>r.candidateIndex),[4,0]);
+  const surfaces=boxes.filter(b=>!b.r&&(
+    (close(b.x,7.88)&&close(b.w,.96))||
+    (close(b.x,8.5)&&close(b.w,2.2))||
+    (close(b.x,11)&&(close(b.w,5.2)||close(b.w,5.6)||close(b.w,7.2)))));
+  assert.ok(surfaces.length>=42,'actual walking surfaces');
+  const radius=.25;
+  const overlaps=(p,b)=>Math.hypot(Math.max(0,Math.abs(p[0]-b.x)-b.w/2),
+    Math.max(0,Math.abs(p[2]-b.z)-b.d/2))<radius-1e-8;
+  for(const route of routes){
+    assert.deepEqual(route.path[0],[7.88,.43,-6.81]);
+    for(let i=1;i<route.path.length;i++){
+      const a=route.path[i-1],b=route.path[i],length=Math.hypot(...b.map((v,j)=>v-a[j]));
+      assert.ok(length>0,'no repeated knots');
+      const n=Math.ceil(length/.005);
+      for(let j=0;j<=n;j++){
+        const p=a.map((v,k)=>v+(b[k]-v)*j/n);
+        const support=surfaces.filter(q=>overlaps(p,q));
+        assert.ok(support.length>0,'footprint has actual support '+p);
+        const upper=Math.max(...support.map(q=>q.y+q.h/2));
+        assert.ok(p[1]>=upper-1e-8,'continuous guide clears actual treads '+p+' '+upper);
+        assert.ok(p[1]-upper<=.17500001,'no rise more than one tread ahead '+p);
+        for(const post of piles.filter(q=>close(q.x,7.49)&&close(q.rt,.065))){
+          assert.ok(Math.hypot(p[0]-post.x,p[2]-post.z)>=radius+post.rt-1e-8,'return rail post clear');
+        }
+      }
+    }
+  }
+  const ends=routes.map(r=>r.path.at(-1));
+  assert.ok(Math.hypot(ends[0][0]-ends[1][0],ends[0][2]-ends[1][2])>2*radius);
+  assert.ok(ends.every(p=>close(p[1],4.945)&&close(p[2],-18.3)));
+});
