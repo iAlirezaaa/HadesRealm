@@ -112,3 +112,20 @@ test('Far gangway is interlocked with the fully raised gate and preserves a stow
       assert.ok(Math.abs(at(s-.001).farGangway-at(s+.001).farGangway)<.002,'continuous hinge');
   }
 });
+
+
+test('Far gangway has at least ten seconds fully deployed without exhausting near-bank rest',()=>{
+  for(const date of days)for(let slot=0;slot<480;slot++){
+    const start=date+slot*180000,p=ferryPose(start),at=s=>ferryPose(start+s*1000);
+    assert.ok(p.leave-p.far-18>=10,'full far gangway window >= 10 s');
+    assert.ok(180-p.home-14>=10,'near-bank settled rest before slot boundary >= 10 s');
+    assert.ok(p.depart>=18&&p.depart<=40&&p.far-p.depart>=26&&p.far-p.depart<=38);
+    assert.ok(p.home-p.leave>=26&&p.home-p.leave<=38);
+    for(const sec of [p.far+16.01,p.far+21,p.leave-2.01]){
+      const q=at(sec);
+      assert.ok(q.moored&&q.gateOpen===1&&q.farGangway===1&&q.stroke===0,'stable transfer envelope, not authorization');
+    }
+    assert.ok(at(p.leave-.01).farGangway===0&&at(p.home+14.01).moored);
+    assert.ok(at(179.99).moored&&at(180).moored);
+  }
+});

@@ -39,7 +39,10 @@ export function ferryPose(ms) {
   const {slot,local:t}=windowAt(ms,SLOT);
   const depart=18+unit(slot,0)*22;
   const out=26+unit(slot,1)*12;
-  const stay=20+unit(slot,2)*12;
+  // Reserve ten full seconds or more for the deployed far gangway.
+  // The extra eight seconds come from the unused near-bank end-of-slot rest;
+  // keep both travel durations, turn/settle envelopes and the 180s UTC slot.
+  const stay=28+unit(slot,2)*12;
   const back=26+unit(slot,3)*12;
   const far=depart+out, leave=far+stay, home=leave+back;
   let travel=0, turn=0, stroke=0, state='near-dock';
