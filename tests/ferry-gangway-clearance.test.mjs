@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { RIVER, riverCenterZ } from '../src/world-layout.js';
+import { RIVER, riverCenterZ, REGIONS } from '../src/world-layout.js';
 const source=readFileSync(new URL('../src/underworld-scene.js',import.meta.url),'utf8');
 
 const add=(a,b)=>a.map((v,i)=>v+b[i]),sub=(a,b)=>a.map((v,i)=>v-b[i]),mul=(a,k)=>a.map(v=>v*k);
@@ -96,4 +96,64 @@ for(const [name,layout,boat,yaw] of cases)test(name+' gangway maintains .04 cons
     assert.ok(p[0]>.50&&p[0]<.84&&p[2]>-.94&&p[2]<-.02,'walking edge remains in opening');
     assert.ok(p[1]>.485&&p[1]<.51,'walking height remains on sill/deck');
   }
+});
+
+
+// Check the complete authored dock assemblies (not only the boat). A cylinder
+// is conservatively enclosed by its largest-radius oriented box. The sole
+// deliberate overlap is the plank bearing on its own working landing.
+function dockObstacles(){
+  const records=[], entry=REGIONS.acheron;
+  assert.equal(entry.scale,1);
+  const record=(size,x,y,z,r,kind)=>records.push({
+    c:[entry.x+x,entry.y+y,entry.z+z],axes:basis.map(v=>rotate(v,r)),
+    h:mul(size,.5),local:[x,y,z],kind
+  });
+  const box=(p,w,h,l,m,x=0,y=0,z=0,r=[0,0,0])=>record([w,h,l],x,y,z,r,'box');
+  const cylinder=(p,rt,rb,h,m,x=0,y=0,z=0,n,r=[0,0,0])=>{
+    const d=2*Math.max(rt,rb);record([d,h,d],x,y,z,r,'pile');
+  };
+  const M={wood:1,woodEdge:2,stone:3,shade:4,rock:5,bone:6,light:7};
+  // Capture the actual portico columns as well as both dock structures.
+  const column=(parent,x,z,base,height,radius=.32)=>{
+    cylinder(parent,radius*.79,radius,height-.25,M.bone,x,base+(height-.25)/2,z,10);
+    cylinder(parent,radius*1.25,radius*.8,.15,M.light,x,base+height-.18,z,8);
+    box(parent,radius*2.8,.14,radius*2.8,M.light,x,base+height-.035,z);
+  };
+  new Function('addRegion','box','cylinder','column','M',
+    block("  addRegion('acheron',","  // Test the ferry")
+  )((id,build)=>{assert.equal(id,'acheron');build({});},box,cylinder,column,M);
+  return records;
+}
+for(const [name,l] of cases)test(name+' gangway clears both dock assemblies including recessed pile heads',()=>{
+  const obstacles=dockObstacles();
+  const bearing=obstacles.filter(o=>o.kind==='box'&&Math.abs(o.local[0]-(name==='near'?-10:7.88))<1e-8
+    &&Math.abs(o.h[0]-(name==='near'?.55:.48))<1e-8&&Math.abs(o.h[2]-(name==='near'?.48:.45))<1e-8);
+  assert.equal(bearing.length,1,'exclude only its intended bearing landing');
+  const landing=bearing[0],top=landing.c[1]+landing.h[1];
+  const supports=obstacles.filter(o=>o.kind==='pile'&&Math.abs(o.c[0]-landing.c[0])<.31
+    &&Math.abs(o.c[2]-landing.c[2])<.28&&Math.abs(o.h[0]-.15)<1e-8);
+  assert.equal(supports.length,4,'all four landing piles remain');
+  for(const p of supports){
+    const embed=p.c[1]+p.h[1]-(top-2*landing.h[1]);
+    assert.ok(embed>=.049999&&embed<=.051,'pile still positively embedded in landing');
+    assert.ok(Math.abs(p.c[1]-p.h[1]-(REGIONS.acheron.y-3))<1e-8,'unchanged pile foundation');
+  }
+  const samples=1000,angleRange=Math.abs(Math.PI/2-l.pitch);
+  const error=Math.hypot(l.length,l.thickness/2)*angleRange/(2*samples);
+  let minimum=Infinity;
+  for(let i=0;i<=samples;i++){
+    const p=Math.PI/2+(l.pitch-Math.PI/2)*i/samples;
+    const axes=basis.map(v=>ry(rx(v,-p),l.yaw));
+    const plank={c:add(l.hinge,mul(axes[2],l.length/2)),axes,h:[l.width/2,l.thickness/2,l.length/2]};
+    for(const o of obstacles){
+      if(o===landing)continue;
+      // The broad phase uses bounding spheres only to skip pairs whose
+      // guaranteed distance is already greater than the required margin.
+      const sphereGap=Math.hypot(...sub(plank.c,o.c))-Math.hypot(...plank.h)-Math.hypot(...o.h);
+      const gap=sphereGap>.1+error?sphereGap:separation(plank,o);
+      minimum=Math.min(minimum,gap);
+    }
+  }
+  assert.ok(minimum-error>=.025,name+' conservative dock clearance '+JSON.stringify({minimum,bound:minimum-error}));
 });

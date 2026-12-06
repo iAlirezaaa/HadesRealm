@@ -515,7 +515,8 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
         const top=deck-1.83, laneX=x+3, laneZ=z-12.78;
         box(s,1.10,.18,.96,M.woodEdge,laneX,top-.09,laneZ);
         for(const px of [laneX-.30,laneX+.30])for(const dz of [-.27,.27]){
-          const upper=top-.07;
+          // Keep the pile head embedded in the landing, below the moving plank.
+          const upper=top-.13;
           cylinder(s,.12,.15,upper+3,M.wood,px,(upper-3)/2,laneZ+dz,6);
         }
       }
@@ -539,8 +540,9 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
             turnZ-(endRun/2-.18*Math.sin(returnAngle)),[-returnAngle,0,0]);
           for(const u of [.35,1.8,3.12]) pile(px,turnZ-u,beamTopAt(u)-.10);
           // Support both ends of the longer landing, not just its middle.
-          pile(px,turnZ-endRun-.18,lowerTop-.07);
-          pile(px,turnZ-endRun-.72,lowerTop-.07);
+          // Recess the pile heads below the hinge sweep; .05 remains embedded.
+          pile(px,turnZ-endRun-.18,lowerTop-.13);
+          pile(px,turnZ-endRun-.72,lowerTop-.13);
         }
         // A .90-deep working landing provides room for a future hinge.
         // Preserve the original stair seam and finished elevation.
