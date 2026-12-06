@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { REGIONS, RIVER, riverCenterZ } from '../src/world-layout.js';
 import { acheronSurfaceY, acheronHalfWidth } from '../src/world-geography.js';
-import { ferryPose, ambientSeconds, ferryTransferTimeline } from '../src/living-clock.js';
+import { ferryPose, ambientSeconds, ferryTransferTimeline, ferryTransferSample } from '../src/living-clock.js';
 
 // Exercise the actual batched hull and actual motion function, not a mock boat.
 function fixture(webgl) {
@@ -13,7 +13,7 @@ function fixture(webgl) {
   const block=(a,b)=>{const start=source.indexOf(a),end=source.indexOf(b,start+1);assert.ok(start>=0&&end>start,'production extraction boundary');return source.slice(start,end);};
   const palette=source.match(/const PALETTE = [^\n]+;/)?.[0];assert.ok(palette);
   const scene=new THREE.Scene(),materials=new Set();
-  const scope={THREE,mergeGeometries,webgl,scene,materials,motionRoots:[],waterY:RIVER.waterY,riverZ:riverCenterZ,ferryPose,ambientSeconds,ferryTransferTimeline};
+  const scope={THREE,mergeGeometries,webgl,scene,materials,motionRoots:[],waterY:RIVER.waterY,riverZ:riverCenterZ,ferryPose,ambientSeconds,ferryTransferTimeline,ferryTransferSample};
   const run=new Function('scope','const {'+Object.keys(scope).join(',')+'}=scope;\n'+palette+'\n'
     +block('  function mat(','  const world =')
     +block('  const boat = new THREE.Group();','  const shadeMaterial =')

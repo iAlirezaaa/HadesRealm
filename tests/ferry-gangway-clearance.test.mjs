@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { ferryPose, ferryTransferTimeline, ferryTransferProgress } from '../src/living-clock.js';
+import { ferryPose, ferryTransferTimeline, ferryTransferProgress, ferryTransferSample } from '../src/living-clock.js';
 import { RIVER, riverCenterZ, REGIONS } from '../src/world-layout.js';
 const source=readFileSync(new URL('../src/underworld-scene.js',import.meta.url),'utf8');
 
@@ -340,4 +340,46 @@ test('Transfer timing fails closed for malformed routes and an overlong far path
   const invalid=actualTransferData();invalid.boarding[0].path[0][1]=NaN;
   assert.equal(ferryTransferTimeline(stamp,invalid),null);
   assert.equal(ferryTransferTimeline(stamp,null),null);
+});
+
+test('Active transfer contact point follows actual 3D route length without jumping at joints',()=>{
+  const routes=actualTransferData(),base=Date.UTC(2026,11,8,20,15);
+  const timeline=ferryTransferTimeline(base,routes);
+  assert.ok(timeline);
+  for(const phase of ['boarding','disembarking'])for(const job of timeline[phase]){
+    const route=routes[phase].find(r=>r.candidateIndex===job.candidateIndex);
+    let previous=null;
+    const duration=job.end-job.start;
+    for(let i=0;i<=1000;i++){
+      const local=job.start+.001+(duration-.002)*i/1000;
+      const stamp=base+local*1000;
+      const sample=ferryTransferSample(stamp,timeline,routes);
+      assert.ok(sample&&sample.candidateIndex===job.candidateIndex);
+      const a=route.path[sample.segment],b=route.path[sample.segment+1];
+      const prefix=route.path.slice(0,sample.segment+1).reduce((s,p,j,arr)=>j?s+Math.hypot(...sub(p,arr[j-1])):s,0);
+      assert.ok(Math.abs(prefix+Math.hypot(...sub(sample.position,a))-sample.distance)<1e-8);
+      assert.ok(Math.abs(Math.hypot(...sub(sample.position,a))+Math.hypot(...sub(sample.position,b))-Math.hypot(...sub(b,a)))<1e-8);
+      if(previous){
+        assert.ok(sample.distance>=previous.distance);
+        assert.ok(Math.hypot(...sub(sample.position,previous.position))<=sample.distance-previous.distance+1e-8);
+      }else assert.ok(Math.hypot(...sub(sample.position,route.path[0]))<.00001);
+      if(i===1000)assert.ok(Math.hypot(...sub(sample.position,route.path.at(-1)))<.00001);
+      previous=sample;
+    }
+  }
+});
+test('Transfer contact sampling is deterministic, fails closed for stale data and half-open bridges',()=>{
+  const routes=actualTransferData(),base=Date.UTC(2026,11,8,20,15);
+  const timeline=ferryTransferTimeline(base,routes),job=timeline.disembarking[0];
+  const stamp=base+(job.start+job.end)*500;
+  const first=ferryTransferSample(stamp,timeline,routes);
+  assert.ok(first);
+  assert.equal(ferryTransferSample(Date.parse('2026-12-08T20:16:29.527Z'),timeline,routes),null);
+  assert.equal(ferryTransferSample(base+180000,timeline,routes),null);
+  assert.equal(ferryTransferSample(stamp,timeline,null),null);
+  assert.deepEqual(first,ferryTransferSample(stamp,ferryTransferTimeline(stamp,routes),routes));
+  const bad=actualTransferData();bad.disembarking[0].path[1][0]+=10;
+  assert.equal(ferryTransferSample(stamp,timeline,bad),null);
+  const duplicate=actualTransferData();duplicate.disembarking.push(duplicate.disembarking[0]);
+  assert.equal(ferryTransferSample(stamp,timeline,duplicate),null);
 });

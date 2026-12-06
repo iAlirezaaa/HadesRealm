@@ -140,6 +140,42 @@ export function ferryTransferProgress(ms,timeline) {
   return {phase,candidateIndex:job.candidateIndex,progress:clamp(distance/job.length)};
 }
 
+// Sample the active landing-to-berth centreline by true 3D arc length.
+// This is a contact-point diagnostic, not an actor transform: a separate
+// bank approach, occupied-berth state and body-clearance gate are required.
+export function ferryTransferSample(ms,timeline,routes) {
+  const active=ferryTransferProgress(ms,timeline);
+  if(!active)return null;
+  const list=routes?.[active.phase];
+  if(!Array.isArray(list))return null;
+  const matches=list.filter(r=>r?.candidateIndex===active.candidateIndex);
+  if(matches.length!==1)return null;
+  const path=matches[0].path;
+  if(!Array.isArray(path)||path.length<2||
+     path.some(p=>!Array.isArray(p)||p.length!==3||!p.every(Number.isFinite)))return null;
+  const lengths=[];
+  let total=0;
+  for(let i=1;i<path.length;i++){
+    const a=path[i-1],b=path[i],length=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]);
+    if(!(length>0)||!Number.isFinite(length))return null;
+    lengths.push(length); total+=length;
+  }
+  const job=timeline[active.phase].find(j=>j.candidateIndex===active.candidateIndex);
+  if(!Number.isFinite(total)||Math.abs(total-job.length)>1e-8)return null;
+  const distance=total*active.progress;
+  let remaining=distance;
+  for(let i=0;i<lengths.length;i++){
+    if(remaining<=lengths[i]||i===lengths.length-1){
+      const a=path[i],b=path[i+1],u=clamp(remaining/lengths[i]);
+      const position=a.map((v,j)=>v+(b[j]-v)*u);
+      // World coordinates; consumers must apply their own root/hem offset.
+      return {...active,position,distance,segment:i};
+    }
+    remaining-=lengths[i];
+  }
+  return null;
+}
+
 // Dream spirits cross a bounded aerial corridor behind the Sun Gates. Each
 // apparition has its own schedule and course; fade by scale at both ends
 // rather than jumping between unrelated routes while visible.
