@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { ferryPose, ferryTransferTimeline, ferryTransferProgress } from '../src/living-clock.js';
 import { RIVER, riverCenterZ, REGIONS } from '../src/world-layout.js';
 const source=readFileSync(new URL('../src/underworld-scene.js',import.meta.url),'utf8');
 
@@ -278,4 +279,65 @@ test('Transfer data uses near boarding order and reversed far disembarking order
   const before=routes.boarding[1].path[0][0];
   routes.boarding[0].path[0][0]+=100;
   assert.equal(routes.boarding[1].path[0][0],before);
+});
+
+function actualTransferData(){
+  const plan=passengerPlan(),boat={userData:{ferryPassengerPlan:plan}},[n,f]=cases;
+  new Function('boat','nearLayout','gangwayLayout','crossingStart','crossingEnd','crossingYaw',
+    block('  function ferryTransferRoutes(','  const nearGangwayRoot='))(
+    boat,n[1],f[1],n[2],f[2],n[3]);
+  return boat.userData.ferryTransferRoutes;
+}
+test('Actual ferry landing routes fit sequentially in fully deployed windows across UTC days',()=>{
+  const routes=actualTransferData(),base=Date.UTC(2026,11,3);
+  for(const day of [-1,0,1])for(let i=0;i<480;i++){
+    const start=base+day*86400000+i*180000,plan=ferryTransferTimeline(start,routes);
+    assert.ok(plan,'both full routes must fit at the bounded speed');
+    assert.deepEqual(plan.boarding.map(j=>j.candidateIndex),[0,4]);
+    assert.deepEqual(plan.disembarking.map(j=>j.candidateIndex),[4,0]);
+    assert.deepEqual(plan.reserve,[8]);
+    for(const phase of ['boarding','disembarking']){
+      const jobs=plan[phase],window=plan.windows[phase];
+      assert.ok(jobs[0].start>=window[0]+.249999);
+      assert.ok(jobs[1].end<=window[1]-.249999);
+      assert.ok(jobs[1].start-jobs[0].end>=.249999);
+      for(const j of jobs){
+        assert.ok(j.speed===1.6&&j.ramp>0);
+        const at=s=>ferryTransferProgress(start+s*1000,plan);
+        const a=at(j.start+.001),b=at((j.start+j.end)/2),c=at(j.end-.001);
+        assert.equal(a.candidateIndex,j.candidateIndex);
+        assert.equal(b.phase,phase);
+        assert.ok(a.progress<.001&&Math.abs(b.progress-.5)<.001&&c.progress>.999);
+        for(const t of [j.start+.001,(j.start+j.end)/2,j.end-.001]){
+          const p=ferryPose(start+t*1000);
+          assert.ok(p.moored&&p.gateOpen===1&&p[phase==='boarding'?'nearGangway':'farGangway']===1);
+        }
+        const mid=(j.start+j.end)/2;
+        assert.ok((at(mid+.001).progress-at(mid-.001).progress)*j.length/.002<=1.601);
+      }
+      assert.equal(ferryTransferProgress(start+(jobs[0].end+.1)*1000,plan),null);
+    }
+    assert.equal(ferryTransferProgress(start+180000,plan),null,'stale plan must not replay');
+  }
+});
+test('Exact Dec 8 narrow far window finishes both landing routes before the gangway folds',()=>{
+  const start=Date.UTC(2026,11,8,20,15),routes=actualTransferData();
+  const plan=ferryTransferTimeline(start,routes);
+  assert.ok(plan);
+  assert.ok(plan.windows.disembarking[1]-plan.windows.disembarking[0]<10.01);
+  assert.ok(start+plan.disembarking[1].end*1000<Date.parse('2026-12-08T20:16:29.027Z'));
+  const t=Date.parse('2026-12-08T20:16:29.527Z');
+  assert.equal(ferryTransferProgress(t,plan),null);
+  const mid=start+(plan.disembarking[0].start+plan.disembarking[0].end)*500;
+  assert.deepEqual(ferryTransferProgress(mid,plan),ferryTransferProgress(mid,ferryTransferTimeline(mid,routes)));
+});
+test('Transfer timing fails closed for malformed routes and an overlong far path',()=>{
+  const routes=actualTransferData(),stamp=Date.UTC(2026,11,3);
+  routes.disembarking[0].path[1][0]+=100;
+  assert.equal(ferryTransferTimeline(stamp,routes),null);
+  const duplicate=actualTransferData();duplicate.reserve.push(0);
+  assert.equal(ferryTransferTimeline(stamp,duplicate),null);
+  const invalid=actualTransferData();invalid.boarding[0].path[0][1]=NaN;
+  assert.equal(ferryTransferTimeline(stamp,invalid),null);
+  assert.equal(ferryTransferTimeline(stamp,null),null);
 });

@@ -79,6 +79,67 @@ export function ferryPose(ms) {
   const nearGangway=moored&&state==='near-dock'?(t<depart?ease(depart-t-1):ease(t-home-15)):0;
   return {slot,state,travel,turn,stroke,depart,far,leave,home,hullMotion,moored,gateOpen,farGangway,nearGangway};
 }
+
+// Landing-to-berth timing only. This is not a bank-to-bank passenger
+// lifecycle or permission to move an actor. Reserve a margin at both ends
+// of the fully deployed window and between the single-file transfers.
+export function ferryTransferTimeline(ms, routes) {
+  const pose=ferryPose(ms);
+  const speed=1.6, gap=.25, margin=.25;
+  if(!Array.isArray(routes?.boarding)||!Array.isArray(routes?.disembarking)||
+     !Array.isArray(routes?.reserve)||routes.boarding.length!==2||routes.disembarking.length!==2)
+    return null;
+  const ids=routes.boarding.map(r=>r?.candidateIndex);
+  if(ids.some(id=>!Number.isInteger(id)||id<0)||new Set(ids).size!==ids.length||
+     routes.disembarking.some((r,i)=>r?.candidateIndex!==ids[ids.length-1-i])||
+     routes.reserve.some(id=>ids.includes(id)))return null;
+  const windows={boarding:[0,pose.depart-2],disembarking:[pose.far+16,pose.leave-2]};
+  function pack(list,[open,close]) {
+    let start=open+margin;
+    const jobs=[];
+    for(const route of list) {
+      if(!Array.isArray(route.path)||route.path.length<2||
+         route.path.some(p=>!Array.isArray(p)||p.length!==3||!p.every(Number.isFinite)))return null;
+      let length=0;
+      for(let i=1;i<route.path.length;i++){
+        const a=route.path[i-1],b=route.path[i];
+        const segment=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]);
+        if(!(segment>0))return null;
+        length+=segment;
+      }
+      if(!Number.isFinite(length))return null;
+      // Linear acceleration/deceleration, constant cruise between ramps.
+      const ramp=Math.min(.25,length/speed);
+      const end=start+length/speed+ramp;
+      if(end>close-margin)return null;
+      jobs.push({candidateIndex:route.candidateIndex,start,end,length,ramp,speed});
+      start=end+gap;
+    }
+    return jobs;
+  }
+  const boarding=pack(routes.boarding,windows.boarding);
+  const disembarking=pack(routes.disembarking,windows.disembarking);
+  // No partial trip: if either bank cannot fit both people, plan no transfer.
+  return boarding&&disembarking?{slot:pose.slot,windows,boarding,disembarking,reserve:routes.reserve.slice()}:null;
+}
+
+// Arc-length progress for the active transfer. No state is advanced on
+// replay or pause. Refuse a stale schedule or a partially open gangway.
+export function ferryTransferProgress(ms,timeline) {
+  if(!timeline)return null;
+  const pose=ferryPose(ms),{local:t}=windowAt(ms,SLOT);
+  if(timeline.slot!==pose.slot||!pose.moored||pose.gateOpen!==1)return null;
+  const phase=pose.nearGangway===1?'boarding':pose.farGangway===1?'disembarking':null;
+  if(!phase)return null;
+  const job=timeline[phase].find(j=>t>=j.start&&t<=j.end);
+  if(!job)return null;
+  const u=clamp(t-job.start,0,job.end-job.start),left=job.end-job.start-u;
+  const distance=u<job.ramp?job.speed*u*u/(2*job.ramp):
+    left<job.ramp?job.length-job.speed*left*left/(2*job.ramp):
+    job.speed*(u-job.ramp/2);
+  return {phase,candidateIndex:job.candidateIndex,progress:clamp(distance/job.length)};
+}
+
 // Dream spirits cross a bounded aerial corridor behind the Sun Gates. Each
 // apparition has its own schedule and course; fade by scale at both ends
 // rather than jumping between unrelated routes while visible.

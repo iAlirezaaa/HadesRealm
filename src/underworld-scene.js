@@ -9,7 +9,7 @@ import { createWorldFlight, sampleWorldFlight } from './world-flight.js';
 
 import { REGIONS, WORLD_BOUNDS, WORLD_METRICS, RIVER, riverCenterZ, PROCESSION_ROUTES, CROWD_DISTRICTS } from './world-layout.js';
 import { createUnderworldPopulation } from './underworld-population.js';
-import { createLivingClock, ambientSeconds, ferryPose } from './living-clock.js';
+import { createLivingClock, ambientSeconds, ferryPose, ferryTransferTimeline } from './living-clock.js';
 import { createLivingCreatures } from './living-creatures.js';
 import { createSovereignArchitecture } from './underworld-architecture.js';
 import { createMythScenes } from './myth-scenes.js';
@@ -740,8 +740,13 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   nearGangwayDeck.name='acheron-near-gangway-deck';
   cylinder(nearGangwayRoot,.05,.05,.76,M.wood,0,0,0,8,[0,0,Math.PI/2]);
   nearGangwayPivot.rotation.x=-farGangwayStowed;
+  let ferryTransferSlot=null;
   function updateFerry(stamp) {
     const pose=ferryPose(stamp),time=ambientSeconds(stamp);
+    if(ferryTransferSlot!==pose.slot){
+      boat.userData.ferryTransferTiming=ferryTransferTimeline(stamp,boat.userData.ferryTransferRoutes);
+      ferryTransferSlot=pose.slot;
+    }
     boat.position.lerpVectors(crossingStart, crossingEnd, pose.travel);
     boat.position.y += Math.sin(time * 1.15) * 0.055 * pose.hullMotion;
     boat.rotation.set(Math.sin(time * 0.8) * 0.02 * pose.hullMotion, crossingYaw+pose.turn, Math.sin(time * 0.93) * 0.035 * pose.hullMotion);
