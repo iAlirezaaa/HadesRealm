@@ -500,6 +500,33 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
           x + side * 2.35, topMid - beamHeight / 2 * Math.cos(angle),
           z + direction * (runMid - beamHeight / 2 * Math.sin(angle)), [direction * angle, 0, 0]);
       }
+      // The far dock is 2.8 units higher than the near dock. Return along
+      // its inner edge rather than bridging directly from the high tread.
+      // This narrow second flight stays inside the old dock's X envelope;
+      // it is a landing only, not a gangway or permission to board.
+      if (direction === 1) {
+        const top = deck - 1.82, turnZ = z + 13;
+        const laneX = x - 3.12, laneWidth = .96;
+        const rise = .175, run = .24, count = 14;
+        box(s, 2.2, .18, .8, M.woodEdge, x - 2.5, top - .09, turnZ + .4);
+        const pile = (px, pz, upper) => cylinder(s,.12,.15,upper+3,M.wood,px,(upper-3)/2,pz,6);
+        for (const px of [x-3.3,x-1.7]) pile(px,turnZ+.4,top-.06);
+        for(let i=0;i<count;i++){
+          box(s,laneWidth,.18,.26,M.wood,laneX,top-rise*(i+1)-.09,turnZ-.11-i*run);
+        }
+        const endRun=count*run, lowerTop=top-count*rise;
+        // Two raked stringers, braced by piles at three points each.
+        const returnSlope=rise/run, returnAngle=Math.atan(returnSlope);
+        const beamTopAt=u=>top-rise-.14-returnSlope*(u-.11);
+        for(const px of [laneX-.24,laneX+.24]){
+          box(s,.24,.36,endRun/Math.cos(returnAngle),M.wood,px,
+            beamTopAt(endRun/2)-.18*Math.cos(returnAngle),
+            turnZ-(endRun/2-.18*Math.sin(returnAngle)),[-returnAngle,0,0]);
+          for(const u of [.35,1.8,3.12]) pile(px,turnZ-u,beamTopAt(u)-.10);
+          pile(px,turnZ-endRun-.18,lowerTop-.07);
+        }
+        box(s,laneWidth,.18,.36,M.woodEdge,laneX,lowerTop-.09,turnZ-endRun-.18);
+      }
     }
     // A long Greek portico on the near bank gives the crowd a scale reference.
     for (let i = 0; i < 9; i++) {

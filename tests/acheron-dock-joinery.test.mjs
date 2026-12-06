@@ -116,3 +116,51 @@ test('Acheron stairs provide eleven walkable rises on both docks',()=>{
     }
   }
 });
+
+// The far approach switches back beside the old stair, leaving both original
+// flights intact. Derive every walking face and support from production boxes.
+test('Far Acheron landing has a continuous supported return flight at ferry height',()=>{
+  const parts=dockParts(source),{boxes,piles}=parts;
+  const original=boxes.filter(b=>b.x===11&&b.w===5.2).sort((a,b)=>a.z-b.z);
+  const lane=boxes.filter(b=>close(b.x,7.88)&&b.w===.96);
+  const treads=lane.filter(b=>b.d===.26).sort((a,b)=>b.z-a.z);
+  const landing=lane.find(b=>b.d===.36);
+  const turn=boxes.find(b=>close(b.x,8.5)&&b.w===2.2);
+  const top=b=>b.y+b.h/2;
+  assert.equal(treads.length,14);assert.ok(turn&&landing);
+  assert.ok(close(top(turn),top(original.at(-1))));
+  assert.ok(close(turn.z-turn.d/2,original.at(-1).z+original.at(-1).d/2));
+  assert.ok(Math.min(turn.x+turn.w/2,13.6)-Math.max(turn.x-turn.w/2,8.4)>1);
+  assert.ok(close(turn.z-turn.d/2-(treads[0].z+treads[0].d/2),-.02));
+  let prev=turn;
+  for(const [i,b] of treads.entries()){
+    assert.ok(close(top(prev)-top(b),.175));
+    if(i)assert.ok(close(b.z+b.d/2-(prev.z-prev.d/2),.02));
+    assert.ok(b.x+b.w/2<8.4,'no intrusion into the existing upper flight');
+    for(const px of [7.64,8.12]){
+      const beam=boxes.find(q=>close(q.x,px)&&q.w===.24&&q.r);
+      assert.ok(beam&&inside(beam,px,top(b)-.16,b.z)&&inside(b,px,top(b)-.16,b.z),'each tread bears on both real stringers');
+      assert.ok(!inside(beam,px,top(b),b.z+.12),'stringer does not protrude through tread');
+    }
+    prev=b;
+  }
+  assert.ok(close(top(prev),top(landing)));
+  assert.ok(close(prev.z-prev.d/2,landing.z+landing.d/2),'level seam at low landing');
+  assert.ok(close(top(landing),.43),'0.045 above settled sill in region-local coordinates');
+  assert.ok(close(landing.x-landing.w/2,7.4),'preserve old swept-volume X limit');
+  for(const px of [7.64,8.12]){
+    const beam=boxes.find(q=>close(q.x,px)&&q.w===.24&&q.r);
+    for(const u of [.35,1.8,3.12]){
+      const p=piles.find(q=>close(q.x,px)&&close(q.z,-3-u)&&q.rt===.12);
+      assert.ok(p&&close(p.y-p.h/2,-3)&&inside(beam,p.x,p.y+p.h/2-.01,p.z),'pile overlaps actual stringer');
+    }
+    const p=piles.find(q=>close(q.x,px)&&close(q.z,landing.z)&&q.rt===.12);
+    assert.ok(p&&inside(landing,p.x,p.y+p.h/2-.01,p.z),'low landing bears on piles');
+  }
+  for(const px of [7.7,9.3]){
+    const p=piles.find(q=>close(q.x,px)&&close(q.z,turn.z)&&q.rt===.12);
+    assert.ok(p&&inside(turn,p.x,p.y+p.h/2-.01,p.z),'turn platform bears on piles');
+  }
+  // Nearest old pier is at z=-7: leave clearance from the low landing.
+  assert.ok(landing.z-landing.d/2 > -7+.24);
+});

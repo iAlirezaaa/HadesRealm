@@ -75,7 +75,7 @@ function dockLimits() {
     (id,build)=>{assert.equal(id,'acheron');build({});},
     (p,w,h,d,m,x)=>include(x,w/2),
     (p,rt,rb,h,m,x)=>include(x,Math.max(rt,rb)),M);
-  assert.deepEqual(counts,[42,42],'include planks, posts, rails, landings, shore thresholds, all eleven steps, joists and stringers');
+  assert.deepEqual(counts,[42,70],'include both complete dock assemblies and the far return flight with supports');
   assert.ok(limits.every(Number.isFinite)&&limits[0]<limits[1]);
   return limits;
 }
