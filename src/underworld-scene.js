@@ -519,7 +519,14 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   const hullGeometry = new THREE.ExtrudeGeometry(hull, { depth: 0.38, bevelEnabled: false }); hullGeometry.rotateX(-Math.PI / 2);
   mesh(boat, hullGeometry, M.wood); box(boat, 1.25, 0.12, 3.5, M.dark, 0, 0.43, 0);
   for (const z of [-1.2, 0.75]) box(boat, 1.5, 0.12, 0.23, M.woodEdge, 0, 0.55, z);
-  for (const side of [-1, 1]) box(boat, 0.12, 0.18, 3.5, M.woodEdge, side * 0.8, 0.47, 0);
+  // Both settled dock approaches face the boat's positive local X side.
+  // Keep the opposite gunwale, and leave a boarding opening aft of the oar
+  // between the benches. The sill bears on the hull and laps the main deck;
+  // its top is 0.005 below the deck to avoid duplicate coplanar paving.
+  box(boat, 0.12, 0.18, 3.5, M.woodEdge, -0.8, 0.47, 0);
+  box(boat, 0.12, 0.18, 0.81, M.woodEdge, 0.8, 0.47, -1.345);
+  box(boat, 0.12, 0.18, 1.77, M.woodEdge, 0.8, 0.47, 0.865);
+  box(boat, 0.24, 0.12, 0.90, M.woodEdge, 0.72, 0.425, -0.48);
   // Charon is an elderly human boatman, with a cap, beard and short working
   // tunic. A hooded skeleton would import a different visual tradition.
   cylinder(boat, 0.29, 0.42, 1.05, M.cloth, 0, 1.12, 0.72, 7);

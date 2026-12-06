@@ -220,3 +220,31 @@ for(const webgl of [true,false])test('Actual ferry settles on both banks before 
     assert.ok(oldWouldMove,'negative control: old continuous bob moves at these docking times');
   }finally{env.dispose();}
 });
+
+
+// Check the actual batched walking surface in both renderer modes and at
+// both settled banks. This is not a gangway or passenger transfer test.
+for(const webgl of [true,false])test('Ferry boarding sill is continuous and the remaining gunwales stay intact ('+(webgl?'WebGL':'SVG')+')',()=>{
+  const env=fixture(webgl);
+  try{
+    const {boat,updateFerry}=env;
+    const p=ferryPose(base);
+    for(const stamp of [base+1000,base+(p.far+15)*1000]){
+      assert.ok(ferryPose(stamp).moored);
+      updateFerry(stamp);boat.updateMatrixWorld(true);
+      function top(x,z) {
+        const origin=boat.localToWorld(new THREE.Vector3(x,.90,z));
+        const ray=new THREE.Raycaster(origin,new THREE.Vector3(0,-1,0),0,1);
+        const hits=ray.intersectObject(boat,true);
+        assert.ok(hits.length,'real walking surface at '+x+','+z);
+        return boat.worldToLocal(hits[0].point.clone()).y;
+      }
+      for(const z of [-.8,-.48,-.15]){
+        assert.ok(Math.abs(top(.60,z)-.49)<1e-5,'main deck');
+        for(const x of [.65,.72,.8])assert.ok(Math.abs(top(x,z)-.485)<1e-5,'continuous sill at '+x+','+z);
+        assert.ok(Math.abs(top(-.8,z)-.56)<1e-5,'opposite gunwale stays intact');
+      }
+      for(const z of [-1.5,.3])assert.ok(Math.abs(top(.8,z)-.56)<1e-5,'remaining gunwale');
+    }
+  }finally{env.dispose();}
+});
