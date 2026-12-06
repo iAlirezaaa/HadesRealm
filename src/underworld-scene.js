@@ -570,8 +570,9 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   const crossingYaw = Math.atan2(crossingEnd.x - crossingStart.x, crossingEnd.z - crossingStart.z);
   function updateFerry(stamp) {
     const pose=ferryPose(stamp),time=ambientSeconds(stamp);
-    boat.position.lerpVectors(crossingStart, crossingEnd, pose.travel); boat.position.y += Math.sin(time * 1.15) * 0.055;
-    boat.rotation.set(Math.sin(time * 0.8) * 0.02, crossingYaw+pose.turn, Math.sin(time * 0.93) * 0.035);
+    boat.position.lerpVectors(crossingStart, crossingEnd, pose.travel);
+    boat.position.y += Math.sin(time * 1.15) * 0.055 * pose.hullMotion;
+    boat.rotation.set(Math.sin(time * 0.8) * 0.02 * pose.hullMotion, crossingYaw+pose.turn, Math.sin(time * 0.93) * 0.035 * pose.hullMotion);
     // Dip the blade during the positive yaw sweep; lift it on recovery.
     // The UTC travel envelope returns both rotations to zero at the docks.
     const strokePhase = time * 1.7;

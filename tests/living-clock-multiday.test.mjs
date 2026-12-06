@@ -56,3 +56,22 @@ test('pause and resume recover absolute UTC across midnight without replaying an
   assert.notEqual(ferryPose(resumed).slot,pose.slot);
   assert.ok(ambientSeconds(resumed)>ambientSeconds(before));
 });
+
+test('every UTC ferry cycle has a settled mooring after its turn without a motion jump',()=>{
+  for(const date of days)for(let slot=0;slot<480;slot++){
+    const start=date+slot*180000,p=ferryPose(start);
+    assert.ok(p.leave-p.far-14>=6,'at least six seconds of settled far-bank dwell');
+    for(const sec of [0,p.depart/2,p.far+15,p.leave-.01,p.home+15,179.99]){
+      const q=ferryPose(start+sec*1000);
+      assert.ok(q.moored&&q.hullMotion===0&&q.stroke===0,'settled dock');
+    }
+    for(const sec of [p.far+6,p.home+6]){
+      const q=ferryPose(start+sec*1000);
+      assert.ok(!q.moored&&q.hullMotion===1,'turning is not moored');
+    }
+    for(const sec of [p.depart,p.depart+2,p.far,p.far+12,p.far+14,p.leave,p.leave+2,p.home,p.home+12,p.home+14,180]){
+      const a=ferryPose(start+sec*1000-1),b=ferryPose(start+sec*1000+1);
+      assert.ok(Math.abs(a.hullMotion-b.hullMotion)<.002,'continuous hull motion envelope');
+    }
+  }
+});

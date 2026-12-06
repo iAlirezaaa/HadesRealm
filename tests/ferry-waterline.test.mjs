@@ -199,3 +199,24 @@ for(const webgl of [true,false])test('Charon working hand follows the shaft with
     }
   }finally{env.dispose();}
 });
+
+for(const webgl of [true,false])test('Actual ferry settles on both banks before future boarding ('+(webgl?'WebGL':'SVG')+')',()=>{
+  const env=fixture(webgl);
+  try{
+    const {boat,updateFerry,crossingStart,crossingEnd}=env;
+    let oldWouldMove=false;
+    for(const day of [-1,0,1]){
+      const start=base+day*86400000,p=ferryPose(start);
+      for(const sec of [1,3,p.far+15,p.far+17,p.home+15,p.home+17]){
+        const stamp=start+sec*1000,pose=ferryPose(stamp);
+        assert.ok(pose.moored);
+        updateFerry(stamp);
+        const expected=pose.travel===0?crossingStart:crossingEnd;
+        assert.ok(boat.position.distanceTo(expected)<1e-9,'settled hull at authored endpoint');
+        assert.ok(Math.abs(boat.rotation.x)<1e-9&&Math.abs(boat.rotation.z)<1e-9,'settled pitch and roll');
+        oldWouldMove||=Math.abs(Math.sin(ambientSeconds(stamp)*1.15)*.055)>.01;
+      }
+    }
+    assert.ok(oldWouldMove,'negative control: old continuous bob moves at these docking times');
+  }finally{env.dispose();}
+});

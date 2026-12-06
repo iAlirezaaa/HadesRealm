@@ -52,7 +52,17 @@ export function ferryPose(ms) {
   } else if(t>=home) {
     turn=Math.PI+Math.PI*ease((t-home)/12); state='near-dock';
   }
-  return {slot,state,travel,turn,stroke,depart,far,leave,home};
+  // Turning at the quay is not a settled mooring. Preserve every existing
+  // route, dwell and turn; settle pitch/roll/heave over two seconds only
+  // after the turn. Ramp back in on departure, including across UTC slots.
+  // This is a prerequisite for a future gangway, not permission to board.
+  let hullMotion=0;
+  if(state==='outbound') hullMotion=ease((t-depart)/2);
+  else if(state==='returning') hullMotion=ease((t-leave)/2);
+  else if(state==='far-dock') hullMotion=1-ease((t-far-12)/2);
+  else if(t>=home) hullMotion=1-ease((t-home-12)/2);
+  const moored=(state==='near-dock'||state==='far-dock')&&hullMotion===0;
+  return {slot,state,travel,turn,stroke,depart,far,leave,home,hullMotion,moored};
 }
 // Dream spirits cross a bounded aerial corridor behind the Sun Gates. Each
 // apparition has its own schedule and course; fade by scale at both ends
