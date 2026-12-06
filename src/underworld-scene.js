@@ -678,7 +678,9 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   function nearGangwayLayout(startX,startY,startZ,yaw,waterY,regionZ) {
     const width=.62, thickness=.10;
     const hinge=[-88-13+3.05,waterY+1.9-1.83+.01-thickness/2,regionZ+16-12.78];
-    const x=.69,z=-.48;
+    // Centre the oblique sweep between the raised hinge and forward rail.
+    // The previous -.48 target left only ~.017 units during deployment.
+    const x=.69,z=-.52;
     const target=[startX+x*Math.cos(yaw)+z*Math.sin(yaw),startY+.485+.01-thickness/2,
       startZ-x*Math.sin(yaw)+z*Math.cos(yaw)];
     const dx=target[0]-hinge[0],dy=target[1]-hinge[1],dz=target[2]-hinge[2],run=Math.hypot(dx,dz);
