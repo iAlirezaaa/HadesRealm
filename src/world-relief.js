@@ -173,22 +173,7 @@ export function terrainReliefVertices(courts=surfaceCuts){
   }
   return excavateTerrainCourts(slopes,courts);
 }
-export function createWorldRelief({world,roads,mesh,box,stone,mat,M,occluders,motionRoots,animations}){
-  const material=(color)=>mat(color,{side:THREE.DoubleSide});
-  const rock=material('#3b4036'),foot=material('#4b4d3f'),roadMat=material('#8a8773'),bed=material('#43473b');
-  const waterMaterials={cocytus:material('#344541'),styx:material('#344541'),phlegethon:material('#5d2e24'),ameles:material('#9baca2')};
-  const waterEdges={cocytus:material('#51594d'),styx:material('#51594d'),phlegethon:material('#a13e2b'),ameles:material('#62665a')};
-  function surface(parent,name,vertices,material,order){
-    if(!vertices.length)return null;
-    const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geometry.computeVertexNormals();
-    const o=mesh(parent,geometry,material);o.name=name;o.renderOrder=order;return o;
-  }
-  // One mesh for all relief at each material. Preserve painter ordering below
-  // local props but above the shared land top.
-  const terrain=surface(world,'connected-terrain-relief',terrainReliefVertices(),rock,-3.9);occluders.push(terrain);
-  // Continuous ribbon with a continuous shoulder rather than horizontal
-  // stepping blocks. The existing bridge retains its individual piers.
-  const decks=[],shoulders=[],bridgeRails=[];
+export function roadDecksByRoute(){
   // Keep main roads intact; remove only measured duplicate flat paving.
   const primaryByBranch=new Map([
     ['punishment-approach',['judgement-to-east']],
@@ -213,11 +198,33 @@ export function createWorldRelief({world,roads,mesh,box,stone,mat,M,occluders,mo
     const route=WORLD_CONNECTIONS.find(r=>r.id===id);
     return [id,route?stripVertices(stripSections(route.points,route.width,2.5)):[]];
   }));
+  return new Map(WORLD_CONNECTIONS.map(route=>{
+    const deck=stripVertices(stripSections(route.points,route.width,2.5));
+    const primaries=primaryByBranch.get(route.id)||[];
+    return [route.id,primaries.reduce((v,id)=>subtractCoplanarRoadOverlap(v,primaryDecks.get(id)),deck)];
+  }));
+}
+
+export function createWorldRelief({world,roads,mesh,box,stone,mat,M,occluders,motionRoots,animations}){
+  const material=(color)=>mat(color,{side:THREE.DoubleSide});
+  const rock=material('#3b4036'),foot=material('#4b4d3f'),roadMat=material('#8a8773'),bed=material('#43473b');
+  const waterMaterials={cocytus:material('#344541'),styx:material('#344541'),phlegethon:material('#5d2e24'),ameles:material('#9baca2')};
+  const waterEdges={cocytus:material('#51594d'),styx:material('#51594d'),phlegethon:material('#a13e2b'),ameles:material('#62665a')};
+  function surface(parent,name,vertices,material,order){
+    if(!vertices.length)return null;
+    const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geometry.computeVertexNormals();
+    const o=mesh(parent,geometry,material);o.name=name;o.renderOrder=order;return o;
+  }
+  // One mesh for all relief at each material. Preserve painter ordering below
+  // local props but above the shared land top.
+  const terrain=surface(world,'connected-terrain-relief',terrainReliefVertices(),rock,-3.9);occluders.push(terrain);
+  // Continuous ribbon with a continuous shoulder rather than horizontal
+  // stepping blocks. The existing bridge retains its individual piers.
+  const decks=[],shoulders=[],bridgeRails=[];
+  const deckByRoute=roadDecksByRoute();
   for(const route of WORLD_CONNECTIONS){
     const sections=stripSections(route.points,route.width,2.5);
-    const deck=stripVertices(sections);
-    const primaries=primaryByBranch.get(route.id)||[];
-    decks.push(...primaries.reduce((v,id)=>subtractCoplanarRoadOverlap(v,primaryDecks.get(id)),deck));
+    decks.push(...deckByRoute.get(route.id));
     for(const side of ['left','right']){
       const profile=sections.map(s=>{
         const p=s[side],c=s.center,dx=p[0]-c[0],dz=p[2]-c[2],d=Math.hypot(dx,dz)||1;
