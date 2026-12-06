@@ -74,7 +74,10 @@ export function ferryPose(ms) {
   // Lower only after the gate is fully raised; lift before it closes.
   // This short window is not passenger boarding permission.
   const farGangway=moored&&state==='far-dock'?ease(t-far-15)*ease(leave-t-1):0;
-  return {slot,state,travel,turn,stroke,depart,far,leave,home,hullMotion,moored,gateOpen,farGangway};
+  // The near bank stays connected across the UTC slot boundary. Fold
+  // before the gate closes; deploy only after the return gate is raised.
+  const nearGangway=moored&&state==='near-dock'?(t<depart?ease(depart-t-1):ease(t-home-15)):0;
+  return {slot,state,travel,turn,stroke,depart,far,leave,home,hullMotion,moored,gateOpen,farGangway,nearGangway};
 }
 // Dream spirits cross a bounded aerial corridor behind the Sun Gates. Each
 // apparition has its own schedule and course; fade by scale at both ends

@@ -509,6 +509,16 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
       // its inner edge rather than bridging directly from the high tread.
       // This narrow second flight stays inside the old dock's X envelope;
       // it is a landing only, not a gangway or permission to board.
+      if (direction === -1) {
+        // Side landing at the final near tread. Keep the old cleared X
+        // envelope and a 0.01 drop at the joint instead of coplanar overlap.
+        const top=deck-1.83, laneX=x+3, laneZ=z-12.78;
+        box(s,1.10,.18,.96,M.woodEdge,laneX,top-.09,laneZ);
+        for(const px of [laneX-.30,laneX+.30])for(const dz of [-.27,.27]){
+          const upper=top-.07;
+          cylinder(s,.12,.15,upper+3,M.wood,px,(upper-3)/2,laneZ+dz,6);
+        }
+      }
       if (direction === 1) {
         const top = deck - 1.82, turnZ = z + 13;
         const laneX = x - 3.12, laneWidth = .96;
@@ -662,6 +672,27 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   cylinder(farGangwayRoot,.05,.05,.76,M.wood,0,0,0,8,[0,0,Math.PI/2]);
   const farGangwayStowed=Math.PI/2;
   farGangwayPivot.rotation.x=-farGangwayStowed;
+  // The near bridge starts on the supported side landing, not on the
+  // rising stair. Its oblique tip lies deeper on the deck than the far
+  // tip so both walking edges reach the sill/deck rather than open water.
+  function nearGangwayLayout(startX,startY,startZ,yaw,waterY,regionZ) {
+    const width=.62, thickness=.10;
+    const hinge=[-88-13+3.05,waterY+1.9-1.83+.01-thickness/2,regionZ+16-12.78];
+    const x=.69,z=-.48;
+    const target=[startX+x*Math.cos(yaw)+z*Math.sin(yaw),startY+.485+.01-thickness/2,
+      startZ-x*Math.sin(yaw)+z*Math.cos(yaw)];
+    const dx=target[0]-hinge[0],dy=target[1]-hinge[1],dz=target[2]-hinge[2],run=Math.hypot(dx,dz);
+    return {hinge,target,width,thickness,length:Math.hypot(run,dy),yaw:Math.atan2(dx,dz),pitch:Math.atan2(dy,run)};
+  }
+  const nearLayout=nearGangwayLayout(crossingStart.x,crossingStart.y,crossingStart.z,crossingYaw,waterY,riverZ(-88));
+  const nearGangwayRoot=new THREE.Group(); nearGangwayRoot.name='acheron-near-gangway';
+  nearGangwayRoot.position.set(...nearLayout.hinge); nearGangwayRoot.rotation.y=nearLayout.yaw;
+  scene.add(nearGangwayRoot); motionRoots.push(nearGangwayRoot);
+  const nearGangwayPivot=new THREE.Group(); nearGangwayRoot.add(nearGangwayPivot);
+  const nearGangwayDeck=box(nearGangwayPivot,nearLayout.width,nearLayout.thickness,nearLayout.length,M.woodEdge,0,0,nearLayout.length/2);
+  nearGangwayDeck.name='acheron-near-gangway-deck';
+  cylinder(nearGangwayRoot,.05,.05,.76,M.wood,0,0,0,8,[0,0,Math.PI/2]);
+  nearGangwayPivot.rotation.x=-farGangwayStowed;
   function updateFerry(stamp) {
     const pose=ferryPose(stamp),time=ambientSeconds(stamp);
     boat.position.lerpVectors(crossingStart, crossingEnd, pose.travel);
@@ -674,6 +705,7 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     oar.rotation.x = (0.28 + 0.32 * Math.cos(strokePhase)) * pose.stroke;
     boardingGate.rotation.x = -Math.PI/2 * pose.gateOpen;
     farGangwayPivot.rotation.x=-(farGangwayStowed+(gangwayLayout.pitch-farGangwayStowed)*pose.farGangway);
+    nearGangwayPivot.rotation.x=-(farGangwayStowed+(nearLayout.pitch-farGangwayStowed)*pose.nearGangway);
     updateCharonGrip();
   }
 

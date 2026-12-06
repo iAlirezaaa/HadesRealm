@@ -129,3 +129,22 @@ test('Far gangway has at least ten seconds fully deployed without exhausting nea
     assert.ok(at(179.99).moored&&at(180).moored);
   }
 });
+
+test('Near gangway interlocks with the gate and remains deployed across UTC slot boundaries',()=>{
+  for(const date of days)for(let slot=0;slot<480;slot++){
+    const start=date+slot*180000,p=ferryPose(start),at=s=>ferryPose(start+s*1000);
+    assert.ok(p.depart-2>=16&&180-p.home-16>=8,'usable near-bank connection before and after crossing');
+    for(const s of [0,1,p.depart-2.01,p.home+16.01,179.99,180]){
+      const q=at(s);assert.ok(q.moored&&q.gateOpen===1&&q.nearGangway===1&&q.farGangway===0);
+    }
+    for(const s of [p.depart-.5,p.depart+1,p.far+16.1,p.leave+1,p.home+6,p.home+14.5]){
+      assert.equal(at(s).nearGangway,0);
+    }
+    for(const s of [p.depart-1.5,p.home+15.5]){
+      const q=at(s);assert.ok(q.moored&&q.gateOpen===1&&q.nearGangway>.49&&q.nearGangway<.51);
+    }
+    for(const s of [p.depart-2,p.depart-1,p.home+15,p.home+16,180]){
+      assert.ok(Math.abs(at(s-.001).nearGangway-at(s+.001).nearGangway)<.002);
+    }
+  }
+});

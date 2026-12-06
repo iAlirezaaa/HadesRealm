@@ -207,3 +207,35 @@ test('Far low landing has room for a .80-wide hinge footprint and four supports'
   assert.equal(supports.length,4);
   for(const p of supports)assert.ok(inside(b,p.x,p.y+p.h/2-.01,p.z),'support actually intersects landing');
 });
+
+test('Near Acheron side landing overlaps the final tread and supports the complete hinge footprint',()=>{
+  const {boxes,piles}=dockParts(source);
+  const tread=boxes.find(b=>b.x===-13&&b.w===5.2&&close(b.z,3.22));
+  const landing=boxes.find(b=>close(b.x,-10)&&b.w===1.10&&b.d===.96);
+  assert.ok(tread&&landing,'near side landing exists');
+  const top=b=>b.y+b.h/2;
+  assert.ok(close(top(tread)-top(landing),.01));
+  assert.ok(tread.x+tread.w/2-(landing.x-landing.w/2)>.14,'solid overlap at side of last tread');
+  assert.ok(landing.x+landing.w/2<=-9.4,'preserve old dock corridor');
+  for(const px of [-10.30,-9.70])for(const dz of [-.27,.27]){
+    const p=piles.find(q=>close(q.x,px)&&close(q.z,3.22+dz)&&q.rt===.12);
+    assert.ok(p&&close(p.y-p.h/2,-3)&&inside(landing,p.x,p.y+p.h/2-.01,p.z),'support intersects landing');
+  }
+  const start=source.indexOf('  function nearGangwayLayout('),end=source.indexOf('  const nearLayout=',start);
+  assert.ok(start>=0&&end>start);
+  const layout=new Function(source.slice(start,end)+'\nreturn nearGangwayLayout;')();
+  const riverZ=x=>67+Math.sin(x*.018)*12,water=-1.2,rz=riverZ(-88);
+  const a=[-92.9,water-.1,riverZ(-92.9)+8.5],b=[-85.1,water-.1,riverZ(-85.1)-8.5];
+  const yaw=Math.atan2(b[0]-a[0],b[2]-a[2]),q=layout(...a,yaw,water,rz);
+  assert.ok(q.length>6&&q.length<7.1&&Math.abs(Math.tan(q.pitch))<.05);
+  for(const x of [-.38,.38]){
+    const hx=q.hinge[0]+x*Math.cos(q.yaw)+88,hz=q.hinge[2]-x*Math.sin(q.yaw)-rz;
+    assert.ok(Math.abs(hx-landing.x)<landing.w/2&&Math.abs(hz-landing.z)<landing.d/2,'hinge ends sit inside supported footprint');
+  }
+  for(const x of [-q.width/2,q.width/2]){
+    const wx=q.target[0]+x*Math.cos(q.yaw),wz=q.target[2]-x*Math.sin(q.yaw);
+    const lx=(wx-a[0])*Math.cos(yaw)-(wz-a[2])*Math.sin(yaw);
+    const lz=(wx-a[0])*Math.sin(yaw)+(wz-a[2])*Math.cos(yaw);
+    assert.ok(lx>.50&&lx<.84&&lz>-.94&&lz<-.02,'both oblique walking edges overlap deck or sill');
+  }
+});

@@ -17,7 +17,7 @@ function fixture(webgl) {
   const run=new Function('scope','const {'+Object.keys(scope).join(',')+'}=scope;\n'+palette+'\n'
     +block('  function mat(','  const world =')
     +block('  const boat = new THREE.Group();','  const shadeMaterial =')
-    +"\nreturn {boat,oar,updateFerry,crossingStart,crossingEnd,farGangwayRoot,farGangwayPivot,farGangwayDeck,gangwayLayout,blade:oar.children.find(o=>o.isMesh&&o.material===M.stone),hull:boat.children.find(o=>o.isMesh&&o.material===M.wood)};");
+    +"\nreturn {boat,oar,updateFerry,crossingStart,crossingEnd,farGangwayRoot,farGangwayPivot,farGangwayDeck,gangwayLayout,nearGangwayRoot,nearGangwayPivot,nearGangwayDeck,nearLayout,blade:oar.children.find(o=>o.isMesh&&o.material===M.stone),hull:boat.children.find(o=>o.isMesh&&o.material===M.wood)};");
   const result=run(scope);
   assert.ok(result.hull,'actual batched hull');
   return {...result,dispose(){scene.traverse(o=>o.geometry?.dispose());materials.forEach(m=>m.dispose());}};
@@ -75,7 +75,7 @@ function dockLimits() {
     (id,build)=>{assert.equal(id,'acheron');build({});},
     (p,w,h,d,m,x)=>include(x,w/2),
     (p,rt,rb,h,m,x)=>include(x,Math.max(rt,rb)),M);
-  assert.deepEqual(counts,[42,77],'include both complete dock assemblies, return flight, guard and four low-landing supports');
+  assert.deepEqual(counts,[47,77],'include both complete dock assemblies, both low landings and supports');
   assert.ok(limits.every(Number.isFinite)&&limits[0]<limits[1]);
   return limits;
 }
@@ -297,6 +297,28 @@ for(const webgl of [true,false])test('Far gangway reaches the sill only at the s
       assert.ok(Math.abs(farGangwayPivot.rotation.x+Math.PI/2)<1e-9,'stowed outside deployed window');
       assert.ok(point.y>gangwayLayout.hinge[1]+gangwayLayout.length-.001,'upright deck');
       assert.ok(Math.hypot(point.x-gangwayLayout.hinge[0],point.z-gangwayLayout.hinge[2])<.051);
+    }
+  }finally{env.dispose();}
+});
+
+ 
+for(const webgl of [true,false])test('Near gangway reaches the boarding deck across the UTC slot boundary ('+(webgl?'WebGL':'SVG')+')',()=>{
+  const env=fixture(webgl);
+  try{
+    const {boat,updateFerry,nearGangwayRoot,nearGangwayPivot,nearGangwayDeck,nearLayout}=env;
+    const p=ferryPose(base),at=s=>base+s*1000;
+    for(const s of [1,p.depart-2.1,p.home+16.1,179.99,180]){
+      updateFerry(at(s));boat.updateMatrixWorld(true);nearGangwayRoot.updateMatrixWorld(true);
+      assert.equal(ferryPose(at(s)).nearGangway,1);
+      for(const x of [-nearLayout.width/2,0,nearLayout.width/2]){
+        const tip=boat.worldToLocal(nearGangwayDeck.localToWorld(new THREE.Vector3(x,nearLayout.thickness/2,nearLayout.length/2)));
+        assert.ok(tip.x>.50&&tip.x<.84&&tip.z>-.94&&tip.z<-.02,'both walking edges reach actual deck/sill inside opening');
+        assert.ok(tip.y>.49&&tip.y<.51,'tip remains above deck without coplanar surface');
+      }
+    }
+    for(const s of [p.depart-.5,p.depart+3,p.far+16.1,p.leave+3,p.home+6,p.home+14.5]){
+      updateFerry(at(s));assert.equal(ferryPose(at(s)).nearGangway,0);
+      assert.ok(Math.abs(nearGangwayPivot.rotation.x+Math.PI/2)<1e-9,'stowed when not moored with gate raised');
     }
   }finally{env.dispose();}
 });
