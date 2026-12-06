@@ -157,3 +157,58 @@ for(const [name,l] of cases)test(name+' gangway clears both dock assemblies incl
   }
   assert.ok(minimum-error>=.025,name+' conservative dock clearance '+JSON.stringify({minimum,bound:minimum-error}));
 });
+
+ // Passenger capacity must include the inboard end of the moving oar, not
+ // just the rectangular deck area. Model a conservative passenger box.
+function passengerPlan(){
+  return new Function(block('  function ferryPassengerPlan(','  boat.userData.ferryPassengerPlan=')+'return ferryPassengerPlan();')();
+}
+function passengerBox(p,plan){
+  return {c:[p[0],p[1]+plan.height/2,p[2]],axes:basis,h:[plan.radius,plan.height/2,plan.radius]};
+}
+function deckRouteClearance(plan){
+  const obstacles=authoredObstacles();
+  const parked=[];
+  let min=Infinity;
+  for(const berth of plan.berths){
+    for(let j=1;j<berth.path.length;j++){
+      const a=berth.path[j-1],b=berth.path[j],length=Math.hypot(...sub(b,a)),steps=Math.ceil(length/.01);
+      for(let k=0;k<=steps;k++){
+        const p=add(a,mul(sub(b,a),k/steps)),box=passengerBox(p,plan);
+        assert.ok(Math.abs(p[0])+plan.radius<=.625&&Math.abs(p[2])+plan.radius<=1.75,'whole footprint stays on main deck');
+        for(const o of [...obstacles,...parked])min=Math.min(min,separation(box,o)-length/(2*steps));
+      }
+    }
+    parked.push(passengerBox(berth.path.at(-1),plan));
+  }
+  return min;
+}
+function movingShaftClearance(points,plan){
+  const o=authoredObstacles()[6];
+  const pivotMatch=source.match(/oar\.position\.set\(([^)]+)\)/);
+  assert.ok(pivotMatch,'actual oar pivot');
+  const pivot=pivotMatch[1].split(',').map(Number);
+  const assignments=source.match(/oar\.rotation\.y = [^;]+;\s*oar\.rotation\.x = [^;]+;/)?.[0];
+  assert.ok(assignments,'actual stroke equations');
+  const strokeRotation=new Function('oar','strokePhase','pose',assignments+'return [oar.rotation.x,oar.rotation.y,0];');
+  let min=Infinity;
+  for(let i=0;i<=40;i++)for(let j=0;j<=100;j++){
+    const r=strokeRotation({rotation:{}},j*Math.PI*2/100,{stroke:i/40});
+    const moving={c:add(pivot,rotate(sub(o.c,pivot),r)),axes:o.axes.map(v=>rotate(v,r)),h:o.h};
+    for(const p of points)min=Math.min(min,separation(moving,passengerBox(p,plan)));
+  }
+  return min;
+}
+test('Ferry reserves two sequential deck paths and keeps the third candidate waiting',()=>{
+  const p=passengerPlan();
+  assert.deepEqual(p.berths.map(b=>b.candidateIndex),[0,4]);
+  assert.deepEqual(p.reserve,[8]);
+  assert.equal(p.radius,.25);
+  assert.ok(deckRouteClearance(p)>.025,'positive conservative clearance along both internal routes');
+});
+test('Occupied ferry berths clear the moving shaft; the third forward slot is not safe to certify',()=>{
+  const p=passengerPlan();
+  const actual=movingShaftClearance(p.berths.map(b=>b.path.at(-1)),p);
+  assert.ok(actual>.15,'sampled moving shaft clearance: '+actual);
+  assert.ok(movingShaftClearance([[-.34,.49,-.12]],p)<0,'forward-slot conservative overlap rejects an unverified third berth');
+});

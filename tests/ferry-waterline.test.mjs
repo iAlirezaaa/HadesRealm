@@ -322,3 +322,38 @@ for(const webgl of [true,false])test('Near gangway reaches the boarding deck acr
     }
   }finally{env.dispose();}
 });
+
+ // Verify the authored passenger paths on the actual batched deck in both
+ // renderer modes. Do not infer a shore connection from these raycasts.
+for(const webgl of [true,false])test('Ferry passenger footprints meet the actual deck ('+(webgl?'WebGL':'SVG')+')',()=>{
+  const env=fixture(webgl);
+  try{
+    const {boat,updateFerry}=env,p=boat.userData.ferryPassengerPlan;
+    assert.deepEqual(p.berths.map(b=>b.candidateIndex),[0,4]);
+    assert.deepEqual(p.reserve,[8]);
+    const sample=(center)=>{
+      for(let i=0;i<16;i++){
+        const a=i*Math.PI/8;
+        const x=center[0]+p.radius*Math.cos(a),z=center[2]+p.radius*Math.sin(a);
+        const origin=boat.localToWorld(new THREE.Vector3(x,center[1]+p.height+.1,z));
+        const down=new THREE.Vector3(0,-1,0).transformDirection(boat.matrixWorld);
+        const ray=new THREE.Raycaster(origin,down,0,p.height+.2);
+        const hit=ray.intersectObject(boat,true)[0];
+        assert.ok(hit,'actual deck under footprint');
+        assert.ok(Math.abs(boat.worldToLocal(hit.point.clone()).y-center[1])<1e-5,'unobstructed walking surface');
+      }
+    };
+    const schedule=ferryPose(base);
+    for(const s of [1,schedule.far+16.1]){
+      updateFerry(base+s*1000);boat.updateMatrixWorld(true);
+      for(const berth of p.berths)for(let j=1;j<berth.path.length;j++)for(let k=0;k<=20;k++){
+        const a=berth.path[j-1],b=berth.path[j];
+        sample(a.map((v,i)=>v+(b[i]-v)*k/20));
+      }
+    }
+    for(const day of [-1,0,1])for(let s=0;s<180;s+=2){
+      updateFerry(base+day*86400000+s*1000);boat.updateMatrixWorld(true);
+      for(const berth of p.berths)sample(berth.path.at(-1));
+    }
+  }finally{env.dispose();}
+});

@@ -597,6 +597,22 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   box(boat, 0.52, 0.08, 0.2, M.shade, 0, 2.1, 1.0);
   cylinder(boat, 0.09, 0.11, 0.65, M.face, -0.38, 1.43, 0.95, 5, [0.5, 0, 0.8]);
   batch(boat);
+  // Reserve only the two stern-side standing places that clear the oar's
+  // moving inboard shaft. The third narrow-robed shade remains in the queue.
+  // Boat-local walking paths start inside the deck; bridge/shore transfer
+  // is not enabled until the complete route and UTC window are validated.
+  function ferryPassengerPlan() {
+    const entry=[.34,.49,-.50];
+    return {
+      radius:.25,height:1.50,entry,
+      berths:[
+        {candidateIndex:0,path:[entry,[-.34,.49,-.50],[-.34,.49,-.79]]},
+        {candidateIndex:4,path:[entry,[.34,.49,-.79]]},
+      ],
+      reserve:[8],
+    };
+  }
+  boat.userData.ferryPassengerPlan=ferryPassengerPlan();
   // Hinged working-side rail: close the opening in transit and during
   // quay turns. Raising it does not authorize crossing the absent gangway.
   const boardingGate = new THREE.Group(); boardingGate.name = 'charon-boarding-gate';
