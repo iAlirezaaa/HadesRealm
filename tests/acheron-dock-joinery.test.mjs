@@ -279,3 +279,53 @@ test('Far ferry egress follows both authored flights and separates the two holdi
   assert.ok(Math.hypot(ends[0][0]-ends[1][0],ends[0][2]-ends[1][2])>2*radius);
   assert.ok(ends.every(p=>close(p[1],4.945)&&close(p[2],-18.3)));
 });
+
+
+test('Near ferry approach descends the authored stairs from separate holding positions to the exact gangway landing',()=>{
+  const {boxes,piles}=dockParts(source);
+  const start=source.indexOf('  function ferryNearShoreRoutes(');
+  const end=source.indexOf('  boat.userData.ferryNearShoreRoutes=',start);
+  assert.ok(start>=0&&end>start,'actual near approach exists');
+  const build=new Function(source.slice(start,end)+'return ferryNearShoreRoutes;')();
+  const plan={berths:[{candidateIndex:0},{candidateIndex:4}]};
+  const landing=[-10,.07,3.22];
+  const routes=build({landing},plan);
+  assert.deepEqual(routes.map(r=>r.candidateIndex),[0,4]);
+  const surfaces=boxes.filter(b=>!b.r&&(
+    (close(b.x,-10)&&close(b.w,1.10))||
+    (close(b.x,-13)&&(close(b.w,5.2)||close(b.w,5.6)||close(b.w,7.2)))));
+  assert.ok(surfaces.length>=28,'actual walking surfaces');
+  const radius=.25;
+  const overlaps=(p,b)=>Math.hypot(Math.max(0,Math.abs(p[0]-b.x)-b.w/2),
+    Math.max(0,Math.abs(p[2]-b.z)-b.d/2))<radius-1e-8;
+  for(const route of routes){
+    assert.deepEqual(route.path.at(-1),landing);
+    for(let i=1;i<route.path.length;i++){
+      const a=route.path[i-1],b=route.path[i],length=Math.hypot(...b.map((v,j)=>v-a[j]));
+      assert.ok(length>0,'no repeated knots');
+      const n=Math.ceil(length/.005);
+      for(let j=0;j<=n;j++){
+        const p=a.map((v,k)=>v+(b[k]-v)*j/n);
+        const support=surfaces.filter(q=>overlaps(p,q));
+        assert.ok(support.length>0,'footprint has actual support '+p);
+        const upper=Math.max(...support.map(q=>q.y+q.h/2));
+        assert.ok(p[1]>=upper-1e-8,'guide clears actual treads '+p+' '+upper);
+        assert.ok(p[1]-upper<=.17500001,'no rise more than one tread ahead '+p);
+        for(const post of piles.filter(q=>close(q.rt,.17)&&q.z>0)){
+          assert.ok(Math.hypot(p[0]-post.x,p[2]-post.z)>=radius+post.rt-1e-8,'near rail post clear');
+        }
+      }
+    }
+  }
+  const starts=routes.map(r=>r.path[0]);
+  assert.ok(Math.hypot(starts[0][0]-starts[1][0],starts[0][2]-starts[1][2])>2*radius);
+  assert.ok(starts.every(p=>close(p[1],2.145)&&close(p[2],18.3)));
+  // The same function must preserve the exact absolute landing when the
+  // region is translated; the gangway begins at this same world coordinate.
+  const offset=[-88,-1.2,67+Math.sin(-88*.018)*12];
+  const shifted=build({landing:landing.map((v,i)=>v+offset[i])},plan);
+  for(let i=0;i<routes.length;i++){
+    assert.deepEqual(shifted[i].path.at(-1),landing.map((v,j)=>v+offset[j]));
+    assert.ok(shifted[i].path.every((p,j)=>p.every((v,k)=>close(v,routes[i].path[j][k]+offset[k]))));
+  }
+});

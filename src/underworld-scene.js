@@ -779,6 +779,42 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     });
   }
   boat.userData.ferryFarShoreRoutes=ferryFarShoreRoutes(gangwayLayout,transferPlan);
+  // Near-bank approaches end exactly at the supported side landing, where
+  // the timed gangway route starts. Build uphill first so each riser can be
+  // anticipated by the robe footprint, then reverse for the actual boarding.
+  // Holding positions on the stone platform are not yet the moving queue.
+  function ferryNearShoreRoutes(layout, plan) {
+    const radius=.25, lead=.08;
+    const origin=[layout.landing[0]+10,layout.landing[1]-.07,layout.landing[2]-3.22];
+    let x=-10,y=.07,z=3.22;
+    const path=[layout.landing.slice()];
+    const push=()=>path.push([origin[0]+x,origin[1]+y,origin[2]+z]);
+    // Turn on the lowest tread before moving toward the next higher riser.
+    // At z=3.22 a .25 radius robe would already overlap the higher tread.
+    z=3.06;push();
+    x=-10.4+radius+lead;push();
+    x=-10.4+radius;y=.08;push();
+    x=-13;push();
+    function rise(edge,next) {
+      z=edge-radius-lead;push();
+      z=edge-radius;y=next;push();
+    }
+    for(let i=9;i>=0;i--){
+      const edge=i===0?5.76:16-10.1-i*.26-.14;
+      rise(edge,1.83-i*.175);
+    }
+    rise(6.15,2);
+    rise(15.3,2.145);
+    z=16.5;push();
+    return plan.berths.map(({candidateIndex},i)=>{
+      const endX=i===0?-14.6:-11.4;
+      const points=path.map(p=>p.slice());
+      points.push([origin[0]+endX,origin[1]+y,origin[2]+z]);
+      points.push([origin[0]+endX,origin[1]+y,origin[2]+18.3]);
+      return {candidateIndex,path:points.reverse()};
+    });
+  }
+  boat.userData.ferryNearShoreRoutes=ferryNearShoreRoutes(nearLayout,transferPlan);
   let ferryTransferSlot=null;
   function updateFerry(stamp) {
     const pose=ferryPose(stamp),time=ambientSeconds(stamp);
