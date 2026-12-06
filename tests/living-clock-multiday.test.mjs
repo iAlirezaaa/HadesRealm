@@ -97,3 +97,18 @@ test('Working-side gate is closed before departure and opens only while settled 
     assert.ok(p.leave-p.far-16>=4,'minimum four seconds fully raised at the far bank');
   }
 });
+
+test('Far gangway is interlocked with the fully raised gate and preserves a stowed travel state',()=>{
+  for(const date of days)for(let slot=0;slot<480;slot++){
+    const start=date+slot*180000,p=ferryPose(start),at=s=>ferryPose(start+s*1000);
+    assert.ok(p.leave-p.far-18>=2,'minimum full deployment window, not passenger authorization');
+    for(const s of [0,p.depart,p.far,p.far+14.5,p.leave-.5,p.leave,p.home,179.99])
+      assert.equal(at(s).farGangway,0,'stowed before gate opens and before gate closes');
+    for(const s of [p.far+15.5,p.far+16.1,p.leave-2.1,p.leave-1.5]){
+      const q=at(s);assert.ok(q.moored&&q.state==='far-dock'&&q.gateOpen===1&&q.farGangway>0);
+    }
+    for(const s of [p.far+16.1,p.leave-2.1])assert.equal(at(s).farGangway,1);
+    for(const s of [p.far+15,p.far+16,p.leave-2,p.leave-1])
+      assert.ok(Math.abs(at(s-.001).farGangway-at(s+.001).farGangway)<.002,'continuous hinge');
+  }
+});

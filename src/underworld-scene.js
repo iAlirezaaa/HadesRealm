@@ -636,6 +636,32 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   const crossingStart = new THREE.Vector3(-92.9, waterY - ferryDraft, riverZ(-92.9) + 8.5);
   const crossingEnd = new THREE.Vector3(-85.1, waterY - ferryDraft, riverZ(-85.1) - 8.5);
   const crossingYaw = Math.atan2(crossingEnd.x - crossingStart.x, crossingEnd.z - crossingStart.z);
+  // Fixed hinge on the supported far return landing. The deployed rigid
+  // plank reaches the actual working-side sill, not the hull centre or water.
+  function farGangwayLayout(endX,endY,endZ,yaw,waterY,regionZ) {
+    const width=.62, thickness=.10;
+    const landingX=-88+11-3.12, landingZ=regionZ-16+13-14*.24-.45;
+    const landingTop=waterY+4.7-1.82-14*.175;
+    const hinge=[landingX-.30,landingTop+.01-thickness/2,landingZ];
+    const a=yaw+Math.PI, x=.76, z=-.48;
+    const target=[endX+x*Math.cos(a)+z*Math.sin(a),endY+.485+.01-thickness/2,
+      endZ-x*Math.sin(a)+z*Math.cos(a)];
+    const dx=target[0]-hinge[0],dy=target[1]-hinge[1],dz=target[2]-hinge[2];
+    const run=Math.hypot(dx,dz);
+    return {hinge,target,width,thickness,length:Math.hypot(run,dy),
+      yaw:Math.atan2(dx,dz),pitch:Math.atan2(dy,run)};
+  }
+  const gangwayLayout=farGangwayLayout(crossingEnd.x,crossingEnd.y,crossingEnd.z,crossingYaw,waterY,riverZ(-88));
+  const farGangwayRoot=new THREE.Group(); farGangwayRoot.name='acheron-far-gangway';
+  farGangwayRoot.position.set(...gangwayLayout.hinge); farGangwayRoot.rotation.y=gangwayLayout.yaw;
+  scene.add(farGangwayRoot); motionRoots.push(farGangwayRoot);
+  const farGangwayPivot=new THREE.Group(); farGangwayRoot.add(farGangwayPivot);
+  const farGangwayDeck=box(farGangwayPivot,gangwayLayout.width,gangwayLayout.thickness,
+    gangwayLayout.length,M.woodEdge,0,0,gangwayLayout.length/2);
+  farGangwayDeck.name='acheron-far-gangway-deck';
+  cylinder(farGangwayRoot,.05,.05,.76,M.wood,0,0,0,8,[0,0,Math.PI/2]);
+  const farGangwayStowed=Math.PI/2;
+  farGangwayPivot.rotation.x=-farGangwayStowed;
   function updateFerry(stamp) {
     const pose=ferryPose(stamp),time=ambientSeconds(stamp);
     boat.position.lerpVectors(crossingStart, crossingEnd, pose.travel);
@@ -647,6 +673,7 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     oar.rotation.y = Math.sin(strokePhase) * 0.35 * pose.stroke;
     oar.rotation.x = (0.28 + 0.32 * Math.cos(strokePhase)) * pose.stroke;
     boardingGate.rotation.x = -Math.PI/2 * pose.gateOpen;
+    farGangwayPivot.rotation.x=-(farGangwayStowed+(gangwayLayout.pitch-farGangwayStowed)*pose.farGangway);
     updateCharonGrip();
   }
 

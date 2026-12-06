@@ -17,7 +17,7 @@ function fixture(webgl) {
   const run=new Function('scope','const {'+Object.keys(scope).join(',')+'}=scope;\n'+palette+'\n'
     +block('  function mat(','  const world =')
     +block('  const boat = new THREE.Group();','  const shadeMaterial =')
-    +"\nreturn {boat,oar,updateFerry,crossingStart,crossingEnd,blade:oar.children.find(o=>o.isMesh&&o.material===M.stone),hull:boat.children.find(o=>o.isMesh&&o.material===M.wood)};");
+    +"\nreturn {boat,oar,updateFerry,crossingStart,crossingEnd,farGangwayRoot,farGangwayPivot,farGangwayDeck,gangwayLayout,blade:oar.children.find(o=>o.isMesh&&o.material===M.stone),hull:boat.children.find(o=>o.isMesh&&o.material===M.wood)};");
   const result=run(scope);
   assert.ok(result.hull,'actual batched hull');
   return {...result,dispose(){scene.traverse(o=>o.geometry?.dispose());materials.forEach(m=>m.dispose());}};
@@ -270,6 +270,33 @@ for(const webgl of [true,false])test('Ferry boarding gate closes in transit and 
         const hits=ray.intersectObject(gate,true);
         assert.equal(hits.length>0,!open,'closed rail covers sill center, raised rail clears it');
       }
+    }
+  }finally{env.dispose();}
+});
+
+for(const webgl of [true,false])test('Far gangway reaches the sill only at the settled far dock ('+(webgl?'WebGL':'SVG')+')',()=>{
+  const env=fixture(webgl);
+  try{
+    const {boat,updateFerry,farGangwayRoot,farGangwayPivot,farGangwayDeck,gangwayLayout}=env;
+    const p=ferryPose(base),at=s=>base+s*1000;
+    const endPoint=()=>{
+      farGangwayRoot.updateMatrixWorld(true);
+      return farGangwayDeck.localToWorld(new THREE.Vector3(0,gangwayLayout.thickness/2,gangwayLayout.length/2));
+    };
+    updateFerry(at(p.far+16.1));boat.updateMatrixWorld(true);
+    const tip=boat.worldToLocal(endPoint());
+    assert.ok(tip.x>.60&&tip.x<.84&&Math.abs(tip.z+.48)<.01,'tip overlaps actual sill');
+    assert.ok(tip.y>.485&&tip.y<.51,'small positive step, no coplanar paving');
+    const hinge=farGangwayDeck.localToWorld(new THREE.Vector3(0,gangwayLayout.thickness/2,-gangwayLayout.length/2));
+    const region=REGIONS.acheron;
+    assert.ok(Math.abs(hinge.x-(region.x+11-3.12-.30))<.01);
+    assert.ok(Math.abs(hinge.z-(region.z-16+13-14*.24-.45))<.01);
+    assert.ok(hinge.y>region.y+4.7-1.82-14*.175&&hinge.y<region.y+4.7-1.82-14*.175+.025);
+    for(const s of [0,p.depart+3,p.far+6,p.leave-.5,p.leave+3,p.home+6]){
+      updateFerry(at(s));const point=endPoint();
+      assert.ok(Math.abs(farGangwayPivot.rotation.x+Math.PI/2)<1e-9,'stowed outside deployed window');
+      assert.ok(point.y>gangwayLayout.hinge[1]+gangwayLayout.length-.001,'upright deck');
+      assert.ok(Math.hypot(point.x-gangwayLayout.hinge[0],point.z-gangwayLayout.hinge[2])<.051);
     }
   }finally{env.dispose();}
 });
