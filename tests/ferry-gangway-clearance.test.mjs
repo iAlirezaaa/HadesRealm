@@ -383,3 +383,39 @@ test('Transfer contact sampling is deterministic, fails closed for stale data an
   const duplicate=actualTransferData();duplicate.disembarking.push(duplicate.disembarking[0]);
   assert.equal(ferryTransferSample(stamp,timeline,duplicate),null);
 });
+
+test('Transfer rejects a displaced or reversed same-length route without changing its valid UTC sample',()=>{
+  const routes=actualTransferData(),base=Date.UTC(2026,11,8,20,15);
+  const timeline=ferryTransferTimeline(base,routes);
+  for(const phase of ['boarding','disembarking'])for(const job of timeline[phase]){
+    const stamp=base+(job.start+job.end)*500;
+    const original=ferryTransferSample(stamp,timeline,routes);
+    assert.ok(original);
+    const moved=actualTransferData();
+    const route=moved[phase].find(r=>r.candidateIndex===job.candidateIndex);
+    // Rigid translation by a binary-exact .25 preserves every segment length.
+    const length=path=>path.slice(1).reduce((sum,p,i)=>sum+Math.hypot(...sub(p,path[i])),0);
+    route.path=route.path.map(p=>[p[0],p[1]+.25,p[2]]);
+    assert.ok(Math.abs(length(route.path)-job.length)<1e-8);
+    assert.equal(ferryTransferSample(stamp,timeline,moved),null,'stale geometry must not move contact above deck');
+    const reversed=actualTransferData();
+    reversed[phase].find(r=>r.candidateIndex===job.candidateIndex).path.reverse();
+    assert.equal(ferryTransferSample(stamp,timeline,reversed),null,'reversed coordinates must not pass on equal length');
+    assert.deepEqual(ferryTransferSample(stamp,timeline,actualTransferData()),original);
+  }
+});
+test('Transfer rejects missing or sparse route coordinates and missing active phase jobs',()=>{
+  const routes=actualTransferData(),base=Date.UTC(2026,11,8,20,15);
+  const timeline=ferryTransferTimeline(base,routes),job=timeline.disembarking[0];
+  const stamp=base+(job.start+job.end)*500;
+  const sparse=actualTransferData();
+  delete sparse.disembarking[0].path[1];
+  assert.equal(ferryTransferTimeline(base,sparse),null);
+  assert.equal(ferryTransferSample(stamp,timeline,sparse),null);
+  const incomplete=actualTransferData();
+  delete incomplete.disembarking[0].path[1][1];
+  assert.equal(ferryTransferTimeline(base,incomplete),null);
+  assert.equal(ferryTransferSample(stamp,timeline,incomplete),null);
+  assert.equal(ferryTransferProgress(stamp,{...timeline,disembarking:null}),null);
+  assert.equal(ferryTransferSample(stamp,{...timeline,disembarking:null},routes),null);
+});

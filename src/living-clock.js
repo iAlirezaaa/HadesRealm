@@ -83,6 +83,17 @@ export function ferryPose(ms) {
 // Landing-to-berth timing only. This is not a bank-to-bank passenger
 // lifecycle or permission to move an actor. Reserve a margin at both ends
 // of the fully deployed window and between the single-file transfers.
+// Bind each transfer job to its exact authored coordinates, not merely its
+// length: translating or reflecting a path can preserve its length while
+// moving its contact point off the deck, gangway or shore.
+function transferPathKey(path) {
+  if(!Array.isArray(path)||path.length<2)return null;
+  for(const p of path){
+    if(!Array.isArray(p)||p.length!==3)return null;
+    for(const coordinate of p)if(!Number.isFinite(coordinate))return null;
+  }
+  return JSON.stringify(path);
+}
 export function ferryTransferTimeline(ms, routes) {
   const pose=ferryPose(ms);
   const speed=1.6, gap=.25, margin=.25;
@@ -98,8 +109,8 @@ export function ferryTransferTimeline(ms, routes) {
     let start=open+margin;
     const jobs=[];
     for(const route of list) {
-      if(!Array.isArray(route.path)||route.path.length<2||
-         route.path.some(p=>!Array.isArray(p)||p.length!==3||!p.every(Number.isFinite)))return null;
+      const pathKey=transferPathKey(route?.path);
+      if(pathKey===null)return null;
       let length=0;
       for(let i=1;i<route.path.length;i++){
         const a=route.path[i-1],b=route.path[i];
@@ -112,7 +123,7 @@ export function ferryTransferTimeline(ms, routes) {
       const ramp=Math.min(.25,length/speed);
       const end=start+length/speed+ramp;
       if(end>close-margin)return null;
-      jobs.push({candidateIndex:route.candidateIndex,start,end,length,ramp,speed});
+      jobs.push({candidateIndex:route.candidateIndex,start,end,length,ramp,speed,pathKey});
       start=end+gap;
     }
     return jobs;
@@ -131,8 +142,12 @@ export function ferryTransferProgress(ms,timeline) {
   if(timeline.slot!==pose.slot||!pose.moored||pose.gateOpen!==1)return null;
   const phase=pose.nearGangway===1?'boarding':pose.farGangway===1?'disembarking':null;
   if(!phase)return null;
-  const job=timeline[phase].find(j=>t>=j.start&&t<=j.end);
-  if(!job)return null;
+  const jobs=timeline[phase];
+  if(!Array.isArray(jobs))return null;
+  const job=jobs.find(j=>j&&t>=j.start&&t<=j.end);
+  if(!job||!Number.isFinite(job.length)||job.length<=0||
+     !Number.isFinite(job.speed)||job.speed<=0||
+     !Number.isFinite(job.ramp)||job.ramp<=0)return null;
   const u=clamp(t-job.start,0,job.end-job.start),left=job.end-job.start-u;
   const distance=u<job.ramp?job.speed*u*u/(2*job.ramp):
     left<job.ramp?job.length-job.speed*left*left/(2*job.ramp):
@@ -151,8 +166,9 @@ export function ferryTransferSample(ms,timeline,routes) {
   const matches=list.filter(r=>r?.candidateIndex===active.candidateIndex);
   if(matches.length!==1)return null;
   const path=matches[0].path;
-  if(!Array.isArray(path)||path.length<2||
-     path.some(p=>!Array.isArray(p)||p.length!==3||!p.every(Number.isFinite)))return null;
+  const job=timeline[active.phase].find(j=>j?.candidateIndex===active.candidateIndex);
+  const pathKey=transferPathKey(path);
+  if(pathKey===null||pathKey!==job?.pathKey)return null;
   const lengths=[];
   let total=0;
   for(let i=1;i<path.length;i++){
@@ -160,7 +176,6 @@ export function ferryTransferSample(ms,timeline,routes) {
     if(!(length>0)||!Number.isFinite(length))return null;
     lengths.push(length); total+=length;
   }
-  const job=timeline[active.phase].find(j=>j.candidateIndex===active.candidateIndex);
   if(!Number.isFinite(total)||Math.abs(total-job.length)>1e-8)return null;
   const distance=total*active.progress;
   let remaining=distance;
