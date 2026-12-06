@@ -75,3 +75,25 @@ test('every UTC ferry cycle has a settled mooring after its turn without a motio
     }
   }
 });
+
+
+test('Working-side gate is closed before departure and opens only while settled across UTC days',()=>{
+  for(const date of days)for(let slot=0;slot<480;slot++){
+    const start=date+slot*180000,p=ferryPose(start);
+    const at=s=>ferryPose(start+s*1000);
+    for(const s of [0,1,p.depart-2,p.far+16,p.leave-2,p.home+16,179.99])assert.equal(at(s).gateOpen,1,'fully raised at rest');
+    for(const s of [p.depart+.001,p.depart+1,p.far+.001,p.far+6,p.far+13,p.leave+.001,p.leave+1,p.home+.001,p.home+6,p.home+13]){
+      const q=at(s);assert.equal(q.gateOpen,0,'closed while travelling or turning');
+    }
+    // Nominal boundaries can round to the adjacent microsecond when
+    // adding fractional seconds to a large UTC epoch. Check both sides.
+    for(const s of [p.depart,p.leave])assert.ok(at(s).gateOpen<1e-10,'closed at nominal departure');
+    for(const s of [p.depart-.5,p.far+14.5,p.leave-.5,p.home+14.5]){
+      const q=at(s);assert.ok(q.moored&&q.gateOpen>.49&&q.gateOpen<.51,'smooth one-second hinge travel only at mooring');
+    }
+    for(const s of [p.depart-1,p.depart,p.far+14,p.far+15,p.leave-1,p.leave,p.home+14,p.home+15,180]){
+      assert.ok(Math.abs(at(s-.001).gateOpen-at(s+.001).gateOpen)<.0001,'continuous gate at phase boundary');
+    }
+    assert.ok(p.leave-p.far-16>=4,'minimum four seconds fully raised at the far bank');
+  }
+});

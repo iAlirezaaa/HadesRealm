@@ -537,6 +537,11 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   box(boat, 0.52, 0.08, 0.2, M.shade, 0, 2.1, 1.0);
   cylinder(boat, 0.09, 0.11, 0.65, M.face, -0.38, 1.43, 0.95, 5, [0.5, 0, 0.8]);
   batch(boat);
+  // Hinged working-side rail: close the opening in transit and during
+  // quay turns. Raising it does not authorize crossing the absent gangway.
+  const boardingGate = new THREE.Group(); boardingGate.name = 'charon-boarding-gate';
+  boardingGate.position.set(.8,.47,-.94); boat.add(boardingGate);
+  box(boardingGate,.12,.18,.90,M.woodEdge,0,0,.46);
   const oar = new THREE.Group(); oar.position.set(0.76, 1.35, 0.85); boat.add(oar);
   // The blade lies toward positive local X and Z. Match the shaft's yaw
   // to that direction so the two solids overlap throughout the oar swing.
@@ -593,6 +598,7 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     const strokePhase = time * 1.7;
     oar.rotation.y = Math.sin(strokePhase) * 0.35 * pose.stroke;
     oar.rotation.x = (0.28 + 0.32 * Math.cos(strokePhase)) * pose.stroke;
+    boardingGate.rotation.x = -Math.PI/2 * pose.gateOpen;
     updateCharonGrip();
   }
 

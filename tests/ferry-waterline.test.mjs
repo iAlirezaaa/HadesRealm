@@ -248,3 +248,28 @@ for(const webgl of [true,false])test('Ferry boarding sill is continuous and the 
     }
   }finally{env.dispose();}
 });
+
+
+// Actual dynamic mesh: a closed rail covers the opening while travelling;
+// when raised, the hinge stays attached and the sill remains unobstructed.
+for(const webgl of [true,false])test('Ferry boarding gate closes in transit and clears the sill only at settled docks ('+(webgl?'WebGL':'SVG')+')',()=>{
+  const env=fixture(webgl);
+  try{
+    const {boat,updateFerry}=env,gate=boat.getObjectByName('charon-boarding-gate');
+    assert.ok(gate&&gate.children.some(o=>o.isMesh),'real hinged rail mesh');
+    const p=ferryPose(base);
+    for(const [sec,open] of [[1,true],[p.depart-.5,false],[p.depart+1,false],[p.far+6,false],[p.far+16,true],[p.leave+1,false],[p.home+6,false],[p.home+16,true]]){
+      const stamp=base+sec*1000,q=ferryPose(stamp);
+      updateFerry(stamp);boat.updateMatrixWorld(true);
+      assert.ok(Math.abs(gate.rotation.x+Math.PI/2*q.gateOpen)<1e-8,'hinge follows UTC');
+      assert.ok(gate.position.distanceTo(new THREE.Vector3(.8,.47,-.94))<1e-8,'fixed hinge bearing');
+      if(open||q.gateOpen===0){
+        const origin=boat.localToWorld(new THREE.Vector3(.8,1.8,-.48));
+        const direction=new THREE.Vector3(0,-1,0).transformDirection(boat.matrixWorld);
+        const ray=new THREE.Raycaster(origin,direction,0,2);
+        const hits=ray.intersectObject(gate,true);
+        assert.equal(hits.length>0,!open,'closed rail covers sill center, raised rail clears it');
+      }
+    }
+  }finally{env.dispose();}
+});
