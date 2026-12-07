@@ -9,7 +9,7 @@ import { createWorldFlight, sampleWorldFlight } from './world-flight.js';
 
 import { REGIONS, WORLD_BOUNDS, WORLD_METRICS, RIVER, riverCenterZ, PROCESSION_ROUTES, CROWD_DISTRICTS } from './world-layout.js';
 import { createUnderworldPopulation } from './underworld-population.js';
-import { createLivingClock, ambientSeconds, ferryPose, ferryTransferTimeline, ferryTransferSample } from './living-clock.js';
+import { createLivingClock, ambientSeconds, ferryPose, ferryTransferTimeline, ferryTransferSample, ferryFarEgressTimeline, ferryFarEgressSample } from './living-clock.js';
 import { createLivingCreatures } from './living-creatures.js';
 import { createSovereignArchitecture } from './underworld-architecture.js';
 import { createMythScenes } from './myth-scenes.js';
@@ -847,11 +847,13 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     const pose=ferryPose(stamp),time=ambientSeconds(stamp);
     if(ferryTransferSlot!==pose.slot){
       boat.userData.ferryTransferTiming=ferryTransferTimeline(stamp,boat.userData.ferryTransferRoutes);
+      boat.userData.ferryFarEgressTiming=ferryFarEgressTimeline(stamp,boat.userData.ferryTransferTiming,boat.userData.ferryTransferRoutes,boat.userData.ferryFarShoreRoutes,boat.userData.ferryFarRoadRoutes);
       ferryTransferSlot=pose.slot;
     }
     // Publish the active contact point for both renderers without moving
     // queue actors before the complete bank-to-bank lifecycle is safe.
     boat.userData.ferryTransferSample=ferryTransferSample(stamp,boat.userData.ferryTransferTiming,boat.userData.ferryTransferRoutes);
+    boat.userData.ferryFarEgressSamples=ferryFarEgressSample(stamp,boat.userData.ferryFarEgressTiming);
     boat.position.lerpVectors(crossingStart, crossingEnd, pose.travel);
     boat.position.y += Math.sin(time * 1.15) * 0.055 * pose.hullMotion;
     boat.rotation.set(Math.sin(time * 0.8) * 0.02 * pose.hullMotion, crossingYaw+pose.turn, Math.sin(time * 0.93) * 0.035 * pose.hullMotion);

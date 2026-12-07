@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { ferryPose, ferryTransferTimeline, ferryTransferProgress, ferryTransferSample } from '../src/living-clock.js';
+import { ferryPose, ferryTransferTimeline, ferryTransferProgress, ferryTransferSample, ferryFarEgressTimeline, ferryFarEgressSample } from '../src/living-clock.js';
 import { RIVER, riverCenterZ, REGIONS } from '../src/world-layout.js';
 const source=readFileSync(new URL('../src/underworld-scene.js',import.meta.url),'utf8');
 
@@ -418,4 +418,53 @@ test('Transfer rejects missing or sparse route coordinates and missing active ph
   assert.equal(ferryTransferSample(stamp,timeline,incomplete),null);
   assert.equal(ferryTransferProgress(stamp,{...timeline,disembarking:null}),null);
   assert.equal(ferryTransferSample(stamp,{...timeline,disembarking:null},routes),null);
+});
+
+function actualFarEgressData(){
+  const routes=actualTransferData(),plan=passengerPlan(),layout=cases[1][1];
+  const shore=new Function(block('  function ferryFarShoreRoutes(','  boat.userData.ferryFarShoreRoutes=')+'return ferryFarShoreRoutes;')()(layout,plan);
+  const line=source.split('\n').find(l=>l.startsWith('  path([[REGIONS.acheron.x + 11,'));
+  assert.ok(line);
+  const build=new Function(block('  function northDockRoadVertices(','  // Retain the actual first upward triangle')+'return northDockRoadVertices;')();
+  let surface;
+  new Function('path','REGIONS','M',line)((p,w,m,d,s)=>{surface=build(p,w,s).slice(0,9);},REGIONS,{});
+  const road=new Function(block('  function ferryFarRoadRoutes(','  boat.userData.ferryFarRoadRoutes=')+'return ferryFarRoadRoutes;')()(shore,surface);
+  return {routes,shore,road};
+}
+test('Far egress starts at each actual disembark endpoint, clears the next passenger and holds distinct road endpoints',()=>{
+  const {routes,shore,road}=actualFarEgressData(),base=Date.UTC(2026,11,8,20,15);
+  const transfer=ferryTransferTimeline(base,routes),plan=ferryFarEgressTimeline(base,transfer,routes,shore,road);
+  assert.ok(plan);
+  assert.deepEqual(plan.jobs.map(j=>j.candidateIndex),[4,0]);
+  for(const [i,j] of plan.jobs.entries()){
+    assert.equal(j.start,transfer.disembarking[i].end);
+    assert.deepEqual(j.path[0],routes.disembarking[i].path.at(-1));
+    assert.deepEqual(j.path.at(-1),road[i].path.at(-1));
+    assert.ok(j.end<180);
+  }
+  for(let t=plan.jobs[0].start+.001;t<179.9;t+=.025){
+    const stamp=base+t*1000,samples=ferryFarEgressSample(stamp,plan),cross=ferryTransferSample(stamp,transfer,routes);
+    const actors=samples.map(s=>s.position);
+    if(cross?.phase==='disembarking'&&!samples.some(s=>s.candidateIndex===cross.candidateIndex))actors.push(cross.position);
+    if(actors.length===2)assert.ok(Math.hypot(actors[0][0]-actors[1][0],actors[0][2]-actors[1][2])>.5,'robe footprints must not overlap');
+  }
+  const end=ferryFarEgressSample(base+179000,plan);
+  assert.ok(end.length===2&&end.every(p=>p.arrived));
+  assert.deepEqual(end.map(p=>p.position),road.map(r=>r.path.at(-1)));
+  assert.deepEqual(ferryFarEgressSample(base+180000,plan),[]);
+});
+test('Far egress plans fit across UTC days and reject discontinuous or altered geometry',()=>{
+  const {routes,shore,road}=actualFarEgressData(),base=Date.UTC(2026,11,3);
+  for(const day of [-1,0,5])for(let i=0;i<480;i++){
+    const stamp=base+day*86400000+i*180000,transfer=ferryTransferTimeline(stamp,routes);
+    const plan=ferryFarEgressTimeline(stamp,transfer,routes,shore,road);
+    assert.ok(plan&&plan.jobs.every(j=>j.end<180));
+    const t=stamp+(plan.jobs[0].start+1)*1000;
+    assert.deepEqual(ferryFarEgressSample(t,plan),ferryFarEgressSample(t,ferryFarEgressTimeline(t,transfer,routes,shore,road)));
+  }
+  const transfer=ferryTransferTimeline(base,routes),bad=JSON.parse(JSON.stringify(shore));
+  bad[0].path[0][0]+=.1;
+  assert.equal(ferryFarEgressTimeline(base,transfer,routes,bad,road),null);
+  const wrong=JSON.parse(JSON.stringify(road));wrong[0].path[0][1]+=.1;
+  assert.equal(ferryFarEgressTimeline(base,transfer,routes,shore,wrong),null);
 });

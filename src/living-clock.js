@@ -191,6 +191,55 @@ export function ferryTransferSample(ms,timeline,routes) {
   return null;
 }
 
+// The far landing is a transit point, not a berth. Schedule shore travel
+// immediately after each gangway crossing, independently of the ferry.
+// Contact diagnostic only; the actor lifecycle is not yet connected.
+export function ferryFarEgressTimeline(ms,transfer,routes,shore,road) {
+  const pose=ferryPose(ms);
+  if(transfer?.slot!==pose.slot||!Array.isArray(transfer.disembarking)||
+    transfer.disembarking.length!==2||![routes?.disembarking,shore,road].every(a=>Array.isArray(a)&&a.length===2))return null;
+  const jobs=[];
+  const same=(a,b)=>a.every((v,i)=>v===b[i]);
+  for(const j of transfer.disembarking){
+    const pick=list=>list.filter(r=>r?.candidateIndex===j?.candidateIndex);
+    const [a,b,c]=[routes.disembarking,shore,road].map(pick);
+    if(!j||[a,b,c].some(list=>list.length!==1))return null;
+    const [crossing,bank,onward]=[a[0].path,b[0].path,c[0].path];
+    const keys=[crossing,bank,onward].map(transferPathKey);
+    if(keys.some(k=>k===null)||keys[0]!==j.pathKey||
+      !same(crossing.at(-1),bank[0])||!same(bank.at(-1),onward[0]))return null;
+    const path=bank.concat(onward.slice(1)).map(p=>Object.freeze(p.slice()));
+    const lengths=path.slice(1).map((p,i)=>Math.hypot(...p.map((v,k)=>v-path[i][k])));
+    if(lengths.some(n=>!Number.isFinite(n)||n<=0))return null;
+    const length=lengths.reduce((sum,n)=>sum+n,0),speed=j.speed,ramp=Math.min(.25,length/speed);
+    const start=j.end,end=start+length/speed+ramp;
+    if(!Number.isFinite(start)||!Number.isFinite(end)||speed!==1.6||start<pose.far+16||
+      start>pose.leave-2||end>=SLOT)return null;
+    jobs.push(Object.freeze({candidateIndex:j.candidateIndex,start,end,length,speed,ramp,path:Object.freeze(path),lengths:Object.freeze(lengths)}));
+  }
+  if(jobs[0].candidateIndex===jobs[1].candidateIndex||jobs[0].start>=jobs[1].start)return null;
+  return Object.freeze({slot:pose.slot,jobs:Object.freeze(jobs)});
+}
+export function ferryFarEgressSample(ms,plan) {
+  const {slot,local:t}=windowAt(ms,SLOT);
+  if(plan?.slot!==slot||!Array.isArray(plan.jobs))return [];
+  return plan.jobs.filter(j=>t>=j.start).map(j=>{
+    if(t>=j.end)return {candidateIndex:j.candidateIndex,position:j.path.at(-1).slice(),distance:j.length,arrived:true};
+    const u=clamp(t-j.start,0,j.end-j.start),left=j.end-j.start-u;
+    const distance=clamp(u<j.ramp?j.speed*u*u/(2*j.ramp):
+      left<j.ramp?j.length-j.speed*left*left/(2*j.ramp):
+      j.speed*(u-j.ramp/2),0,j.length);
+    let remaining=distance;
+    for(let i=0;i<j.lengths.length;i++){
+      if(remaining<=j.lengths[i]||i===j.lengths.length-1){
+        const p=j.path[i],q=j.path[i+1],f=clamp(remaining/j.lengths[i]);
+        return {candidateIndex:j.candidateIndex,position:p.map((v,k)=>v+(q[k]-v)*f),distance,arrived:false};
+      }
+      remaining-=j.lengths[i];
+    }
+  });
+}
+
 // Dream spirits cross a bounded aerial corridor behind the Sun Gates. Each
 // apparition has its own schedule and course; fade by scale at both ends
 // rather than jumping between unrelated routes while visible.
