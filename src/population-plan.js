@@ -134,6 +134,17 @@ export function soulPoseAt(record, time, out = {}) {
   return out;
 }
 
+// Conservative horizontal capsule around each supported walking segment.
+// A static shade must not occupy a moving procession's full lane envelope.
+function insideProcessionClearance(record, route, margin) {
+  return route.points.slice(1).some((b, i) => {
+    const a = route.points[i], dx = b[0] - a[0], dz = b[2] - a[2];
+    const lengthSquared = dx * dx + dz * dz;
+    const t = lengthSquared ? Math.max(0, Math.min(1, ((record.x - a[0]) * dx + (record.z - a[2]) * dz) / lengthSquared)) : 0;
+    return Math.hypot(record.x - a[0] - t * dx, record.z - a[2] - t * dz) < route.width / 2 + margin;
+  });
+}
+
 export function createPopulationPlan({ districts = [], routes = [], total = POPULATION_SIZE, seed = 3173 } = {}) {
   if (!Number.isInteger(total) || total < 0 || total > 20000) throw new RangeError('Population total must be an integer from 0 to 20000.');
   // The authored corridor can include a reserved boarding pocket at its end.
@@ -164,6 +175,14 @@ export function createPopulationPlan({ districts = [], routes = [], total = POPU
     const radiusX = finite(district.radiusX, 'District x radius'), radiusZ = finite(district.radiusZ, 'District z radius');
     if (!district.id || radiusX <= 0 || radiusZ <= 0) throw new Error('A population district needs an id and positive radii.');
     const minimum = Math.max(0, Math.min(0.95, district.minRadius ?? 0));
+    const excludedRoutes = (district.excludeRoutes ?? []).map(id => {
+      const route = preparedRoutes.find(entry => entry.id === id);
+      if (!route) throw new Error(`Unknown population exclusion route ${id}.`);
+      return route;
+    });
+    const routeClearance = finite(district.routeClearance ?? 0, 'Population route clearance');
+    if (routeClearance < 0) throw new RangeError('Population route clearance must not be negative.');
+    const firstRecord = records.length;
     distribution.push({ id: district.id, kind: 'district', count });
     for (let i = 0; i < count; i++) {
       const record = makeRecord(district.id, i);
@@ -184,6 +203,30 @@ export function createPopulationPlan({ districts = [], routes = [], total = POPU
       record.heading = random() * TAU;
       record.kind = 'waiting'; record.route = null;
       records.push(record);
+    }
+    // Relocate only conflicting bodies after the district is fully populated.
+    // Keep the original RNG sequence, unaffected positions and identities;
+    // choose a free destination, not another stationary body's footprint.
+    if (excludedRoutes.length) {
+      const local = records.slice(firstRecord);
+      const blocked = point => excludedRoutes.some(route => insideProcessionClearance(point, route, routeClearance));
+      for (let i = 0; i < local.length; i++) {
+        const record = local[i];
+        if (!blocked(record)) continue;
+        const retry = randomSequence(seed ^ Math.imul(definitionIndex + 1, 0x85ebca6b) ^ Math.imul(i + 1, 0xc2b2ae35));
+        let destination = null;
+        for (let attempt = 0; attempt < 200; attempt++) {
+          const radius = Math.sqrt(minimum * minimum + retry() * (1 - minimum * minimum));
+          const angle = retry() * TAU;
+          const point = { x: x + Math.cos(angle) * radiusX * radius, z: z + Math.sin(angle) * radiusZ * radius };
+          if (blocked(point)) continue;
+          if ((district.exclusions || []).some(area => Math.hypot(point.x - area.x, point.z - area.z) < area.radius)) continue;
+          if (local.some(other => other !== record && Math.hypot(point.x - other.x, point.z - other.z) < .75)) continue;
+          destination = point; break;
+        }
+        if (!destination) throw new Error(`No free relocation for soul in ${district.id}.`);
+        Object.assign(record, destination);
+      }
     }
   });
   preparedRoutes.forEach((route, routeIndex) => {
