@@ -5,6 +5,8 @@ import { PROCESSION_ROUTES, CROWD_DISTRICTS } from '../src/world-layout.js';
 
 const input = { districts: CROWD_DISTRICTS, routes: PROCESSION_ROUTES };
 const baselineInput = { ...input, districts: input.districts.map(d => {
+  // Isolate the arrival rule; other districts keep their independent corridors.
+  if (d.id !== 'arrival-shore') return d;
   const { excludeRoutes, routeClearance, ...rest } = d;
   return rest;
 }) };

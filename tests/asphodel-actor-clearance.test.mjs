@@ -36,8 +36,15 @@ test('1650 stationary Asphodel shades respect authored actor clearance across fi
 });
 test('Only colliding stationary placements move; unrelated seeded records stay identical', () => {
   for (const seed of seeds) {
-    const current = createPopulationPlan(options(seed));
-    const unreserved = createPopulationPlan({...options(seed),districts:CROWD_DISTRICTS.map(d=>d.id===district.id?{...d,exclusions:[]}:d)});
+    // Isolate authored actors from the subsequent route-relocation pass.
+    // Otherwise removing an actor changes the free destinations of route conflicts.
+    const actorOnly = {...options(seed),districts:CROWD_DISTRICTS.map(d=>{
+      if (d.id!==district.id) return d;
+      const {excludeRoutes,routeClearance,...rest}=d;
+      return rest;
+    })};
+    const current = createPopulationPlan(actorOnly);
+    const unreserved = createPopulationPlan({...actorOnly,districts:actorOnly.districts.map(d=>d.id===district.id?{...d,exclusions:[]}:d)});
     let collisions=0;
     for (let i=0;i<current.records.length;i++) {
       const before=unreserved.records[i], after=current.records[i];
@@ -49,5 +56,38 @@ test('Only colliding stationary placements move; unrelated seeded records stay i
       }
     }
     assert.ok(collisions>0,'negative control must contain actual overlap at seed '+seed);
+  }
+});
+
+test('Composed Asphodel actor and corridor rules preserve all unrelated records across five seeds', () => {
+  for (const seed of seeds) {
+    const actorOnly = createPopulationPlan({...options(seed),districts:CROWD_DISTRICTS.map(d=>{
+      if (d.id!==district.id) return d;
+      const {excludeRoutes,routeClearance,...rest}=d;
+      return rest;
+    })});
+    const combined = createPopulationPlan(options(seed));
+    const route = combined.routes.find(r=>r.id==='asphodel-walk');
+    const blocked = p => route.points.slice(1).some((b,i)=>{
+      const a=route.points[i], dx=b[0]-a[0], dz=b[2]-a[2];
+      const t=Math.max(0,Math.min(1,((p.x-a[0])*dx+(p.z-a[2])*dz)/(dx*dx+dz*dz)));
+      return Math.hypot(p.x-a[0]-t*dx,p.z-a[2]-t*dz)<route.width/2+.7;
+    });
+    const local=combined.records.filter(p=>p.zoneId===district.id);
+    assert.equal(combined.total,4800);
+    assert.deepEqual(combined.distribution,actorOnly.distribution);
+    assert.ok(local.every(p=>!blocked(p) && clearance(p,district.exclusions)>=0));
+    let moved=0;
+    for (let i=0;i<combined.records.length;i++) {
+      const before=actorOnly.records[i], after=combined.records[i];
+      if (before.zoneId!==district.id || !blocked(before)) assert.deepEqual(after,before);
+      else {
+        moved++;
+        assert.notDeepEqual([before.x,before.z],[after.x,after.z]);
+        assert.deepEqual({...after,x:before.x,z:before.z},before);
+        assert.ok(local.every(q=>q.id===after.id || Math.hypot(q.x-after.x,q.z-after.z)>=.75));
+      }
+    }
+    assert.ok(moved>0);
   }
 });
