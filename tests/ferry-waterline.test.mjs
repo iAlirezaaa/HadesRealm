@@ -8,7 +8,7 @@ import { acheronSurfaceY, acheronHalfWidth } from '../src/world-geography.js';
 import { ferryPose, ambientSeconds, ferryTransferTimeline, ferryTransferSample, ferryFarEgressTimeline, ferryFarEgressSample, ferryNearApproachTimeline, ferryNearApproachSample, ferryPassengerSamples } from '../src/living-clock.js';
 
 // Exercise the actual batched hull and actual motion function, not a mock boat.
-function fixture(webgl) {
+function fixture(webgl,withPassengers=false) {
   const source=readFileSync(new URL('../src/underworld-scene.js',import.meta.url),'utf8');
   const block=(a,b)=>{const start=source.indexOf(a),end=source.indexOf(b,start+1);assert.ok(start>=0&&end>start,'production extraction boundary');return source.slice(start,end);};
   const palette=source.match(/const PALETTE = [^\n]+;/)?.[0];assert.ok(palette);
@@ -25,11 +25,12 @@ function fixture(webgl) {
   },REGIONS,{});
   assert.ok(farDockRoadSurface?.length===9&&farDockRoadSurface.every(Number.isFinite),'real far-bank triangle');
   const scene=new THREE.Scene(),materials=new Set();
-  const scope={THREE,mergeGeometries,webgl,scene,materials,motionRoots:[],waterY:RIVER.waterY,riverZ:riverCenterZ,ferryPose,ambientSeconds,ferryTransferTimeline,ferryTransferSample,ferryFarEgressTimeline,ferryFarEgressSample,ferryNearApproachTimeline,ferryNearApproachSample,ferryPassengerSamples,farDockRoadSurface};
+  const scope={THREE,mergeGeometries,webgl,scene,materials,motionRoots:[],animations:[],waterY:RIVER.waterY,riverZ:riverCenterZ,ferryPose,ambientSeconds,ferryTransferTimeline,ferryTransferSample,ferryFarEgressTimeline,ferryFarEgressSample,ferryNearApproachTimeline,ferryNearApproachSample,ferryPassengerSamples,farDockRoadSurface};
   const run=new Function('scope','const {'+Object.keys(scope).join(',')+'}=scope;\n'+palette+'\n'
     +block('  function mat(','  const world =')
     +block('  const boat = new THREE.Group();','  const shadeMaterial =')
-    +"\nreturn {boat,oar,updateFerry,crossingStart,crossingEnd,farGangwayRoot,farGangwayPivot,farGangwayDeck,gangwayLayout,nearGangwayRoot,nearGangwayPivot,nearGangwayDeck,nearLayout,blade:oar.children.find(o=>o.isMesh&&o.material===M.stone),hull:boat.children.find(o=>o.isMesh&&o.material===M.wood)};");
+    +(withPassengers?block('  const shadeMaterial =','  const currents =')+block('  // Reuse the two eligible queue models',"  addRegion('cerberus-gate',"): '')
+    +"\nreturn {boat,oar,updateFerry,crossingStart,crossingEnd,farGangwayRoot,farGangwayPivot,farGangwayDeck,gangwayLayout,nearGangwayRoot,nearGangwayPivot,nearGangwayDeck,nearLayout,blade:oar.children.find(o=>o.isMesh&&o.material===M.stone),hull:boat.children.find(o=>o.isMesh&&o.material===M.wood)"+(withPassengers?',shadePose,ferryPassengerActors,updateShadeQueue,updateFerryPassengers':'')+"};");
   const result=run(scope);
   assert.ok(result.hull,'actual batched hull');
   assert.equal(result.boat.userData.ferryFarRoadRoutes.length,2,'both road continuations use the actual triangle');
@@ -368,5 +369,65 @@ for(const webgl of [true,false])test('Ferry passenger footprints meet the actual
       updateFerry(base+day*86400000+s*1000);boat.updateMatrixWorld(true);
       for(const berth of p.berths)sample(berth.path.at(-1));
     }
+  }finally{env.dispose();}
+});
+
+for(const webgl of [true,false])test('Real ferry shade models consume UTC contacts without aliasing or overriding cutaway visibility ('+(webgl?'WebGL':'SVG')+')',()=>{
+  const env=fixture(webgl,true);
+  try{
+    const {boat,shadePose,ferryPassengerActors,updateShadeQueue,updateFerry,updateFerryPassengers}=env;
+    assert.equal(ferryPassengerActors.size,4);
+    const reserve=shadePose.find(s=>s.index===8).shade;
+    const base=Date.UTC(2026,11,8,20,15);
+    const identities=new Map(),phases=new Set();
+    let overlap=false,hidden=false,partial=false;
+    const stamps=[];
+    for(let t=-16;t<180;t+=.125)stamps.push(base+t*1000);
+    stamps.push(base-1,base,base+1,Date.parse('2026-12-08T20:16:19.225Z'),Date.parse('2026-12-08T20:16:29.027Z'),Date.parse('2026-12-08T20:16:29.527Z'));
+    const root=[...ferryPassengerActors.values()][0].actor;
+    root.visible=false;
+    for(const stamp of stamps){
+      updateShadeQueue(ambientSeconds(stamp));
+      const reservePosition=reserve.position.clone();
+      updateFerry(stamp);updateFerryPassengers();
+      assert.equal(root.visible,false,'cutaway owns root visibility');
+      assert.ok(reserve.position.equals(reservePosition),'reserve stays in the original queue');
+      assert.ok(reserve.children.every(c=>c.visible),'reserve stays visible');
+      const samples=boat.userData.ferryPassengerSamples;
+      assert.ok(samples.length===2||samples.length===4);
+      const assigned=new Set();
+      for(const p of samples){
+        const key=((p.slot%2+2)%2)+':'+p.candidateIndex;
+        const entry=ferryPassengerActors.get(key);
+        assert.ok(entry&&!assigned.has(entry.actor));
+        assigned.add(entry.actor);
+        assert.equal(entry.actor.userData.ferryTripId,p.id);
+        if(identities.has(p.id))assert.equal(identities.get(p.id),entry.actor);
+        identities.set(p.id,entry.actor);
+        phases.add(p.phase);
+        for(const {part,opacity} of entry.parts){
+          assert.equal(part.visible,p.gain>0);
+          assert.ok(Math.abs(part.material.opacity-opacity*p.gain)<1e-10);
+        }
+        if(p.gain===0){hidden=true;continue;}
+        if(p.gain<1)partial=true;
+        const contact=new THREE.Vector3(...p.position);
+        if(p.frame==='boat')boat.localToWorld(contact);
+        const body=entry.actor;
+        body.updateWorldMatrix(true,true);
+        const bounds=new THREE.Box3().setFromObject(body,true);
+        assert.ok(Math.abs(body.position.x-contact.x)<1e-8&&Math.abs(body.position.z-contact.z)<1e-8);
+        assert.ok(Math.abs(bounds.min.y-contact.y)<.01,'actual robe hem follows sampled contact');
+        assert.ok(Number.isFinite(body.rotation.y));
+      }
+      for(const {actor,parts} of ferryPassengerActors.values()){
+        if(!assigned.has(actor))assert.ok(parts.every(({part})=>!part.visible),'unassigned actor is hidden');
+      }
+      if(samples.length===4)overlap=true;
+    }
+    assert.ok(overlap&&hidden&&partial);
+    for(const phase of ['waiting','approach','boarding','aboard','disembarking','egress','arrived'])assert.ok(phases.has(phase),phase);
+    assert.equal(new Set([...ferryPassengerActors.values()].flatMap(e=>e.parts.map(p=>p.part.material))).size,
+      [...ferryPassengerActors.values()].reduce((n,e)=>n+e.parts.length,0),'each actor owns its fade materials');
   }finally{env.dispose();}
 });

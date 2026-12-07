@@ -856,8 +856,8 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
       boat.userData.ferryNextApproachTiming=ferryNearApproachTimeline(nextStamp,nextTransfer,boat.userData.ferryTransferRoutes,boat.userData.ferryNearShoreRoutes);
       ferryTransferSlot=pose.slot;
     }
-    // Publish the active contact point for both renderers without moving
-    // queue actors before the complete bank-to-bank lifecycle is safe.
+    // Publish the active contact point before applying the bounded actor pool.
+    // Native contact and visual acceptance remain independent gates.
     boat.userData.ferryTransferSample=ferryTransferSample(stamp,boat.userData.ferryTransferTiming,boat.userData.ferryTransferRoutes);
     boat.userData.ferryFarEgressSamples=ferryFarEgressSample(stamp,boat.userData.ferryFarEgressTiming);
     boat.userData.ferryNearApproachSamples=[
@@ -882,9 +882,8 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
 
   const shadeMaterial = mat('#d2c5b2', { transparent: true, opacity: 0.79, side: THREE.DoubleSide });
   const shadeFold = mat('#a89b88', { transparent: true, opacity: 0.6, side: THREE.DoubleSide });
-  // These twelve actors are the near-bank waiting group, not passengers
-  // already crossing the water. Keep them on the existing southern landform
-  // until the boarding geometry and passenger transfer are implemented.
+  // Create the original near-bank models. The bounded ferry pool below
+  // reuses two boarding roles; the other ten retain their queue positions.
   function queueShadePose(index, time) {
     const scale = 0.78 + index % 4 * 0.085;
     // Three narrow-robed shades are the prospective single-file passengers.
@@ -936,6 +935,86 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     root.rotation.y=-Math.atan(Math.cos(x*.018)*.216);
     stripe.scale.x=Math.max(.015,Math.min(1,d/12,(span-d)/12,acheronHalfWidth(x)/15.3));
   }));
+
+  // Reuse the two eligible queue models and one additional pair for the
+  // overlapping next UTC trip. Slot parity preserves identity across UTC.
+  // The reserve and nine non-boarding shades remain in the original queue.
+  function createFerryPassengerActors() {
+    const pool=new Map();
+    for(const {shade,index} of shadePose) {
+      if(!transferPlan.berths.some(b=>b.candidateIndex===index))continue;
+      for(let parity=0;parity<2;parity++){
+        const actor=parity===0?shade:shade.clone(true);
+        if(parity===1){
+          actor.name=shade.name+'-next-trip';
+          scene.add(actor); motionRoots.push(actor);
+        }
+        const parts=[];
+        actor.traverse(part=>{
+          if(!part.isMesh)return;
+          part.material=part.material.clone(); materials.add(part.material);
+          parts.push({part,opacity:part.material.opacity,transparent:part.material.transparent,
+            depthWrite:part.material.depthWrite,castShadow:part.castShadow});
+        });
+        pool.set(parity+':'+index,{actor,parts});
+      }
+    }
+    return pool;
+  }
+  const ferryPassengerActors=createFerryPassengerActors();
+  function ferryPassengerYaw(position,path) {
+    // Nearest actual 3D route segment; corner smoothing remains a QA item.
+    let best=Infinity,yaw=0;
+    for(let i=1;i<(path?.length||0);i++){
+      const a=path[i-1],b=path[i],dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2];
+      if(Math.hypot(dx,dz)<1e-8)continue;
+      const u=Math.max(0,Math.min(1,((position[0]-a[0])*dx+(position[1]-a[1])*dy+(position[2]-a[2])*dz)/(dx*dx+dy*dy+dz*dz)));
+      const d=Math.hypot(position[0]-a[0]-u*dx,position[1]-a[1]-u*dy,position[2]-a[2]-u*dz);
+      if(d<best){best=d;yaw=Math.atan2(dx,dz);}
+    }
+    return yaw;
+  }
+  function updateFerryPassengers() {
+    const samples=boat.userData.ferryPassengerSamples||[];
+    const byActor=new Map();
+    for(const p of samples) {
+      const key=((p.slot%2+2)%2)+':'+p.candidateIndex;
+      if(byActor.has(key)){byActor.clear();break;}
+      if(ferryPassengerActors.has(key))byActor.set(key,p);
+    }
+    for(const [key,{actor,parts}] of ferryPassengerActors) {
+      const p=byActor.get(key),gain=p?.gain||0;
+      // Do not change root.visible: the passage/cutaway controller owns it.
+      // Only the mesh visibility and private materials belong to the actor.
+      for(const {part,opacity,transparent,depthWrite,castShadow} of parts){
+        part.visible=gain>0;
+        part.material.opacity=opacity*gain;
+        const alpha=transparent||gain<1;
+        if(part.material.transparent!==alpha){part.material.transparent=alpha;part.material.needsUpdate=true;}
+        part.material.depthWrite=gain===1?depthWrite:false;
+        part.castShadow=gain===1&&castShadow;
+      }
+      actor.userData.ferryTripId=p?.id||null;
+      actor.userData.ferryPhase=p?.phase||null;
+      if(!p||gain<=0)continue;
+      const point=new THREE.Vector3(...p.position);
+      let yaw=0;
+      if(p.frame==='boat'){
+        boat.localToWorld(point);
+        yaw=boat.rotation.y;
+      }else{
+        const data=boat.userData,role=j=>j.candidateIndex===p.candidateIndex;
+        const path=p.phase==='boarding'||p.phase==='disembarking'?
+          data.ferryTransferRoutes[p.phase].find(role)?.path:
+          p.phase==='approach'||p.phase==='waiting'?
+            data.ferryNearShoreRoutes.find(role)?.path:
+            data.ferryFarEgressTiming?.jobs.find(role)?.path;
+        yaw=ferryPassengerYaw(p.position,path);
+      }
+      actor.position.set(point.x,point.y-.195*actor.scale.y,point.z);
+      actor.rotation.set(0,yaw,0);
+    }
+  }
 
   addRegion('cerberus-gate', (s, a) => {
     const floor = steps(s, 10.1, 5.3, 3);
@@ -1157,11 +1236,11 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   animations.push((time) => population.update(time));
   const livingCreatures=createLivingCreatures({parent:world,region:REGIONS['dream-gates'],webgl});
   motionRoots.push(...livingCreatures.motionRoots);
-  livingCreatures.update(livingStamp); updateFerry(livingStamp);
+  livingCreatures.update(livingStamp); updateFerry(livingStamp); updateFerryPassengers();
   function updateAmbientWorld(stamp) {
     const ambient=ambientSeconds(stamp);
     animations.forEach(update=>update(ambient));
-    updateFerry(stamp); livingCreatures.update(stamp);
+    updateFerry(stamp); updateFerryPassengers(); livingCreatures.update(stamp);
   }
   const legacyWorldRoots=scene.children.filter(object=>!object.isLight);
   let legacyVisibility=null;
