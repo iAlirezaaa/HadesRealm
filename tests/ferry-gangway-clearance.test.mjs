@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { ferryPose, ferryTransferTimeline, ferryTransferProgress, ferryTransferSample, ferryFarEgressTimeline, ferryFarEgressSample } from '../src/living-clock.js';
+import { ferryPose, ferryTransferTimeline, ferryTransferProgress, ferryTransferSample, ferryFarEgressTimeline, ferryFarEgressSample, ferryNearApproachTimeline, ferryNearApproachSample } from '../src/living-clock.js';
 import { RIVER, riverCenterZ, REGIONS } from '../src/world-layout.js';
 const source=readFileSync(new URL('../src/underworld-scene.js',import.meta.url),'utf8');
 
@@ -467,4 +467,54 @@ test('Far egress plans fit across UTC days and reject discontinuous or altered g
   assert.equal(ferryFarEgressTimeline(base,transfer,routes,bad,road),null);
   const wrong=JSON.parse(JSON.stringify(road));wrong[0].path[0][1]+=.1;
   assert.equal(ferryFarEgressTimeline(base,transfer,routes,shore,wrong),null);
+});
+
+function actualNearApproachData(){
+  const routes=actualTransferData(),plan=passengerPlan(),layout=cases[0][1];
+  const shore=new Function(block('  function ferryNearShoreRoutes(','  boat.userData.ferryNearShoreRoutes=')+'return ferryNearShoreRoutes;')()(layout,plan);
+  return {routes,shore};
+}
+test('Near approach starts in the preceding UTC slot and meets each boarding job without footprint overlap',()=>{
+  const {routes,shore}=actualNearApproachData(),base=Date.UTC(2026,11,8,20,15);
+  const transfer=ferryTransferTimeline(base,routes),plan=ferryNearApproachTimeline(base,transfer,routes,shore);
+  assert.ok(plan);
+  assert.deepEqual(plan.jobs.map(j=>j.candidateIndex),[0,4]);
+  assert.ok(plan.jobs[0].start<0&&plan.jobs[1].start<0);
+  for(const [i,j] of plan.jobs.entries()){
+    assert.equal(j.end,transfer.boarding[i].start);
+    assert.deepEqual(j.path[0],shore[i].path[0]);
+    assert.deepEqual(j.path.at(-1),routes.boarding[i].path[0]);
+    const at=ferryNearApproachSample(base+(j.end-.001)*1000,plan).find(s=>s.candidateIndex===j.candidateIndex);
+    assert.ok(at&&Math.hypot(...at.position.map((v,k)=>v-j.path.at(-1)[k]))<.001);
+  }
+  const before=ferryNearApproachSample(base-1,plan),after=ferryNearApproachSample(base,plan);
+  assert.equal(before.length,2);assert.equal(after.length,2);
+  for(const p of before){
+    const q=after.find(s=>s.candidateIndex===p.candidateIndex);
+    assert.ok(Math.hypot(...p.position.map((v,k)=>v-q.position[k]))<=.00161);
+  }
+  for(let t=plan.jobs[0].start+.001;t<plan.jobs[1].end;t+=.025){
+    const stamp=base+t*1000,actors=ferryNearApproachSample(stamp,plan);
+    const crossing=ferryTransferSample(stamp,transfer,routes);
+    if(crossing?.phase==='boarding'&&!actors.some(s=>s.candidateIndex===crossing.candidateIndex))actors.push(crossing);
+    if(actors.length===2)assert.ok(Math.hypot(actors[0].position[0]-actors[1].position[0],actors[0].position[2]-actors[1].position[2])>.5,'approach and boarding robes must not overlap at '+t);
+  }
+  assert.deepEqual(ferryNearApproachSample(base+180000,plan),[]);
+});
+test('Near approach is deterministic over UTC days, rejects mismatched seams and reserves the third shade',()=>{
+  const {routes,shore}=actualNearApproachData(),base=Date.UTC(2026,11,3);
+  for(const day of [-1,0,5])for(let i=0;i<480;i++){
+    const stamp=base+day*86400000+i*180000,transfer=ferryTransferTimeline(stamp,routes);
+    const plan=ferryNearApproachTimeline(stamp,transfer,routes,shore);
+    assert.ok(plan&&plan.jobs.every(j=>j.start<0&&j.end>=0));
+    const t=stamp-1000;
+    assert.deepEqual(ferryNearApproachSample(t,plan),ferryNearApproachSample(t,ferryNearApproachTimeline(t+2000,transfer,routes,shore)));
+    assert.ok(ferryNearApproachSample(t,plan).every(s=>s.slot===plan.slot&&!transfer.reserve.includes(s.candidateIndex)));
+  }
+  const transfer=ferryTransferTimeline(base,routes),bad=JSON.parse(JSON.stringify(shore));
+  bad[0].path.at(-1)[1]+=.1;
+  assert.equal(ferryNearApproachTimeline(base,transfer,routes,bad),null);
+  assert.equal(ferryNearApproachTimeline(base,transfer,routes,[shore[0],shore[0]]),null);
+  assert.equal(ferryNearApproachTimeline(base+180000,transfer,routes,shore),null);
+  assert.equal(ferryNearApproachTimeline(base,transfer,{...routes,boarding:[{candidateIndex:0,path:null},routes.boarding[1]]},shore),null);
 });

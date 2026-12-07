@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { REGIONS, RIVER, riverCenterZ } from '../src/world-layout.js';
 import { acheronSurfaceY, acheronHalfWidth } from '../src/world-geography.js';
-import { ferryPose, ambientSeconds, ferryTransferTimeline, ferryTransferSample, ferryFarEgressTimeline, ferryFarEgressSample } from '../src/living-clock.js';
+import { ferryPose, ambientSeconds, ferryTransferTimeline, ferryTransferSample, ferryFarEgressTimeline, ferryFarEgressSample, ferryNearApproachTimeline, ferryNearApproachSample } from '../src/living-clock.js';
 
 // Exercise the actual batched hull and actual motion function, not a mock boat.
 function fixture(webgl) {
@@ -25,7 +25,7 @@ function fixture(webgl) {
   },REGIONS,{});
   assert.ok(farDockRoadSurface?.length===9&&farDockRoadSurface.every(Number.isFinite),'real far-bank triangle');
   const scene=new THREE.Scene(),materials=new Set();
-  const scope={THREE,mergeGeometries,webgl,scene,materials,motionRoots:[],waterY:RIVER.waterY,riverZ:riverCenterZ,ferryPose,ambientSeconds,ferryTransferTimeline,ferryTransferSample,ferryFarEgressTimeline,ferryFarEgressSample,farDockRoadSurface};
+  const scope={THREE,mergeGeometries,webgl,scene,materials,motionRoots:[],waterY:RIVER.waterY,riverZ:riverCenterZ,ferryPose,ambientSeconds,ferryTransferTimeline,ferryTransferSample,ferryFarEgressTimeline,ferryFarEgressSample,ferryNearApproachTimeline,ferryNearApproachSample,farDockRoadSurface};
   const run=new Function('scope','const {'+Object.keys(scope).join(',')+'}=scope;\n'+palette+'\n'
     +block('  function mat(','  const world =')
     +block('  const boat = new THREE.Group();','  const shadeMaterial =')

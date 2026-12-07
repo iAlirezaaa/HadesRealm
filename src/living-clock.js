@@ -240,6 +240,59 @@ export function ferryFarEgressSample(ms,plan) {
   });
 }
 
+// Stage from the two supported near-bank holding points before boarding.
+// The first boarding window opens at the UTC slot boundary; the approach
+// must therefore begin in the preceding slot. Candidate indices here are
+// berth roles, not persistent actor IDs (the preceding trip can still exit).
+export function ferryNearApproachTimeline(ms,transfer,routes,shore) {
+  const pose=ferryPose(ms);
+  if(transfer?.slot!==pose.slot||!Array.isArray(transfer.boarding)||
+    transfer.boarding.length!==2||![routes?.boarding,shore].every(a=>Array.isArray(a)&&a.length===2))return null;
+  const jobs=[];
+  for(const j of transfer.boarding){
+    if(!j||!Number.isInteger(j.candidateIndex)||j.speed!==1.6||
+      !Number.isFinite(j.start)||j.start<0||j.start>=pose.depart-2)return null;
+    const pick=list=>list.filter(r=>r?.candidateIndex===j.candidateIndex);
+    const [cross,bank]=[routes.boarding,shore].map(pick);
+    if(cross.length!==1||bank.length!==1)return null;
+    const crossing=cross[0].path,approach=bank[0].path;
+    const key=transferPathKey(crossing);
+    if(key===null||key!==j.pathKey||transferPathKey(approach)===null||
+      !approach.at(-1).every((v,i)=>v===crossing[0][i]))return null;
+    const path=approach.map(p=>Object.freeze(p.slice()));
+    const lengths=path.slice(1).map((p,i)=>Math.hypot(...p.map((v,k)=>v-path[i][k])));
+    if(lengths.some(n=>!Number.isFinite(n)||n<=0))return null;
+    const length=lengths.reduce((sum,n)=>sum+n,0),speed=j.speed,ramp=Math.min(.25,length/speed);
+    const end=j.start,start=end-length/speed-ramp;
+    if(!Number.isFinite(start)||start<=-SLOT)return null;
+    jobs.push(Object.freeze({candidateIndex:j.candidateIndex,start,end,length,speed,ramp,path:Object.freeze(path),lengths:Object.freeze(lengths)}));
+  }
+  if(jobs[0].candidateIndex===jobs[1].candidateIndex||jobs[0].end>=jobs[1].end)return null;
+  return Object.freeze({slot:pose.slot,jobs:Object.freeze(jobs)});
+}
+export function ferryNearApproachSample(ms,plan) {
+  const {slot,local}=windowAt(ms,SLOT);
+  if(!Array.isArray(plan?.jobs)||(slot!==plan.slot&&slot!==plan.slot-1))return [];
+  const t=(slot-plan.slot)*SLOT+local;
+  if(t<Math.min(...plan.jobs.map(j=>j.start)))return [];
+  return plan.jobs.filter(j=>t<=j.end).map(j=>{
+    if(t<=j.start)return {slot:plan.slot,candidateIndex:j.candidateIndex,position:j.path[0].slice(),distance:0,waiting:true};
+    if(t>=j.end)return {slot:plan.slot,candidateIndex:j.candidateIndex,position:j.path.at(-1).slice(),distance:j.length,waiting:false};
+    const u=t-j.start,left=j.end-t;
+    const distance=clamp(u<j.ramp?j.speed*u*u/(2*j.ramp):
+      left<j.ramp?j.length-j.speed*left*left/(2*j.ramp):
+      j.speed*(u-j.ramp/2),0,j.length);
+    let remaining=distance;
+    for(let i=0;i<j.lengths.length;i++){
+      if(remaining<=j.lengths[i]||i===j.lengths.length-1){
+        const p=j.path[i],q=j.path[i+1],f=clamp(remaining/j.lengths[i]);
+        return {slot:plan.slot,candidateIndex:j.candidateIndex,position:p.map((v,k)=>v+(q[k]-v)*f),distance,waiting:false};
+      }
+      remaining-=j.lengths[i];
+    }
+  });
+}
+
 // Dream spirits cross a bounded aerial corridor behind the Sun Gates. Each
 // apparition has its own schedule and course; fade by scale at both ends
 // rather than jumping between unrelated routes while visible.
