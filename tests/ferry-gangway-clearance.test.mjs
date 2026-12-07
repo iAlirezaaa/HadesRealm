@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { ferryPose, ferryTransferTimeline, ferryTransferProgress, ferryTransferSample, ferryFarEgressTimeline, ferryFarEgressSample, ferryNearApproachTimeline, ferryNearApproachSample } from '../src/living-clock.js';
+import { ferryPose, ferryTransferTimeline, ferryTransferProgress, ferryTransferSample, ferryFarEgressTimeline, ferryFarEgressSample, ferryNearApproachTimeline, ferryNearApproachSample, ferryPassengerSamples } from '../src/living-clock.js';
 import { RIVER, riverCenterZ, REGIONS } from '../src/world-layout.js';
 const source=readFileSync(new URL('../src/underworld-scene.js',import.meta.url),'utf8');
 
@@ -517,4 +517,57 @@ test('Near approach is deterministic over UTC days, rejects mismatched seams and
   assert.equal(ferryNearApproachTimeline(base,transfer,routes,[shore[0],shore[0]]),null);
   assert.equal(ferryNearApproachTimeline(base+180000,transfer,routes,shore),null);
   assert.equal(ferryNearApproachTimeline(base,transfer,{...routes,boarding:[{candidateIndex:0,path:null},routes.boarding[1]]},shore),null);
+});
+
+test('Composed ferry contact identity survives the UTC boundary and retains boat-local berths',()=>{
+  const {routes,shore,road}=actualFarEgressData(),near=actualNearApproachData().shore;
+  const base=Date.UTC(2026,11,8,20,15),berths=passengerPlan();
+  const get=stamp=>{
+    const transfer=ferryTransferTimeline(stamp,routes);
+    const a=ferryNearApproachTimeline(stamp,transfer,routes,near);
+    const e=ferryFarEgressTimeline(stamp,transfer,routes,shore,road);
+    const next=stamp+180000,na=ferryNearApproachTimeline(next,ferryTransferTimeline(next,routes),routes,near);
+    return ferryPassengerSamples(stamp,transfer,berths,
+      [...ferryNearApproachSample(stamp,a),...ferryNearApproachSample(stamp,na)],
+      ferryTransferSample(stamp,transfer,routes),ferryFarEgressSample(stamp,e));
+  };
+  const before=get(base-1),after=get(base);
+  const slot=ferryPose(base).slot;
+  assert.equal(before.length,4);assert.equal(after.length,2);
+  for(const p of after){
+    const q=before.find(s=>s.id===p.id);
+    assert.ok(q&&Math.hypot(...sub(p.position,q.position))<=.00161);
+    assert.equal(p.slot,slot);
+  }
+  const plan=ferryTransferTimeline(base,routes);
+  const stamp=base+(ferryPose(base).depart+1)*1000;
+  const aboard=get(stamp);
+  assert.equal(aboard.length,2);
+  for(const p of aboard){
+    assert.equal(p.phase,'aboard');assert.equal(p.frame,'boat');
+    assert.deepEqual(p.position,berths.berths.find(b=>b.candidateIndex===p.candidateIndex).path.at(-1));
+  }
+  for(const phase of ['boarding','disembarking'])for(const j of plan[phase]){
+    const p=get(base+(j.start+j.end)*500).find(s=>s.candidateIndex===j.candidateIndex);
+    assert.ok(p);assert.equal(p.phase,phase);assert.equal(p.frame,'world');
+  }
+  const close=get(Date.parse('2026-12-08T20:16:29.527Z'));
+  assert.equal(close.length,2);assert.ok(close.every(p=>p.phase==='egress'));
+  for(const day of [-1,0,5])for(let t=0;t<180;t+=.25){
+    const time=base+day*86400000+t*1000,records=get(time);
+    assert.ok(records.length===2||records.length===4,'complete pair at '+new Date(time).toISOString());
+    assert.equal(new Set(records.map(p=>p.id)).size,records.length);
+    assert.ok(records.every(p=>!berths.reserve.includes(p.candidateIndex)));
+    assert.deepEqual(records,get(time));
+  }
+});
+test('Composed contacts fail closed on missing transfer data or ambiguous role samples',()=>{
+  const {routes,shore}=actualNearApproachData(),base=Date.UTC(2026,11,8,20,15);
+  const transfer=ferryTransferTimeline(base,routes),plan=ferryNearApproachTimeline(base,transfer,routes,shore);
+  const samples=ferryNearApproachSample(base,plan),berths=passengerPlan();
+  assert.equal(ferryPassengerSamples(base,transfer,berths,samples,null,[]).length,2);
+  assert.deepEqual(ferryPassengerSamples(base,transfer,berths,[...samples,samples[0]],null,[]),[]);
+  assert.deepEqual(ferryPassengerSamples(base,transfer,berths,[],null,[]),[]);
+  const active=base+(transfer.boarding[0].start+.01)*1000;
+  assert.deepEqual(ferryPassengerSamples(active,transfer,berths,ferryNearApproachSample(active,plan),null,[]),[]);
 });

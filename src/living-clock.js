@@ -293,6 +293,66 @@ export function ferryNearApproachSample(ms,plan) {
   });
 }
 
+// Compose one contact record per travelling role across the existing route
+// samples. The role index is reused, the trip identity is not. Boat-local
+// berths must follow the hull transform; all other positions are world space.
+// This diagnostic deliberately does not spawn/despawn or move scene actors.
+export function ferryPassengerSamples(ms,transfer,passengerPlan,approaches,crossing,egress) {
+  if(!Number.isFinite(ms))return [];
+  const {slot,local:t}=windowAt(ms,SLOT);
+  if(transfer?.slot!==slot||!Array.isArray(transfer.boarding)||
+    !Array.isArray(transfer.disembarking)||!Array.isArray(transfer.reserve)||
+    !Array.isArray(passengerPlan?.berths)||!Array.isArray(approaches)||!Array.isArray(egress))return [];
+  const roles=transfer.boarding.map(j=>j?.candidateIndex);
+  if(roles.length!==2||new Set(roles).size!==2||roles.some(id=>!Number.isInteger(id)||transfer.reserve.includes(id)))return [];
+  const validPoint=p=>Array.isArray(p)&&p.length===3&&[0,1,2].every(i=>Number.isFinite(p[i]));
+  const results=[];
+  function record(trip,id,phase,frame,position) {
+    if(!validPoint(position))return false;
+    results.push({id:`${trip}:${id}`,slot:trip,candidateIndex:id,phase,frame,position:position.slice()});
+    return true;
+  }
+  function unique(list,predicate) {
+    const matches=list.filter(predicate);
+    return matches.length===1?matches[0]:null;
+  }
+  for(const id of roles){
+    const b=unique(transfer.boarding,j=>j?.candidateIndex===id);
+    const d=unique(transfer.disembarking,j=>j?.candidateIndex===id);
+    const berth=unique(passengerPlan.berths,j=>j?.candidateIndex===id);
+    if(!b||!d||!berth||![b.start,b.end,d.start,d.end].every(Number.isFinite)||
+      !(b.start<b.end&&b.end<d.start&&d.start<d.end))return [];
+    let phase,frame='world',position;
+    if(t<b.start){
+      const a=unique(approaches,p=>p?.slot===slot&&p.candidateIndex===id);
+      phase=a?.waiting?'waiting':'approach';position=a?.position;
+    }else if(t<b.end){
+      if(crossing?.phase!=='boarding'||crossing.candidateIndex!==id)return [];
+      phase='boarding';position=crossing.position;
+    }else if(t<d.start){
+      phase='aboard';frame='boat';position=berth.path?.at(-1);
+    }else if(t<d.end){
+      if(crossing?.phase!=='disembarking'||crossing.candidateIndex!==id)return [];
+      phase='disembarking';position=crossing.position;
+    }else{
+      const e=unique(egress,p=>p?.candidateIndex===id);
+      phase=e?.arrived?'arrived':'egress';position=e?.position;
+    }
+    if(!record(slot,id,phase,frame,position))return [];
+  }
+  // The following trip can already be approaching while this one exits.
+  // Never alias the following pair with the two actors from this trip.
+  const upcoming=approaches.filter(p=>p?.slot===slot+1);
+  if(upcoming.length){
+    if(upcoming.length!==roles.length)return [];
+    for(const id of roles){
+      const a=unique(upcoming,p=>p.candidateIndex===id);
+      if(!a||!record(slot+1,id,a.waiting?'waiting':'approach','world',a.position))return [];
+    }
+  }
+  return results;
+}
+
 // Dream spirits cross a bounded aerial corridor behind the Sun Gates. Each
 // apparition has its own schedule and course; fade by scale at both ends
 // rather than jumping between unrelated routes while visible.

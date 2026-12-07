@@ -9,7 +9,7 @@ import { createWorldFlight, sampleWorldFlight } from './world-flight.js';
 
 import { REGIONS, WORLD_BOUNDS, WORLD_METRICS, RIVER, riverCenterZ, PROCESSION_ROUTES, CROWD_DISTRICTS } from './world-layout.js';
 import { createUnderworldPopulation } from './underworld-population.js';
-import { createLivingClock, ambientSeconds, ferryPose, ferryTransferTimeline, ferryTransferSample, ferryFarEgressTimeline, ferryFarEgressSample, ferryNearApproachTimeline, ferryNearApproachSample } from './living-clock.js';
+import { createLivingClock, ambientSeconds, ferryPose, ferryTransferTimeline, ferryTransferSample, ferryFarEgressTimeline, ferryFarEgressSample, ferryNearApproachTimeline, ferryNearApproachSample, ferryPassengerSamples } from './living-clock.js';
 import { createLivingCreatures } from './living-creatures.js';
 import { createSovereignArchitecture } from './underworld-architecture.js';
 import { createMythScenes } from './myth-scenes.js';
@@ -864,6 +864,8 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
       ...ferryNearApproachSample(stamp,boat.userData.ferryNearApproachTiming),
       ...ferryNearApproachSample(stamp,boat.userData.ferryNextApproachTiming),
     ];
+    boat.userData.ferryPassengerSamples=ferryPassengerSamples(stamp,boat.userData.ferryTransferTiming,transferPlan,
+      boat.userData.ferryNearApproachSamples,boat.userData.ferryTransferSample,boat.userData.ferryFarEgressSamples);
     boat.position.lerpVectors(crossingStart, crossingEnd, pose.travel);
     boat.position.y += Math.sin(time * 1.15) * 0.055 * pose.hullMotion;
     boat.rotation.set(Math.sin(time * 0.8) * 0.02 * pose.hullMotion, crossingYaw+pose.turn, Math.sin(time * 0.93) * 0.035 * pose.hullMotion);
