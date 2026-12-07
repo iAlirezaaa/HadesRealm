@@ -80,13 +80,24 @@ function smoothUnit(t) {
   return u * u * (3 - 2 * u);
 }
 
+// Zero slope at the endpoint, unit slope at the outside edge.
+function easeTurnDistance(distance, window) {
+  const u = distance / window;
+  return window * u * u * (2 - u);
+}
+
 // Open processions walk back along the same supported ground at their endpoint.
 // Reflected motion avoids teleporting souls across a river or a camera view.
 export function sampleProcession(route, distance, lateral = 0, out = {}) {
   const period = route.length * 2;
   const wrapped = ((distance % period) + period) % period;
   const forward = wrapped <= route.length;
-  const travel = forward ? wrapped : period - wrapped;
+  let travel = forward ? wrapped : period - wrapped;
+  // Brake before reversing and accelerate away on the same supported lane.
+  // The original period, endpoints and lane geometry remain unchanged.
+  if (travel < route.turnStart) travel = easeTurnDistance(travel, route.turnStart);
+  else if (route.length - travel < route.turnEnd)
+    travel = route.length - easeTurnDistance(route.length - travel, route.turnEnd);
   let segment = 1;
   while (segment < route.points.length - 1 && travel > route.cumulative[segment]) segment++;
   const a = route.points[segment - 1], b = route.points[segment];
