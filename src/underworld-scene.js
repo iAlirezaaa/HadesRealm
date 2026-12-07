@@ -1017,6 +1017,23 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     if(p.phase==='approach'||p.phase==='waiting')return ferryPassengerYaw(p.position,near,undefined,board);
     return ferryPassengerYaw(p.position,far,exit);
   }
+  function ferryPassengerDeckYaw(p,data,boatYaw,nearYaw) {
+    const role=r=>r.candidateIndex===p.candidateIndex;
+    const board=data.ferryTransferRoutes?.boarding?.find(role)?.path;
+    const exit=data.ferryTransferRoutes?.disembarking?.find(role)?.path;
+    if(!board?.length||!exit?.length)return boatYaw;
+    // Use the exact walking headings at the two supported berth contacts.
+    // The hull makes its eased half-turn at the far quay; turn relative to
+    // the deck during that same interval, without advancing a frame clock.
+    const u=Math.max(0,Math.min(1,(boatYaw-nearYaw)/Math.PI));
+    if(u===0)return boatYaw-nearYaw+ferryPassengerWalkingYaw({...p,phase:'boarding',position:board.at(-1)},data);
+    if(u===1)return boatYaw-nearYaw-Math.PI+ferryPassengerWalkingYaw({...p,phase:'disembarking',position:exit[0]},data);
+    const from=ferryPassengerWalkingYaw({...p,phase:'boarding',position:board.at(-1)},data)-nearYaw;
+    const to=ferryPassengerWalkingYaw({...p,phase:'disembarking',position:exit[0]},data)-nearYaw-Math.PI;
+    const delta=Math.atan2(Math.sin(to-from),Math.cos(to-from));
+    // Choose the same side for an exact half-turn despite rounding noise.
+    return boatYaw+from+(Math.abs(Math.abs(delta)-Math.PI)<1e-8?-Math.PI:delta)*u;
+  }
   function updateFerryPassengers() {
     const samples=boat.userData.ferryPassengerSamples||[];
     const byActor=new Map();
@@ -1050,7 +1067,7 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
       let yaw=0;
       if(p.frame==='boat'){
         boat.localToWorld(point);
-        yaw=boat.rotation.y;
+        yaw=ferryPassengerDeckYaw(p,boat.userData,boat.rotation.y,crossingYaw);
       }else{
         yaw=ferryPassengerWalkingYaw(p,boat.userData);
       }

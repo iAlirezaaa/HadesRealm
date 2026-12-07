@@ -653,3 +653,35 @@ test('Actual UTC shore-to-bridge and bridge-to-shore headings are continuous for
     }
   }
 });
+
+
+test('Actual UTC deck headings meet both walking contacts and turn continuously at the far dock',()=>{
+  const near=actualNearApproachData(),far=actualFarEgressData(),routes=near.routes;
+  const {walking,deck}=new Function(block('  function ferryPassengerYaw(','  function updateFerryPassengers(')+'return {walking:ferryPassengerWalkingYaw,deck:ferryPassengerDeckYaw};')();
+  const angle=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));
+  const base=Date.UTC(2026,11,8,20,15);
+  for(const day of [-1,0,5]){
+    const stamp=base+day*86400000,transfer=ferryTransferTimeline(stamp,routes),pose=ferryPose(stamp);
+    const data={ferryNearShoreRoutes:near.shore,ferryTransferRoutes:routes,ferryFarEgressTiming:ferryFarEgressTimeline(stamp,transfer,routes,far.shore,far.road)};
+    assert.ok(transfer&&data.ferryFarEgressTiming);
+    for(const id of [0,4]){
+      const b=transfer.boarding.find(j=>j.candidateIndex===id),d=transfer.disembarking.find(j=>j.candidateIndex===id);
+      const p={candidateIndex:id,phase:'aboard',frame:'boat',position:passengerPlan().berths.find(r=>r.candidateIndex===id).path.at(-1)};
+      const yaw=t=>deck(p,data,crossingYaw+ferryPose(stamp+t*1000).turn,crossingYaw);
+      const entering=ferryTransferSample(stamp+b.end*1000-1,transfer,routes);
+      const leaving=ferryTransferSample(stamp+d.start*1000+1,transfer,routes);
+      assert.ok(entering&&leaving&&entering.candidateIndex===id&&leaving.candidateIndex===id);
+      assert.ok(angle(walking(entering,data),yaw(b.end+.001))<.03,'board to berth '+id);
+      assert.ok(angle(yaw(d.start-.001),walking(leaving,data))<.03,'berth to exit '+id);
+      const before=JSON.stringify(p),start=yaw(pose.far);
+      let last=start;
+      for(let i=1;i<=240;i++){
+        const current=yaw(pose.far+12*i/240);
+        assert.ok(Number.isFinite(current)&&angle(current,last)<.04,'continuous far turn');
+        last=current;
+      }
+      assert.equal(yaw(pose.far),start,'seek deterministic');
+      assert.equal(JSON.stringify(p),before,'contact record unchanged');
+    }
+  }
+});

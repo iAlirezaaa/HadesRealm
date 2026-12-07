@@ -437,3 +437,34 @@ for(const webgl of [true,false])test('Real ferry shade models consume UTC contac
       [...ferryPassengerActors.values()].reduce((n,e)=>n+e.parts.length,0),'each actor owns its fade materials');
   }finally{env.dispose();}
 });
+
+
+for(const webgl of [true,false])test('Actual ferry actor yaw is continuous at both berth handoffs ('+(webgl?'WebGL':'SVG')+')',()=>{
+  const env=fixture(webgl,true);
+  try{
+    const {boat,ferryPassengerActors,updateFerry,updateFerryPassengers}=env;
+    const stamp=Date.UTC(2026,11,8,20,15);
+    updateFerry(stamp);
+    const timing=boat.userData.ferryTransferTiming;
+    assert.ok(timing);
+    const angle=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));
+    const read=(id,t,phase)=>{
+      updateFerry(t);updateFerryPassengers();
+      const sample=boat.userData.ferryPassengerSamples.find(p=>p.candidateIndex===id&&p.slot===timing.slot);
+      assert.ok(sample&&sample.phase===phase&&sample.gain===1,phase);
+      const actor=ferryPassengerActors.get(((sample.slot%2+2)%2)+':'+id).actor;
+      assert.equal(actor.userData.ferryTripId,sample.id);
+      return {yaw:actor.rotation.y,contact:actor.position.clone(),actor};
+    };
+    for(const id of [0,4]){
+      const b=timing.boarding.find(j=>j.candidateIndex===id),d=timing.disembarking.find(j=>j.candidateIndex===id);
+      for(const [time,from,to] of [[b.end,'boarding','aboard'],[d.start,'aboard','disembarking']]){
+        const a=read(id,stamp+time*1000-1,from),z=read(id,stamp+time*1000+1,to);
+        assert.equal(a.actor,z.actor);
+        assert.ok(angle(a.yaw,z.yaw)<.03,from+' -> '+to+' '+id);
+        assert.ok(a.contact.distanceTo(z.contact)<.01,'no jump in actual model contact');
+        assert.equal(read(id,stamp+time*1000-1,from).yaw,a.yaw,'deterministic replay');
+      }
+    }
+  }finally{env.dispose();}
+});
