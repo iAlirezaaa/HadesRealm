@@ -1,0 +1,51 @@
+import { PHASE_THREE_CAMERAS } from './phase-three-cameras.js';
+
+const w=(fa,en)=>({fa,en});
+const view=(region,id,fa,en,text,english,extra={})=>{
+  const camera=PHASE_THREE_CAMERAS[region][id];
+  return {id,title:w(fa,en),caption:w(text,english),camera:{target:camera.target,position:camera.position},bounds:camera.bounds,portraitOffset:camera.portraitOffset,...extra};
+};
+// An optional editorial route, not a moral test or one canonical ancient map.
+export const DEPTHS_ROUTE=Object.freeze(['tartarus','titan-prison','phlegethon','punishments','sisyphus-slope','tantalus-pool','elysium','isles-blessed']);
+export const PHASE_THREE_EXPLORATIONS={
+  tartarus:{chapter:'depths',icon:'abyss',sourceIds:['geo-iliad8','geo-theogony','geo-gorgias'],characterIds:['titans','hecatoncheires'],views:[
+    view('tartarus','overview','شکافِ زیرِ جهان','The chasm beneath the world','سطح زمین به دیواره‌ها و ترازهای پایین می‌رسد. این عمقِ قابل مشاهده، برداشت فضایی پروژه از ژرفای کیهانی تارتاروس است.','The surface gives way to walls and lower terraces. This visible depth is the project’s spatial interpretation of cosmic Tartarus.'),
+    view('tartarus','descent','راهِ فرود','The descent','اندازهٔ کوچک پیکره‌ها و فاصلهٔ پاگردها ژرفا را نشان می‌دهد. شکل راه و فاصله‌ها طراحی این اطلس‌اند؛ اندازه‌ای از متن باستانی استخراج نشده است.','Small figures and separated landings reveal the depth. The route and distances belong to this atlas, not measured ancient geography.'),
+    view('tartarus','gates','مرزِ مفرغی','The bronze boundary','هزیود از حصار و دروازه‌های مفرغی می‌گوید؛ ایلیاد دروازهٔ آهنین و آستانهٔ مفرغی دارد. این بنا خوانش هزیودی را دنبال می‌کند.','Hesiod describes bronze enclosure and gates; the Iliad has iron gates and a bronze threshold. This precinct follows the Hesiodic reading.'),
+  ]},
+  'titan-prison':{chapter:'depths',icon:'gates',sourceIds:['geo-theogony'],characterIds:['titans','hecatoncheires'],views:[
+    view('titan-prison','overview','پس از نبردِ خدایان','After the gods’ war','این زندان به تیتان‌های شکست‌خورده تعلق دارد. جایگاه آن از صحنه‌های کیفر انسانی جدا ساخته شده تا دو لایهٔ روایت با هم یکی نشوند.','This prison belongs to the defeated Titans. It is built separately from human punishment scenes so the two narrative layers remain distinct.'),
+    view('titan-prison','guardians','نگهبانانِ صد‌دست','The Hundred-Handed guardians','کوتوس، گیگس و بریارئوس با صد دست و پنجاه سر توصیف می‌شوند. گردآوری هر سه در این نگهبانی، اقتباس نمایشی است؛ پایان تئوگونی اقامت آن‌ها را متفاوت شرح می‌دهد.','Cottus, Gyes and Briareus are described with a hundred arms and fifty heads. Gathering all three here is staging; the end of the Theogony gives them different dwellings.'),
+    view('titan-prison','bonds','بندها و قامتِ تیتان‌ها','Bonds and Titan scale','دو پیکرهٔ بی‌نام، مقیاس اسیران را نمایندگی می‌کنند. شکل بندها، قامت‌ها و معماری، تفسیر هنری‌اند و برای تک‌تک تیتان‌ها هویت تازه‌ای نمی‌سازند.','Two unnamed figures suggest the captives’ scale. Bonds, proportions and architecture are artistic choices without inventing individual Titan identities.'),
+  ]},
+  phlegethon:{chapter:'depths',icon:'forge',sourceIds:['geo-odyssey10','geo-phaedo'],characterIds:['shades'],views:[
+    view('phlegethon','overview','آبراهِ آتش','The fiery channel','فلگتون از آب‌های دیگر هویت مستقلی دارد. سنگِ تیره و جریان سرخ، خوانش محیطی این پروژه از رود آتش را شکل می‌دهند.','Phlegethon has its own identity among the waters. Dark rock and a red current shape this project’s interpretation of the fiery river.'),
+    view('phlegethon','current','حرکت میان سنگ‌ها','Movement between rocks','جریان در شیارهای سنگی ادامه پیدا می‌کند. حرکت و رنگ، بیان بصری‌اند؛ مسیرِ این رود در اودیسه و فایدون یکسان شرح داده نشده است.','The current continues through channels in the rock. Motion and colour are visual choices; the Odyssey and Phaedo do not describe an identical course.'),
+    view('phlegethon','source','رود و روایتِ افلاطونی','The river in Plato’s account','فایدون رودهای جهان زیرین را در توضیح سرنوشت روان‌ها به کار می‌گیرد. منابع این خوانش کنار روایت هومری در پروندهٔ رود آمده‌اند.','The Phaedo uses the underworld’s rivers in its account of the souls’ fates. Its sources appear beside the Homeric account in this river’s record.'),
+  ]},
+  punishments:{chapter:'depths',icon:'theatre',sourceIds:['geo-odyssey11','geo-ixion','ovid-met4'],characterIds:['sisyphus','tantalus','ixion'],views:[
+    view('punishments','promenade','سه روایت، سه جایگاه','Three stories, three settings','راه سنگی به سنگِ سیزیف، برکهٔ تانتالوس و چرخِ ایکسیون می‌رسد. این کنارهم‌گذاری برای خواندن روایت‌ها طراحی شده است.','A stone promenade connects Sisyphus’s stone, Tantalus’s pool and Ixion’s wheel. Their proximity is designed for exploring the stories.'),
+    view('punishments','boundary','زندان و کیفر، دو لایه','Prison and punishment','این گذرگاه بر سطح زمین است و زندان تیتان‌ها در ژرفا. تفاوت مکانی، تمایز روایت‌های کیهانی و انسانی را در مدل قابل دیدن می‌کند.','The promenade lies on the surface while the Titan prison is below. The spatial distinction makes the cosmic and human accounts visible.'),
+    view('punishments','wheel','چرخ در روایت‌های متفاوت','The wheel across traditions','در اپیتومه، چرخِ ایکسیون با بادها در هوا می‌گردد؛ اووید او را در میان کیفرشدگان جهان زیرین می‌آورد. جای این صحنه بر پایهٔ گردآوری نمایشی پروژه است.','The Epitome sends Ixion’s wheel through the air with the winds; Ovid places him among the underworld’s punished. This setting is the project’s curated staging.',{mythId:'ixion',mythShot:0}),
+  ]},
+  'sisyphus-slope':{chapter:'depths',icon:'abyss',sourceIds:['geo-odyssey11','homer-od11'],characterIds:['sisyphus'],views:[
+    view('sisyphus-slope','slope','راهی رو به بلندی','A way uphill','شیب، مسیر رسیدن و سنگِ بزرگ، نسبت بدن با کار را آشکار می‌کنند. روایت متحرک همان صحنهٔ سیزیف است که اکنون محیط مستقل دارد.','The incline, approach and large stone reveal the body’s relation to the task. The existing animated Sisyphus scene now has its own environment.',{mythId:'sisyphus',mythShot:0}),
+    view('sisyphus-slope','weight','دست و شانه زیرِ بار','Hands and shoulders under load','اودیسه سنگ را در برابر دست و شانهٔ سیزیف قرار می‌دهد. صعود آرام و بازگشت سنگ، کنش اصلی این صحنه‌اند.','The Odyssey puts the stone against Sisyphus’s hands and shoulders. Slow ascent and the stone’s return drive the scene.',{mythId:'sisyphus',mythShot:0}),
+    view('sisyphus-slope','summit','در آستانهٔ رسیدن','Almost there','درست نزدیک قله، سنگ بازمی‌گردد. مشاهدهٔ این حلقه اختیاری است؛ دیدن یا تکرار آن هیچ مقصدی را قفل نمی‌کند.','Near the summit the stone returns. Watching the loop is optional; no destination depends on enduring or repeating it.',{mythId:'sisyphus',mythShot:1}),
+  ]},
+  'tantalus-pool':{chapter:'depths',icon:'garden',sourceIds:['geo-odyssey11','homer-od11'],characterIds:['tantalus'],views:[
+    view('tantalus-pool','court','فراوانی در فاصلهٔ نزدیک','Abundance close at hand','محوطهٔ باز، برکه و شاخه را از مسیر عمومی جدا می‌کند. آب و میوه دیده می‌شوند و نزدیک به نظر می‌رسند.','An open court separates the pool and branch from the promenade. Water and fruit are visible and seem close.',{mythId:'tantalus',mythShot:0}),
+    view('tantalus-pool','water','آبی که دور می‌شود','Water slipping away','با خم‌شدن تانتالوس، آب پس می‌رود. حرکت پیکره و آب از یک ریتم پیروی می‌کنند تا کنش هومری خوانا بماند.','As Tantalus bends, the water retreats. Figure and water share a rhythm that keeps the Homeric action legible.',{mythId:'tantalus',mythShot:1}),
+    view('tantalus-pool','fruit','شاخهٔ دور از دسترس','The unreachable branch','شاخه از دستِ درازشده فاصله می‌گیرد. برای خواندن روایت، علت‌های متأخر کیفر از توصیف اودیسه جدا نگه داشته شده‌اند.','The branch moves away from the outstretched hand. Later explanations of the punishment remain distinct from the Odyssey’s description.',{mythId:'tantalus',mythShot:2}),
+  ]},
+  elysium:{chapter:'depths',icon:'elysium',sourceIds:['geo-odyssey4','geo-aeneid6'],characterIds:['rhadamanthys','shades'],views:[
+    view('elysium','overview','دشتِ بادهای آرام','The plain of gentle winds','در اودیسه، الیزیوم در کرانهٔ زمین با رادامانتوس و نسیمِ زفوروس وصف می‌شود. این روایت، جایزهٔ همگانیِ همهٔ مردگان نیست.','In the Odyssey, Elysium lies at the earth’s edge with Rhadamanthys and Zephyr’s breezes. This account does not make it a universal reward for the dead.'),
+    view('elysium','rhadamanthys','رادامانتوس در الیزیوم','Rhadamanthys in Elysium','حضور رادامانتوس از اودیسه گرفته شده است؛ جایگاه او در دادگاهِ گرگیاس خوانش دیگری دارد. معماری باز، قامتش را در برابر افق نگه می‌دارد.','Rhadamanthys’s presence comes from the Odyssey; his role in the Gorgias court belongs to another account. Open architecture sets his figure against the horizon.'),
+    view('elysium','breeze','ریتمِ باد و رویش','The rhythm of wind and growth','حرکت آرام خوشه‌ها و پارچه‌ها، نسیم را به زبان محیط نشان می‌دهد. جنس گیاه، چیدمان رواق و این حرکت‌ها انتخاب هنری پروژه‌اند.','The slow movement of grain and cloth makes the breeze visible. Plant choices, colonnade layout and these gestures are artistic decisions.'),
+  ]},
+  'isles-blessed':{chapter:'depths',icon:'elysium',sourceIds:['geo-works-days','geo-gorgias'],characterIds:['shades'],views:[
+    view('isles-blessed','overview','آن‌سوی کرانه','Beyond the shore','جزایر خجستگان با آب از دشت جدا شده‌اند. هزیود سرنوشت گروهی از قهرمانان را در جزایر کنار اوکئانوس شرح می‌دهد؛ شمار و شکل این جزیره‌ها طراحی اطلس است.','Water separates the Isles of the Blessed from the plain. Hesiod places some heroes on islands by Ocean; the number and shapes here belong to the atlas.'),
+    view('isles-blessed','heroes','آرامشِ قهرمانان','The heroes’ rest','پیکره‌های بی‌نام و فضای گردهمایی، زندگی آرام را نشان می‌دهند. آن‌ها هویت تاریخی تازه‌ای برای قهرمانان نمی‌سازند.','Unnamed figures and a gathering place express a peaceful life. They do not invent new individual identities for the heroes.'),
+    view('isles-blessed','harvest','زمینِ بخشنده','The yielding earth','هزیود از میوهٔ شیرینِ زمین و باروریِ سه‌باره در سال می‌گوید. خوشه، میوه و آبِ اطراف، برداشت این محیط از فراوانی‌اند.','Hesiod describes the earth’s sweet fruit and threefold yearly harvest. Grain, fruit and surrounding water express this environment’s interpretation of abundance.'),
+  ]},
+};

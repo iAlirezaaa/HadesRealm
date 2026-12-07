@@ -1,0 +1,125 @@
+:root { --old-gold:#b79a62; --gold-line:#b79a6247; }
+.immense-world .atlas-grid { display:none; }
+.immense-world .identity { border-color:#c6b89832; background:#10100fe0; }
+.immense-world .world-vignette,
+:root[dir='ltr'] .immense-world .world-vignette { background:linear-gradient(180deg,#090b0dd9,transparent 24%,transparent 67%,#090b0dc7); }
+.immense-world .intro-card.world-intro { border-color:var(--gold-line); border-top:2px solid var(--old-gold); background:linear-gradient(145deg,#171714f5,#0d1011f5); }
+.immense-world .intro-card .eyebrow { color:var(--old-gold); }
+.immense-world .intro-card .intro-lead { font-size:16px; }
+.sovereign-word { color:var(--old-gold); font-size:12px; letter-spacing:.19em; direction:ltr; }
+.sovereign-rule { height:1px; margin:13px 0 16px; background:linear-gradient(90deg,transparent,var(--gold-line),transparent); }
+.immense-world .intro-card.world-intro .world-chapter { display:none; }
+.immense-world .world-intro-actions { display:grid; grid-template-columns:1fr 1fr; }
+.immense-world .world-intro-actions .text-button { display:inline-flex; justify-content:center; font-size:14px; }
+.immense-world .world-map-note { color:#a59a86; }
+.immense-world .game-dock { background:#101110ed; border-color:var(--gold-line); }
+.immense-world .world-caption .caption-index { color:var(--old-gold); }
+.immense-world .world-season { max-width:26ch; }
+.immense-world .dock-button { min-width:80px; padding-inline:12px; }
+.navigator-myths { display:flex; align-items:center; justify-content:center; gap:7px; width:100%; padding:8px 3px 0; margin-top:8px; min-height:44px; border-top:1px solid var(--gold-line); background:transparent; color:var(--old-gold); font-size:14px; }
+.navigator-myths .icon { width:18px; height:18px; }
+.immense-world .landmark-label.myth-landmark { border-color:var(--old-gold); color:#ead7b4; background:#171813e8; }
+.myth-landmark .label-icon { color:var(--old-gold); }
+.myth-landmark .label-text { font-size:14px; }
+.myth-landmark::after { background:linear-gradient(var(--old-gold),transparent) !important; }
+.myth-catalogue { display:grid; gap:12px; margin:24px 0; }
+.myth-card { position:relative; display:flex; align-items:center; gap:15px; width:100%; min-height:122px; padding:18px; text-align:start; background:linear-gradient(130deg,#24231b88,#0d1113); border:1px solid #b79a6245; border-inline-start:3px solid #b79a6277; border-radius:3px; transition:border-color .2s,background .2s; overflow:hidden; }
+.myth-card:hover { border-color:var(--old-gold); background:linear-gradient(130deg,#3a2e1c99,#131718); }
+.myth-card-emblem { display:grid; place-items:center; flex:none; width:50px; height:70px; color:var(--old-gold); border-block:1px solid #b79a625a; }
+.myth-card-emblem .icon { width:36px; height:36px; stroke-width:1.15; }
+.myth-card-copy { display:grid; gap:5px; }
+.myth-card-copy strong { font-weight:600; font-size:20px; line-height:1.65; color:var(--bone); }
+.myth-card-copy > span { font-size:15px; color:#c2b7a4; line-height:1.8; }
+.myth-card-copy small { color:var(--old-gold); font-size:13px; margin-top:5px; }
+.myth-card-play { margin-inline-start:auto; color:var(--verm); }
+.myth-card-play .icon { width:19px; height:19px; }
+.myth-player { position:absolute; z-index:13; inset-inline-start:var(--gutter); bottom:calc(var(--dock-bottom) + 97px); width:380px; max-height:calc(100dvh - 240px); overflow:auto; padding:18px; background:linear-gradient(145deg,#171815f5,#0b0e10f5); border:1px solid var(--gold-line); border-top:2px solid var(--old-gold); border-radius:3px; box-shadow:0 12px 70px #0006; backdrop-filter:blur(18px); scrollbar-width:thin; }
+.myth-player-heading { display:flex; align-items:center; gap:11px; padding-bottom:13px; border-bottom:1px solid var(--gold-line); }
+.myth-emblem { color:var(--old-gold); }
+.myth-emblem .icon { width:30px; height:30px; stroke-width:1.3; }
+.myth-player-heading > div { min-width:0; }
+.myth-player-kicker { display:block; font-size:12px; letter-spacing:.06em; color:var(--old-gold); }
+.myth-player-heading strong { display:block; font-size:16px; font-weight:500; line-height:1.7; }
+.myth-exit { margin-inline-start:auto; width:36px; min-width:36px; height:40px; padding:8px; border-color:transparent; background:transparent; }
+.myth-caption h2 { margin:13px 0 6px; font-weight:550; font-size:23px; line-height:1.55; color:var(--bone); }
+.myth-caption p { margin:0; font-size:16px; line-height:1.9; color:#cfc6b8; }
+.myth-chapters { display:flex; gap:9px; margin-top:5px; }
+.myth-chapters button { display:flex; flex:1; align-items:center; gap:7px; min-height:44px; padding:3px 0; background:transparent; color:var(--muted); font-size:12px; }
+.myth-chapters i { display:block; flex:1; height:2px; background:#b79a6242; }
+.myth-chapters [aria-current] { color:var(--bone); }
+.myth-chapters [aria-current] i { background:var(--verm); }
+.myth-player-actions { display:grid; grid-template-columns:auto 1fr auto; gap:7px; align-items:stretch; }
+.myth-player-actions button { min-height:44px; padding:8px 11px; border:1px solid var(--line); border-radius:2px; font-size:14px; }
+.myth-secondary { background:transparent; }
+.myth-next { background:var(--verm); color:#15120e; border-color:var(--verm) !important; font-weight:650; }
+.myth-source { display:flex; align-items:center; justify-content:center; gap:6px; background:transparent; }
+.myth-source .icon { width:18px; height:18px; color:var(--old-gold); }
+.myth-source span { max-width:6em; font-size:13px; line-height:1.4; }
+.myth-mode .intro-card,
+.myth-mode .world-caption,
+.myth-mode .scene-hint,
+.myth-mode .view-breadcrumb,
+.myth-mode .landmark-labels,
+.myth-mode.panel-open .myth-player { display:none !important; }
+.myth-account { list-style:none; counter-reset:story; margin:24px 0; padding:0; }
+.myth-account li { position:relative; padding:0 0 14px; margin-bottom:16px; border-bottom:1px solid var(--gold-line); }
+.myth-account h2, .myth-account h3 { font-size:20px; font-weight:500; margin:0 0 8px; color:var(--bone); }
+.myth-account p { font-size:16px; line-height:1.95; color:var(--muted); margin:0; }
+.myth-destinations { padding-top:25px; margin-top:30px; border-top:2px solid var(--old-gold); }
+.myth-destinations > h2 { font-size:24px; margin:10px 0; }
+.myth-destinations > p { font-size:16px; color:var(--muted); line-height:1.9; }
+.phase-status.partial { border-color:var(--gold-line); color:var(--old-gold); }
+.myth-player-heading > div { flex:1; }
+.myth-player-heading .myth-source,
+.myth-player-heading .myth-exit { flex:none; width:44px; min-width:44px; height:44px; min-height:44px; padding:10px; margin-inline-start:0; }
+.myth-player-heading .myth-source { border-color:var(--gold-line); }
+.myth-beat-position { display:block; margin-top:8px; font-size:11px; line-height:1.5; color:var(--old-gold); }
+.myth-beat-copy h2 { margin:3px 0 4px; font-size:20px; line-height:1.4; }
+.myth-beat-copy p { min-height:3.5em; max-height:5.25em; overflow:auto; font-size:14px; line-height:1.75; scrollbar-width:thin; }
+.myth-timeline { display:flex; align-items:center; gap:9px; min-height:23px; }
+.myth-timeline progress { display:block; flex:1; min-width:0; width:100%; height:4px; appearance:none; border:0; background:#b79a6238; color:var(--verm); }
+.myth-timeline progress::-webkit-progress-bar { background:#b79a6238; }
+.myth-timeline progress::-webkit-progress-value { background:var(--verm); }
+.myth-timeline progress::-moz-progress-bar { background:var(--verm); }
+.myth-timeline > span { flex:none; font-size:11px; color:var(--muted); }
+.myth-moment-controls { display:grid; grid-template-columns:minmax(0,1fr) 44px minmax(0,.8fr) minmax(0,1fr); gap:6px; }
+.myth-moment-controls button { min-width:0; min-height:44px; padding:6px; border:1px solid var(--line); border-radius:2px; background:transparent; font-size:12px; line-height:1.4; }
+.myth-moment-controls [data-myth-control='beat-next'] { background:var(--verm); border-color:var(--verm); color:#15120e; font-weight:650; }
+.myth-moment-controls .myth-motion { display:grid; place-items:center; padding:10px; }
+.myth-motion .icon { width:20px; height:20px; }
+.myth-camera-heading { display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin-top:10px; padding-top:7px; border-top:1px solid var(--gold-line); font-size:11px; line-height:1.5; color:var(--muted); }
+.myth-camera-heading strong { font-size:12px; font-weight:500; color:var(--bone); text-align:end; }
+.myth-chapters { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; margin-top:5px; }
+.myth-chapters button { min-width:0; min-height:44px; gap:6px; padding:5px 6px; border:1px solid var(--gold-line); border-radius:2px; text-align:start; }
+.myth-chapters button > span:first-child { flex:none; color:var(--old-gold); }
+.myth-chapters .myth-view-name { min-width:0; font-size:11px; line-height:1.45; }
+.myth-chapters [aria-pressed='true'] { border-color:var(--verm); background:#ef4b3210; }
+@media(max-width:1100px) and (min-width:901px) {
+  .immense-world .dock-button { min-width:72px; padding-inline:8px; }
+  .immense-world .dock-note { display:none; }
+  .myth-player { width:350px; }
+}
+@media(max-width:900px) {
+  .immense-world .dock-nav { width:100%; gap:0; }
+  .immense-world .dock-button { min-width:0; padding-inline:2px; font-size:14px; }
+  .myth-player { inset-inline:14px; bottom:calc(var(--dock-bottom) + 87px); width:auto; max-height:44dvh; padding:11px 13px 13px; }
+  .myth-player-heading { padding-bottom:8px; gap:9px; }
+  .myth-player-kicker { display:none; }
+  .myth-player-heading strong { font-size:15px; line-height:1.6; }
+  .myth-emblem .icon { width:23px; height:23px; }
+  .myth-exit { width:44px; min-width:44px; height:44px; }
+  .myth-caption h2 { font-size:20px; margin:9px 0 5px; }
+  .myth-caption p { font-size:16px; line-height:1.75; max-height:5.25em; overflow:auto; scrollbar-width:thin; }
+  .myth-beat-copy h2 { font-size:19px; margin:3px 0 4px; }
+  .myth-beat-copy p { font-size:13px; min-height:3.5em; }
+  .myth-chapters { margin:0; }
+  .myth-player-actions button { padding-inline:10px; }
+  .myth-source span { display:none; }
+  .myth-source { min-width:44px; }
+  .myth-mode .world-navigation { display:none; }
+  .myth-card { min-height:110px; padding:14px; gap:12px; }
+  .myth-card-copy strong { font-size:18px; }
+  .myth-card-emblem { width:42px; }
+  .myth-card-play { display:none; }
+}
+@media(prefers-reduced-motion:reduce) { .myth-card { transition:none; } }
