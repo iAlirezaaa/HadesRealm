@@ -6,7 +6,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { ferryPose } from '../src/living-clock.js';
 import { riverCenterZ } from '../src/world-layout.js';
-import { repeatedFerrySamples, ferryPan, FERRY_GRIP_EVIDENCE } from './living-qa-plan.mjs';
+import { repeatedFerrySamples, ferryPan, FERRY_GRIP_EVIDENCE, FERRY_PASSENGER_EVIDENCE, farPassengerMidpoints } from './living-qa-plan.mjs';
 
 const base=Date.UTC(2026,11,3),url='http://127.0.0.1:4175/';
 const modes=[{id:'webgl-desktop',viewport:{width:1280,height:800},renderer:'webgl'},{id:'svg-mobile',viewport:{width:390,height:844},renderer:'svg'}];
@@ -136,6 +136,13 @@ try{
       record.closeups=[];
       const closePlan=[20,45,90,115,145].map(sec=>({sec,stamp:base+sec*1000,id:'ferry-close-'+sec,maxDistance:26}));
       for(const sample of FERRY_GRIP_EVIDENCE) closePlan.push({...sample,maxDistance:17});
+      // Preserve all earlier diagnostic views. Add the exact handoff
+      // timestamps and one actual scheduled midpoint for each passenger.
+      await setStamp(FERRY_PASSENGER_EVIDENCE[0].stamp);
+      const passengerInfo=()=>page.evaluate(()=>window.__scene.getFerryPassengerInfo());
+      const midpoints=farPassengerMidpoints(await passengerInfo());
+      for(const sample of [FERRY_PASSENGER_EVIDENCE[0],...midpoints,...FERRY_PASSENGER_EVIDENCE.slice(1)])
+        closePlan.push({...sample,maxDistance:17});
       for(const sample of closePlan){
         const {sec,stamp,id,maxDistance,state}=sample;
         await page.evaluate(()=>window.__scene.focus('acheron'));await settled();
@@ -149,13 +156,46 @@ try{
         const position=data.living.ferryTransform.position;
         const pan=ferryPan(camera,position);
         await page.evaluate(([dx,dz])=>window.__scene.pan(dx,dz),pan);await settled();
+        const before=sample.bank?await passengerInfo():null;
         const close=await capture(id);
         const framed=await page.evaluate(()=>window.__camera);
         assert.ok(framed.distance<=maxDistance&&framed.distance>=12,'bounded close camera: '+id);
         assert.ok(Math.hypot(framed.target.x-position[0],framed.target.z-position[2])<.5,'camera targets boat in world space');
         assert.deepEqual(close.living.ferryTransform,data.living.ferryTransform,'camera motion must not change held ferry');
         assert.equal(close.living.utc,new Date(stamp).toISOString(),'capture retains exact UTC');
-        record.closeups.push({sec,id,utc:close.living.utc,ferry:close.living.ferry,ferryTransform:close.living.ferryTransform,camera:framed,paths:close.paths,triangles:close.triangles,renderMilliseconds:close.renderMilliseconds});
+        let passengers;
+        if(sample.bank){
+          passengers=await passengerInfo();
+          assert.deepEqual(passengers,before,'camera/capture must not advance held actors');
+          const pose=ferryPose(stamp),fraction=sample.bank==='near'?pose.nearGangway:pose.farGangway;
+          assert.ok(Math.abs(fraction-sample.fraction)<.002,'exact gangway phase: '+id);
+          assert.equal(passengers.actors.length,4,'bounded actor pool');
+          const current=passengers.actors.filter(a=>a.slot===passengers.slot);
+          assert.deepEqual(current.map(a=>a.candidateIndex).sort((a,b)=>a-b),[0,4]);
+          assert.equal(new Set(current.map(a=>a.id)).size,2);
+          for(const actor of passengers.actors){
+            assert.ok(actor.parts.length>0);
+            for(const part of actor.parts){
+              assert.equal(part.visible,actor.gain>0);
+              if(part.gain!==null)assert.ok(Math.abs(part.gain-actor.gain)<1e-8,'actual fade material');
+            }
+            if(actor.gain>0){
+              assert.ok(actor.rootVisible&&Number.isFinite(actor.yaw));
+              assert.ok(actor.expectedContact&&Math.hypot(...actor.contact.map((v,i)=>v-actor.expectedContact[i]))<1e-7,'actual actor contact');
+            }
+          }
+          assert.equal(passengers.reserve.length,1);
+          const reserve=passengers.reserve[0];
+          assert.equal(reserve.index,8);assert.ok(reserve.visible);
+          assert.ok(Math.hypot(...reserve.position.map((v,i)=>v-[reserve.expected.x,reserve.expected.y,reserve.expected.z][i]))<1e-7,'reserve stays in queue');
+          if(fraction<.998)assert.ok(current.every(a=>!['boarding','disembarking'].includes(a.phase)),'no transfer on a half-open bridge');
+          if(sample.shore)assert.ok(current.every(a=>['egress','arrived'].includes(a.phase)),'both passengers cleared before closure');
+          if(sample.activeCandidate!==undefined){
+            assert.deepEqual(current.filter(a=>a.phase==='disembarking').map(a=>a.candidateIndex),[sample.activeCandidate],'single-file scheduled passenger');
+          }
+          assert.deepEqual(errors,[]);
+        }
+        record.closeups.push({sec,id,utc:close.living.utc,ferry:close.living.ferry,ferryTransform:close.living.ferryTransform,camera:framed,paths:close.paths,triangles:close.triangles,renderMilliseconds:close.renderMilliseconds,...(passengers?{passengers}: {})});
       }
       await page.evaluate(()=>{delete document.hidden;window.__scene.destroy();});
       assert.deepEqual(errors,[]);record.passed=true;

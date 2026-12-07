@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { repeatedFerrySamples, ferryPan, FERRY_GRIP_EVIDENCE } from '../scripts/living-qa-plan.mjs';
+import { repeatedFerrySamples, ferryPan, FERRY_GRIP_EVIDENCE, FERRY_PASSENGER_EVIDENCE, farPassengerMidpoints } from '../scripts/living-qa-plan.mjs';
 import { ferryPose } from '../src/living-clock.js';
 
 test('sample plan crosses two UTC day boundaries then replays original timestamps',()=>{
@@ -37,4 +37,27 @@ test('grip evidence preserves exact milliseconds and distinguishes travel from d
     if(sample.state==='near-dock')assert.equal(pose.stroke,0);
     else assert.ok(pose.stroke>0,'travel pose must be rowing');
   }
+});
+
+test('passenger handoff keeps all seven exact UTC times and gangway phases',()=>{
+  assert.deepEqual(FERRY_PASSENGER_EVIDENCE.map(p=>new Date(p.stamp).toISOString()),[
+    '2026-12-08T20:16:19.225Z','2026-12-08T20:16:29.027Z','2026-12-08T20:16:29.527Z',
+    '2026-12-03T00:00:38.184Z','2026-12-03T00:01:24.743Z','2026-12-03T00:01:42.937Z','2026-12-03T00:02:29.972Z',
+  ]);
+  assert.equal(new Set(FERRY_PASSENGER_EVIDENCE.map(p=>p.id)).size,7);
+  for(const sample of FERRY_PASSENGER_EVIDENCE){
+    const pose=ferryPose(sample.stamp);
+    assert.equal(pose.state,sample.state);
+    assert.ok(Math.abs(pose[sample.bank+'Gangway']-sample.fraction)<.002);
+    assert.equal(pose.gateOpen,1);
+  }
+});
+test('far transfer midpoint capture uses the real job order, not a generic offset',()=>{
+  const slot=Date.UTC(2026,11,8,20,15)/180000;
+  const jobs=[{candidateIndex:4,start:79.275,end:83.5},{candidateIndex:0,start:83.75,end:88.5}];
+  const mid=farPassengerMidpoints({slot,disembarking:jobs});
+  assert.deepEqual(mid.map(p=>p.activeCandidate),[4,0]);
+  assert.ok(mid.every((p,i)=>p.stamp>slot*180000+jobs[i].start*1000&&p.stamp<slot*180000+jobs[i].end*1000));
+  assert.throws(()=>farPassengerMidpoints({slot,disembarking:[jobs[0],{...jobs[1],start:80}]}));
+  assert.throws(()=>farPassengerMidpoints({slot,disembarking:[jobs[0],{...jobs[1],candidateIndex:4}]}));
 });

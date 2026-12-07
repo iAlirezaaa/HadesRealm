@@ -1016,6 +1016,31 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     }
   }
 
+  // Read-only on-demand evidence of the actual actor roots and private
+  // mesh materials. Keep this off the per-frame UI info path.
+  function getFerryPassengerInfo() {
+    const samples=boat.userData.ferryPassengerSamples||[];
+    const actors=[];
+    for(const [key,{actor,parts}] of ferryPassengerActors) {
+      const p=samples.find(q=>q.id===actor.userData.ferryTripId);
+      const expected=p?new THREE.Vector3(...p.position):null;
+      if(expected&&p.frame==='boat')boat.localToWorld(expected);
+      actors.push({key,id:actor.userData.ferryTripId,phase:actor.userData.ferryPhase,
+        candidateIndex:p?.candidateIndex??null,slot:p?.slot??null,gain:p?.gain??0,
+        expectedContact:expected?.toArray()??null,
+        contact:[actor.position.x,actor.position.y+.195*actor.scale.y,actor.position.z],
+        yaw:actor.rotation.y,rootVisible:actor.visible,
+        parts:parts.map(({part,opacity})=>({visible:part.visible,gain:opacity>0?part.material.opacity/opacity:null}))});
+    }
+    const reserve=shadePose.filter(({index})=>transferPlan.reserve.includes(index)).map(({shade,index})=>({
+      index,position:shade.position.toArray(),visible:shade.visible&&shade.children.every(c=>c.visible),
+      expected:queueShadePose(index,ambientSeconds(livingStamp))}));
+    const timing=boat.userData.ferryTransferTiming;
+    return {slot:timing?.slot??null,actors,reserve,gate:boardingGate.rotation.x,
+      near:nearGangwayPivot.rotation.x,far:farGangwayPivot.rotation.x,
+      disembarking:(timing?.disembarking||[]).map(({candidateIndex,start,end})=>({candidateIndex,start,end}))};
+  }
+
   addRegion('cerberus-gate', (s, a) => {
     const floor = steps(s, 10.1, 5.3, 3);
     for (const side of [-1, 1]) {
@@ -1825,5 +1850,5 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     materials.forEach((material) => { if (!disposedMaterials.has(material)) material.dispose(); }); renderer.dispose?.(); fallbackElement?.remove();
     delete canvas.dataset.renderer; delete canvas.dataset.motion; delete canvas.dataset.navigation;delete canvas.dataset.passage;delete canvas.dataset.passageMode;delete canvas.dataset.passageProgress;delete canvas.dataset.passageFloor;
   }
-  return { select, focus, focusMyth, refitMyth, getMythNarrativeState, seekMythBeat, replayMyth, focusPassage, getPassageState, setPassageMode, seekPassage, reversePassage, playPassage, refitPassage, exitPassage, focusRegionView, resetCamera, zoom, pan, setNavigationMode, setMotion, setPaused, destroy, getInfo };
+  return { select, focus, focusMyth, refitMyth, getMythNarrativeState, seekMythBeat, replayMyth, focusPassage, getPassageState, setPassageMode, seekPassage, reversePassage, playPassage, refitPassage, exitPassage, focusRegionView, resetCamera, zoom, pan, setNavigationMode, setMotion, setPaused, destroy, getInfo, getFerryPassengerInfo };
 }

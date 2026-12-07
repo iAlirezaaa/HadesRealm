@@ -29,3 +29,25 @@ export const FERRY_GRIP_EVIDENCE = Object.freeze([
   Object.freeze({id:'grip-returning', stamp:Date.UTC(2026,11,3,0,1,52,0), state:'returning'}),
   Object.freeze({id:'grip-docked', stamp:Date.UTC(2026,11,3,0,0,20,0), state:'near-dock'}),
 ]);
+
+ // Exact transfer handoff frames. Half-open gangways must never host a
+ // crossing actor; the narrow far-bank window also has two dynamic midpoints.
+export const FERRY_PASSENGER_EVIDENCE = Object.freeze([
+  {id:'passengers-far-open',stamp:Date.UTC(2026,11,8,20,16,19,225),state:'far-dock',bank:'far',fraction:1},
+  {id:'passengers-far-closing-start',stamp:Date.UTC(2026,11,8,20,16,29,27),state:'far-dock',bank:'far',fraction:1,shore:true},
+  {id:'passengers-far-half-closed',stamp:Date.UTC(2026,11,8,20,16,29,527),state:'far-dock',bank:'far',fraction:.5,shore:true},
+  {id:'gangway-near-half-closing',stamp:Date.UTC(2026,11,3,0,0,38,184),state:'near-dock',bank:'near',fraction:.5},
+  {id:'gangway-far-half-opening',stamp:Date.UTC(2026,11,3,0,1,24,743),state:'far-dock',bank:'far',fraction:.5},
+  {id:'gangway-far-half-closing',stamp:Date.UTC(2026,11,3,0,1,42,937),state:'far-dock',bank:'far',fraction:.5,shore:true},
+  {id:'gangway-near-half-return',stamp:Date.UTC(2026,11,3,0,2,29,972),state:'near-dock',bank:'near',fraction:.5},
+].map(Object.freeze));
+
+export function farPassengerMidpoints(snapshot) {
+  const {slot,disembarking:jobs}=snapshot;
+  if(!Number.isInteger(slot)||!Array.isArray(jobs)||jobs.length!==2||
+    jobs.some(j=>!Number.isInteger(j.candidateIndex)||!Number.isFinite(j.start)||!Number.isFinite(j.end)||j.start>=j.end)||
+    jobs[0].candidateIndex===jobs[1].candidateIndex||jobs[0].end>=jobs[1].start)
+    throw new TypeError('two sequential far-bank jobs required');
+  return jobs.map(j=>({id:'passengers-far-cross-'+j.candidateIndex,
+    stamp:Math.round(slot*180000+(j.start+j.end)*500),state:'far-dock',bank:'far',fraction:1,activeCandidate:j.candidateIndex}));
+}
