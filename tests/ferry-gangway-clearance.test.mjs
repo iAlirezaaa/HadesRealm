@@ -628,3 +628,28 @@ test('Composed contacts reject invalid endpoint visibility instead of exposing a
       [{...samples[0],gain},samples[1]],null,[]),[]);
   }
 });
+
+test('Actual UTC shore-to-bridge and bridge-to-shore headings are continuous for both ferry roles',()=>{
+  const near=actualNearApproachData(),far=actualFarEgressData();
+  const routes=near.routes,base=Date.UTC(2026,11,8,20,15);
+  const transfer=ferryTransferTimeline(base,routes);
+  const approach=ferryNearApproachTimeline(base,transfer,routes,near.shore);
+  const egress=ferryFarEgressTimeline(base,transfer,far.routes,far.shore,far.road);
+  assert.ok(approach&&egress);
+  const data={ferryNearShoreRoutes:near.shore,ferryTransferRoutes:routes,ferryFarEgressTiming:egress};
+  const walkingYaw=new Function(block('  function ferryPassengerYaw(','  function updateFerryPassengers(')+'return ferryPassengerWalkingYaw;')();
+  const angle=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));
+  for(const id of [0,4]){
+    const b=transfer.boarding.find(j=>j.candidateIndex===id),d=transfer.disembarking.find(j=>j.candidateIndex===id);
+    for(const [t,left,right] of [[b.start,'approach','boarding'],[d.end,'disembarking','egress']]){
+      const before=base+t*1000-1,after=base+t*1000+1;
+      const a=left==='approach'?ferryNearApproachSample(before,approach).find(q=>q.candidateIndex===id):ferryTransferSample(before,transfer,routes);
+      const z=right==='boarding'?ferryTransferSample(after,transfer,routes):ferryFarEgressSample(after,egress).find(q=>q.candidateIndex===id);
+      assert.ok(a&&z&&a.candidateIndex===id&&z.candidateIndex===id,'actual phase samples');
+      const y1=walkingYaw({...a,phase:left},data),y2=walkingYaw({...z,phase:right},data);
+      assert.ok(Number.isFinite(y1)&&Number.isFinite(y2));
+      assert.ok(angle(y1,y2)<.03,'heading seam '+id+' '+left+' -> '+right+': '+angle(y1,y2));
+      assert.ok(Math.hypot(...sub(a.position,z.position))<.01,'contact unchanged across seam');
+    }
+  }
+});

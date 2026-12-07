@@ -962,8 +962,16 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     return pool;
   }
   const ferryPassengerActors=createFerryPassengerActors();
-  function ferryPassengerYaw(position,path) {
+  function ferryPassengerYaw(position,path,previousPath,nextPath) {
     // Fixed arc window, independent of frame history and UTC seeks.
+    if(!path?.length)return 0;
+    // Only connected neighbours extend the heading window. Projection
+    // remains on the active phase, even near a parallel return flight.
+    const same=(a,b)=>a?.length===3&&b?.length===3&&a.every((v,i)=>v===b[i]);
+    const prefix=previousPath?.length>1&&same(previousPath.at(-1),path[0])?previousPath.slice(0,-1):[];
+    const suffix=nextPath?.length>1&&same(path.at(-1),nextPath[0])?nextPath.slice(1):[];
+    const first=prefix.length+1,last=prefix.length+path.length-1;
+    if(prefix.length||suffix.length)path=[...prefix,...path,...suffix];
     let best=Infinity,arc=0,total=0,fallback=0,horizontalBest=Infinity;
     for(let i=1;i<(path?.length||0);i++){
       const a=path[i-1],b=path[i],dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2];
@@ -971,8 +979,10 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
       if(length<1e-8)continue;
       const u=Math.max(0,Math.min(1,((position[0]-a[0])*dx+(position[1]-a[1])*dy+(position[2]-a[2])*dz)/(length*length)));
       const d=Math.hypot(position[0]-a[0]-u*dx,position[1]-a[1]-u*dy,position[2]-a[2]-u*dz);
-      if(d<best){best=d;arc=total+u*length;}
-      if(Math.hypot(dx,dz)>=1e-8&&d<horizontalBest){horizontalBest=d;fallback=Math.atan2(dx,dz);}
+      if(i>=first&&i<=last){
+        if(d<best){best=d;arc=total+u*length;}
+        if(Math.hypot(dx,dz)>=1e-8&&d<horizontalBest){horizontalBest=d;fallback=Math.atan2(dx,dz);}
+      }
       total+=length;
     }
     if(!Number.isFinite(horizontalBest))return 0;
@@ -995,6 +1005,17 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     const before=pointAt(Math.max(0,arc-radius)),after=pointAt(Math.min(total,arc+radius));
     const dx=after[0]-before[0],dz=after[1]-before[1];
     return Math.hypot(dx,dz)>=1e-8?Math.atan2(dx,dz):fallback;
+  }
+  function ferryPassengerWalkingYaw(p,data) {
+    const role=j=>j.candidateIndex===p.candidateIndex;
+    const near=data.ferryNearShoreRoutes?.find(role)?.path;
+    const board=data.ferryTransferRoutes?.boarding?.find(role)?.path;
+    const exit=data.ferryTransferRoutes?.disembarking?.find(role)?.path;
+    const far=data.ferryFarEgressTiming?.jobs?.find(role)?.path;
+    if(p.phase==='boarding')return ferryPassengerYaw(p.position,board,near);
+    if(p.phase==='disembarking')return ferryPassengerYaw(p.position,exit,undefined,far);
+    if(p.phase==='approach'||p.phase==='waiting')return ferryPassengerYaw(p.position,near,undefined,board);
+    return ferryPassengerYaw(p.position,far,exit);
   }
   function updateFerryPassengers() {
     const samples=boat.userData.ferryPassengerSamples||[];
@@ -1031,13 +1052,7 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
         boat.localToWorld(point);
         yaw=boat.rotation.y;
       }else{
-        const data=boat.userData,role=j=>j.candidateIndex===p.candidateIndex;
-        const path=p.phase==='boarding'||p.phase==='disembarking'?
-          data.ferryTransferRoutes[p.phase].find(role)?.path:
-          p.phase==='approach'||p.phase==='waiting'?
-            data.ferryNearShoreRoutes.find(role)?.path:
-            data.ferryFarEgressTiming?.jobs.find(role)?.path;
-        yaw=ferryPassengerYaw(p.position,path);
+        yaw=ferryPassengerWalkingYaw(p,boat.userData);
       }
       actor.position.set(point.x,point.y-.195*actor.scale.y,point.z);
       actor.rotation.set(0,yaw,0);

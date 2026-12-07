@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 // Exercise exact production code without renderer dependencies.
 const source=readFileSync(new URL('../src/underworld-scene.js',import.meta.url),'utf8');
-const begin=source.indexOf('  function ferryPassengerYaw(position,path) {');
+const begin=source.indexOf('  function ferryPassengerYaw(');
 const end=source.indexOf('  function updateFerryPassengers() {',begin);
 assert.ok(begin>=0&&end>begin);
 const yaw=Function(source.slice(begin,end)+';return ferryPassengerYaw;')();
@@ -41,4 +41,18 @@ test('heading is stateless and does not mutate route or contact',()=>{
   const p=Object.freeze([0,.2,1]),first=yaw(p,path);
   yaw([1,.2,1],path);yaw([0,0,0],path);
   assert.equal(yaw(p,path),first);assert.ok(Number.isFinite(first));
+});
+
+test('heading window crosses a connected phase seam without an orientation jump',()=>{
+  const a=[[0,0,0],[0,0,2]],b=[[0,0,2],[2,0,2]];
+  near(yaw([0,0,2],a,undefined,b),Math.PI/4);
+  near(yaw([0,0,2],b,a),Math.PI/4);
+  assert.ok(angle(yaw([0,0,1.999],a,undefined,b),yaw([.001,0,2],b,a))<.01);
+});
+test('disconnected phase neighbours cannot change heading or steal projection',()=>{
+  const a=[[0,0,0],[0,0,2]],b=[[1,0,2],[2,0,2]];
+  near(yaw([0,0,2],a,undefined,b),0);
+  near(yaw([1,0,2],b,a),Math.PI/2);
+  const loop=[[0,0,2],[1,0,2],[1,0,0],[0,0,0]];
+  near(yaw([0,0,.25],a,undefined,loop),0);
 });
