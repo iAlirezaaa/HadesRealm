@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { repeatedFerrySamples, ferryPan, FERRY_GRIP_EVIDENCE, FERRY_PASSENGER_EVIDENCE, farPassengerMidpoints, farShoreEvidenceTargets, nearRoadEvidence } from '../scripts/living-qa-plan.mjs';
+import { repeatedFerrySamples, ferryPan, FERRY_GRIP_EVIDENCE, FERRY_PASSENGER_EVIDENCE, farPassengerMidpoints, farShoreEvidenceTargets, nearRoadEvidence, alternateShoreDrag } from '../scripts/living-qa-plan.mjs';
 import { ferryPose, ferryNearApproachSample } from '../src/living-clock.js';
 
 test('sample plan crosses two UTC day boundaries then replays original timestamps',()=>{
@@ -97,4 +97,20 @@ test('near road evidence samples actual timed road and sill interiors before the
   }
   assert.throws(()=>nearRoadEvidence({slot,nearApproach:[jobs[0],jobs[0]]}));
   assert.throws(()=>nearRoadEvidence({slot,nearApproach:[{...jobs[0],lengths:[1,2,3,4]},jobs[1]]}));
+});
+
+test('alternate evidence retains primary samples and selects exactly the three blocked or comparison views',()=>{
+  const ids=['near-road-0','near-road-4','near-sill-0','near-sill-4','gangway-far-half-closing-shore-4','gangway-far-half-closing-shore-0'];
+  for(const viewport of [{width:390,height:844},{width:1280,height:800}]){
+    const selected=ids.filter(id=>alternateShoreDrag(id,viewport));
+    assert.deepEqual(selected,['near-sill-0','near-sill-4','gangway-far-half-closing-shore-4']);
+    for(const id of selected){
+      const {x,y,endX}=alternateShoreDrag(id,viewport);
+      assert.ok(x>0&&endX<viewport.width&&y>0&&y<viewport.height);
+      // OrbitControls uses viewport height and the actual scene rotateSpeed .42.
+      const predicted=2*Math.PI*.42*(endX-x)/viewport.height;
+      assert.ok(predicted>.3&&predicted<1.1);
+    }
+  }
+  assert.throws(()=>alternateShoreDrag('near-sill-4',{width:0,height:844}));
 });

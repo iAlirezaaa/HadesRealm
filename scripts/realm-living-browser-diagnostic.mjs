@@ -6,7 +6,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { ferryPose } from '../src/living-clock.js';
 import { riverCenterZ } from '../src/world-layout.js';
-import { repeatedFerrySamples, ferryPan, FERRY_GRIP_EVIDENCE, FERRY_PASSENGER_EVIDENCE, farPassengerMidpoints, farShoreEvidenceTargets, nearRoadEvidence } from './living-qa-plan.mjs';
+import { repeatedFerrySamples, ferryPan, FERRY_GRIP_EVIDENCE, FERRY_PASSENGER_EVIDENCE, farPassengerMidpoints, farShoreEvidenceTargets, nearRoadEvidence, alternateShoreDrag } from './living-qa-plan.mjs';
 
 const base=Date.UTC(2026,11,3),url='http://127.0.0.1:4175/';
 const modes=[{id:'webgl-desktop',viewport:{width:1280,height:800},renderer:'webgl'},{id:'svg-mobile',viewport:{width:390,height:844},renderer:'svg'}];
@@ -142,6 +142,35 @@ try{
       await setStamp(FERRY_PASSENGER_EVIDENCE[0].stamp);
       const passengerInfo=()=>page.evaluate(()=>window.__scene.getFerryPassengerInfo());
       const midpoints=farPassengerMidpoints(await passengerInfo());
+      record.alternateShoreCloseups=[];
+      const captureAlternateShore=async(id,stamp,passengers,primaryCamera,ferryTransform)=>{
+        const drag=alternateShoreDrag(id,mode.viewport);
+        if(!drag)return;
+        await page.evaluate(()=>window.__scene.setNavigationMode('orbit'));
+        await page.mouse.move(drag.x,drag.y);
+        await page.mouse.down();
+        try{await page.mouse.move(drag.endX,drag.y);}finally{await page.mouse.up();}
+        await page.waitForFunction(heading=>{
+          const d=window.__camera.heading-heading;
+          return Math.abs(Math.atan2(Math.sin(d),Math.cos(d)))>.3;
+        },primaryCamera.heading,{polling:250});
+        await page.evaluate(()=>window.__scene.setNavigationMode('pan'));
+        await settled();
+        const altId=id+'-alternate';
+        const alt=await capture(altId);
+        const camera=await page.evaluate(()=>window.__camera);
+        const delta=camera.heading-primaryCamera.heading;
+        const turn=Math.abs(Math.atan2(Math.sin(delta),Math.cos(delta)));
+        assert.ok(turn>.3&&turn<1.1,'distinct bounded azimuth: '+altId);
+        assert.equal(camera.mode,'pan','restore camera lock: '+altId);
+        assert.ok(Math.hypot(...['x','y','z'].map(k=>camera.target[k]-primaryCamera.target[k]))<1e-6,'same world target: '+altId);
+        assert.ok(Math.abs(camera.distance-primaryCamera.distance)<=.2,'same camera distance: '+altId);
+        assert.deepEqual(await passengerInfo(),passengers,'alternate framing retains actual actors: '+altId);
+        assert.deepEqual(alt.living.ferryTransform,ferryTransform,'alternate framing retains ferry: '+altId);
+        assert.equal(alt.living.utc,new Date(stamp).toISOString());
+        assert.deepEqual(errors,[]);
+        record.alternateShoreCloseups.push({id:altId,source:id,utc:alt.living.utc,camera,turn,paths:alt.paths,triangles:alt.triangles,renderMilliseconds:alt.renderMilliseconds});
+      };
       for(const sample of [FERRY_PASSENGER_EVIDENCE[0],...midpoints,...FERRY_PASSENGER_EVIDENCE.slice(1)])
         closePlan.push({...sample,maxDistance:17});
       for(const sample of closePlan){
@@ -213,6 +242,7 @@ try{
             assert.deepEqual(errors,[]);
             record.shoreCloseups.push({id:shoreId,source:id,candidateIndex:target.candidateIndex,position:target.position,
               utc:shore.living.utc,camera:shoreCamera,paths:shore.paths,triangles:shore.triangles,renderMilliseconds:shore.renderMilliseconds});
+            await captureAlternateShore(shoreId,stamp,passengers,shoreCamera,shore.living.ferryTransform);
           }
         }
       }
@@ -244,7 +274,9 @@ try{
         assert.equal(close.living.utc,new Date(sample.stamp).toISOString());
         assert.deepEqual(errors,[]);
         record.nearRoadCloseups.push({...sample,utc:close.living.utc,actor,camera:framed,paths:close.paths,triangles:close.triangles,renderMilliseconds:close.renderMilliseconds});
+        await captureAlternateShore(sample.id,sample.stamp,before,framed,close.living.ferryTransform);
       }
+      assert.equal(record.alternateShoreCloseups.length,3,'all three supplementary views recorded');
       await page.evaluate(()=>{delete document.hidden;window.__scene.destroy();});
       assert.deepEqual(errors,[]);record.passed=true;
       console.log(JSON.stringify(record));

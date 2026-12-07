@@ -101,3 +101,16 @@ export function nearRoadEvidence(snapshot) {
   }
   return frames.sort((a,b)=>a.stamp-b.stamp);
 }
+
+// Supplement only the two sill views and the previously blocked far-shore
+// view. Keep all primary evidence. A real orbit gesture changes azimuth,
+// without changing the target, UTC or geometry; these are not visibility claims.
+export function alternateShoreDrag(id,viewport) {
+  if(!['near-sill-0','near-sill-4','gangway-far-half-closing-shore-4'].includes(id))return null;
+  const {width,height}=viewport;
+  if(!Number.isFinite(width)||!Number.isFinite(height)||width<240||height<240)
+    throw new TypeError('valid diagnostic viewport required');
+  const dx=Math.floor(Math.min(width*.55,height*.25));
+  const x=Math.floor((width-dx)/2),y=Math.floor(height*.5);
+  return {x,y,endX:x+dx};
+}
