@@ -81,13 +81,13 @@ export function nearRoadEvidence(snapshot) {
     const {candidateIndex,start,end,length,speed,ramp,path,lengths}=j;
     if(!Number.isInteger(candidateIndex)||![start,end,length,speed,ramp].every(Number.isFinite)||
       start>=end||length<=0||speed<=0||ramp<=0||!Array.isArray(path)||!Array.isArray(lengths)||
-      lengths.length!==path.length-1||lengths.length<3||
+      lengths.length!==path.length-1||lengths.length<5||
       path.some(p=>!Array.isArray(p)||p.length!==3||!p.every(Number.isFinite))||
       lengths.some((n,i)=>!Number.isFinite(n)||n<=0||Math.abs(n-Math.hypot(...path[i+1].map((v,k)=>v-path[i][k])))>1e-8)||
       Math.abs(lengths.reduce((a,b)=>a+b,0)-length)>1e-8||
       Math.abs(end-start-length/speed-ramp)>1e-8)
       throw new TypeError('valid scheduled near-bank path required');
-    for(const [segment,label] of [[0,'road'],[2,'sill']]){
+    for(const [segment,label] of [[0,'queue-road'],[2,'road'],[4,'sill']]){
       const d=lengths.slice(0,segment).reduce((a,b)=>a+b,0)+lengths[segment]/2;
       const edge=speed*ramp/2;
       const t=d<edge?start+Math.sqrt(2*d*ramp/speed):

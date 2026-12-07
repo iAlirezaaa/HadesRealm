@@ -348,7 +348,7 @@ test('Near ferry approach descends the authored stairs from separate holding pos
   }
   const starts=routes.map(r=>r.path[0]);
   assert.ok(Math.hypot(starts[0][0]-starts[1][0],starts[0][2]-starts[1][2])>2*radius);
-  assert.ok(starts.every(p=>p[2]>23.8&&Number.isFinite(roadHeight(p[0],p[2]))),'starts on actual road outside the portico');
+  assert.ok(starts.every(p=>p[2]>25&&Number.isFinite(roadHeight(p[0],p[2]))),'starts on actual road outside the portico');
   const holdings=routes.map((r,i)=>r.path.find(p=>close(p[0],i===0?-14.6:-11.4)&&close(p[1],2.145)&&close(p[2],18.3)));
   assert.ok(holdings.every(Boolean),'preserve both original high landing positions');
   assert.ok(Math.hypot(holdings[0][0]-holdings[1][0],holdings[0][2]-holdings[1][2])>2*radius);

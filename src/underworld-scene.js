@@ -850,13 +850,20 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
       // its stone sill to the high landing. The .25 robe envelope anticipates
       // the .175 riser at z=19.3. The road guide stays at its highest top
       // (1.97 local), at most .035 above the supported sloping road footprint.
-      // This is road staging, not yet the connection from the original queue.
+      // Continue to the approach road where it overlaps the authored waiting-shore
+      // corridor. The two stationary staging points are distinct; the crowd's
+      // actual identity handoff is a separate step.
       const laneX=i===0?-14.72:-14.08;
       points.push([origin[0]+laneX,origin[1]+y,origin[2]+18.3]);
       points.push([origin[0]+laneX,origin[1]+y,origin[2]+19.3+radius]);
       points.push([origin[0]+laneX,origin[1]+1.97,origin[2]+19.3+radius+lead]);
       points.push([origin[0]+laneX,origin[1]+1.97,origin[2]+20.4]);
       points.push([origin[0]+laneX,origin[1]+1.97,origin[2]+24.2]);
+      // Follow the existing corner of Threshold road, outside the portico.
+      // Keep the prior lane/sill coordinates and boarding arrival unchanged.
+      // The 1.97 guide is at most .04 above the flat road top here.
+      points.push([origin[0]+(i===0?-14.65:-14.50),origin[1]+1.97,origin[2]+26]);
+      points.push([origin[0]+(i===0?-18.6:-17.8),origin[1]+1.97,origin[2]+(i===0?27.2:26.2)]);
       return {candidateIndex,path:points.reverse()};
     });
   }

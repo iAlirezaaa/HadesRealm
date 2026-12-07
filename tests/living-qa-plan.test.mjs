@@ -80,14 +80,15 @@ test('shore evidence independently centres current visible egress actors, never 
 test('near road evidence samples actual timed road and sill interiors before the target UTC slot',()=>{
   const slot=Date.UTC(2026,11,8,20,15)/180000;
   const jobs=[0,4].map((candidateIndex,i)=>{
-    const path=[[i*.64,1.97,24.2],[i*.64,1.97,20.4],[i*.64,1.97,19.63],[i*.64,2.145,19.55],[i*.64,2.145,18.3],[i*.64,2,8],[i*.64,.07,3.22]];
+    const path=[[i*.64-4,1.97,27.2],[i*.64-1,1.97,26],[i*.64,1.97,24.2],[i*.64,1.97,20.4],[i*.64,1.97,19.63],[i*.64,2.145,19.55],[i*.64,2.145,18.3],[i*.64,2,8],[i*.64,.07,3.22]];
     const lengths=path.slice(1).map((p,k)=>Math.hypot(...p.map((v,j)=>v-path[k][j])));
     const length=lengths.reduce((a,b)=>a+b,0),speed=1.6,ramp=.25,end=i*3;
     return {candidateIndex,path,lengths,length,speed,ramp,end,start:end-length/speed-ramp};
   });
   const plan={slot,jobs}, frames=nearRoadEvidence({slot,nearApproach:jobs});
-  assert.equal(frames.length,4);
-  assert.equal(new Set(frames.map(f=>f.id)).size,4);
+  assert.equal(frames.length,6);
+  assert.equal(new Set(frames.map(f=>f.id)).size,6);
+  assert.ok(frames.some(f=>f.id==='near-queue-road-0')&&frames.some(f=>f.id==='near-queue-road-4'));
   assert.ok(frames.every(f=>f.stamp<slot*180000),'both fixtures cross road and sill before slot');
   for(const f of frames){
     const sample=ferryNearApproachSample(f.stamp,plan).find(p=>p.candidateIndex===f.candidateIndex);
