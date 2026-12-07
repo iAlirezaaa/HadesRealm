@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { REGIONS } from '../src/world-layout.js';
 // Inspect the real authored primitive dimensions, before batching. These are
 // source-geometry checks, not renderer or triangle collision tests.
 
@@ -298,6 +299,29 @@ test('Near ferry approach descends the authored stairs from separate holding pos
   const radius=.25;
   const overlaps=(p,b)=>Math.hypot(Math.max(0,Math.abs(p[0]-b.x)-b.w/2),
     Math.max(0,Math.abs(p[2]-b.z)-b.d/2))<radius-1e-8;
+  // The approach now starts on the Threshold road, outside the Acheron
+  // box-only fixture. Include the actual generated road triangles in local
+  // coordinates, while retaining all dock checks and the same .175 bound.
+  const gs=source.indexOf('  function thresholdRoadVertices(');
+  const ge=source.indexOf('  // Solid mainland roads',gs);
+  assert.ok(gs>=0&&ge>gs,'actual Threshold road generator');
+  const dock=REGIONS.acheron,origin=[dock.x,dock.y,dock.z];
+  const vertices=new Function(source.slice(gs,ge)+'return thresholdRoadVertices;')()(REGIONS.threshold,dock);
+  const triangles=[];
+  for(let j=0;j<vertices.length;j+=9){
+    const [a,b,c]=[0,3,6].map(k=>vertices.slice(j+k,j+k+3).map((v,i)=>v-origin[i]));
+    const dx=b[0]-a[0],dz=b[2]-a[2],ex=c[0]-a[0],ez=c[2]-a[2],den=dx*ez-dz*ex;
+    if(Math.abs(den)>1e-9)triangles.push({a,b,c,dx,dz,ex,ez,den});
+  }
+  assert.ok(triangles.length>0,'nonvertical road faces');
+  function roadHeight(x,z){
+    let top=-Infinity;
+    for(const {a,b,c,dx,dz,ex,ez,den} of triangles){
+      const u=((x-a[0])*ez-(z-a[2])*ex)/den,v=(dx*(z-a[2])-dz*(x-a[0]))/den;
+      if(u>=-1e-8&&v>=-1e-8&&u+v<=1+1e-8)top=Math.max(top,a[1]+u*(b[1]-a[1])+v*(c[1]-a[1]));
+    }
+    return top;
+  }
   for(const route of routes){
     assert.deepEqual(route.path.at(-1),landing);
     for(let i=1;i<route.path.length;i++){
@@ -307,8 +331,13 @@ test('Near ferry approach descends the authored stairs from separate holding pos
       for(let j=0;j<=n;j++){
         const p=a.map((v,k)=>v+(b[k]-v)*j/n);
         const support=surfaces.filter(q=>overlaps(p,q));
-        assert.ok(support.length>0,'footprint has actual support '+p);
-        const upper=Math.max(...support.map(q=>q.y+q.h/2));
+        let roadTop=roadHeight(p[0],p[2]);
+        for(let k=0;k<32;k++){
+          const angle=k*Math.PI/16;
+          roadTop=Math.max(roadTop,roadHeight(p[0]+radius*Math.cos(angle),p[2]+radius*Math.sin(angle)));
+        }
+        assert.ok(support.length>0||Number.isFinite(roadTop),'footprint has actual support '+p);
+        const upper=Math.max(roadTop,...support.map(q=>q.y+q.h/2));
         assert.ok(p[1]>=upper-1e-8,'guide clears actual treads '+p+' '+upper);
         assert.ok(p[1]-upper<=.17500001,'no rise more than one tread ahead '+p);
         for(const post of piles.filter(q=>close(q.rt,.17)&&q.z>0)){
@@ -319,7 +348,10 @@ test('Near ferry approach descends the authored stairs from separate holding pos
   }
   const starts=routes.map(r=>r.path[0]);
   assert.ok(Math.hypot(starts[0][0]-starts[1][0],starts[0][2]-starts[1][2])>2*radius);
-  assert.ok(starts.every(p=>close(p[1],2.145)&&close(p[2],18.3)));
+  assert.ok(starts.every(p=>p[2]>23.8&&Number.isFinite(roadHeight(p[0],p[2]))),'starts on actual road outside the portico');
+  const holdings=routes.map((r,i)=>r.path.find(p=>close(p[0],i===0?-14.6:-11.4)&&close(p[1],2.145)&&close(p[2],18.3)));
+  assert.ok(holdings.every(Boolean),'preserve both original high landing positions');
+  assert.ok(Math.hypot(holdings[0][0]-holdings[1][0],holdings[0][2]-holdings[1][2])>2*radius);
   // The same function must preserve the exact absolute landing when the
   // region is translated; the gangway begins at this same world coordinate.
   const offset=[-88,-1.2,67+Math.sin(-88*.018)*12];
