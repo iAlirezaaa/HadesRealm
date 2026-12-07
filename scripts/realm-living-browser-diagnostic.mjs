@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
+import { waitForCameraRender } from './living-render-barrier.mjs';
 import { ferryPose } from '../src/living-clock.js';
 import { riverCenterZ } from '../src/world-layout.js';
 import { repeatedFerrySamples, ferryPan, FERRY_GRIP_EVIDENCE, FERRY_PASSENGER_EVIDENCE, farPassengerMidpoints, farShoreEvidenceTargets, nearRoadEvidence, alternateShoreDrag } from './living-qa-plan.mjs';
@@ -178,14 +179,12 @@ try{
         await page.evaluate(()=>window.__scene.focus('acheron'));await settled();
         const data=await setStamp(stamp);
         if(state)assert.equal(data.living.ferry,state,'fixed grip evidence phase: '+id);
-        await page.evaluate(limit=>{
-          for(let i=0;i<16&&window.__scene.getInfo().cameraDistance>limit;i++)window.__scene.zoom(1);
-        },maxDistance-1);
+        await page.evaluate(waitForCameraRender,{zoomLimit:maxDistance-1});
         await settled();
         const camera=await page.evaluate(()=>window.__camera);
         const position=data.living.ferryTransform.position;
         const pan=ferryPan(camera,position);
-        await page.evaluate(([dx,dz])=>window.__scene.pan(dx,dz),pan);await settled();
+        await page.evaluate(waitForCameraRender,{pan});await settled();
         const before=sample.bank?await passengerInfo():null;
         const close=await capture(id);
         const framed=await page.evaluate(()=>window.__camera);
@@ -230,7 +229,7 @@ try{
           for(const target of farShoreEvidenceTargets(passengers)){
             const shoreId=id+'-shore-'+target.candidateIndex;
             const currentCamera=await page.evaluate(()=>window.__camera);
-            await page.evaluate(([dx,dz])=>window.__scene.pan(dx,dz),ferryPan(currentCamera,target.position));
+            await page.evaluate(waitForCameraRender,{pan:ferryPan(currentCamera,target.position)});
             await settled();
             const shore=await capture(shoreId);
             const shoreCamera=await page.evaluate(()=>window.__camera);
@@ -261,10 +260,10 @@ try{
         assert.ok(Math.hypot(...actor.contact.map((v,i)=>v-sample.position[i]))<.002,'actual road/sill contact: '+sample.id);
         assert.ok(actor.expectedContact&&Math.hypot(...actor.contact.map((v,i)=>v-actor.expectedContact[i]))<1e-7);
         assert.equal(before.reserve.length,1);assert.equal(before.reserve[0].index,8);assert.ok(before.reserve[0].visible);
-        await page.evaluate(()=>{for(let i=0;i<16&&window.__scene.getInfo().cameraDistance>16;i++)window.__scene.zoom(1);});
+        await page.evaluate(waitForCameraRender,{zoomLimit:16});
         await settled();
         const camera=await page.evaluate(()=>window.__camera);
-        await page.evaluate(([dx,dz])=>window.__scene.pan(dx,dz),ferryPan(camera,actor.contact));await settled();
+        await page.evaluate(waitForCameraRender,{pan:ferryPan(camera,actor.contact)});await settled();
         const close=await capture(sample.id);
         const framed=await page.evaluate(()=>window.__camera);
         assert.ok(framed.distance>=12&&framed.distance<=17,'bounded near-road camera');
