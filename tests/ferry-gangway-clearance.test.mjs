@@ -571,3 +571,60 @@ test('Composed contacts fail closed on missing transfer data or ambiguous role s
   const active=base+(transfer.boarding[0].start+.01)*1000;
   assert.deepEqual(ferryPassengerSamples(active,transfer,berths,ferryNearApproachSample(active,plan),null,[]),[]);
 });
+
+test('Ferry endpoint appearance stays stationary and fades before the UTC identity is recycled',()=>{
+  const {routes,shore,road}=actualFarEgressData(),near=actualNearApproachData().shore;
+  const base=Date.UTC(2026,11,8,20,15),berths=passengerPlan();
+  const get=stamp=>{
+    const transfer=ferryTransferTimeline(stamp,routes);
+    const a=ferryNearApproachTimeline(stamp,transfer,routes,near);
+    const e=ferryFarEgressTimeline(stamp,transfer,routes,shore,road);
+    const next=stamp+180000,na=ferryNearApproachTimeline(next,ferryTransferTimeline(next,routes),routes,near);
+    return ferryPassengerSamples(stamp,transfer,berths,
+      [...ferryNearApproachSample(stamp,a),...ferryNearApproachSample(stamp,na)],
+      ferryTransferSample(stamp,transfer,routes),ferryFarEgressSample(stamp,e));
+  };
+  for(const day of [-1,0,5]){
+    const stamp=base+day*86400000,transfer=ferryTransferTimeline(stamp,routes);
+    const a=ferryNearApproachTimeline(stamp,transfer,routes,near);
+    const e=ferryFarEgressTimeline(stamp,transfer,routes,shore,road);
+    for(const j of a.jobs){
+      const id=a.slot+':'+j.candidateIndex;
+      const sample=t=>get(stamp+t*1000).find(p=>p.id===id);
+      const hidden=sample(j.start-2.001);
+      assert.ok(!hidden||hidden.gain===0);
+      const half=sample(j.start-1),full=sample(j.start);
+      assert.ok(half&&Math.abs(half.gain-.5)<.000001&&half.phase==='waiting');
+      assert.deepEqual(half.position,j.path[0]);
+      assert.ok(full&&full.gain>.999999);
+      assert.ok(Math.hypot(...sub(full.position,j.path[0]))<.000001);
+      assert.equal(sample(j.start+.1).gain,1);
+    }
+    for(const j of e.jobs){
+      const id=e.slot+':'+j.candidateIndex;
+      const sample=t=>get(stamp+t*1000).find(p=>p.id===id);
+      assert.equal(sample(j.end-.1).gain,1);
+      const half=sample(j.end+1),gone=sample(j.end+2.001);
+      assert.ok(half&&Math.abs(half.gain-.5)<.000001&&half.phase==='arrived');
+      assert.deepEqual(half.position,j.path.at(-1));
+      assert.equal(gone.gain,0);
+      assert.deepEqual(gone.position,j.path.at(-1));
+      assert.equal(sample(179.999).gain,0);
+      assert.equal(sample(180),undefined);
+    }
+    for(const phase of ['boarding','disembarking'])for(const j of transfer[phase]){
+      const p=get(stamp+(j.start+j.end)*500).find(p=>p.candidateIndex===j.candidateIndex&&p.slot===transfer.slot);
+      assert.equal(p.gain,1,'never fade on a moving bridge');
+    }
+    assert.ok(get(stamp+(ferryPose(stamp).depart+1)*1000).every(p=>p.gain===1));
+  }
+});
+test('Composed contacts reject invalid endpoint visibility instead of exposing a partial travelling pair',()=>{
+  const {routes,shore}=actualNearApproachData(),base=Date.UTC(2026,11,8,20,15);
+  const transfer=ferryTransferTimeline(base,routes),plan=ferryNearApproachTimeline(base,transfer,routes,shore);
+  const samples=ferryNearApproachSample(base,plan);
+  for(const gain of [undefined,NaN,Infinity,-.01,1.01]){
+    assert.deepEqual(ferryPassengerSamples(base,transfer,passengerPlan(),
+      [{...samples[0],gain},samples[1]],null,[]),[]);
+  }
+});

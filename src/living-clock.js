@@ -2,6 +2,8 @@
 // UTC epoch time makes the world state reproducible across clients; no timers,
 // network, timezone, storage or per-refresh random seed are required.
 const SLOT = 180;
+// Fade only at supported stationary endpoints, never on a moving gangway.
+const FERRY_ENDPOINT_FADE = 2;
 const TAU = Math.PI * 2;
 const clamp = (x, a=0, b=1) => Math.max(a, Math.min(b, x));
 const ease = x => { x=clamp(x); return x*x*(3-2*x); };
@@ -214,7 +216,7 @@ export function ferryFarEgressTimeline(ms,transfer,routes,shore,road) {
     const length=lengths.reduce((sum,n)=>sum+n,0),speed=j.speed,ramp=Math.min(.25,length/speed);
     const start=j.end,end=start+length/speed+ramp;
     if(!Number.isFinite(start)||!Number.isFinite(end)||speed!==1.6||start<pose.far+16||
-      start>pose.leave-2||end>=SLOT)return null;
+      start>pose.leave-2||end+FERRY_ENDPOINT_FADE>SLOT)return null;
     jobs.push(Object.freeze({candidateIndex:j.candidateIndex,start,end,length,speed,ramp,path:Object.freeze(path),lengths:Object.freeze(lengths)}));
   }
   if(jobs[0].candidateIndex===jobs[1].candidateIndex||jobs[0].start>=jobs[1].start)return null;
@@ -224,7 +226,7 @@ export function ferryFarEgressSample(ms,plan) {
   const {slot,local:t}=windowAt(ms,SLOT);
   if(plan?.slot!==slot||!Array.isArray(plan.jobs))return [];
   return plan.jobs.filter(j=>t>=j.start).map(j=>{
-    if(t>=j.end)return {candidateIndex:j.candidateIndex,position:j.path.at(-1).slice(),distance:j.length,arrived:true};
+    if(t>=j.end)return {candidateIndex:j.candidateIndex,position:j.path.at(-1).slice(),distance:j.length,arrived:true,gain:1-ease((t-j.end)/FERRY_ENDPOINT_FADE)};
     const u=clamp(t-j.start,0,j.end-j.start),left=j.end-j.start-u;
     const distance=clamp(u<j.ramp?j.speed*u*u/(2*j.ramp):
       left<j.ramp?j.length-j.speed*left*left/(2*j.ramp):
@@ -233,7 +235,7 @@ export function ferryFarEgressSample(ms,plan) {
     for(let i=0;i<j.lengths.length;i++){
       if(remaining<=j.lengths[i]||i===j.lengths.length-1){
         const p=j.path[i],q=j.path[i+1],f=clamp(remaining/j.lengths[i]);
-        return {candidateIndex:j.candidateIndex,position:p.map((v,k)=>v+(q[k]-v)*f),distance,arrived:false};
+        return {candidateIndex:j.candidateIndex,position:p.map((v,k)=>v+(q[k]-v)*f),distance,arrived:false,gain:1};
       }
       remaining-=j.lengths[i];
     }
@@ -264,7 +266,7 @@ export function ferryNearApproachTimeline(ms,transfer,routes,shore) {
     if(lengths.some(n=>!Number.isFinite(n)||n<=0))return null;
     const length=lengths.reduce((sum,n)=>sum+n,0),speed=j.speed,ramp=Math.min(.25,length/speed);
     const end=j.start,start=end-length/speed-ramp;
-    if(!Number.isFinite(start)||start<=-SLOT)return null;
+    if(!Number.isFinite(start)||start-FERRY_ENDPOINT_FADE<=-SLOT)return null;
     jobs.push(Object.freeze({candidateIndex:j.candidateIndex,start,end,length,speed,ramp,path:Object.freeze(path),lengths:Object.freeze(lengths)}));
   }
   if(jobs[0].candidateIndex===jobs[1].candidateIndex||jobs[0].end>=jobs[1].end)return null;
@@ -274,10 +276,10 @@ export function ferryNearApproachSample(ms,plan) {
   const {slot,local}=windowAt(ms,SLOT);
   if(!Array.isArray(plan?.jobs)||(slot!==plan.slot&&slot!==plan.slot-1))return [];
   const t=(slot-plan.slot)*SLOT+local;
-  if(t<Math.min(...plan.jobs.map(j=>j.start)))return [];
+  if(t<Math.min(...plan.jobs.map(j=>j.start-FERRY_ENDPOINT_FADE)))return [];
   return plan.jobs.filter(j=>t<=j.end).map(j=>{
-    if(t<=j.start)return {slot:plan.slot,candidateIndex:j.candidateIndex,position:j.path[0].slice(),distance:0,waiting:true};
-    if(t>=j.end)return {slot:plan.slot,candidateIndex:j.candidateIndex,position:j.path.at(-1).slice(),distance:j.length,waiting:false};
+    if(t<=j.start)return {slot:plan.slot,candidateIndex:j.candidateIndex,position:j.path[0].slice(),distance:0,waiting:true,gain:ease((t-j.start+FERRY_ENDPOINT_FADE)/FERRY_ENDPOINT_FADE)};
+    if(t>=j.end)return {slot:plan.slot,candidateIndex:j.candidateIndex,position:j.path.at(-1).slice(),distance:j.length,waiting:false,gain:1};
     const u=t-j.start,left=j.end-t;
     const distance=clamp(u<j.ramp?j.speed*u*u/(2*j.ramp):
       left<j.ramp?j.length-j.speed*left*left/(2*j.ramp):
@@ -286,7 +288,7 @@ export function ferryNearApproachSample(ms,plan) {
     for(let i=0;i<j.lengths.length;i++){
       if(remaining<=j.lengths[i]||i===j.lengths.length-1){
         const p=j.path[i],q=j.path[i+1],f=clamp(remaining/j.lengths[i]);
-        return {slot:plan.slot,candidateIndex:j.candidateIndex,position:p.map((v,k)=>v+(q[k]-v)*f),distance,waiting:false};
+        return {slot:plan.slot,candidateIndex:j.candidateIndex,position:p.map((v,k)=>v+(q[k]-v)*f),distance,waiting:false,gain:1};
       }
       remaining-=j.lengths[i];
     }
@@ -307,9 +309,9 @@ export function ferryPassengerSamples(ms,transfer,passengerPlan,approaches,cross
   if(roles.length!==2||new Set(roles).size!==2||roles.some(id=>!Number.isInteger(id)||transfer.reserve.includes(id)))return [];
   const validPoint=p=>Array.isArray(p)&&p.length===3&&[0,1,2].every(i=>Number.isFinite(p[i]));
   const results=[];
-  function record(trip,id,phase,frame,position) {
-    if(!validPoint(position))return false;
-    results.push({id:`${trip}:${id}`,slot:trip,candidateIndex:id,phase,frame,position:position.slice()});
+  function record(trip,id,phase,frame,position,gain) {
+    if(!validPoint(position)||!Number.isFinite(gain)||gain<0||gain>1)return false;
+    results.push({id:`${trip}:${id}`,slot:trip,candidateIndex:id,phase,frame,position:position.slice(),gain});
     return true;
   }
   function unique(list,predicate) {
@@ -322,10 +324,10 @@ export function ferryPassengerSamples(ms,transfer,passengerPlan,approaches,cross
     const berth=unique(passengerPlan.berths,j=>j?.candidateIndex===id);
     if(!b||!d||!berth||![b.start,b.end,d.start,d.end].every(Number.isFinite)||
       !(b.start<b.end&&b.end<d.start&&d.start<d.end))return [];
-    let phase,frame='world',position;
+    let phase,frame='world',position,gain=1;
     if(t<b.start){
       const a=unique(approaches,p=>p?.slot===slot&&p.candidateIndex===id);
-      phase=a?.waiting?'waiting':'approach';position=a?.position;
+      phase=a?.waiting?'waiting':'approach';position=a?.position;gain=a?.gain;
     }else if(t<b.end){
       if(crossing?.phase!=='boarding'||crossing.candidateIndex!==id)return [];
       phase='boarding';position=crossing.position;
@@ -336,9 +338,9 @@ export function ferryPassengerSamples(ms,transfer,passengerPlan,approaches,cross
       phase='disembarking';position=crossing.position;
     }else{
       const e=unique(egress,p=>p?.candidateIndex===id);
-      phase=e?.arrived?'arrived':'egress';position=e?.position;
+      phase=e?.arrived?'arrived':'egress';position=e?.position;gain=e?.gain;
     }
-    if(!record(slot,id,phase,frame,position))return [];
+    if(!record(slot,id,phase,frame,position,gain))return [];
   }
   // The following trip can already be approaching while this one exits.
   // Never alias the following pair with the two actors from this trip.
@@ -347,7 +349,7 @@ export function ferryPassengerSamples(ms,transfer,passengerPlan,approaches,cross
     if(upcoming.length!==roles.length)return [];
     for(const id of roles){
       const a=unique(upcoming,p=>p.candidateIndex===id);
-      if(!a||!record(slot+1,id,a.waiting?'waiting':'approach','world',a.position))return [];
+      if(!a||!record(slot+1,id,a.waiting?'waiting':'approach','world',a.position,a.gain))return [];
     }
   }
   return results;
