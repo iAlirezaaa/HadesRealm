@@ -963,16 +963,38 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   }
   const ferryPassengerActors=createFerryPassengerActors();
   function ferryPassengerYaw(position,path) {
-    // Nearest actual 3D route segment; corner smoothing remains a QA item.
-    let best=Infinity,yaw=0;
+    // Fixed arc window, independent of frame history and UTC seeks.
+    let best=Infinity,arc=0,total=0,fallback=0,horizontalBest=Infinity;
     for(let i=1;i<(path?.length||0);i++){
       const a=path[i-1],b=path[i],dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2];
-      if(Math.hypot(dx,dz)<1e-8)continue;
-      const u=Math.max(0,Math.min(1,((position[0]-a[0])*dx+(position[1]-a[1])*dy+(position[2]-a[2])*dz)/(dx*dx+dy*dy+dz*dz)));
+      const length=Math.hypot(dx,dy,dz);
+      if(length<1e-8)continue;
+      const u=Math.max(0,Math.min(1,((position[0]-a[0])*dx+(position[1]-a[1])*dy+(position[2]-a[2])*dz)/(length*length)));
       const d=Math.hypot(position[0]-a[0]-u*dx,position[1]-a[1]-u*dy,position[2]-a[2]-u*dz);
-      if(d<best){best=d;yaw=Math.atan2(dx,dz);}
+      if(d<best){best=d;arc=total+u*length;}
+      if(Math.hypot(dx,dz)>=1e-8&&d<horizontalBest){horizontalBest=d;fallback=Math.atan2(dx,dz);}
+      total+=length;
     }
-    return yaw;
+    if(!Number.isFinite(horizontalBest))return 0;
+    // Sample the existing 3D polyline; do not round or move the contact.
+    const pointAt=distance=>{
+      let travelled=0;
+      for(let i=1;i<path.length;i++){
+        const a=path[i-1],b=path[i],dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2];
+        const length=Math.hypot(dx,dy,dz);
+        if(length<1e-8)continue;
+        if(distance<=travelled+length){
+          const u=Math.max(0,Math.min(1,(distance-travelled)/length));
+          return [a[0]+dx*u,a[2]+dz*u];
+        }
+        travelled+=length;
+      }
+      return [path.at(-1)[0],path.at(-1)[2]];
+    };
+    const radius=.5;
+    const before=pointAt(Math.max(0,arc-radius)),after=pointAt(Math.min(total,arc+radius));
+    const dx=after[0]-before[0],dz=after[1]-before[1];
+    return Math.hypot(dx,dz)>=1e-8?Math.atan2(dx,dz):fallback;
   }
   function updateFerryPassengers() {
     const samples=boat.userData.ferryPassengerSamples||[];
