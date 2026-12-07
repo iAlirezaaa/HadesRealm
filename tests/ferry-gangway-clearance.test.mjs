@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ferryPose, ferryTransferTimeline, ferryTransferProgress, ferryTransferSample, ferryFarEgressTimeline, ferryFarEgressSample, ferryNearApproachTimeline, ferryNearApproachSample, ferryPassengerSamples } from '../src/living-clock.js';
-import { RIVER, riverCenterZ, REGIONS, PROCESSION_ROUTES } from '../src/world-layout.js';
+import { RIVER, riverCenterZ, REGIONS, PROCESSION_ROUTES, CROWD_DISTRICTS } from '../src/world-layout.js';
+import { createPopulationPlan, sampleProcession, soulPoseAt } from '../src/population-plan.js';
 const source=readFileSync(new URL('../src/underworld-scene.js',import.meta.url),'utf8');
 
 const add=(a,b)=>a.map((v,i)=>v+b[i]),sub=(a,b)=>a.map((v,i)=>v-b[i]),mul=(a,k)=>a.map(v=>v*k);
@@ -741,5 +742,34 @@ test('Queue-facing staging preserves prior road and sill UTC contacts',()=>{
     const p=ferryNearApproachSample(Date.parse('2026-12-08T'+time+'Z'),plan).find(s=>s.candidateIndex===id);
     assert.ok(p&&!p.waiting&&p.gain===1);
     assert.ok(Math.hypot(...sub(p.position,position))<.002,'prior capture contact retained '+time);
+  }
+});
+
+// Keep the ambient procession outside the ferry's supported boarding pocket.
+// The atlas/corridor endpoint remains available for the future identity handoff.
+test('Waiting-shore crowd leaves a clear ferry staging pocket without losing population identities',()=>{
+  const {shore}=actualNearApproachData();
+  const routes=PROCESSION_ROUTES, crowd=createPopulationPlan({districts:CROWD_DISTRICTS,routes});
+  const original=createPopulationPlan({districts:CROWD_DISTRICTS,routes:routes.map(r=>{
+    const {terminalClearance,...rest}=r;return rest;
+  })});
+  const key='waiting-shore',route=crowd.routes.find(r=>r.id===key),authored=routes.find(r=>r.id===key);
+  assert.equal(crowd.total,4800);assert.deepEqual(crowd.distribution,original.distribution);
+  assert.deepEqual(crowd.records.map(r=>r.id),original.records.map(r=>r.id));
+  assert.deepEqual(crowd.records.filter(r=>r.zoneId!==key),original.records.filter(r=>r.zoneId!==key));
+  assert.equal(crowd.records.filter(r=>r.zoneId===key).length,330);
+  assert.ok(Math.abs(route.length-(original.routes.find(r=>r.id===key).length-5))<1e-8);
+  assert.deepEqual(authored.points.at(-1),[-105,.7,85]);
+  // Conservative horizontal envelope: ferry robe radius .25 plus a crowd
+  // robe up to .31 * 1.83/1.7 * 1.10, with extra tolerance for sampling.
+  const clearance=.65;
+  const dist=(p,a,b)=>{const dx=b[0]-a[0],dz=b[2]-a[2],u=Math.max(0,Math.min(1,((p.x-a[0])*dx+(p.z-a[2])*dz)/(dx*dx+dz*dz)));return Math.hypot(p.x-a[0]-u*dx,p.z-a[2]-u*dz);};
+  for(let i=0;i<=Math.ceil(route.length/.05);i++)for(const lateral of [-route.width*.5,0,route.width*.5]){
+    const p=sampleProcession(route,route.length*i/Math.ceil(route.length/.05),lateral);
+    for(const {path} of shore)assert.ok(dist(p,path[0],path[1])>clearance,'ambient lane overlaps reserved boarding pocket');
+  }
+  for(const record of crowd.records.filter(r=>r.zoneId===key))for(const t of [0,13,60,145,86400,1790000000]){
+    const p=soulPoseAt(record,t);
+    for(const {path} of shore)assert.ok(dist(p,path[0],path[1])>clearance,'crowd record enters staging pocket '+record.id);
   }
 });

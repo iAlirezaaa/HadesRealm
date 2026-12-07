@@ -136,7 +136,20 @@ export function soulPoseAt(record, time, out = {}) {
 
 export function createPopulationPlan({ districts = [], routes = [], total = POPULATION_SIZE, seed = 3173 } = {}) {
   if (!Number.isInteger(total) || total < 0 || total > 20000) throw new RangeError('Population total must be an integer from 0 to 20000.');
-  const preparedRoutes = routes.map(preparePopulationRoute);
+  // The authored corridor can include a reserved boarding pocket at its end.
+  // Only the ambient crowd turns earlier; atlas geometry and ferry paths
+  // retain the original endpoint and all population IDs/counts are preserved.
+  const preparedRoutes = routes.map(route => {
+    if (route.terminalClearance === undefined) return preparePopulationRoute(route);
+    const full = preparePopulationRoute(route);
+    const clearance = finite(route.terminalClearance, 'Route terminal clearance');
+    const a = full.points.at(-2), b = full.points.at(-1);
+    const length = full.length - full.cumulative.at(-2);
+    if (clearance < 0 || clearance >= length - 0.001) throw new RangeError('Terminal clearance must leave a supported final segment.');
+    if (clearance === 0) return full;
+    const end = b.map((v, i) => v + (a[i] - v) * clearance / length);
+    return preparePopulationRoute({ ...route, points: [...full.points.slice(0, -1), end] });
+  });
   const definitions = [...districts, ...preparedRoutes];
   if (new Set(definitions.map((entry) => entry.id)).size !== definitions.length) throw new Error('Population district and route ids must be unique.');
   if (total && !definitions.length) throw new Error('Population needs at least one supported district or route.');
