@@ -745,3 +745,14 @@ head قبلی `5f7fcf90ef52c163765f05fbdf9b193984c447ae`: [native/build](https:/
 - **۷ دسامبر — LIVE-01-FERRY-HANDOFF-EVIDENCE:** ۷ زمان دقیق هندآف + ۲ میانهٔ انتقال واقعی به diagnostic افزوده شد؛ وضعیت مدل/صف از صحنهٔ واقعی خوانده می‌شود. اجرای جدید، بازبینی تصویر و برخورد و مسیر پیوستهٔ صف هنوز باز؛ بدون انتشار.
 
 - **۷ دسامبر — LIVE-01-FERRY-SHORE-EVIDENCE / P0:** ۱۸ تصویر دقیق head eebdc83 بازبینی شد؛ نمای عمودی مسافران روی پلکان را قطع می‌کند. ثبت نماهای مستقل خروج به diagnostic اضافه شد؛ CI و بازبینی تصویر تازه، صف پیوسته و نرم‌سازی چرخش باز؛ بدون انتشار.
+
+
+### LIVE-01-FERRY-SVG-SHORE-OCCLUSION / P0 — ۷ دسامبر ۲۰۲۶ UTC
+
+**وضعیت:** اصلاح محدود نامزد؛ بازبینی تصویری و CI head جدید باز. **وابستگی:** LIVE-01-FERRY-SHORE-EVIDENCE، LIVE-01-FERRY-ACTOR-BIND، QA-01.
+
+head قبلی `c12d76ba0733fbad0e72c45926a6d6b119eee0e6`: [native/build](https://github.com/iAlirezaaa/HadesRealm/actions/runs/47763095744) log 508/508، صفر شکست و build موفق؛ [دو renderer/evidence](https://github.com/iAlirezaaa/HadesRealm/actions/runs/47763095821) و [diagnostic](https://github.com/iAlirezaaa/HadesRealm/actions/runs/47763095739) موفق. هر دو ZIP 16034038971 و 16035042389 با SHA-256 ثبت‌شده تطبیق دارند؛ ۷ نمای مستقل خروج از هر renderer واقعاً مشاهده شد. در WebGL روح روی پله و سکوی بالایی دیده می‌شود ولی در هفت قاب SVG، حتی قاب متمرکز روی سکو، روح هدف قابل تشخیص نیست. بنابراین assertion موقعیت native و سبز بودن diagnostic اثبات نمایش SVG نیست. زمان ثبت‌شدهٔ هفت قاب SVG 167–241ms و 11151–12111 path، WebGL 9–15ms؛ نه FPS دستگاه. بازگشت تب مصنوعی است.
+
+اصلاح محدود: مسیر occlusion تمام‌مدل SVG با برخورد هر probe پشتی به سطح زمین کل روح را می‌پوشاند؛ برای فاز egress/arrived از مسیر موجود per-mesh استفاده می‌شود و حالت محافظه‌کارانه برای قایق، پل و صف باقی می‌ماند. این یک علت محتمل مستند از کد است، نه اثبات علت قطعی هر قاب. دو آزمون native موجود بدون حذف assertion با کنترل فاز و reset pool تقویت شدند. بدنهٔ واقعی updateFerryPassengers با جایگزین سادهٔ Vector3/مدل در V8 در ۱۴ ترکیب فاز/slot و یک reset موفق شد؛ Three.js و مرورگر محلی اجرا نشده‌اند (git ls-remote: DNS ناموفق). هیچ تغییر در هندسه، زمان‌بندی، نور، workflow، artifact یا صوت/Gemini نیست. main cd01883f و gitlink عمومی 9acf9148 مستقیم خوانده شدند؛ PR #28 draft است.
+
+**معیار پذیرش:** CI exact-head، مشاهدهٔ روح روی پله و سکوی فارغ از UI در هر دو renderer در ۱۴ تصویر جدید، حفظ پنهان‌شدن واقعی پشت مانع و عدم نقاشی روی دیواره/نرده، حفظ تماس و ظرفیت، pause/reduced-motion و اندازه‌گیری کارایی. تا این بازبینی انتشار ممنوع؛ مسیر صف و نرم‌سازی جهت هنوز بازند.

@@ -996,6 +996,12 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
       }
       actor.userData.ferryTripId=p?.id||null;
       actor.userData.ferryPhase=p?.phase||null;
+      // The SVG whole-root test rejects a model if any far-side bounds probe
+      // hits a surface. On the stairs and quay that can be the supporting
+      // floor itself, hiding the entire otherwise exposed shade. Use the
+      // existing per-mesh occlusion path only for shore egress/arrival; retain
+      // conservative whole-root occlusion on the boat and moving gangways.
+      actor.userData.motionRadius=p?.phase==='egress'||p?.phase==='arrived'?0:.75;
       if(!p||gain<=0)continue;
       const point=new THREE.Vector3(...p.position);
       let yaw=0;

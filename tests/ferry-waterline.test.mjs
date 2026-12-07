@@ -402,6 +402,9 @@ for(const webgl of [true,false])test('Real ferry shade models consume UTC contac
         assert.ok(entry&&!assigned.has(entry.actor));
         assigned.add(entry.actor);
         assert.equal(entry.actor.userData.ferryTripId,p.id);
+        assert.equal(entry.actor.userData.motionRadius,
+          ['egress','arrived'].includes(p.phase)?0:.75,
+          'shore actors use mesh occlusion, not floor-sensitive whole-root probes');
         if(identities.has(p.id))assert.equal(identities.get(p.id),entry.actor);
         identities.set(p.id,entry.actor);
         phases.add(p.phase);
@@ -421,7 +424,10 @@ for(const webgl of [true,false])test('Real ferry shade models consume UTC contac
         assert.ok(Number.isFinite(body.rotation.y));
       }
       for(const {actor,parts} of ferryPassengerActors.values()){
-        if(!assigned.has(actor))assert.ok(parts.every(({part})=>!part.visible),'unassigned actor is hidden');
+        if(!assigned.has(actor)){
+          assert.ok(parts.every(({part})=>!part.visible),'unassigned actor is hidden');
+          assert.equal(actor.userData.motionRadius,.75,'idle pool resets occlusion policy');
+        }
       }
       if(samples.length===4)overlap=true;
     }
