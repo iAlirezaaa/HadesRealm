@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { repeatedFerrySamples, ferryPan, FERRY_GRIP_EVIDENCE, FERRY_PASSENGER_EVIDENCE, farPassengerMidpoints } from '../scripts/living-qa-plan.mjs';
+import { repeatedFerrySamples, ferryPan, FERRY_GRIP_EVIDENCE, FERRY_PASSENGER_EVIDENCE, farPassengerMidpoints, farShoreEvidenceTargets } from '../scripts/living-qa-plan.mjs';
 import { ferryPose } from '../src/living-clock.js';
 
 test('sample plan crosses two UTC day boundaries then replays original timestamps',()=>{
@@ -60,4 +60,18 @@ test('far transfer midpoint capture uses the real job order, not a generic offse
   assert.ok(mid.every((p,i)=>p.stamp>slot*180000+jobs[i].start*1000&&p.stamp<slot*180000+jobs[i].end*1000));
   assert.throws(()=>farPassengerMidpoints({slot,disembarking:[jobs[0],{...jobs[1],start:80}]}));
   assert.throws(()=>farPassengerMidpoints({slot,disembarking:[jobs[0],{...jobs[1],candidateIndex:4}]}));
+});
+
+test('shore evidence independently centres current visible egress actors, never hidden or next-trip actors',()=>{
+  const actor=(candidateIndex,contact,extra={})=>({candidateIndex,contact,slot:10,gain:1,rootVisible:true,phase:'egress',...extra});
+  const a=actor(4,[-78.9,2.79,50.32]), b=actor(0,[-80.12,.63,50.4]);
+  const snapshot={slot:10,actors:[a,b,actor(0,[0,0,0],{slot:11}),actor(4,[0,0,0],{gain:0}),actor(8,[0,0,0],{phase:'waiting'})]};
+  const targets=farShoreEvidenceTargets(snapshot);
+  assert.deepEqual(targets,[{candidateIndex:0,position:b.contact},{candidateIndex:4,position:a.contact}]);
+  targets[0].position[0]=0;
+  assert.equal(b.contact[0],-80.12);
+  assert.deepEqual(farShoreEvidenceTargets({slot:10,actors:[actor(0,[0,0,0],{phase:'aboard'})]}),[]);
+  assert.throws(()=>farShoreEvidenceTargets({slot:10,actors:[a,a]}));
+  assert.throws(()=>farShoreEvidenceTargets({slot:10,actors:[actor(0,[NaN,0,0])]}));
+  assert.throws(()=>farShoreEvidenceTargets({slot:10,actors:[actor(0,[0,0,0],{rootVisible:false})]}));
 });

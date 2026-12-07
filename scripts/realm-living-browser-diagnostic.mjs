@@ -6,7 +6,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { ferryPose } from '../src/living-clock.js';
 import { riverCenterZ } from '../src/world-layout.js';
-import { repeatedFerrySamples, ferryPan, FERRY_GRIP_EVIDENCE, FERRY_PASSENGER_EVIDENCE, farPassengerMidpoints } from './living-qa-plan.mjs';
+import { repeatedFerrySamples, ferryPan, FERRY_GRIP_EVIDENCE, FERRY_PASSENGER_EVIDENCE, farPassengerMidpoints, farShoreEvidenceTargets } from './living-qa-plan.mjs';
 
 const base=Date.UTC(2026,11,3),url='http://127.0.0.1:4175/';
 const modes=[{id:'webgl-desktop',viewport:{width:1280,height:800},renderer:'webgl'},{id:'svg-mobile',viewport:{width:390,height:844},renderer:'svg'}];
@@ -134,6 +134,7 @@ try{
       // Five independent close views using only the existing public camera
       // controls. They supplement, not replace, the original full views.
       record.closeups=[];
+      record.shoreCloseups=[];
       const closePlan=[20,45,90,115,145].map(sec=>({sec,stamp:base+sec*1000,id:'ferry-close-'+sec,maxDistance:26}));
       for(const sample of FERRY_GRIP_EVIDENCE) closePlan.push({...sample,maxDistance:17});
       // Preserve all earlier diagnostic views. Add the exact handoff
@@ -196,6 +197,24 @@ try{
           assert.deepEqual(errors,[]);
         }
         record.closeups.push({sec,id,utc:close.living.utc,ferry:close.living.ferry,ferryTransform:close.living.ferryTransform,camera:framed,paths:close.paths,triangles:close.triangles,renderMilliseconds:close.renderMilliseconds,...(passengers?{passengers}: {})});
+        if(sample.bank==='far'){
+          for(const target of farShoreEvidenceTargets(passengers)){
+            const shoreId=id+'-shore-'+target.candidateIndex;
+            const currentCamera=await page.evaluate(()=>window.__camera);
+            await page.evaluate(([dx,dz])=>window.__scene.pan(dx,dz),ferryPan(currentCamera,target.position));
+            await settled();
+            const shore=await capture(shoreId);
+            const shoreCamera=await page.evaluate(()=>window.__camera);
+            assert.ok(shoreCamera.distance<=maxDistance&&shoreCamera.distance>=12,'bounded shore camera: '+shoreId);
+            assert.ok(Math.hypot(shoreCamera.target.x-target.position[0],shoreCamera.target.z-target.position[2])<.5,'camera targets actual shore actor: '+shoreId);
+            assert.deepEqual(await passengerInfo(),passengers,'shore framing must not advance held actors');
+            assert.deepEqual(shore.living.ferryTransform,data.living.ferryTransform,'shore framing retains ferry');
+            assert.equal(shore.living.utc,new Date(stamp).toISOString(),'shore framing retains exact UTC');
+            assert.deepEqual(errors,[]);
+            record.shoreCloseups.push({id:shoreId,source:id,candidateIndex:target.candidateIndex,position:target.position,
+              utc:shore.living.utc,camera:shoreCamera,paths:shore.paths,triangles:shore.triangles,renderMilliseconds:shore.renderMilliseconds});
+          }
+        }
       }
       await page.evaluate(()=>{delete document.hidden;window.__scene.destroy();});
       assert.deepEqual(errors,[]);record.passed=true;

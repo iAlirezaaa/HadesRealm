@@ -51,3 +51,19 @@ export function farPassengerMidpoints(snapshot) {
   return jobs.map(j=>({id:'passengers-far-cross-'+j.candidateIndex,
     stamp:Math.round(slot*180000+(j.start+j.end)*500),state:'far-dock',bank:'far',fraction:1,activeCandidate:j.candidateIndex}));
 }
+
+// A boat-centred portrait clips the far-bank stairs. Capture each visible
+// egress actor independently without replacing the original boat evidence.
+export function farShoreEvidenceTargets(snapshot) {
+  if(!Number.isInteger(snapshot?.slot)||!Array.isArray(snapshot.actors))
+    throw new TypeError('valid passenger snapshot required');
+  const targets=snapshot.actors.filter(a=>a.slot===snapshot.slot&&a.gain>0&&
+    (a.phase==='egress'||a.phase==='arrived'));
+  if(targets.some(a=>!Number.isInteger(a.candidateIndex)||!a.rootVisible||
+    !Array.isArray(a.contact)||a.contact.length!==3||!a.contact.every(Number.isFinite))||
+    new Set(targets.map(a=>a.candidateIndex)).size!==targets.length)
+    throw new TypeError('distinct visible shore contacts required');
+  return targets.sort((a,b)=>a.candidateIndex-b.candidateIndex).map(a=>({
+    candidateIndex:a.candidateIndex,position:a.contact.slice()
+  }));
+}
