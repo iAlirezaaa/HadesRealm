@@ -109,3 +109,46 @@ test('Southern approach meets the actual shore threshold through a clear portico
     assert.ok(clearance>=.1-1e-8,'walking deck clears the actual shaft footprint');
   }
 });
+
+
+// Both exact sill timestamps showed the road interrupted by a dark surface
+// in SVG, while WebGL showed its continuous pale top. This fixture isolates
+// the low foundation from the columns; it does not certify the full frame.
+test('Acheron SVG portico foundation is painted below the supported approach without changing its geometry',()=>{
+  const dock=REGIONS.acheron;
+  const start=source.indexOf("  addRegion('acheron', (s) => {");
+  const end=source.indexOf('  // Test the ferry',start);
+  assert.ok(start>=0&&end>start);
+  const build=new Function('addRegion','box','cylinder','column','M','webgl',source.slice(start,end));
+  function plinth(webgl){
+    let found;
+    build((_,make)=>make({}),(_p,w,h,d,m,x,y,z)=>{
+      if(w===29&&h===.25&&d===5.6&&x===-19.3&&z===21){
+        found={isMesh:true,renderOrder:0,userData:{},w,h,d,x,y,z};
+        return found;
+      }
+    },()=>{},()=>{},{},webgl);
+    assert.ok(found);
+    return found;
+  }
+  const svg=plinth(false),gl=plinth(true);
+  assert.equal(svg.renderOrder,-1);
+  assert.equal(svg.userData.preserveRenderOrder,true);
+  assert.equal(gl.renderOrder,0);
+  assert.equal(gl.userData.preserveRenderOrder,undefined);
+  for(const k of ['w','h','d','x','y','z'])assert.equal(svg[k],gl[k]);
+  const top=dock.y+svg.y+svg.h/2;
+  const road=topFaces(triangles());
+  let checked=0;
+  for(const face of road){
+    // Dense barycentric probes of the actual road top over the plinth.
+    for(let i=1;i<40;i++)for(let j=1;j<40-i;j++){
+      const p=face[0].map((_,k)=>(face[0][k]*i+face[1][k]*j+face[2][k]*(40-i-j))/40);
+      if(Math.abs(p[0]-dock.x-svg.x)>=svg.w/2||Math.abs(p[2]-dock.z-svg.z)>=svg.d/2)continue;
+      assert.ok(p[1]>top+.08,'foundation must be below the traversable deck');
+      checked++;
+    }
+  }
+  assert.ok(checked>20,'actual road overlaps foundation footprint');
+  assert.ok(source.includes('object.userData.preserveRenderOrder'),'batch retains explicit order');
+});

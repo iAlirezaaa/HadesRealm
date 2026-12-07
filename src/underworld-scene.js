@@ -573,7 +573,15 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     }
     // One continuous lintel retains the old silhouette without coplanar overlaps.
     box(s, 28.85, 0.38, 2.1, M.shade, -19.2, 7.7, 21);
-    box(s, 29, 0.25, 5.6, M.rock, -19.3, 1.72, 21);
+    const porticoPlinth = box(s, 29, 0.25, 5.6, M.rock, -19.3, 1.72, 21);
+    // The road crosses above this low, broad foundation. In SVG the long
+    // foundation triangles can sort in front of the road and hide its deck.
+    // Draw the foundation after the terrain (-4), before the road and shafts
+    // (0); keep its order out of the material batch. WebGL retains depth tests.
+    if (porticoPlinth?.isMesh && !webgl) {
+      porticoPlinth.renderOrder = -1;
+      porticoPlinth.userData.preserveRenderOrder = true;
+    }
   });
 
   // Test the ferry's separate hull/rower meshes against the banks. A single
