@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { repeatedFerrySamples, ferryPan, FERRY_GRIP_EVIDENCE, FERRY_PASSENGER_EVIDENCE, farPassengerMidpoints, farShoreEvidenceTargets } from '../scripts/living-qa-plan.mjs';
-import { ferryPose } from '../src/living-clock.js';
+import { repeatedFerrySamples, ferryPan, FERRY_GRIP_EVIDENCE, FERRY_PASSENGER_EVIDENCE, farPassengerMidpoints, farShoreEvidenceTargets, nearRoadEvidence } from '../scripts/living-qa-plan.mjs';
+import { ferryPose, ferryNearApproachSample } from '../src/living-clock.js';
 
 test('sample plan crosses two UTC day boundaries then replays original timestamps',()=>{
   const base=Date.UTC(2026,11,3), plan=repeatedFerrySamples(base);
@@ -74,4 +74,27 @@ test('shore evidence independently centres current visible egress actors, never 
   assert.throws(()=>farShoreEvidenceTargets({slot:10,actors:[a,a]}));
   assert.throws(()=>farShoreEvidenceTargets({slot:10,actors:[actor(0,[NaN,0,0])]}));
   assert.throws(()=>farShoreEvidenceTargets({slot:10,actors:[actor(0,[0,0,0],{rootVisible:false})]}));
+});
+
+
+test('near road evidence samples actual timed road and sill interiors before the target UTC slot',()=>{
+  const slot=Date.UTC(2026,11,8,20,15)/180000;
+  const jobs=[0,4].map((candidateIndex,i)=>{
+    const path=[[i*.64,1.97,24.2],[i*.64,1.97,20.4],[i*.64,1.97,19.63],[i*.64,2.145,19.55],[i*.64,2.145,18.3],[i*.64,2,8],[i*.64,.07,3.22]];
+    const lengths=path.slice(1).map((p,k)=>Math.hypot(...p.map((v,j)=>v-path[k][j])));
+    const length=lengths.reduce((a,b)=>a+b,0),speed=1.6,ramp=.25,end=i*3;
+    return {candidateIndex,path,lengths,length,speed,ramp,end,start:end-length/speed-ramp};
+  });
+  const plan={slot,jobs}, frames=nearRoadEvidence({slot,nearApproach:jobs});
+  assert.equal(frames.length,4);
+  assert.equal(new Set(frames.map(f=>f.id)).size,4);
+  assert.ok(frames.every(f=>f.stamp<slot*180000),'both fixtures cross road and sill before slot');
+  for(const f of frames){
+    const sample=ferryNearApproachSample(f.stamp,plan).find(p=>p.candidateIndex===f.candidateIndex);
+    assert.ok(sample&&!sample.waiting&&sample.gain===1,'moving sample');
+    assert.equal(sample.slot,slot);
+    assert.ok(Math.hypot(...sample.position.map((v,i)=>v-f.position[i]))<.002,'interior match');
+  }
+  assert.throws(()=>nearRoadEvidence({slot,nearApproach:[jobs[0],jobs[0]]}));
+  assert.throws(()=>nearRoadEvidence({slot,nearApproach:[{...jobs[0],lengths:[1,2,3,4]},jobs[1]]}));
 });

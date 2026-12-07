@@ -67,3 +67,37 @@ export function farShoreEvidenceTargets(snapshot) {
     candidateIndex:a.candidateIndex,position:a.contact.slice()
   }));
 }
+
+
+// Capture interiors of the actual road and sill segments, inverting the
+// scheduled approach speed envelope rather than guessing UTC offsets.
+export function nearRoadEvidence(snapshot) {
+  const {slot,nearApproach:jobs}=snapshot;
+  if(!Number.isInteger(slot)||!Array.isArray(jobs)||jobs.length!==2||
+    new Set(jobs.map(j=>j?.candidateIndex)).size!==2)
+    throw new TypeError('two distinct near-bank jobs required');
+  const frames=[];
+  for(const j of jobs){
+    const {candidateIndex,start,end,length,speed,ramp,path,lengths}=j;
+    if(!Number.isInteger(candidateIndex)||![start,end,length,speed,ramp].every(Number.isFinite)||
+      start>=end||length<=0||speed<=0||ramp<=0||!Array.isArray(path)||!Array.isArray(lengths)||
+      lengths.length!==path.length-1||lengths.length<3||
+      path.some(p=>!Array.isArray(p)||p.length!==3||!p.every(Number.isFinite))||
+      lengths.some((n,i)=>!Number.isFinite(n)||n<=0||Math.abs(n-Math.hypot(...path[i+1].map((v,k)=>v-path[i][k])))>1e-8)||
+      Math.abs(lengths.reduce((a,b)=>a+b,0)-length)>1e-8||
+      Math.abs(end-start-length/speed-ramp)>1e-8)
+      throw new TypeError('valid scheduled near-bank path required');
+    for(const [segment,label] of [[0,'road'],[2,'sill']]){
+      const d=lengths.slice(0,segment).reduce((a,b)=>a+b,0)+lengths[segment]/2;
+      const edge=speed*ramp/2;
+      const t=d<edge?start+Math.sqrt(2*d*ramp/speed):
+        length-d<edge?end-Math.sqrt(2*(length-d)*ramp/speed):start+d/speed+ramp/2;
+      const stamp=Math.round(slot*180000+t*1000);
+      const position=path[segment].map((v,k)=>(v+path[segment+1][k])/2);
+      if(!Number.isSafeInteger(stamp)||stamp<=slot*180000+start*1000||stamp>=slot*180000+end*1000)
+        throw new TypeError('interior sample required');
+      frames.push({id:'near-'+label+'-'+candidateIndex,stamp,slot,candidateIndex,position});
+    }
+  }
+  return frames.sort((a,b)=>a.stamp-b.stamp);
+}

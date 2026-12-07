@@ -6,7 +6,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { ferryPose } from '../src/living-clock.js';
 import { riverCenterZ } from '../src/world-layout.js';
-import { repeatedFerrySamples, ferryPan, FERRY_GRIP_EVIDENCE, FERRY_PASSENGER_EVIDENCE, farPassengerMidpoints, farShoreEvidenceTargets } from './living-qa-plan.mjs';
+import { repeatedFerrySamples, ferryPan, FERRY_GRIP_EVIDENCE, FERRY_PASSENGER_EVIDENCE, farPassengerMidpoints, farShoreEvidenceTargets, nearRoadEvidence } from './living-qa-plan.mjs';
 
 const base=Date.UTC(2026,11,3),url='http://127.0.0.1:4175/';
 const modes=[{id:'webgl-desktop',viewport:{width:1280,height:800},renderer:'webgl'},{id:'svg-mobile',viewport:{width:390,height:844},renderer:'svg'}];
@@ -215,6 +215,35 @@ try{
               utc:shore.living.utc,camera:shoreCamera,paths:shore.paths,triangles:shore.triangles,renderMilliseconds:shore.renderMilliseconds});
           }
         }
+      }
+      // Road staging precedes boarding. Capture each actual arriving actor
+      // on the road and sill, even when it belongs to the next UTC slot.
+      await setStamp(Date.UTC(2026,11,8,20,15));
+      const roadPlan=nearRoadEvidence(await passengerInfo());
+      record.nearRoadCloseups=[];
+      for(const sample of roadPlan){
+        await page.evaluate(()=>window.__scene.focus('acheron'));await settled();
+        const data=await setStamp(sample.stamp);
+        const before=await passengerInfo();
+        const actor=before.actors.find(a=>a.slot===sample.slot&&a.candidateIndex===sample.candidateIndex);
+        assert.ok(actor&&actor.phase==='approach'&&actor.gain===1&&actor.rootVisible,'scheduled approaching actor: '+sample.id);
+        assert.ok(actor.parts.length>0&&actor.parts.every(p=>p.visible),'actual approaching meshes: '+sample.id);
+        assert.ok(Math.hypot(...actor.contact.map((v,i)=>v-sample.position[i]))<.002,'actual road/sill contact: '+sample.id);
+        assert.ok(actor.expectedContact&&Math.hypot(...actor.contact.map((v,i)=>v-actor.expectedContact[i]))<1e-7);
+        assert.equal(before.reserve.length,1);assert.equal(before.reserve[0].index,8);assert.ok(before.reserve[0].visible);
+        await page.evaluate(()=>{for(let i=0;i<16&&window.__scene.getInfo().cameraDistance>16;i++)window.__scene.zoom(1);});
+        await settled();
+        const camera=await page.evaluate(()=>window.__camera);
+        await page.evaluate(([dx,dz])=>window.__scene.pan(dx,dz),ferryPan(camera,actor.contact));await settled();
+        const close=await capture(sample.id);
+        const framed=await page.evaluate(()=>window.__camera);
+        assert.ok(framed.distance>=12&&framed.distance<=17,'bounded near-road camera');
+        assert.ok(Math.hypot(framed.target.x-actor.contact[0],framed.target.z-actor.contact[2])<.5);
+        assert.deepEqual(await passengerInfo(),before,'near-road framing retains actual actors');
+        assert.deepEqual(close.living.ferryTransform,data.living.ferryTransform);
+        assert.equal(close.living.utc,new Date(sample.stamp).toISOString());
+        assert.deepEqual(errors,[]);
+        record.nearRoadCloseups.push({...sample,utc:close.living.utc,actor,camera:framed,paths:close.paths,triangles:close.triangles,renderMilliseconds:close.renderMilliseconds});
       }
       await page.evaluate(()=>{delete document.hidden;window.__scene.destroy();});
       assert.deepEqual(errors,[]);record.passed=true;

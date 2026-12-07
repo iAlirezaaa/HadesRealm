@@ -1109,7 +1109,8 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     const timing=boat.userData.ferryTransferTiming;
     return {slot:timing?.slot??null,actors,reserve,gate:boardingGate.rotation.x,
       near:nearGangwayPivot.rotation.x,far:farGangwayPivot.rotation.x,
-      disembarking:(timing?.disembarking||[]).map(({candidateIndex,start,end})=>({candidateIndex,start,end}))};
+      disembarking:(timing?.disembarking||[]).map(({candidateIndex,start,end})=>({candidateIndex,start,end})),
+      nearApproach:(boat.userData.ferryNearApproachTiming?.jobs||[]).map(({candidateIndex,start,end,length,speed,ramp,path,lengths})=>({candidateIndex,start,end,length,speed,ramp,path:path.map(p=>p.slice()),lengths:lengths.slice()}))};
   }
 
   addRegion('cerberus-gate', (s, a) => {

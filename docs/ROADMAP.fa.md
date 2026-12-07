@@ -794,3 +794,14 @@ head پیشین `3fb6f9b81355081eebf8d7073546bcc40181acd4`: [native/build](https
 
 
 - **۷ دسامبر / LIVE-01-FERRY-NEAR-ROAD-FIXTURE:** CI head cefa8b8 با 519/520 و build اجرا نشده؛ دامنهٔ fixture به مثلث‌های واقعی جاده گسترش یافت، حد .175 و آزمون‌های قبلی محفوظ. جزئیات و معیار پذیرش در backlog و VERIFICATION؛ CI نامزد تازه و اتصال صف باز، انتشار عمومی دست‌نخورده.
+
+
+### LIVE-01-FERRY-NEAR-ROAD-EVIDENCE / P0 — ۷ دسامبر ۲۰۲۶ UTC
+
+**وضعیت:** ابزار diagnostic و رگرسیون محاسباتی پیاده شده؛ CI و پذیرش تصویری head تازه باز. **وابستگی:** LIVE-01-FERRY-NEAR-ROAD-STAGING، LIVE-01-FERRY-NEAR-ROAD-FIXTURE، QA-01.
+
+head `09d5b055c9f047c2dd5dad65ac8db83819e3a4bb`: [native/build 47818166621](https://github.com/iAlirezaaa/HadesRealm/actions/runs/47818166621) job 146625536350 با 520/520، صفر شکست و build موفق؛ [دو renderer 47818166665](https://github.com/iAlirezaaa/HadesRealm/actions/runs/47818166665) و [diagnostic 47818166616](https://github.com/iAlirezaaa/HadesRealm/actions/runs/47818166616) موفق. main `cd01883f2528ea9209eff2561064db9318be3eb1` و gitlink عمومی `9acf9148b58ae710e163955825108d3c9fff6688` مستقیم خوانده شدند؛ #8 merged، #9 و #28 draft مستقل‌اند.
+
+نقص پوشش: diagnostic پیشین نماهای مستقل خروج ساحل دور را داشت اما مسیر تازه جاده/آستانهٔ نزدیک را مستقلاً قاب نمی‌کرد. اکنون API خواندنی شواهد، کپی زمان‌بندی واقعی دو مسیر نزدیک را می‌دهد؛ چهار قاب در میانهٔ قطعهٔ جاده و قطعهٔ عبور از آستانه برای دو مسافر با معکوس پوش سرعت واقعی، نه افست ثابت، برنامه‌ریزی می‌شود. تشخیص هویت سفر، تماس واقعی مدل، نمایانی mesh، حضور نفر ذخیره و UTC ثابت در قاب کنترل می‌شوند؛ نماها به شواهد قبلی افزوده می‌شوند. این تغییر هندسه یا حرکت را عوض نمی‌کند. 7 آزمون فایل plan در V8 با منبع واقعی و assertion ساده موفق شد؛ یک آزمون تازه موقعیت نمونه را با ferryNearApproachSample واقعی و مسیر fixture مقایسه می‌کند. DNS checkout محلی ناموفق؛ Node/Three.js و مرورگر اصلاح تازه اجرا نشده‌اند.
+
+**پذیرش:** CI exact-head، چهار قاب اضافه برای هر renderer، بررسی انسانی تماس با آستانه و رواق، عدم انسداد غیرعمدی SVG و عدم تداخل بدن، حفظ زمان‌بندی و کنترل‌های قبلی. اتصال واقعی صف اصلی و قاب تیرهٔ SVG بازند. هیچ workflow، artifact موجود، صوت/Gemini یا انتشار عمومی تغییر نکرده است.
