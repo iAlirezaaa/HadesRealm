@@ -384,6 +384,9 @@ for(const webgl of [true,false])test('Real ferry shade models consume UTC contac
     const stamps=[];
     for(let t=-16;t<180;t+=.125)stamps.push(base+t*1000);
     stamps.push(base-1,base,base+1,Date.parse('2026-12-08T20:16:19.225Z'),Date.parse('2026-12-08T20:16:29.027Z'),Date.parse('2026-12-08T20:16:29.527Z'));
+    // Exact near-road and sill frames where the SVG actor was absent despite gain=1.
+    for(const t of ['20:14:44.156','20:14:45.885','20:14:48.259','20:14:49.988'])
+      stamps.push(Date.parse(`2026-12-08T${t}Z`));
     const root=[...ferryPassengerActors.values()][0].actor;
     root.visible=false;
     for(const stamp of stamps){
@@ -403,8 +406,8 @@ for(const webgl of [true,false])test('Real ferry shade models consume UTC contac
         assigned.add(entry.actor);
         assert.equal(entry.actor.userData.ferryTripId,p.id);
         assert.equal(entry.actor.userData.motionRadius,
-          ['egress','arrived'].includes(p.phase)?0:.75,
-          'shore actors use mesh occlusion, not floor-sensitive whole-root probes');
+          ['approach','waiting','egress','arrived'].includes(p.phase)?0:.75,
+          'both shore approaches use mesh occlusion; gangways and deck retain whole-root probes');
         if(identities.has(p.id))assert.equal(identities.get(p.id),entry.actor);
         identities.set(p.id,entry.actor);
         phases.add(p.phase);
