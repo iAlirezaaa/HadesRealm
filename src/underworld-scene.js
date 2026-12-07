@@ -838,6 +838,17 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
       const points=path.map(p=>p.slice());
       points.push([origin[0]+endX,origin[1]+y,origin[2]+z]);
       points.push([origin[0]+endX,origin[1]+y,origin[2]+18.3]);
+      // Lead from two distinct lanes on the existing threshold road through
+      // its stone sill to the high landing. The .25 robe envelope anticipates
+      // the .175 riser at z=19.3. The road guide stays at its highest top
+      // (1.97 local), at most .035 above the supported sloping road footprint.
+      // This is road staging, not yet the connection from the original queue.
+      const laneX=i===0?-14.72:-14.08;
+      points.push([origin[0]+laneX,origin[1]+y,origin[2]+18.3]);
+      points.push([origin[0]+laneX,origin[1]+y,origin[2]+19.3+radius]);
+      points.push([origin[0]+laneX,origin[1]+1.97,origin[2]+19.3+radius+lead]);
+      points.push([origin[0]+laneX,origin[1]+1.97,origin[2]+20.4]);
+      points.push([origin[0]+laneX,origin[1]+1.97,origin[2]+24.2]);
       return {candidateIndex,path:points.reverse()};
     });
   }

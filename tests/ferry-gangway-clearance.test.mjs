@@ -685,3 +685,44 @@ test('Actual UTC deck headings meet both walking contacts and turn continuously 
     }
   }
 });
+
+test('Near road staging crosses the authored road, sill and upper landing with supported robe footprints',()=>{
+  const {shore}=actualNearApproachData(),plan=passengerPlan(),dock=REGIONS.acheron;
+  const vertices=new Function(block('  function thresholdRoadVertices(','  // Solid mainland roads')+
+    'return thresholdRoadVertices;')()(REGIONS.threshold,dock);
+  const obstacles=dockObstacles();
+  const floors=obstacles.filter(o=>o.kind==='box'&&o.c[1]+o.h[1]<=dock.y+2.145+1e-8&&
+    o.axes.every((v,i)=>v.every((n,j)=>Math.abs(n-basis[i][j])<1e-9)));
+  const roadHeight=(x,z)=>{
+    let h=-Infinity;
+    for(let i=0;i<vertices.length;i+=9){
+      const a=vertices.slice(i,i+3),b=vertices.slice(i+3,i+6),c=vertices.slice(i+6,i+9);
+      const dx=b[0]-a[0],dz=b[2]-a[2],ex=c[0]-a[0],ez=c[2]-a[2],det=dx*ez-dz*ex;
+      if(Math.abs(det)<1e-9)continue;
+      const u=((x-a[0])*ez-(z-a[2])*ex)/det,v=(dx*(z-a[2])-dz*(x-a[0]))/det;
+      if(u>=-1e-8&&v>=-1e-8&&u+v<=1+1e-8)h=Math.max(h,a[1]+u*(b[1]-a[1])+v*(c[1]-a[1]));
+    }
+    return h;
+  };
+  for(const route of shore){
+    const path=route.path.slice(0,6);
+    assert.ok(path[0][2]>dock.z+23.8,'start outside the portico on the existing road');
+    assert.ok(Math.abs(path[1][2]-(dock.z+20.4))<1e-8,'actual road/sill seam');
+    assert.ok(Math.abs(path[5][2]-(dock.z+18.3))<1e-8,'preserve original upper landing contact');
+    for(let j=1;j<path.length;j++){
+      const a=path[j-1],b=path[j],n=Math.ceil(Math.hypot(...sub(b,a))/.025);
+      for(let k=0;k<=n;k++){
+        const p=add(a,mul(sub(b,a),k/n)),body=passengerBox(p,plan);
+        for(let i=0;i<32;i++){
+          const angle=i*Math.PI/16,x=p[0]+plan.radius*Math.cos(angle),z=p[2]+plan.radius*Math.sin(angle);
+          let h=roadHeight(x,z);
+          for(const o of floors)if(Math.abs(x-o.c[0])<=o.h[0]+1e-8&&Math.abs(z-o.c[2])<=o.h[2]+1e-8)h=Math.max(h,o.c[1]+o.h[1]);
+          assert.ok(Number.isFinite(h),'no unsupported footprint '+JSON.stringify({p,x,z}));
+          assert.ok(p[1]-h>=-1e-7&&p[1]-h<=.21,'no penetration or unsupported rise '+JSON.stringify({p,h}));
+          if(j===1&&z>=dock.z+20.4)assert.ok(p[1]-roadHeight(x,z)<=.035,'road hem guide within .035');
+        }
+        for(const o of obstacles)assert.ok(separation(body,o)>=-1e-7,'conservative body intersects dock/portico '+JSON.stringify({p,o}));
+      }
+    }
+  }
+});
