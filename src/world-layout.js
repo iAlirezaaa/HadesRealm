@@ -65,7 +65,7 @@ export const CROWD_DISTRICTS = Object.freeze([
     ...[[-80,-44],[-83,-42],[-85,-46],[-71,-53],[-69,-56],[-89,-51]].map(([x,z]) => ({ x, z, radius: 1.05 })),
   ] },
   // Keep the northern shades east of the authored Orpheus court footprint.
-  { id: 'asphodel-north', x: -82, z: -84, y: 3.55, radiusX: 30, radiusZ: 17, count: 540 },
+  { id: 'asphodel-north', x: -82, z: -84, y: 3.55, radiusX: 30, radiusZ: 17, count: 540, staticClearance: .75 },
   { id: 'court-gathering', x: 43, z: 24, y: 3.55, radiusX: 30, radiusZ: 17, count: 650, excludeRoutes: ['court-procession'], routeClearance: .7 },
   // Leave the walking approach free of stationary bodies, not just its dock end.
   { id: 'arrival-shore', x: -175, z: 115, y: 0.75, radiusX: 28, radiusZ: 17, count: 330,

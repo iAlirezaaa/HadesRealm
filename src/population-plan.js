@@ -300,6 +300,35 @@ export function createPopulationPlan({ districts = [], routes = [], total = POPU
         Object.assign(record, destination);
       }
     }
+    // Opt-in local repair for a district's stationary centre clearance.
+    // Preserve identities and RNG draws; only move a later conflicting member.
+    const staticClearance = finite(district.staticClearance ?? 0, 'Static soul clearance');
+    if (staticClearance < 0) throw new RangeError('Static soul clearance must not be negative.');
+    if (staticClearance > 0) {
+      const local = records.slice(firstRecord), gap2 = staticClearance ** 2;
+      const distance2 = (a, b) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2;
+      for (let i = 0; i < local.length; i++) {
+        const record = local[i];
+        if (!local.slice(0, i).some(other => distance2(record, other) < gap2)) continue;
+        let destination = null;
+        // Search near the original point and preserve all authored exclusions.
+        for (let ring = 1; ring <= 12 && !destination; ring++) {
+          const radius = ring * .125;
+          for (let j = 0; j < 32; j++) {
+            const angle = j * TAU / 32 + i * GOLDEN_ANGLE;
+            const point = { x: record.x + radius * Math.cos(angle), z: record.z + radius * Math.sin(angle) };
+            const ellipse = ((point.x - x) / radiusX) ** 2 + ((point.z - z) / radiusZ) ** 2;
+            if (ellipse > 1 || ellipse < minimum ** 2) continue;
+            if ((district.exclusions || []).some(area => Math.hypot(point.x - area.x, point.z - area.z) < area.radius)) continue;
+            if (excludedRoutes.some(route => insideProcessionClearance(point, route, routeClearance))) continue;
+            if (local.some(other => other !== record && distance2(point, other) < gap2)) continue;
+            destination = point; break;
+          }
+        }
+        if (!destination) throw new Error(`No local static clearance for soul ${record.id}.`);
+        Object.assign(record, destination);
+      }
+    }
   });
   preparedRoutes.forEach((route, routeIndex) => {
     const count = counts[districts.length + routeIndex], lanes = Math.max(1, Math.floor(route.width / 1.15));
