@@ -53,7 +53,7 @@ export const PROCESSION_ROUTES = Object.freeze([
   // Align the crowd with the column aisle; preserve width, endpoints and count.
   { id: 'sacred-way', points: [[-29, 3.5, 16], [-13, 3.5, 11], [2, 3.5, 5.7], [18, 3.5, 1]], width: 10, count: 330, speed: 0.6 },
   // Start west of the court's outer plinths rather than inside the masonry.
-  { id: 'asphodel-walk', points: [[-11, 3.5, -14], [-25, 3.5, -19], [-51, 3.5, -34], [-72, 3.5, -49]], width: 9, count: 380, speed: 0.38 },
+  { id: 'asphodel-walk', points: [[-11, 3.5, -14], [-25, 3.5, -19], [-51, 3.5, -34], [-72, 3.5, -49]], width: 9, count: 380, speed: 0.38, circulation: { pairs: 3, radius: .6, pitch: 2.4, svgDedicatedTrack: true } },
   // Turn before the raised court stairs and side plinths.
   { id: 'court-procession', points: [[58, 3.5, 29], [51, 3.5, 15], [45, 3.5, 8], [41, 3.5, 5]], width: 9, count: 250, speed: 0.49 },
 ]);
