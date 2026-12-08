@@ -55,7 +55,7 @@ export const PROCESSION_ROUTES = Object.freeze([
   // Start west of the court's outer plinths rather than inside the masonry.
   { id: 'asphodel-walk', points: [[-11, 3.5, -14], [-25, 3.5, -19], [-51, 3.5, -34], [-72, 3.5, -49]], width: 9, count: 380, speed: 0.38, circulation: { pairs: 3, radius: .6, pitch: 2.4, svgDedicatedTrack: true } },
   // Turn before the raised court stairs and side plinths.
-  { id: 'court-procession', points: [[58, 3.5, 29], [51, 3.5, 15], [45, 3.5, 8], [41, 3.5, 5]], width: 9, count: 250, speed: 0.49 },
+  { id: 'court-procession', points: [[58, 3.5, 29], [51, 3.5, 15], [45, 3.5, 8], [41, 3.5, 5]], width: 9, count: 250, speed: 0.49, circulation: { pairs: 3, radius: .65, pitch: 2.4, svgDedicatedTrack: true, svgStaticRows: [-3.1,-2.3,-1.5,1.5,2.3,3.1] } },
 ]);
 export const CROWD_DISTRICTS = Object.freeze([
   // Reserve the authored Hermes guide (including his gesturing arm) and six
