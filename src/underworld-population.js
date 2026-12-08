@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { createPopulationPlan, selectMovingSouls, soulPoseAt, POPULATION_SIZE, VECTOR_MOVING_SOULS } from './population-plan.js';
+import { createPopulationPlan, createVectorPopulationPlan, selectMovingSouls, soulPoseAt, POPULATION_SIZE, VECTOR_MOVING_SOULS } from './population-plan.js';
 
 const SOUL_TONES = ['#c5b9a5', '#a79b88', '#d5c9b8', '#8e8577'];
 const NOMINAL_HEIGHT = 1.7;
@@ -34,7 +34,8 @@ function vectorSilhouette() {
 
 export function createUnderworldPopulation({ parent, webgl = true, districts = [], routes = [], total = POPULATION_SIZE, seed = 3173 } = {}) {
   if (!parent?.isObject3D) throw new TypeError('The population needs a native Three.js parent.');
-  const plan = createPopulationPlan({ districts, routes, total, seed });
+  const nativePlan = createPopulationPlan({ districts, routes, total, seed });
+  const plan = webgl ? nativePlan : createVectorPopulationPlan(nativePlan);
   const root = new THREE.Group(); root.name = 'underworld-population'; parent.add(root);
   const staticRoot = new THREE.Group(); staticRoot.name = 'waiting-and-distant-souls'; root.add(staticRoot);
   const movingRoot = new THREE.Group(); movingRoot.name = 'processions'; root.add(movingRoot);

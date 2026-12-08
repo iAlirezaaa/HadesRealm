@@ -45,7 +45,7 @@ export const REGIONS = Object.freeze({
 });
 // These public routes also constrain the crowd simulation to existing ground.
 export const PROCESSION_ROUTES = Object.freeze([
-  { id: 'entrance-procession', points: [[-164, 0.7, 137], [-145, 0.7, 128], [-130, 0.7, 120]], width: 8, count: 160, speed: 0.7, circulation: { pairs: 3, radius: .6, pitch: 2.4 } },
+  { id: 'entrance-procession', points: [[-164, 0.7, 137], [-145, 0.7, 128], [-130, 0.7, 120]], width: 8, count: 160, speed: 0.7, circulation: { pairs: 3, radius: .6, pitch: 2.4, svgDedicatedTrack: true } },
   // Keep the waiting souls south of the Acheron portico's plinth and columns.
   { id: 'waiting-shore', points: [[-170, 0.7, 99], [-143, 0.7, 90], [-120, 0.7, 86], [-105, 0.7, 85]], width: 8, count: 330, speed: 0.52, terminalClearance: 5 },
   // Keep the procession on the approach, clear of the raised gate stairs and side plinth.

@@ -72,6 +72,8 @@ export function preparePopulationRoute(route) {
   });
   if (route.circulation) {
     const { pairs, radius, pitch } = route.circulation;
+    if (route.circulation.svgDedicatedTrack && pairs !== 3)
+      throw new RangeError('SVG dedicated track requires exactly three circulation pairs.');
     if (!Number.isInteger(pairs) || pairs < 1 || !Number.isFinite(radius) || radius <= 0 ||
         !Number.isFinite(pitch) || pitch < radius * 2 ||
         (pairs - 1) * pitch / 2 + radius > width * .44 ||
@@ -331,4 +333,34 @@ export function selectMovingSouls(plan, limit = VECTOR_MOVING_SOULS) {
   const selected = [];
   for (let i = 0; i < budget; i++) selected.push(candidates[Math.floor((i + 0.5) * candidates.length / budget)]);
   return selected;
+}
+
+
+// SVG has a fixed motion budget. On explicitly supported three-track routes,
+// reserve the middle racetrack for moving walkers and bake the remaining
+// walkers evenly on the two outer racetracks. Keep identities and the native
+// plan intact; an arbitrary subset of one shared track cannot safely move
+// through frozen neighbours. No new geometry or motion roots are introduced.
+export function createVectorPopulationPlan(plan, limit = VECTOR_MOVING_SOULS) {
+  const selected = new Set(selectMovingSouls(plan, limit).map(record => record.id));
+  const replacements = new Map();
+  for (const route of plan.routes) {
+    if (!route.circulation?.svgDedicatedTrack) continue;
+    const members = plan.records.filter(record => record.route === route);
+    const moving = members.filter(record => selected.has(record.id));
+    const fixed = members.filter(record => !selected.has(record.id));
+    if (!moving.length || !fixed.length) continue;
+    const period = circulationPeriod(route), { pitch } = route.circulation;
+    const place = (record, lateral, distance) => {
+      const copy = { ...record, lateral, distance };
+      soulPoseAt(copy, 0, copy);
+      replacements.set(copy.id, copy);
+    };
+    moving.forEach((record, i) => place(record, 0, (i + .5) * period / moving.length));
+    fixed.forEach((record, i) => {
+      const lane = i % 2, count = Math.ceil((fixed.length - lane) / 2);
+      place(record, lane ? -pitch : pitch, (Math.floor(i / 2) + .5) * period / count);
+    });
+  }
+  return replacements.size ? { ...plan, records: plan.records.map(record => replacements.get(record.id) ?? record) } : plan;
 }

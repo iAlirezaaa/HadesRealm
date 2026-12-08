@@ -1,6 +1,6 @@
 // Offline P0 diagnostic: exact opposite-phase meetings on reflected processions.
 // Distances are horizontal centre-to-centre proxies, not mesh intersection tests.
-import { soulPoseAt, circulationPeriod, selectMovingSouls, VECTOR_MOVING_SOULS } from '../src/population-plan.js';
+import { soulPoseAt, circulationPeriod, createVectorPopulationPlan, selectMovingSouls, VECTOR_MOVING_SOULS } from '../src/population-plan.js';
 
 const mod = (x, n) => ((x % n) + n) % n;
 
@@ -80,6 +80,7 @@ export function auditCirculation(plan, clearance = .65, step = .1) {
 export function auditSvgFrozenMeetings(plan, clearance = .65, limit = VECTOR_MOVING_SOULS) {
   if (!Number.isFinite(clearance) || clearance <= 0 || !Number.isInteger(limit) || limit < 0)
     throw new RangeError('Positive clearance and nonnegative integer motion budget required');
+  plan = createVectorPopulationPlan(plan, limit);
   const movingIDs = new Set(selectMovingSouls(plan, limit).map(p => p.id));
   return plan.routes.map(route => {
     const members = plan.records.filter(p => p.route === route);

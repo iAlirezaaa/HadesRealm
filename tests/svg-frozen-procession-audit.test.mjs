@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { preparePopulationRoute, createPopulationPlan, soulPoseAt, selectMovingSouls, circulationPeriod, sampleCirculation, VECTOR_MOVING_SOULS } from '../src/population-plan.js';
+import { preparePopulationRoute, createPopulationPlan, createVectorPopulationPlan, soulPoseAt, selectMovingSouls, circulationPeriod, sampleCirculation, VECTOR_MOVING_SOULS } from '../src/population-plan.js';
 import { PROCESSION_ROUTES, CROWD_DISTRICTS } from '../src/world-layout.js';
 import { auditSvgFrozenMeetings, auditCirculation } from '../scripts/procession-clearance-audit.mjs';
 
@@ -42,12 +42,13 @@ test('Production SVG audit uses the renderer selection, preserves all records an
   for (const seed of [3173,1,20261208]) {
     const plan=createPopulationPlan({routes:PROCESSION_ROUTES,districts:CROWD_DISTRICTS,seed});
     const selected=new Set(selectMovingSouls(plan,VECTOR_MOVING_SOULS).map(p=>p.id));
+    const vectorPlan=createVectorPopulationPlan(plan);
     const rows=auditSvgFrozenMeetings(plan);
     assert.equal(plan.total,4800);
     assert.equal(rows.length,plan.routes.length);
     assert.equal(rows.reduce((n,r)=>n+r.moving,0),selected.size);
     for(const row of rows) {
-      const members=plan.records.filter(p=>p.route?.id===row.routeId);
+      const members=vectorPlan.records.filter(p=>p.route?.id===row.routeId);
       assert.equal(row.moving+row.frozen,members.length);
       assert.equal(row.testedPairs,row.moving*row.frozen);
       assert.ok(row.closePairs<=row.testedPairs);
@@ -74,5 +75,48 @@ test('Circulation tangent preserves caller-owned pose, position and heading at s
       assert.equal(pose.heading,Math.atan2(b.x-a.x,b.z-a.z));
       assert.ok(Object.values(pose).every(Number.isFinite));
     }
+  }
+});
+
+
+test('SVG entrance pilot keeps every identity and separates moving and baked tracks', () => {
+  for (const seed of [3173,1,20261208]) {
+    const plan=createPopulationPlan({routes:PROCESSION_ROUTES,districts:CROWD_DISTRICTS,seed});
+    const before=JSON.stringify(plan);
+    const vector=createVectorPopulationPlan(plan);
+    assert.equal(JSON.stringify(plan),before);
+    assert.equal(vector.total,4800);
+    assert.deepEqual(vector.records.map(p=>p.id),plan.records.map(p=>p.id));
+    const ids=new Set(selectMovingSouls(vector).map(p=>p.id));
+    assert.deepEqual([...ids],selectMovingSouls(plan).map(p=>p.id));
+    assert.equal(ids.size,48);
+    const route=vector.routes.find(r=>r.id==='entrance-procession');
+    const members=vector.records.filter(p=>p.route===route);
+    const moving=members.filter(p=>ids.has(p.id)), fixed=members.filter(p=>!ids.has(p.id));
+    assert.equal(moving.length,5); assert.equal(fixed.length,155);
+    assert.ok(moving.every(p=>p.lateral===0));
+    assert.ok(fixed.every(p=>Math.abs(p.lateral)===route.circulation.pitch));
+    const frozen=fixed.map(p=>soulPoseAt(p,0));
+    for(let i=0;i<vector.records.length;i++) {
+      const a=vector.records[i],b=plan.records[i];
+      if(a.route!==route) assert.equal(a,b);
+      else for(const key of ['id','zoneId','height','width','phase','tone','silhouette','kind','speed','route']) assert.equal(a[key],b[key]);
+    }
+    for(let i=0;i<frozen.length;i++) for(let j=i+1;j<frozen.length;j++) assert.ok(gap(frozen[i],frozen[j])>=.65);
+    const other=vector.records.filter(p=>p.route!==route && !ids.has(p.id));
+    for(const p of frozen) for(const q of other) assert.ok(gap(p,q)>=.65);
+    const period=circulationPeriod(route);
+    for(let k=0;k<=1000;k++) {
+      const time=k*period/1000/route.speed, positions=moving.map(p=>soulPoseAt(p,time));
+      for(let i=0;i<positions.length;i++) {
+        for(let j=i+1;j<positions.length;j++) assert.ok(gap(positions[i],positions[j])>=.65);
+        for(const q of frozen) assert.ok(gap(positions[i],q)>=.65);
+      }
+    }
+    const row=auditSvgFrozenMeetings(plan).find(r=>r.routeId===route.id);
+    assert.equal(row.testedPairs,775); assert.equal(row.closePairs,0);
+    assert.deepEqual(vector,createVectorPopulationPlan(plan));
+    assert.equal(createVectorPopulationPlan(plan,0),plan);
+    assert.equal(createVectorPopulationPlan(plan,10000),plan);
   }
 });
