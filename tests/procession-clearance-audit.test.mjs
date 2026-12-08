@@ -45,7 +45,8 @@ test('The audit covers both alternating meeting locations on bends', () => {
 
 test('All six production processions produce finite deterministic replayable evidence', () => {
   for (const seed of [3173,1,20261208]) {
-    const plan = createPopulationPlan({routes:PROCESSION_ROUTES,districts:CROWD_DISTRICTS,seed});
+    // Preserve the original six-route reflection regression on its explicit baseline.
+    const plan = createPopulationPlan({routes:PROCESSION_ROUTES.map(({circulation,...r})=>r),districts:CROWD_DISTRICTS,seed});
     const rows = auditReflectedMeetings(plan);
     assert.equal(rows.length,6);
     assert.equal(plan.total,4800);

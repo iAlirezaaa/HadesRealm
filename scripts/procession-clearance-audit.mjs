@@ -1,12 +1,12 @@
 // Offline P0 diagnostic: exact opposite-phase meetings on reflected processions.
 // Distances are horizontal centre-to-centre proxies, not mesh intersection tests.
-import { soulPoseAt } from '../src/population-plan.js';
+import { soulPoseAt, circulationPeriod } from '../src/population-plan.js';
 
 const mod = (x, n) => ((x % n) + n) % n;
 
 export function auditReflectedMeetings(plan, clearance = .65) {
   if (!Number.isFinite(clearance) || clearance <= 0) throw new RangeError('Positive clearance required');
-  return plan.routes.map(route => {
+  return plan.routes.filter(route => !route.circulation).map(route => {
     const members = plan.records.filter(p => p.route === route);
     if (members.some(p => p.speed !== route.speed)) throw new Error('Audit requires synchronized route speed: ' + route.id);
     if (!(route.length > 0) || !Number.isFinite(route.length) || !Number.isFinite(route.speed) || route.speed < 0) throw new Error('Invalid route: ' + route.id);
@@ -39,5 +39,36 @@ export function auditReflectedMeetings(plan, clearance = .65) {
       }
     }
     return { routeId: route.id, members: members.length, testedPairs, closePairs, coincidentPhasePairs, minimum };
+  });
+}
+
+// Sample actual runtime poses of circulating cohorts separately; the reflected
+// phase equation is not valid for these records. This is a sampled XZ proxy,
+// not a continuous collision proof or an SVG baked-cohort clearance test.
+export function auditCirculation(plan, clearance = .65, step = .1) {
+  if (!Number.isFinite(clearance) || clearance <= 0 || !Number.isFinite(step) || step <= 0)
+    throw new RangeError('Positive clearance and sampling step required');
+  return plan.routes.filter(route => route.circulation).map(route => {
+    const members = plan.records.filter(p => p.route === route);
+    if (members.some(p => p.speed !== route.speed)) throw new Error('Audit requires synchronized route speed: ' + route.id);
+    const period = circulationPeriod(route), frames = route.speed > 0 ? Math.ceil(period / step) : 1;
+    const close = new Set();
+    let minimum = null, minSquared = Infinity;
+    for (let frame = 0; frame < frames; frame++) {
+      const seconds = route.speed > 0 ? frame * period / frames / route.speed : 0;
+      const positions = members.map(p => soulPoseAt(p, seconds));
+      for (let i = 0; i < members.length; i++) for (let j = i + 1; j < members.length; j++) {
+        const a = positions[i], b = positions[j];
+        const squared = (a.x-b.x)**2 + (a.z-b.z)**2;
+        if (!Number.isFinite(squared)) throw new Error('Nonfinite circulation pose');
+        if (squared < clearance**2) close.add(i * members.length + j);
+        if (squared < minSquared) {
+          minSquared = squared;
+          minimum = { a: members[i].id, b: members[j].id, seconds, distance: Math.sqrt(squared) };
+        }
+      }
+    }
+    return {routeId: route.id, members: members.length, sampledFrames: frames,
+      testedPairs: members.length * (members.length - 1) / 2, closePairs: close.size, minimum};
   });
 }

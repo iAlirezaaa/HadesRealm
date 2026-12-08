@@ -70,6 +70,14 @@ export function preparePopulationRoute(route) {
     if (i === 0 || i === cumulative.length - 1) return 0;
     return Math.min(1.2, (d - cumulative[i - 1]) / 4, (cumulative[i + 1] - d) / 4);
   });
+  if (route.circulation) {
+    const { pairs, radius, pitch } = route.circulation;
+    if (!Number.isInteger(pairs) || pairs < 1 || !Number.isFinite(radius) || radius <= 0 ||
+        !Number.isFinite(pitch) || pitch < radius * 2 ||
+        (pairs - 1) * pitch / 2 + radius > width * .44 ||
+        cumulative.at(-1) <= radius * 2 || points.some(p => p[1] !== points[0][1]))
+      throw new RangeError('Circulation needs a flat, sufficiently wide and long supported corridor.');
+  }
   const turnStart = Math.min(.9, cumulative[1] / 4);
   const turnEnd = Math.min(.9, (cumulative.at(-1) - cumulative.at(-2)) / 4);
   return { ...route, points, width, cumulative, laneNormals, headings, jointWindows, turnStart, turnEnd, length: cumulative.at(-1), speed: Math.max(0, finite(route.speed ?? 0.5, `Route ${route.id} speed`)) };
@@ -134,9 +142,51 @@ export function sampleProcession(route, distance, lateral = 0, out = {}) {
   return out;
 }
 
+// A pilot of parallel one-way racetracks. Turns stay within the existing
+// longitudinal endpoints and lateral lane envelope; no off-road teleport.
+export function circulationPeriod(route) {
+  const radius = route.circulation.radius;
+  return 2 * (route.length - 2 * radius) + 2 * Math.PI * radius;
+}
+
+function circulationPoint(route, distance, center, out) {
+  const r = route.circulation.radius, straight = route.length - 2 * r, arc = Math.PI * r;
+  const period = circulationPeriod(route);
+  let u = ((distance % period) + period) % period, travel, lateral;
+  if (u < straight) { travel = r + u; lateral = center - r; }
+  else if ((u -= straight) < arc) {
+    const angle = u / r;
+    travel = route.length - r + r * Math.sin(angle); lateral = center - r * Math.cos(angle);
+  } else if ((u -= arc) < straight) {
+    travel = route.length - r - u; lateral = center + r;
+  } else {
+    const angle = (u - straight) / r;
+    travel = r - r * Math.sin(angle); lateral = center + r * Math.cos(angle);
+  }
+  let segment = 1;
+  while (segment < route.points.length - 1 && travel > route.cumulative[segment]) segment++;
+  const a = route.points[segment - 1], b = route.points[segment];
+  const t = (travel - route.cumulative[segment - 1]) / (route.cumulative[segment] - route.cumulative[segment - 1]);
+  const n0 = route.laneNormals[segment - 1], n1 = route.laneNormals[segment];
+  out.x = a[0] + (b[0] - a[0]) * t + (n0[0] + (n1[0] - n0[0]) * t) * lateral;
+  out.y = a[1] + (b[1] - a[1]) * t;
+  out.z = a[2] + (b[2] - a[2]) * t + (n0[1] + (n1[1] - n0[1]) * t) * lateral;
+  return out;
+}
+
+export function sampleCirculation(route, distance, center, out = {}) {
+  circulationPoint(route, distance, center, out);
+  // Symmetric tangent smooths the small heading change at authored joints.
+  const a = circulationPoint(route, distance - .08, center, {});
+  const b = circulationPoint(route, distance + .08, center, {});
+  out.heading = Math.atan2(b.x - a.x, b.z - a.z);
+  return out;
+}
+
 export function soulPoseAt(record, time, out = {}) {
   if (record.route) {
-    sampleProcession(record.route, record.distance + Math.max(0, time) * record.speed, record.lateral, out);
+    const sample = record.route.circulation ? sampleCirculation : sampleProcession;
+    sample(record.route, record.distance + Math.max(0, time) * record.speed, record.lateral, out);
     out.y += Math.sin(time * 1.5 + record.phase) * 0.025;
     out.heading += Math.sin(time * 0.43 + record.phase) * 0.035;
   } else {
@@ -255,6 +305,12 @@ export function createPopulationPlan({ districts = [], routes = [], total = POPU
       // let a following shade overtake its neighbours on the same lane.
       random();
       record.speed = route.speed;
+      if (route.circulation) {
+        const { pairs, pitch } = route.circulation;
+        const pair = i % pairs, members = Math.ceil((count - pair) / pairs);
+        record.lateral = (pair - (pairs - 1) / 2) * pitch;
+        record.distance = (Math.floor(i / pairs) + .5) * circulationPeriod(route) / members;
+      }
       soulPoseAt(record, 0, record);
       records.push(record);
     }
