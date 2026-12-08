@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createUnderworldPopulation } from '../src/underworld-population.js';
-import { createPopulationPlan, selectMovingSouls, soulPoseAt } from '../src/population-plan.js';
+import { createPopulationPlan, createVectorPopulationPlan, selectMovingSouls, soulPoseAt } from '../src/population-plan.js';
 import { CROWD_DISTRICTS, PROCESSION_ROUTES } from '../src/world-layout.js';
 import { WORLD_LANDFORMS } from '../src/world-geography.js';
 import { ambientSeconds } from '../src/living-clock.js';
@@ -56,13 +56,18 @@ test('WebGL actual crowd hems meet the reference terrain, with unchanged head he
 test('SVG actual baked and moving crowd hems meet the reference terrain without extra faces', () => {
   const parent = new THREE.Group(), crowd = createUnderworldPopulation({ ...input, parent, webgl:false });
   try {
-    const moving = selectMovingSouls(plan), movingIDs = new Set(moving.map(r => r.id));
+    // SVG intentionally assigns the entrance cohort to dedicated tracks.
+    // Build the reference buckets from the same authored renderer plan, not
+    // the native WebGL ordering. Check actual mesh coordinates below.
+    const vectorPlan = createVectorPopulationPlan(plan);
+    const moving = selectMovingSouls(vectorPlan), movingIDs = new Set(moving.map(r => r.id));
     const buckets = new Map();
-    for (const record of plan.records.filter(r => !movingIDs.has(r.id))) {
+    for (const record of vectorPlan.records.filter(r => !movingIDs.has(r.id))) {
       const key = Math.floor(record.x / 28) + ':' + Math.floor(record.z / 28);
       if (!buckets.has(key)) buckets.set(key,[]);
       buckets.get(key).push(record);
     }
+    assert.equal(crowd.staticRoot.children.length,buckets.size);
     let checked=0;
     for (const [key,records] of buckets) {
       const mesh = crowd.staticRoot.getObjectByName('soul-cohort-'+key);
@@ -73,6 +78,13 @@ test('SVG actual baked and moving crowd hems meet the reference terrain without 
         let low=Infinity,high=-Infinity;
         for (let i=index*12;i<(index+1)*12;i++) { low=Math.min(low,p.getY(i)); high=Math.max(high,p.getY(i)); }
         check(record,0,low,high,1.7,.12);
+        // Both head-tip vertices have local X=Z=0, so they identify the
+        // actual baked actor anchor even when the bucket order changes.
+        const pose=soulPoseAt(record,0);
+        for (const tip of [6,9]) {
+          const vertex=index*12+tip;
+          assert.ok(Math.hypot(p.getX(vertex)-pose.x,p.getZ(vertex)-pose.z)<3e-5,record.id+' baked anchor');
+        }
         checked++;
       });
     }
@@ -87,6 +99,8 @@ test('SVG actual baked and moving crowd hems meet the reference terrain without 
         assert.ok(Math.abs(box.min.y+.18)<1e-6);
         assert.ok(Math.abs(box.max.y-1.7)<1e-6);
         check(record,time,mesh.position.y+box.min.y*mesh.scale.y,mesh.position.y+box.max.y*mesh.scale.y,1.7,.12);
+        const pose=soulPoseAt(record,time);
+        assert.ok(Math.hypot(mesh.position.x-pose.x,mesh.position.z-pose.z)<3e-5,record.id+' moving anchor');
       });
     }
   } finally { crowd.dispose(); }
