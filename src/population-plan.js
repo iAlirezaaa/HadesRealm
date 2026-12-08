@@ -85,6 +85,8 @@ export function preparePopulationRoute(route) {
           Math.abs(offset) < radius + .65 || (i > 0 && offset - rows[i - 1] < .65))))
       throw new RangeError('SVG static rows need ordered, separated offsets inside the supported corridor.');
   }
+  if (route.bobAmplitude !== undefined && (finite(route.bobAmplitude, 'Route bob amplitude') < 0 || route.bobAmplitude > .025))
+    throw new RangeError('Route bob amplitude must be between zero and .025.');
   const turnStart = Math.min(.9, cumulative[1] / 4);
   const turnEnd = Math.min(.9, (cumulative.at(-1) - cumulative.at(-2)) / 4);
   return { ...route, points, width, cumulative, laneNormals, headings, jointWindows, turnStart, turnEnd, length: cumulative.at(-1), speed: Math.max(0, finite(route.speed ?? 0.5, `Route ${route.id} speed`)) };
@@ -198,7 +200,7 @@ export function soulPoseAt(record, time, out = {}) {
   if (record.route) {
     const sample = record.route.circulation ? sampleCirculation : sampleProcession;
     sample(record.route, record.distance + Math.max(0, time) * record.speed, record.lateral, out);
-    out.y += Math.sin(time * 1.5 + record.phase) * 0.025;
+    out.y += Math.sin(time * 1.5 + record.phase) * (record.route.bobAmplitude ?? .025);
     out.heading += Math.sin(time * 0.43 + record.phase) * 0.035;
   } else {
     out.x = record.x; out.y = record.y; out.z = record.z; out.heading = record.heading;
