@@ -46,13 +46,22 @@ test('Circulating poses keep the original corridor, southern country support and
   const route=createPopulationPlan(input).routes.find(r=>r.id==='entrance-procession');
   const land=WORLD_LANDFORMS.find(l=>l.id==='unified-southern-country');
   const period=circulationPeriod(route);
+  // LIVE-01-MOVING-LAND-SUPPORT: the unanimated root is now .125 above
+  // the southern reference plane so the gait clears the actual road deck.
+  // Keep this independent of the authored points; a drift in either is a regression.
+  const rootOffset=.125;
+  assert.equal(route.bobAmplitude,.015);
   for(const center of [-2.4,0,2.4]) {
     let previous=sampleCirculation(route,0,center);
     for(let i=0;i<=2000;i++) {
       const d=period*i/2000,p=sampleCirculation(route,d,center);
       assert.ok(Object.values(p).every(Number.isFinite));
       assert.ok(inside(p,land.outline) && land.holes.every(h=>!inside(p,h)));
-      assert.ok(Math.abs(p.y-land.top-.1)<1e-8);
+      assert.ok(Math.abs(p.y-land.top-rootOffset)<1e-8);
+      for(const phase of [-Math.PI/2,Math.PI/2]){
+        const gait=soulPoseAt({route,distance:d,lateral:center,speed:route.speed,phase},0);
+        assert.ok(Math.abs(gait.y-p.y-Math.sin(phase)*.015)<1e-8);
+      }
       assert.ok(Math.abs(p.z-riverCenterZ(p.x))>RIVER.halfWidth);
       const nearest=Math.min(...route.points.slice(1).map((b,j)=>{
         const a=route.points[j],dx=b[0]-a[0],dz=b[2]-a[2];
