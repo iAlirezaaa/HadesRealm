@@ -49,7 +49,7 @@ export const PROCESSION_ROUTES = Object.freeze([
   // Keep the waiting souls south of the Acheron portico's plinth and columns.
   { id: 'waiting-shore', points: [[-170, 0.7, 99], [-143, 0.7, 90], [-120, 0.7, 86], [-105, 0.7, 85]], width: 8, count: 330, speed: 0.52, terminalClearance: 5, circulation: { pairs: 3, radius: .6, pitch: 2.4, svgDedicatedTrack: true } },
   // Keep the procession on the approach, clear of the raised gate stairs and side plinth.
-  { id: 'crossing-to-gate', points: [[-77, 3.5, 34], [-65, 3.5, 32], [-56, 3.5, 32]], width: 7, count: 180, speed: 0.61 },
+  { id: 'crossing-to-gate', points: [[-77, 3.5, 34], [-65, 3.5, 32], [-56, 3.5, 32]], width: 7, count: 180, speed: 0.61, circulation: { pairs: 3, radius: .65, pitch: 2.4, svgDedicatedTrack: true, svgStaticRows: [-3,-2.2,-1.4,1.4,2.2,3] } },
   // Align the crowd with the column aisle; preserve width, endpoints and count.
   { id: 'sacred-way', points: [[-29, 3.5, 16], [-13, 3.5, 11], [2, 3.5, 5.7], [18, 3.5, 1]], width: 10, count: 330, speed: 0.6, circulation: { pairs: 3, radius: .6, pitch: 2.4, svgDedicatedTrack: true, svgStaticRows: [-4,-2.9,-1.8,1.8,2.9,4] } },
   // Start west of the court's outer plinths rather than inside the masonry.

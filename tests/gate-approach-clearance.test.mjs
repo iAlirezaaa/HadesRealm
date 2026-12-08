@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {preparePopulationRoute,sampleProcession,createPopulationPlan,soulPoseAt} from '../src/population-plan.js';
+import {preparePopulationRoute,sampleProcession,createPopulationPlan,soulPoseAt,createVectorPopulationPlan,selectMovingSouls,circulationPeriod,sampleCirculation} from '../src/population-plan.js';
 import {REGIONS,PROCESSION_ROUTES,CROWD_DISTRICTS,riverCenterZ,RIVER} from '../src/world-layout.js';
+import {auditCirculation,auditSvgFrozenMeetings,auditReflectedMeetings} from '../scripts/procession-clearance-audit.mjs';
 const source=readFileSync(new URL('../src/underworld-scene.js',import.meta.url),'utf8');
 function gateFootprints(){
   const g=REGIONS['cerberus-gate'];
@@ -50,4 +51,65 @@ test('180 gate walkers retain population and clear architecture at nine times',(
     const c=clearance(soulPoseAt(rec,t),boxes);min=Math.min(min,c);if(c<0)hits++;
   }
   assert.ok(min>1,'walker clearance '+min);
+});
+
+const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+test('Cerberus approach uses supported one-way circulation with a separate SVG cohort',()=>{
+  const input={routes:PROCESSION_ROUTES,districts:CROWD_DISTRICTS},boxes=gateFootprints();
+  const legacy={...input,routes:input.routes.map(r=>{
+    if(r.id!==definition.id)return r;
+    const {circulation,...rest}=r;return rest;
+  })};
+  for(const seed of [3173,1,20261208]){
+    const plan=createPopulationPlan({...input,seed}),before=createPopulationPlan({...legacy,seed});
+    assert.equal(plan.total,4800);
+    assert.deepEqual(plan.distribution,before.distribution);
+    assert.deepEqual(plan.records.map(p=>p.id),before.records.map(p=>p.id));
+    const route=plan.routes.find(r=>r.id===definition.id),members=plan.records.filter(p=>p.route===route);
+    assert.equal(members.length,180);
+    assert.deepEqual(plan.records.filter(p=>p.route!==route),before.records.filter(p=>p.zoneId!==route.id));
+    for(const p of members){
+      const q=before.records.find(q=>q.id===p.id);
+      for(const field of ['height','width','phase','tone','silhouette','speed'])assert.equal(p[field],q[field]);
+    }
+    const native=auditCirculation({routes:[route],records:members},.65,.025)[0];
+    assert.equal(native.testedPairs,16110);assert.equal(native.closePairs,0);
+    assert.ok(native.minimum.distance>=.65);
+    assert.equal(auditSvgFrozenMeetings(before).find(r=>r.routeId===route.id).closePairs,168);
+    assert.ok(auditReflectedMeetings(before)[0].closePairs>0);
+    assert.deepEqual(auditReflectedMeetings(plan),[]);
+    assert.ok(auditSvgFrozenMeetings(plan).every(r=>r.closePairs===0));
+    const vector=createVectorPopulationPlan(plan),ids=new Set(selectMovingSouls(vector).map(p=>p.id));
+    assert.equal(ids.size,48);assert.deepEqual([...ids],selectMovingSouls(before).map(p=>p.id));
+    const moving=vector.records.filter(p=>p.route===route&&ids.has(p.id)),fixed=vector.records.filter(p=>p.route===route&&!ids.has(p.id));
+    assert.equal(moving.length,6);assert.equal(fixed.length,174);
+    assert.ok(moving.every(p=>p.lateral===0));
+    for(let i=0;i<vector.records.length;i++){
+      const a=vector.records[i],b=plan.records[i];
+      if(a.route!==route)continue;
+      for(const field of ['id','zoneId','height','width','phase','tone','silhouette','kind','speed','route'])assert.equal(a[field],b[field]);
+    }
+    const other=vector.records.filter(p=>p.route!==route&&!ids.has(p.id));
+    function supported(p){
+      assert.ok(clearance(p,boxes)>1);
+      assert.ok(riverCenterZ(p.x)-RIVER.halfWidth-p.z-.4>2);
+      assert.ok(Math.abs(p.y-3.5)<=.025000001);
+    }
+    for(let i=0;i<fixed.length;i++){
+      supported(fixed[i]);
+      for(let j=i+1;j<fixed.length;j++)assert.ok(gap(fixed[i],fixed[j])>=.65);
+      for(const q of other)assert.ok(gap(fixed[i],q)>=.65);
+    }
+    const period=circulationPeriod(route);
+    for(let k=0;k<=1000;k++){
+      const pos=moving.map(p=>soulPoseAt(p,k*period/1000/route.speed));
+      for(let i=0;i<pos.length;i++){
+        supported(pos[i]);
+        for(let j=i+1;j<pos.length;j++)assert.ok(gap(pos[i],pos[j])>=.65);
+        for(const q of fixed)assert.ok(gap(pos[i],q)>=.65);
+        for(const q of other)assert.ok(gap(pos[i],q)>=.65);
+      }
+    }
+    for(const center of [-2.4,0,2.4])for(let k=0;k<=2000;k++)supported(sampleCirculation(route,k*period/2000,center));
+  }
 });
