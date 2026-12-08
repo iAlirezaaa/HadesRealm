@@ -306,6 +306,9 @@ export function createPopulationPlan({ districts = [], routes = [], total = POPU
     if (staticClearance < 0) throw new RangeError('Static soul clearance must not be negative.');
     if (staticClearance > 0) {
       const local = records.slice(firstRecord), gap2 = staticClearance ** 2;
+      // Dense districts may need finer angular resolution without increasing the relocation radius.
+      const directions = district.staticClearanceDirections ?? 32;
+      if (!Number.isInteger(directions) || directions < 32 || directions > 128) throw new RangeError('Static clearance directions must be an integer from 32 to 128.');
       const distance2 = (a, b) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2;
       for (let i = 0; i < local.length; i++) {
         const record = local[i];
@@ -314,8 +317,8 @@ export function createPopulationPlan({ districts = [], routes = [], total = POPU
         // Search near the original point and preserve all authored exclusions.
         for (let ring = 1; ring <= 12 && !destination; ring++) {
           const radius = ring * .125;
-          for (let j = 0; j < 32; j++) {
-            const angle = j * TAU / 32 + i * GOLDEN_ANGLE;
+          for (let j = 0; j < directions; j++) {
+            const angle = j * TAU / directions + i * GOLDEN_ANGLE;
             const point = { x: record.x + radius * Math.cos(angle), z: record.z + radius * Math.sin(angle) };
             const ellipse = ((point.x - x) / radiusX) ** 2 + ((point.z - z) / radiusZ) ** 2;
             if (ellipse > 1 || ellipse < minimum ** 2) continue;

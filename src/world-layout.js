@@ -60,7 +60,7 @@ export const PROCESSION_ROUTES = Object.freeze([
 export const CROWD_DISTRICTS = Object.freeze([
   // Reserve the authored Hermes guide (including his gesturing arm) and six
   // nearby shades in shades-landscape.js; these are stationary scene actors.
-  { id: 'asphodel-shades', x: -106, z: -39, y: 3.55, radiusX: 54, radiusZ: 28, count: 1650, excludeRoutes: ['asphodel-walk'], routeClearance: .7, exclusions: [
+  { id: 'asphodel-shades', x: -106, z: -39, y: 3.55, radiusX: 54, radiusZ: 28, count: 1650, staticClearance: .75, staticClearanceDirections: 64, excludeRoutes: ['asphodel-walk'], routeClearance: .7, exclusions: [
     { x: -77, z: -48, radius: 2.2 },
     ...[[-80,-44],[-83,-42],[-85,-46],[-71,-53],[-69,-56],[-89,-51]].map(([x,z]) => ({ x, z, radius: 1.05 })),
   ] },
