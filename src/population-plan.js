@@ -79,6 +79,11 @@ export function preparePopulationRoute(route) {
         (pairs - 1) * pitch / 2 + radius > width * .44 ||
         cumulative.at(-1) <= radius * 2 || points.some(p => p[1] !== points[0][1]))
       throw new RangeError('Circulation needs a flat, sufficiently wide and long supported corridor.');
+    const rows = route.circulation.svgStaticRows;
+    if (rows !== undefined && (!route.circulation.svgDedicatedTrack || !Array.isArray(rows) || !rows.length ||
+        rows.some((offset, i) => !Number.isFinite(offset) || Math.abs(offset) > width * .44 ||
+          Math.abs(offset) < radius + .65 || (i > 0 && offset - rows[i - 1] < .65))))
+      throw new RangeError('SVG static rows need ordered, separated offsets inside the supported corridor.');
   }
   const turnStart = Math.min(.9, cumulative[1] / 4);
   const turnEnd = Math.min(.9, (cumulative.at(-1) - cumulative.at(-2)) / 4);
@@ -338,7 +343,8 @@ export function selectMovingSouls(plan, limit = VECTOR_MOVING_SOULS) {
 
 // SVG has a fixed motion budget. On explicitly supported three-track routes,
 // reserve the middle racetrack for moving walkers and bake the remaining
-// walkers evenly on the two outer racetracks. Keep identities and the native
+// walkers evenly on the two outer racetracks (or authored static rows when
+// the racetracks have insufficient capacity). Keep identities and the native
 // plan intact; an arbitrary subset of one shared track cannot safely move
 // through frozen neighbours. No new geometry or motion roots are introduced.
 export function createVectorPopulationPlan(plan, limit = VECTOR_MOVING_SOULS) {
@@ -357,7 +363,16 @@ export function createVectorPopulationPlan(plan, limit = VECTOR_MOVING_SOULS) {
       replacements.set(copy.id, copy);
     };
     moving.forEach((record, i) => place(record, 0, (i + .5) * period / moving.length));
-    fixed.forEach((record, i) => {
+    const rows = route.circulation.svgStaticRows;
+    if (rows) {
+      // Frozen rows use only the straight part of the track; distribute
+      // stationary souls across the authored corridor without occupying turns.
+      const radius = route.circulation.radius, straight = route.length - 2 * radius;
+      fixed.forEach((record, i) => {
+        const lane = i % rows.length, count = Math.ceil((fixed.length - lane) / rows.length);
+        place(record, rows[lane] + radius, (Math.floor(i / rows.length) + .5) * straight / count);
+      });
+    } else fixed.forEach((record, i) => {
       const lane = i % 2, count = Math.ceil((fixed.length - lane) / 2);
       place(record, lane ? -pitch : pitch, (Math.floor(i / 2) + .5) * period / count);
     });

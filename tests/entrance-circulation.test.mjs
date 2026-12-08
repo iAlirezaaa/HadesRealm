@@ -34,7 +34,7 @@ test('Entrance pilot circulates 160 actual records without sampled head-on proxi
       assert.deepEqual(soulPoseAt(p,86400),soulPoseAt(p,86400));
     }
     const rows=auditCirculation(plan).filter(row=>row.routeId===route.id), old=auditReflectedMeetings(before).find(r=>r.routeId===route.id);
-    assert.equal(rows.length,1); assert.deepEqual(auditReflectedMeetings(plan).map(row=>row.routeId),['crossing-to-gate','sacred-way','court-procession']);
+    assert.equal(rows.length,1); assert.deepEqual(auditReflectedMeetings(plan).map(row=>row.routeId),['crossing-to-gate','court-procession']);
     assert.equal(rows[0].testedPairs,12720);
     assert.equal(rows[0].closePairs,0);
     assert.ok(rows[0].minimum.distance>.9);
