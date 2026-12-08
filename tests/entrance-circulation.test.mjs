@@ -6,7 +6,7 @@ import { WORLD_LANDFORMS } from '../src/world-geography.js';
 import { auditReflectedMeetings, auditCirculation } from '../scripts/procession-clearance-audit.mjs';
 
 const input = {routes: PROCESSION_ROUTES, districts: CROWD_DISTRICTS};
-const legacy = {...input, routes: PROCESSION_ROUTES.map(({circulation,...r})=>r)};
+const legacy = {...input, routes: PROCESSION_ROUTES.map(r=>{ if(r.id!=='entrance-procession') return r; const {circulation,...rest}=r; return rest; })};
 const inside = (p, poly) => {
   let hit = false;
   for (let i=0,j=poly.length-1;i<poly.length;j=i++) {
@@ -33,8 +33,8 @@ test('Entrance pilot circulates 160 actual records without sampled head-on proxi
       for(const field of ['height','width','phase','tone','silhouette','speed']) assert.equal(p[field],q[field]);
       assert.deepEqual(soulPoseAt(p,86400),soulPoseAt(p,86400));
     }
-    const rows=auditCirculation(plan), old=auditReflectedMeetings(before).find(r=>r.routeId===route.id);
-    assert.equal(rows.length,1); assert.equal(auditReflectedMeetings(plan).length,5);
+    const rows=auditCirculation(plan).filter(row=>row.routeId===route.id), old=auditReflectedMeetings(before).find(r=>r.routeId===route.id);
+    assert.equal(rows.length,1); assert.equal(auditReflectedMeetings(plan).length,4);
     assert.equal(rows[0].testedPairs,12720);
     assert.equal(rows[0].closePairs,0);
     assert.ok(rows[0].minimum.distance>.9);

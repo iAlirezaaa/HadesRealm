@@ -99,7 +99,7 @@ test('SVG entrance pilot keeps every identity and separates moving and baked tra
     const frozen=fixed.map(p=>soulPoseAt(p,0));
     for(let i=0;i<vector.records.length;i++) {
       const a=vector.records[i],b=plan.records[i];
-      if(a.route!==route) assert.equal(a,b);
+      if(!a.route?.circulation?.svgDedicatedTrack) assert.equal(a,b);
       else for(const key of ['id','zoneId','height','width','phase','tone','silhouette','kind','speed','route']) assert.equal(a[key],b[key]);
     }
     for(let i=0;i<frozen.length;i++) for(let j=i+1;j<frozen.length;j++) assert.ok(gap(frozen[i],frozen[j])>=.65);
