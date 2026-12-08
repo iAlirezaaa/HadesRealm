@@ -250,7 +250,11 @@ export function createPopulationPlan({ districts = [], routes = [], total = POPU
       record.distance = (row + 0.25 + random() * 0.3) / rows * route.length;
       if (lane % 2) record.distance = route.length * 2 - record.distance;
       record.lateral = ((lane + 0.5) / lanes - 0.5) * route.width * 0.88 + (random() - 0.5) * 0.22;
-      record.speed = route.speed * (0.88 + random() * 0.24);
+      // Preserve the seeded draw for the following records, but keep every
+      // member of a procession at the same phase velocity. Independent speeds
+      // let a following shade overtake its neighbours on the same lane.
+      random();
+      record.speed = route.speed;
       soulPoseAt(record, 0, record);
       records.push(record);
     }
