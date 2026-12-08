@@ -310,9 +310,36 @@ export function createPopulationPlan({ districts = [], routes = [], total = POPU
       const directions = district.staticClearanceDirections ?? 32;
       if (!Number.isInteger(directions) || directions < 32 || directions > 128) throw new RangeError('Static clearance directions must be an integer from 32 to 128.');
       const distance2 = (a, b) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2;
+      // Local cells avoid scanning the whole district for each trial point.
+      // The exact distance predicate and the order of trial points are unchanged.
+      // Fall back to the original scan outside the safe numerical grid range.
+      const cells = new Map();
+      const cellOf = point => [Math.floor(point.x / staticClearance), Math.floor(point.z / staticClearance)];
+      const key = (a, b) => a + ',' + b;
+      const safe = ([a,b]) => Number.isSafeInteger(a) && Number.isSafeInteger(b) &&
+        Math.abs(a) < 2 ** 40 && Math.abs(b) < 2 ** 40;
+      let indexed = local.every(point => safe(cellOf(point)));
+      const insert = (point, i) => {
+        const k = key(...cellOf(point));
+        if (!cells.has(k)) cells.set(k, new Set());
+        cells.get(k).add(i);
+      };
+      if (indexed) local.forEach(insert);
+      const occupied = (point, i, previousOnly = false) => {
+        const valid = j => j !== i && (!previousOnly || j < i) && distance2(point, local[j]) < gap2;
+        const cell = cellOf(point);
+        if (!indexed || !safe(cell)) return local.some((_, j) => valid(j));
+        // Include a second cell at the edge to tolerate rounded cell division.
+        for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) {
+          for (const j of cells.get(key(cell[0] + a, cell[1] + b)) ?? []) {
+            if (valid(j)) return true;
+          }
+        }
+        return false;
+      };
       for (let i = 0; i < local.length; i++) {
         const record = local[i];
-        if (!local.slice(0, i).some(other => distance2(record, other) < gap2)) continue;
+        if (!occupied(record, i, true)) continue;
         let destination = null;
         // Search near the original point and preserve all authored exclusions.
         for (let ring = 1; ring <= 12 && !destination; ring++) {
@@ -324,12 +351,15 @@ export function createPopulationPlan({ districts = [], routes = [], total = POPU
             if (ellipse > 1 || ellipse < minimum ** 2) continue;
             if ((district.exclusions || []).some(area => Math.hypot(point.x - area.x, point.z - area.z) < area.radius)) continue;
             if (excludedRoutes.some(route => insideProcessionClearance(point, route, routeClearance))) continue;
-            if (local.some(other => other !== record && distance2(point, other) < gap2)) continue;
+            if (occupied(point, i)) continue;
             destination = point; break;
           }
         }
         if (!destination) throw new Error(`No local static clearance for soul ${record.id}.`);
+        if (indexed) cells.get(key(...cellOf(record))).delete(i);
         Object.assign(record, destination);
+        if (indexed && !safe(cellOf(record))) indexed = false;
+        if (indexed) insert(record, i);
       }
     }
   });
