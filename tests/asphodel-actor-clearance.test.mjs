@@ -36,12 +36,13 @@ test('1650 stationary Asphodel shades respect authored actor clearance across fi
 });
 test('Only colliding stationary placements move; unrelated seeded records stay identical', () => {
   for (const seed of seeds) {
-    // Isolate authored actors from the subsequent route-relocation pass.
-    // Otherwise removing an actor changes the free destinations of route conflicts.
+    // Isolate authored actors from both later placement passes.
+    // Keep exact identity assertions on the actor stage, and check the composed
+    // production plan separately below.
     const actorOnly = {...options(seed),districts:CROWD_DISTRICTS.map(d=>{
       if (d.id!==district.id) return d;
       const {excludeRoutes,routeClearance,...rest}=d;
-      return rest;
+      return {...rest, staticClearance:0};
     })};
     const current = createPopulationPlan(actorOnly);
     const unreserved = createPopulationPlan({...actorOnly,districts:actorOnly.districts.map(d=>d.id===district.id?{...d,exclusions:[]}:d)});
@@ -64,9 +65,10 @@ test('Composed Asphodel actor and corridor rules preserve all unrelated records 
     const actorOnly = createPopulationPlan({...options(seed),districts:CROWD_DISTRICTS.map(d=>{
       if (d.id!==district.id) return d;
       const {excludeRoutes,routeClearance,...rest}=d;
-      return rest;
+      return {...rest, staticClearance:0};
     })});
-    const combined = createPopulationPlan(options(seed));
+    const fullInput = options(seed);
+    const combined = createPopulationPlan({...fullInput,districts:fullInput.districts.map(d=>d.id===district.id?{...d,staticClearance:0}:d)});
     const route = combined.routes.find(r=>r.id==='asphodel-walk');
     const blocked = p => route.points.slice(1).some((b,i)=>{
       const a=route.points[i], dx=b[0]-a[0], dz=b[2]-a[2];
@@ -89,5 +91,27 @@ test('Composed Asphodel actor and corridor rules preserve all unrelated records 
       }
     }
     assert.ok(moved>0);
+
+    // Now validate the actual production result after the third spacing pass.
+    const final = createPopulationPlan(fullInput);
+    const packed = final.records.filter(p=>p.zoneId===district.id);
+    assert.equal(final.total,4800);
+    assert.equal(packed.length,1650);
+    assert.deepEqual(final.distribution,combined.distribution);
+    assert.deepEqual(final.routes,combined.routes);
+    assert.equal(final.records.length,combined.records.length);
+    for(let i=0;i<final.records.length;i++) {
+      const p=final.records[i], q=combined.records[i];
+      if(p.zoneId!==district.id) assert.deepEqual(p,q);
+      else {
+        assert.deepEqual({...p,x:q.x,z:q.z},q);
+        assert.ok(Math.hypot(p.x-q.x,p.z-q.z)<=1.5+1e-9);
+        assert.ok(((p.x-district.x)/district.radiusX)**2+((p.z-district.z)/district.radiusZ)**2<=1);
+        assert.ok(!blocked(p) && clearance(p,district.exclusions)>=0);
+      }
+    }
+    for(let i=0;i<packed.length;i++) for(let j=0;j<i;j++)
+      assert.ok(Math.hypot(packed[i].x-packed[j].x,packed[i].z-packed[j].z)>=.75);
+    assert.deepEqual(createPopulationPlan(fullInput),final);
   }
 });
