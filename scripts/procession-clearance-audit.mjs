@@ -1,6 +1,6 @@
 // Offline P0 diagnostic: exact opposite-phase meetings on reflected processions.
 // Distances are horizontal centre-to-centre proxies, not mesh intersection tests.
-import { soulPoseAt, circulationPeriod } from '../src/population-plan.js';
+import { soulPoseAt, circulationPeriod, selectMovingSouls, VECTOR_MOVING_SOULS } from '../src/population-plan.js';
 
 const mod = (x, n) => ((x % n) + n) % n;
 
@@ -70,5 +70,40 @@ export function auditCirculation(plan, clearance = .65, step = .1) {
     }
     return {routeId: route.id, members: members.length, sampledFrames: frames,
       testedPairs: members.length * (members.length - 1) / 2, closePairs: close.size, minimum};
+  });
+}
+
+// SVG bakes the non-selected walking records at time zero. The full-moving
+// audit cannot detect their meetings with the limited moving overlay.
+// Evaluate exact phase alignment (and the opposite reflected phase).
+// This is a witness audit, not a continuous minimum or mesh collision proof.
+export function auditSvgFrozenMeetings(plan, clearance = .65, limit = VECTOR_MOVING_SOULS) {
+  if (!Number.isFinite(clearance) || clearance <= 0 || !Number.isInteger(limit) || limit < 0)
+    throw new RangeError('Positive clearance and nonnegative integer motion budget required');
+  const movingIDs = new Set(selectMovingSouls(plan, limit).map(p => p.id));
+  return plan.routes.map(route => {
+    const members = plan.records.filter(p => p.route === route);
+    const moving = members.filter(p => movingIDs.has(p.id));
+    const frozen = members.filter(p => !movingIDs.has(p.id));
+    const period = route.circulation ? circulationPeriod(route) : 2 * route.length;
+    if (!Number.isFinite(period) || period <= 0 || !Number.isFinite(route.speed) || route.speed < 0 ||
+        members.some(p => p.speed !== route.speed)) throw new Error('Invalid or unsynchronized route: ' + route.id);
+    let closePairs = 0, minimum = null;
+    for (const a of moving) for (const b of frozen) {
+      const fixed = soulPoseAt(b, 0);
+      const phases = route.circulation ? [b.distance] : [b.distance, -b.distance];
+      const times = route.speed > 0 ? phases.map(phase => mod(phase - a.distance, period) / route.speed) : [0];
+      let witness = null;
+      for (const seconds of times) {
+        const p = soulPoseAt(a, seconds);
+        const distance = Math.hypot(p.x-fixed.x, p.z-fixed.z);
+        if (!Number.isFinite(distance)) throw new Error('Nonfinite SVG pose: ' + a.id + ' / ' + b.id);
+        if (!witness || distance < witness.distance) witness = { movingId: a.id, frozenId: b.id, seconds, distance };
+      }
+      if (witness.distance < clearance) closePairs++;
+      if (!minimum || witness.distance < minimum.distance) minimum = witness;
+    }
+    return { routeId: route.id, moving: moving.length, frozen: frozen.length,
+      testedPairs: moving.length * frozen.length, closePairs, minimum };
   });
 }

@@ -176,10 +176,14 @@ function circulationPoint(route, distance, center, out) {
 
 export function sampleCirculation(route, distance, center, out = {}) {
   circulationPoint(route, distance, center, out);
-  // Symmetric tangent smooths the small heading change at authored joints.
-  const a = circulationPoint(route, distance - .08, center, {});
-  const b = circulationPoint(route, distance + .08, center, {});
-  out.heading = Math.atan2(b.x - a.x, b.z - a.z);
+  // Reuse the caller's scratch pose for the symmetric tangent. This avoids
+  // two temporary objects per circulating soul per update, including SVG.
+  const x = out.x, y = out.y, z = out.z;
+  circulationPoint(route, distance - .08, center, out);
+  const ax = out.x, az = out.z;
+  circulationPoint(route, distance + .08, center, out);
+  out.heading = Math.atan2(out.x - ax, out.z - az);
+  out.x = x; out.y = y; out.z = z;
   return out;
 }
 
