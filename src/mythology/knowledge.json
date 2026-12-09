@@ -1166,13 +1166,25 @@
         {
           "id": "geo-odyssey10",
           "passage": "10.513–514"
+        },
+        {
+          "id": "geo-aeneid6",
+          "passage": "6.438–439"
         }
       ],
       "designNoteFa": "رود حلقه‌وار نسخهٔ قبلی یک تمهید بصری بوده است؛ تمامِ جغرافیای اسطوره قلمداد نشود. سنتِ نه‌پیچِ استیکس با برچسبِ روایت رومی توضیح داده شود. حرکتِ ایریس بازنماییِ نقشِ آورندهٔ آب است؛ دسترسی به هویت و راه‌های ارتباطِ سایت به سوگند یا انتظار وابسته نشود.",
       "kind": "river-and-deity",
       "aliases": [
         "Styx"
-      ]
+      ],
+      "descriptionEn": "In Hesiod, Styx is a goddess whose rocky dwelling has silver pillars. Iris brings the cold water falling from a high rock in a golden vessel for the oaths of the gods. This place is not simply a river encircling a city, nor an account of Charon's duties.",
+      "statusNoteEn": "Distinguish the goddess, the water and the narrative boundary when explaining this place.",
+      "inhabitantsEn": [
+        "Styx",
+        "Iris as the bearer of the oath water"
+      ],
+      "visualIdentityEn": "Design proposal: a high rock face, a flow of cold water, silver pillars and Iris's golden vessel, with dark water and restrained lighting. The named materials have textual support; the dimensions, architectural form, water colour and motion cycle are the project's inventions.",
+      "designNoteEn": "The circular river of the earlier version was a visual device, not the entirety of mythical geography. Virgil's Roman Aeneid 6.439 describes the Styx enclosing the dead nine times; identify this as a distinct Roman tradition. Iris's movement represents her role as bearer of the water. Access to the site's lore and routes must not depend on swearing an oath or waiting."
     },
     {
       "id": "cocytus",
@@ -1209,7 +1221,14 @@
       ],
       "designNoteFa": "در رابط، اتصالِ هومری و افلاطونی باید به‌صورت دو توضیح جدا دیده شود. یک مسیر آبِ واحد در مدل می‌تواند انتخاب اجرایی باشد، اما برچسب منبع آن لازم است.",
       "kind": "mythic-region",
-      "aliases": []
+      "aliases": [],
+      "descriptionEn": "Homer describes Cocytus as a branch of the Styx that meets Acheron together with Pyriphlegethon. In Plato's Phaedo its course passes through the Stygian lake and returns to Tartarus.",
+      "statusNoteEn": "The connections depend on the account; they are not one definitive shared river network.",
+      "inhabitantsEn": [
+        "Souls in Plato's model of the afterlife following judgment"
+      ],
+      "visualIdentityEn": "Design proposal: a narrow waterway in a resonant gorge, with close rock walls and a blue ribbon of water that disappears among the rocks. Suggest lamentation through softly repeated reflections and restrained movement; sound should be opt-in only.",
+      "designNoteEn": "The interface should explain the Homeric and Platonic connections separately. A single watercourse in the model may be a practical implementation choice, but its source context must be stated."
     },
     {
       "id": "phlegethon",
@@ -1248,7 +1267,14 @@
       "aliases": [
         "Pyriphlegethon",
         "Phlegethon"
-      ]
+      ],
+      "descriptionEn": "The Odyssey names Pyriphlegethon at the confluence of the rivers. In the Phaedo it passes through a region of fire and a lake of boiling water and mud, winds around the Acherusian lake without mixing with it, and plunges into Tartarus. Homer's river junction and Plato's philosophical circulation are distinct accounts.",
+      "statusNoteEn": "The 'river of fire' is not necessarily a river of lava: the Phaedo explicitly mentions boiling water and mud. The proximity of regions in this implementation is not a universal map of the sources.",
+      "inhabitantsEn": [
+        "Souls associated with Plato's process of punishment"
+      ],
+      "visualIdentityEn": "Design proposal: a broad, irregular waterway between rock terraces, with a dark surface, vermilion streaks, sparse steam and points of bubbling. A bridge and small figures convey the width and fall of the riverbed. Water should flow between the rocks rather than becoming a decorative glowing line on the ground.",
+      "designNoteEn": "Three views should explain the direction of flow, fiery origin and descent into the depths. The riverbed and bridges are project designs. Vermilion comes from the brand palette; steam and surface motion must respect pause and reduced motion."
     },
     {
       "id": "acherousia",
@@ -1285,7 +1311,15 @@
       "aliases": [
         "Acherusia",
         "Acherousian Lake"
-      ]
+      ],
+      "descriptionEn": "In Plato's Phaedo, Acheron reaches the Acherusian lake. Souls remain there for varying lengths of time in this model; the text connects punishment, purification and rebirth with different destinies.",
+      "statusNoteEn": "This is part of the philosophical model in the Phaedo, not a fixed feature shared by every poet.",
+      "inhabitantsEn": [
+        "Souls of intermediate moral standing in the Phaedo's classification",
+        "Certain souls on the way to reconciliation and release"
+      ],
+      "visualIdentityEn": "Design proposal: an open basin with quiet shores, a few rocky islands and paths that end at the water. The water should move more slowly than Acheron, distinguishing a place of waiting from a place of passage.",
+      "designNoteEn": "This lake is not identical to every real lake called Acherusia. On the project map it provides a place to pause and review; this practical role is not a new religious doctrine."
     },
     {
       "id": "lethe",

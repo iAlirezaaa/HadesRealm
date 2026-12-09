@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 const read = path => readFile(new URL(path, import.meta.url), 'utf8');
 const knowledge = JSON.parse(await read('../src/mythology/knowledge.json'));
-const ids = ['threshold','taenarum','oceanus','dream-gates','acheron','charon-dock','unburied-shore','cerberus-gate','asphodel','judgement','palace','persephone-garden'];
-test('BK-02 twelve translated regions have complete English fields and preserved references', () => {
+const ids = ['threshold','taenarum','oceanus','dream-gates','acheron','charon-dock','unburied-shore','cerberus-gate','asphodel','judgement','palace','persephone-garden','styx','cocytus','phlegethon','acherousia'];
+test('BK-02 sixteen translated regions have complete English fields and preserved references', () => {
   const sourceIds = new Set(knowledge.sources.map(source => source.id));
   for (const id of ids) {
     const region = knowledge.regions.find(entry => entry.id === id);
@@ -63,4 +63,21 @@ test('BK-02 central realms preserve traditions, precise citations and artistic b
   assert.match(byId('palace').designNoteEn, /not an excavated room/);
   assert.match(byId('persephone-garden').descriptionEn, /poplars and willows/);
   assert.match(byId('persephone-garden').statusNoteEn, /not be conflated/);
+});
+
+test('BK-02 river traditions retain distinct courses and precise source references', () => {
+  const byId = id => knowledge.regions.find(entry => entry.id === id);
+  const expected = {
+    styx: ['geo-theogony:775–806','geo-odyssey10:10.513–514','geo-aeneid6:6.438–439'],
+    cocytus: ['geo-odyssey10:10.513–515','geo-phaedo:113b–114b'],
+    phlegethon: ['geo-odyssey10:10.513–515','geo-phaedo:112e–113c; 114a–b'],
+    acherousia: ['geo-phaedo:113a; 113d–114b'],
+  };
+  for (const [id, refs] of Object.entries(expected)) {
+    assert.deepEqual(byId(id).sources.map(ref => ref.id + ':' + ref.passage), refs);
+  }
+  assert.match(byId('styx').designNoteEn, /Roman Aeneid 6\.439/);
+  assert.match(byId('cocytus').designNoteEn, /Homeric and Platonic connections separately/);
+  assert.match(byId('phlegethon').statusNoteEn, /not necessarily a river of lava/);
+  assert.match(byId('acherousia').designNoteEn, /not a new religious doctrine/);
 });
