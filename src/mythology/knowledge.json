@@ -2973,7 +2973,17 @@
       "regionIds": [
         "night-house"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "roleEn": "Personification of death, distinct from the ruler of the dead",
+      "descriptionEn": "Hesiod makes Thanatos and Hypnos children of Night. Death is hard-hearted and does not readily release those he has taken. In Euripides' Alcestis, Death is a figure distinct from Hades, and Heracles wrestles with him near the tomb. The occurrence of death, rule over the dead and escorting souls are therefore three separate functions. Thanatos must not be conflated with Charon, Hades or a wandering shade.",
+      "appearanceEn": "Pausanias describes Death and Sleep as two children in the arms of Night on the Chest of Cypselus. This example alone challenges the familiar skeleton-with-scythe stereotype.",
+      "traditionEn": "Greek: Hesiodic poetry, drama and testimony about an artwork",
+      "locationsEn": [
+        "House of Night",
+        "Boundary between death and life"
+      ],
+      "designNoteEn": "Give him a limited presence in the narrative sequences. Turning every inhabitant into a miniature Thanatos would erase the social identity of the shades.",
+      "regionLinkNoteEn": "These links lead to related entries in the project atlas; they do not establish permanent residence or identity between different accounts."
     },
     {
       "id": "hypnos",
@@ -3003,7 +3013,17 @@
       "regionIds": [
         "night-house"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "roleEn": "Personification of sleep and brother of Death",
+      "descriptionEn": "In the Theogony, Sleep inhabits the same dark vicinity as the other children of Night, but his conduct towards humans is described as gentler than his brother's. Proximity to Death does not make them identical. Sleep also offers a thematic link between the underworld, dreams and invisibility; this should not be turned into a claim for a fixed district on an ancient map.",
+      "appearanceEn": "The Chest of Cypselus depicts the child Sleep in Night's arms. A mist-like or closed-eyed appearance in the project would be an artistic choice.",
+      "traditionEn": "Greek cosmogony and testimony about art",
+      "locationsEn": [
+        "House of Night",
+        "Boundary of dreams"
+      ],
+      "designNoteEn": "He may introduce stillness and reduced motion as a thematic feature; the reduced-motion control must remain directly available without discovering the character.",
+      "regionLinkNoteEn": "These links lead to related entries in the project atlas; they do not establish permanent residence or identity between different accounts."
     },
     {
       "id": "nyx",
@@ -3033,7 +3053,17 @@
       "regionIds": [
         "night-house"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "roleEn": "Cosmic personification of Night, not a shade living in a city",
+      "descriptionEn": "Hesiod describes the dwelling of Night and Day in a boundary region with a bronze threshold: one enters as the other leaves, and both are never inside together. Sleep and Death dwell nearby. This passage concerns cosmology rather than a list of citizens of Hades' palace. Placing Nyx in a remote part of the atlas is an adaptation of cosmic relationships, not a precise map shared by every ancient text.",
+      "appearanceEn": "Enveloping darkness and the bronze threshold have textual support. A starry robe or a featureless face belongs to the project's artistic interpretation.",
+      "traditionEn": "Greek: Hesiodic cosmogony",
+      "locationsEn": [
+        "House of Night",
+        "Cosmic shore"
+      ],
+      "designNoteEn": "In a later phase, represent her as a distant presence or in a hall of Night. Scale and slow movement can distinguish her from an ordinary shade.",
+      "regionLinkNoteEn": "These links lead to related entries in the project atlas; they do not establish permanent residence or identity between different accounts."
     },
     {
       "id": "minos",
@@ -3063,7 +3093,17 @@
       "regionIds": [
         "judgement"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "roleEn": "Judge of the dead and final arbiter in Plato's account",
+      "descriptionEn": "The Odyssey shows Minos with a golden sceptre among the dead, who come to him for judgement. Later, in the Gorgias, Plato places him alongside Rhadamanthys and Aeacus within a system of moral judgement and assigns him the final decision in disputed cases. The two accounts can be compared in a research chapter, but the three-judge system should not be retrojected into every Homeric scene without explanation.",
+      "appearanceEn": "The golden sceptre and seated judgement come from the Odyssey. A three-seat bench or the hall's architecture is a design reconstruction.",
+      "traditionEn": "Greek: Homeric and Platonic accounts, explicitly distinguished",
+      "locationsEn": [
+        "Court of the Three Judges",
+        "Meadow at the crossroads"
+      ],
+      "designNoteEn": "Use him to explain choices and destinations. Real visitors must not receive moral scores, and access to works must not depend on the character's judgement.",
+      "regionLinkNoteEn": "These links lead to related entries in the project atlas; they do not establish permanent residence or identity between different accounts."
     },
     {
       "id": "rhadamanthys",
@@ -3100,7 +3140,18 @@
         "elysium",
         "isles-blessed"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "roleEn": "Homeric figure of Elysium and one of Plato's three judges",
+      "descriptionEn": "The Odyssey places fair-haired Rhadamanthys in the Elysian plain at the ends of the earth. In the Gorgias, Zeus makes him judge of souls arriving from Asia; that division belongs to Plato's narrative, not a classification of visitors today. Pindar also places him on the Isle of the Blessed near the seat of Cronus. These appearances are labelled by tradition; they do not describe a single continuous residence.",
+      "appearanceEn": "His fair hair comes from Odyssey 4. Gorgias 523e describes judgement stripped of bodily and social standing; a long robe and a readable silhouette in the project are artistic adaptations. The meadow companion and the court figure are two narrative manifestations, not evidence of a simultaneous ancient event.",
+      "traditionEn": "Homeric epic; Pindaric lyric; Platonic philosophical myth",
+      "locationsEn": [
+        "Elysian plain in the Odyssey",
+        "Court of the Three Judges in the Gorgias",
+        "Isle of the Blessed in Olympian 2"
+      ],
+      "designNoteEn": "The meadow companion may introduce Elysium and the route to selected works; the three positions in court serve a different guiding function. Explain each manifestation's clothing and role by its own tradition. The Asia/Europe division and moral merit must not enter the visitor's navigation logic.",
+      "regionLinkNoteEn": "These links lead to related entries in the project atlas; they do not establish permanent residence or identity between different accounts."
     },
     {
       "id": "aeacus",
@@ -3130,7 +3181,17 @@
       "regionIds": [
         "judgement"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "roleEn": "Judge and, in another account, keeper of the keys",
+      "descriptionEn": "In the Gorgias, Aeacus judges souls arriving from Europe and is one of the three sons of Zeus appointed to judge. Apollodorus emphasises his piety during life and says that after death he keeps the keys of Hades. The judicial and key-bearing roles come from distinct witnesses. They may be juxtaposed, but depicting him as the sole guardian of every doorway would go beyond the evidence.",
+      "appearanceEn": "The key is an attested attribute in the Library; this passage does not specify its shape, material or size.",
+      "traditionEn": "Greek: philosophical myth and later mythography",
+      "locationsEn": [
+        "Court of the Three Judges",
+        "Thresholds"
+      ],
+      "designNoteEn": "The key can serve as a map or chapter-index symbol; access to essential links must not depend on a key that visitors can lose.",
+      "regionLinkNoteEn": "These links lead to related entries in the project atlas; they do not establish permanent residence or identity between different accounts."
     },
     {
       "id": "erinyes",

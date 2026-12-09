@@ -252,3 +252,79 @@ test('English character book includes role and related-place interpretation', as
   const lore = await read('../src/world-lore.js');
   assert.match(lore, /localized\(item,'regionLinkNote'\)/);
 });
+
+test('BK-02 Night and judges preserve complete English fields, exact sources and visitor agency', () => {
+  const sourceIds = new Set(knowledge.sources.map(s => s.id));
+  const regionIds = new Set(knowledge.regions.map(r => r.id));
+  const expected = {
+  "thanatos": [
+    "hesiod-theogony:۷۵۸–۷۶۶",
+    "euripides-alcestis:۱–۷۶؛ ۸۴۳–۸۶۰؛ ۱۱۴۰–۱۱۴۸",
+    "pausanias-5:۵.۱۸.۱"
+  ],
+  "hypnos": [
+    "hesiod-theogony:۷۴۴–۷۶۶",
+    "pausanias-5:۵.۱۸.۱"
+  ],
+  "nyx": [
+    "hesiod-theogony:۷۴۴–۷۶۶",
+    "pausanias-5:۵.۱۸.۱"
+  ],
+  "minos": [
+    "homer-od11:۱۱.۵۶۷–۵۷۱",
+    "plato-gorgias:۵۲۳e–۵۲۴a"
+  ],
+  "rhadamanthys": [
+    "geo-odyssey4:4.561–569",
+    "plato-gorgias:۵۲۳e–۵۲۴b",
+    "pindar-olympian2:2.75–80"
+  ],
+  "aeacus": [
+    "plato-gorgias:۵۲۳e–۵۲۴a",
+    "apollodorus-3:۳.۱۲.۶"
+  ]
+};
+  const phrases = {
+  "thanatos": [
+    "distinct from Hades",
+    "skeleton-with-scythe"
+  ],
+  "hypnos": [
+    "does not make them identical",
+    "directly available"
+  ],
+  "nyx": [
+    "not a precise map",
+    "artistic interpretation"
+  ],
+  "minos": [
+    "should not be retrojected",
+    "must not receive moral scores"
+  ],
+  "rhadamanthys": [
+    "not a classification of visitors today",
+    "must not enter the visitor"
+  ],
+  "aeacus": [
+    "distinct witnesses",
+    "must not depend on a key"
+  ]
+};
+  for (const [id, refs] of Object.entries(expected)) {
+    const entry = knowledge.characters.find(c => c.id === id);
+    assert.ok(entry, id);
+    for (const key of ['roleEn','descriptionEn','appearanceEn','traditionEn','designNoteEn','regionLinkNoteEn']) {
+      assert.equal(typeof entry[key], 'string', id + '.' + key);
+      assert.ok(entry[key].trim().length > 10, id + '.' + key);
+      assert.doesNotMatch(entry[key], /[\u0600-\u06ff]/u);
+    }
+    assert.equal(entry.locationsEn.length, entry.locations.length);
+    assert.ok(entry.locationsEn.every(value => typeof value === 'string' && value.trim() && !/[\u0600-\u06ff]/u.test(value)));
+    assert.deepEqual(entry.sources.map(ref => ref.id + ':' + ref.passage), refs);
+    assert.ok(entry.sources.every(ref => sourceIds.has(ref.id)));
+    assert.ok(entry.regionIds.length && entry.regionIds.every(id => regionIds.has(id)));
+    for (const phrase of phrases[id]) {
+      assert.ok([entry.descriptionEn, entry.appearanceEn, entry.designNoteEn].some(value => value.includes(phrase)), id + ': ' + phrase);
+    }
+  }
+});
