@@ -70,3 +70,48 @@ test('Entire Sacred Way lane envelope clears surveyed gate, court and portico ma
   assert.ok(oldHits.some(h => h.region === 'judgement'));
   assert.deepEqual(corridorOverlaps(route, boxes), []);
 });
+
+test('All six procession lane envelopes clear the surveyed masonry, including SVG static rows', () => {
+  const source = readFileSync(new URL('../src/underworld-scene.js', import.meta.url), 'utf8');
+  const boxes = architectureFootprints(source);
+  assert.equal(boxes.length, 52);
+  assert.equal(PROCESSION_ROUTES.length, 6);
+  let segments = 0;
+  let population = 0;
+  for (const definition of PROCESSION_ROUTES) {
+    const route = preparePopulationRoute(definition);
+    const c = route.circulation;
+    assert.ok(c, route.id);
+    assert.ok((c.pairs - 1) * c.pitch / 2 + c.radius <= route.width * .44, route.id);
+    assert.ok((c.svgStaticRows ?? []).every(l => Math.abs(l) <= route.width * .44), route.id);
+    assert.deepEqual(corridorOverlaps(route, boxes), [], route.id);
+    segments += route.points.length - 1;
+    population += route.count;
+  }
+  assert.equal(segments, 17);
+  assert.equal(population, 1630);
+});
+
+test('Every authored procession segment detects a thin obstacle at either lateral edge, not just the centerline', () => {
+  let probes = 0;
+  for (const definition of PROCESSION_ROUTES) {
+    const route = preparePopulationRoute(definition);
+    for (let i = 1; i < route.points.length; i++) {
+      const a = route.points[i - 1], b = route.points[i];
+      const n0 = route.laneNormals[i - 1], n1 = route.laneNormals[i];
+      for (const sign of [-1, 1]) {
+        const lateral = sign * route.width * .44;
+        const box = {
+          x: (a[0] + b[0] + (n0[0] + n1[0]) * lateral) / 2,
+          z: (a[2] + b[2] + (n0[1] + n1[1]) * lateral) / 2,
+          w: .002, d: .002, bottom: (a[1] + b[1]) / 2 + .1,
+          top: (a[1] + b[1]) / 2 + .2, region: route.id, kind: 'fixture'
+        };
+        assert.ok(corridorOverlaps(route, [box]).some(h => h.segment === i - 1), route.id + ':' + i + ':' + sign);
+        assert.deepEqual(corridorOverlaps(route, [{ ...box, bottom: 100, top: 101 }]), [], route.id);
+        probes++;
+      }
+    }
+  }
+  assert.equal(probes, 34);
+});
