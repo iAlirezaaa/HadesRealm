@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 const read = path => readFile(new URL(path, import.meta.url), 'utf8');
 const knowledge = JSON.parse(await read('../src/mythology/knowledge.json'));
-const ids = ['threshold','taenarum','oceanus','dream-gates','acheron','charon-dock','unburied-shore','cerberus-gate','asphodel','judgement','palace','persephone-garden','styx','cocytus','phlegethon','acherousia','lethe','mnemosyne','elysium','isles-blessed','waystation','tartarus','titan-prison','punishments','sisyphus-slope','tantalus-pool','night-house','avernus','mourning-fields','hades-treasury','palace-halls'];
-test('BK-02 thirty-one translated regions have complete English fields and preserved references', () => {
+const ids = ['threshold','taenarum','oceanus','dream-gates','acheron','charon-dock','unburied-shore','cerberus-gate','asphodel','judgement','palace','persephone-garden','styx','cocytus','phlegethon','acherousia','lethe','mnemosyne','elysium','isles-blessed','waystation','tartarus','titan-prison','punishments','sisyphus-slope','tantalus-pool','night-house','avernus','mourning-fields','hades-treasury','palace-halls','orpheus-ascent','forgetfulness-seats','danaid-court','tityos-rock','tiresias-precinct','erinyes-sanctuary','ascalaphus-orchard','menoetes-pasture','horn-ivory-gates','warriors-meadow','psyche-descent'];
+test('BK-02 all forty-two translated regions have complete English fields and preserved references', () => {
   const sourceIds = new Set(knowledge.sources.map(source => source.id));
   for (const id of ids) {
     const region = knowledge.regions.find(entry => entry.id === id);
@@ -146,4 +146,79 @@ test('BK-02 cosmic dwellings, Roman itinerary and authored architecture preserve
   assert.match(byId('hades-treasury').designNoteEn, /no inventory, coins or purchases/);
   assert.match(byId('palace-halls').descriptionEn, /not an archaeologically documented floor plan/);
   assert.match(byId('palace-halls').visualIdentityEn, /two equally weighted seats/);
+});
+
+test('BK-02 final regional batch preserves sources and completes English tradition metadata', () => {
+  const byId = id => knowledge.regions.find(entry => entry.id === id);
+  assert.equal(knowledge.regions.length, 42);
+  assert.equal(new Set(ids).size, 42);
+  assert.deepEqual([...ids].sort(), knowledge.regions.map(entry => entry.id).sort());
+  const expected = {
+  "orpheus-ascent": [
+    "apollodorus-1:1.3.2",
+    "geo-ovid10:10.49–63؛ بازگشت و نگاهِ اورفئوس"
+  ],
+  "forgetfulness-seats": [
+    "apollodorus-epitome:E.1.23–24",
+    "apollodorus-2:2.5.12"
+  ],
+  "danaid-court": [
+    "ovid-met4:4.462–463",
+    "apollodorus-2:2.1.4–5",
+    "pausanias-10:10.31.9"
+  ],
+  "tityos-rock": [
+    "homer-od11:11.576–581"
+  ],
+  "tiresias-precinct": [
+    "homer-od10:10.487–540",
+    "homer-od11:11.90–151"
+  ],
+  "erinyes-sanctuary": [
+    "aeschylus-eumenides:46–56؛ 321–396؛ 1021–1047",
+    "apollodorus-1:1.1.4",
+    "ovid-met4:4.447–454؛ مارهای مو در بازخوانی رومی"
+  ],
+  "ascalaphus-orchard": [
+    "apollodorus-1:1.5.3",
+    "apollodorus-2:2.5.12",
+    "ovid-met5:5.533–550"
+  ],
+  "menoetes-pasture": [
+    "apollodorus-2:2.5.12"
+  ],
+  "horn-ivory-gates": [
+    "geo-odyssey19:19.560–569",
+    "geo-odyssey24:24.1–18؛ برای مقایسهٔ دروازه‌های خورشید"
+  ],
+  "warriors-meadow": [
+    "geo-aeneid-warriors:6.477–493"
+  ],
+  "psyche-descent": [
+    "apuleius-ass6:6.18–21"
+  ]
+};
+  for (const [id, refs] of Object.entries(expected)) {
+    assert.deepEqual(byId(id).sources.map(ref => ref.id + ':' + ref.passage), refs);
+  }
+  for (const region of knowledge.regions) {
+    const tradition = region.traditionEn || region.tradition;
+    assert.ok(typeof tradition === 'string' && tradition.trim());
+    assert.doesNotMatch(tradition, /[\u0600-\u06ff]/u);
+  }
+  assert.match(byId('orpheus-ascent').designNoteEn, /not two independent/);
+  assert.match(byId('forgetfulness-seats').designNoteEn, /no travel marker/);
+  assert.match(byId('danaid-court').descriptionEn, /need not be the same group/);
+  assert.match(byId('tityos-rock').descriptionEn, /not an imprisoned Titan/);
+  assert.match(byId('tiresias-precinct').descriptionEn, /rather than claiming/);
+  assert.match(byId('erinyes-sanctuary').descriptionEn, /does not reconstruct/);
+  assert.match(byId('ascalaphus-orchard').descriptionEn, /Demeter transforms.*Persephone/);
+  assert.match(byId('menoetes-pasture').descriptionEn, /not the Titan/);
+  assert.match(byId('horn-ivory-gates').descriptionEn, /distinct from Hermes/);
+  assert.match(byId('warriors-meadow').designNoteEn, /Roman label/);
+  assert.match(byId('psyche-descent').designNoteEn, /does not collect money/);
+});
+test('The English regional book explicitly includes its tradition label', async () => {
+  const builder = await read('../scripts/build-codex.mjs');
+  assert.match(builder, /field\('Tradition', category === 'regions' \? \(item\.traditionEn \|\| item\.tradition\) : item\.traditionEn\)/);
 });

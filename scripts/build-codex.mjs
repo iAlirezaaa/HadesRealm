@@ -263,6 +263,7 @@ export async function buildCodex({ rootDir = SCRIPT_ROOT, outputDir } = {}) {
     html += field('تصمیم طراحی HadesRealm', item.designNoteFa);
     if (item.summaryEn || item.descriptionEn) {
       html += '<details class="english-reading" lang="en" dir="ltr"><summary>Read this entry in English</summary><div class="paper-body">' +
+        field('Tradition', category === 'regions' ? (item.traditionEn || item.tradition) : item.traditionEn) +
         field('Account and context', item.descriptionEn || item.summaryEn) +
         field('Tradition notes and limits of evidence', item.statusNoteEn || item.variantNoteEn) +
         field('Inhabitants and companions', item.inhabitantsEn || item.locationsEn) +

@@ -1952,7 +1952,8 @@
         "Authored treasury workers"
       ],
       "visualIdentityEn": "Design proposal: a dark mine entrance, subdued metallic veins, storage platforms and hand-scaled tools. Distinguish the extraction route from the ordered treasury; fruit and grain alongside metal should also evoke abundance.",
-      "designNoteEn": "This environment provides a route to discover archives and works. Wealth is an environmental theme; access requires no inventory, coins or purchases."
+      "designNoteEn": "This environment provides a route to discover archives and works. Wealth is an environmental theme; access requires no inventory, coins or purchases.",
+      "traditionEn": "Greek philosophical interpretation of the name and ritual hymn; authored architecture"
     },
     {
       "id": "palace-halls",
@@ -2048,7 +2049,16 @@
         "Orpheus",
         "Eurydice",
         "راه اورفئوس"
-      ]
+      ],
+      "descriptionEn": "The Library connects the recovery of Eurydice to the condition that Orpheus must not look back, and to his breaking of that condition. This passage gives spatial form to the return journey; its bends and illuminated doorway are not derived from the text. Ovid's Roman telling can be consulted through the separate source reference.",
+      "statusNoteEn": "The story is attested; the route, distance between the figures and timing of the scene are project choices.",
+      "inhabitantsEn": [
+        "Orpheus",
+        "Eurydice"
+      ],
+      "visualIdentityEn": "Design proposal: a long ascending ramp, a slit of light above, two figures separated by distance and a small stringed instrument. The action should be legible through a restrained turn of the head and the distance between companions, not through text replacing the characters.",
+      "designNoteEn": "Rotating the camera incurs no penalty or loss of progress. The existing myth episode and the passage environment are two views of one story, not two independent incarnations of Orpheus.",
+      "traditionEn": "Greek mythography; separate Roman literary reception"
     },
     {
       "id": "forgetfulness-seats",
@@ -2090,7 +2100,15 @@
         "Theseus",
         "Pirithous",
         "صندلی فراموشی"
-      ]
+      ],
+      "descriptionEn": "The Epitome recounts how Hades seated Theseus and Pirithous on the Chair of Forgetfulness, where serpent-like bonds held them. Theseus' release and Pirithous' continued captivity are different outcomes. The two seats and separate chamber are the project's staging of this account.",
+      "statusNoteEn": "The text names the Chair of Forgetfulness; separate seats and the chamber's floor plan are design choices.",
+      "inhabitantsEn": [
+        "Theseus and Pirithous",
+        "Heracles in the account of release"
+      ],
+      "visualIdentityEn": "Design proposal: two stone seats in contrasting states, curved bonds and a visible exit. Avoid duplicating the royal throne; retain human scale against the stone walls.",
+      "designNoteEn": "Forgetfulness is a narrative subject only; no travel marker, inventory or browser data is erased. The link to Lethe is thematic, not a claim that the accounts describe the same event."
     },
     {
       "id": "danaid-court",
@@ -2134,7 +2152,14 @@
         "Danaids",
         "Danaides",
         "حوض دانائیدها"
-      ]
+      ],
+      "descriptionEn": "Ovid mentions the daughters of Danaus carrying water fruitlessly in the underworld. The Library separately recounts the family story and the exception of Hypermnestra. The water carriers in the painting at Delphi described by Pausanias need not be the same group.",
+      "statusNoteEn": "The punishment in this setting rests on Roman testimony; not all women carrying vessels or all daughters of Danaus are treated alike.",
+      "inhabitantsEn": [
+        "A representative group of Danaids"
+      ],
+      "visualIdentityEn": "Design proposal: a short path between water and reservoir, recognizable vessels and flowing water that never accumulates. The figures represent the group; their number does not purport to depict every daughter.",
+      "designNoteEn": "The water cycle is environmental motion rather than a repetitive task for the visitor. This court is distinct from the Titan prison and the spring of Memory."
     },
     {
       "id": "tityos-rock",
@@ -2170,7 +2195,15 @@
         "Tityos",
         "Tityus",
         "تیتیوس"
-      ]
+      ],
+      "descriptionEn": "The Odyssey depicts Tityos lying on the ground with two vultures and identifies his assault on Leto as the cause of his punishment. He is not an imprisoned Titan or Prometheus. The rock, surrounding walls and rendered scale of the figure are choices of scene design.",
+      "statusNoteEn": "The enormous figure and two birds are textually attested; the non-graphic depiction and terrain are artistic choices.",
+      "inhabitantsEn": [
+        "Tityos",
+        "Two vultures"
+      ],
+      "visualIdentityEn": "Design proposal: an immense reclining body on a stone bed, two bird silhouettes and a viewing path alongside. Nearby human shades establish the scale; depicting wounds is not necessary to recognize the scene.",
+      "designNoteEn": "This is an independent setting for an existing encyclopedia character. Bird movements and close views do not turn the scene into a game of torment or a reward for violence."
     },
     {
       "id": "tiresias-precinct",
@@ -2212,7 +2245,16 @@
         "Tiresias",
         "Teiresias",
         "پیشگو"
-      ]
+      ],
+      "descriptionEn": "In the Odyssey, Odysseus seeks Tiresias to ask about his journey home; the seer appears with a golden staff. This precinct stages their meeting, rather than claiming to be an attested temple or permanent residence of Tiresias.",
+      "statusNoteEn": "The meeting and staff are attested; the shore, surrounding stones and position in the atlas are authored.",
+      "inhabitantsEn": [
+        "Tiresias",
+        "Odysseus",
+        "Shades surrounding the encounter"
+      ],
+      "visualIdentityEn": "Design proposal: a low open area, a simple ritual pit, a seer holding his staff and a standing visitor at some distance. Keep the boundary waters in the background rather than making the precinct an enormous court.",
+      "designNoteEn": "The sources and connected routes remain available. Tiresias does not foretell the visitor's real life; his action recreates a literary encounter."
     },
     {
       "id": "erinyes-sanctuary",
@@ -2258,7 +2300,17 @@
         "Erinyes",
         "Furies",
         "ارینی‌ها"
-      ]
+      ],
+      "descriptionEn": "Aeschylus' Eumenides presents the Erinyes as pursuers of Orestes; their role is not confined to anonymous servants of Hades. The Library names Alecto, Tisiphone and Megaera. This underworld precinct does not reconstruct the Athenian setting at the end of the play.",
+      "statusNoteEn": "Their identities and roles are attested; the three shrines and the link to the court are project designs. Snakes in their hair belong to Ovid's Roman account, while wingless figures follow the opening description in Eumenides.",
+      "inhabitantsEn": [
+        "Alecto",
+        "Megaera",
+        "Tisiphone"
+      ],
+      "visualIdentityEn": "Design proposal: three distinct stations, dark-robed figures and empty space between them. Movements of attention and hands should be restrained; avoid identical monsters or score-collecting gatekeepers.",
+      "designNoteEn": "The link to the court is thematic within the atlas. Differences in ancestry and literary reception remain in the character entries; the architecture does not document a single Greek cult practice.",
+      "traditionEn": "Greek tragedy and mythography; authored architecture"
     },
     {
       "id": "ascalaphus-orchard",
@@ -2302,7 +2354,15 @@
         "Ascalaphus",
         "Askalaphos",
         "سنگ آسکالافوس"
-      ]
+      ],
+      "descriptionEn": "In the Library, Heracles removes the stone of Ascalaphus and Demeter transforms him into an owl. In Ovid's Roman telling, Persephone (Proserpina) effects the transformation. The project's pomegranate enclosure presents the difference without calling him an attested official gardener.",
+      "statusNoteEn": "The stone and owl belong to the accounts; the garden and separate enclosure are artistic interpretations.",
+      "inhabitantsEn": [
+        "Ascalaphus in owl form"
+      ],
+      "visualIdentityEn": "Design proposal: a small pomegranate tree, a displaced stone and a recognizable perched owl. Keep this intimate setting distinct from the Homeric grove of poplars and willows; the interface should explain the difference between the two accounts.",
+      "designNoteEn": "This symbolic scene helps visitors read the variants; the owl's presence does not mean that every moment of the story is happening simultaneously. The number of seeds is explained separately according to the particular source.",
+      "traditionEn": "Greek mythography; separate Roman account"
     },
     {
       "id": "menoetes-pasture",
@@ -2339,7 +2399,15 @@
         "Menoetes",
         "Menoitēs",
         "مرتع گاوهای هادس"
-      ]
+      ],
+      "descriptionEn": "The Library identifies Menoetes as the keeper of Hades' cattle. This Menoetes is not the Titan of the same name. The form of the pasture and its quiet everyday atmosphere are project choices that diversify the landscape.",
+      "statusNoteEn": "The cattle and herdsman are attested; the enclosure, number of animals and location of the pasture are authored.",
+      "inhabitantsEn": [
+        "Menoetes",
+        "Cattle of Hades"
+      ],
+      "visualIdentityEn": "Design proposal: low-growing vegetation, cattle with recognizable horns and bodies, a herdsman by the path and an enclosure. Spacing between animals and still areas of the meadow distinguish it from the queues of shades.",
+      "designNoteEn": "This place depicts an occupation and habitat in the story. The cattle are neither merchandise nor a hunting objective for the visitor; Heracles' confrontation is described in the source entry."
     },
     {
       "id": "horn-ivory-gates",
@@ -2380,7 +2448,14 @@
         "Penelope",
         "شاخ",
         "عاج"
-      ]
+      ],
+      "descriptionEn": "In Odyssey 19, Penelope describes dreams passing through the ivory gate as deceptive and those passing through the horn gate as fulfilled. Her speech is distinct from Hermes' route and the Gates of the Sun in Odyssey 24. The two constructed thresholds give visual form to that distinction.",
+      "statusNoteEn": "The two materials and the distinction between dreams occur in the text; their position in the explorable realm is authored.",
+      "inhabitantsEn": [
+        "Dream shades; authored depiction"
+      ],
+      "visualIdentityEn": "Design proposal: two openings with different silhouettes and materials, dark horn and bone-colored ivory, separated by open space. Slow movement of dream signs should distinguish the two streams from the columns of the Gates of the Sun.",
+      "designNoteEn": "No button or content is locked according to whether a visitor's dream is true or false. Penelope speaks these lines; this testimony does not make her a resident of the underworld."
     },
     {
       "id": "warriors-meadow",
@@ -2417,7 +2492,15 @@
         "Warriors",
         "Aeneid",
         "جنگجویان"
-      ]
+      ],
+      "descriptionEn": "The Aeneid describes a separate area for those renowned in war. Trojans gather around Aeneas while Greeks react with fear. This scene should not be equated with Elysium or the entire Asphodel meadow.",
+      "statusNoteEn": "The area and encounter belong to Virgil; the meadow, arrangement of shields and memorials are visual adaptations.",
+      "inhabitantsEn": [
+        "Shades of warriors in the Aeneid",
+        "Aeneas on his journey"
+      ],
+      "visualIdentityEn": "Design proposal: broken ranks of shields and spears, distinct groups of human figures and a path between them. This is not an ongoing battlefield; stillness and distance convey the aftermath of war.",
+      "designNoteEn": "The Roman label remains in the guide. Representative figures are not presented as exact portraits of every person named in the text, and the link with Psyche is a literary comparison."
     },
     {
       "id": "psyche-descent",
@@ -2456,7 +2539,15 @@
         "Psyche",
         "سایکی",
         "صندوق پسوخه"
-      ]
+      ],
+      "descriptionEn": "In The Golden Ass, Psyche travels by way of Taenarum to Proserpina and receives a casket. Opening it after returning brings on a deathlike sleep. This staged passage is a sublocation for reading the story, not a new ancient entrance independent of Taenarum.",
+      "statusNoteEn": "The journey and casket are attested; the platform, route markers and camera position belong to the project.",
+      "inhabitantsEn": [
+        "Psyche",
+        "Proserpina in the account of the meeting"
+      ],
+      "visualIdentityEn": "Design proposal: a legible descending route, a figure carrying a closed casket and a platform for pausing. Its size should read clearly against the hands without becoming a giant treasure chest.",
+      "designNoteEn": "The two coins and two cakes belong to the literary account; the visitor does not collect money or prepare food, and opening the archive does not immobilize or penalize them. Psyche is not presented as a permanent inhabitant of the Homeric realm."
     },
     {
       "id": "waystation",
