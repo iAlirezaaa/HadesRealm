@@ -1362,8 +1362,15 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   const passages = createPassageEnvironments({ parent: scene, webgl });
   motionRoots.push(...passages.motionRoots); occluders.push(...passages.occluders);
   // Passage playback remains independent of the world clock.
+  // Camera-only redraws and narrative seeks can share a frozen UTC stamp.
+  // Apply the full ambient pose once per distinct stamp, including the first
+  // frame and backward clock corrections; never skip the narrative updates.
+  let lastAmbientFrameStamp = null;
   function updateWorldFrame(stamp, narrativeElapsed) {
-    updateAmbientWorld(stamp);
+    if (stamp !== lastAmbientFrameStamp) {
+      updateAmbientWorld(stamp);
+      lastAmbientFrameStamp = stamp;
+    }
     myths.update(narrativeElapsed); passages.update(narrativeElapsed);
   }
 
