@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 const read = path => readFile(new URL(path, import.meta.url), 'utf8');
 const knowledge = JSON.parse(await read('../src/mythology/knowledge.json'));
-const ids = ['threshold','taenarum','oceanus','dream-gates','acheron','charon-dock','unburied-shore','cerberus-gate'];
-test('BK-02 eight translated regions have complete English fields and preserved references', () => {
+const ids = ['threshold','taenarum','oceanus','dream-gates','acheron','charon-dock','unburied-shore','cerberus-gate','asphodel','judgement','palace','persephone-garden'];
+test('BK-02 twelve translated regions have complete English fields and preserved references', () => {
   const sourceIds = new Set(knowledge.sources.map(source => source.id));
   for (const id of ids) {
     const region = knowledge.regions.find(entry => entry.id === id);
@@ -43,4 +43,24 @@ test('BK-02 crossing entries retain the precise Greek and Roman source links', (
   const unburied = knowledge.regions.find(entry => entry.id === 'unburied-shore');
   assert.match(unburied.descriptionEn, /Virgil's Roman account/);
   assert.match(unburied.designNoteEn, /living world/);
+});
+
+test('BK-02 central realms preserve traditions, precise citations and artistic boundaries', () => {
+  const byId = id => knowledge.regions.find(entry => entry.id === id);
+  const expected = {
+    asphodel: ['geo-odyssey24:24.1–18','geo-odyssey11:11.539; 11.572–575'],
+    judgement: ['geo-gorgias:523e–524a','geo-odyssey11:11.567–571'],
+    palace: ['geo-theogony:767–774','geo-hymn-demeter:334–385','plato-cratylus:۴۰۳a–۴۰۴b؛ نام پلوتون و فراوانیِ برخاسته از زمین','getty-pluto:شیء 71.AA.438؛ شاخ فراوانی','getty-underworld-krater:بخش ۱؛ هادس و پرسفونه در کاخ'],
+    'persephone-garden': ['geo-odyssey10:10.508–512','geo-hymn-demeter:371–374; 405–413'],
+  };
+  for (const [id, refs] of Object.entries(expected)) {
+    assert.deepEqual(byId(id).sources.map(ref => ref.id + ':' + ref.passage), refs);
+  }
+  assert.match(byId('asphodel').descriptionEn, /do not restrict Asphodel to a fixed moral category/);
+  assert.match(byId('judgement').descriptionEn, /Gorgias/);
+  assert.match(byId('judgement').statusNoteEn, /specifically Platonic/);
+  assert.match(byId('palace').descriptionEn, /supplies no floor plan/);
+  assert.match(byId('palace').designNoteEn, /not an excavated room/);
+  assert.match(byId('persephone-garden').descriptionEn, /poplars and willows/);
+  assert.match(byId('persephone-garden').statusNoteEn, /not be conflated/);
 });

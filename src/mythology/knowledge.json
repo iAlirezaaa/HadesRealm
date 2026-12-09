@@ -953,7 +953,20 @@
       ],
       "designNoteFa": "این دشت مناسب‌ترین فضای میانی برای مرور آزاد موضوع‌هاست. پراکندگی شخصیت‌ها می‌تواند روایت‌های کوتاه را باز کند، بدون آنکه ادعای شهروندی یا طبقه‌بندیِ کامل همهٔ مردگان شود.",
       "kind": "mythic-region",
-      "aliases": []
+      "aliases": [],
+      "descriptionEn": "At the beginning of Odyssey 24, Hermes leads the shades with his golden wand to the Asphodel Meadow, where Achilles, Patroclus, Antilochus and Ajax are gathered. Odyssey 11 also mentions Achilles and Orion hunting in this meadow. These passages do not restrict Asphodel to a fixed moral category of 'ordinary people'.",
+      "statusNoteEn": "A meadow of shades; neither a purgatory nor a fixed moral category is specified.",
+      "inhabitantsEn": [
+        "Shades of the dead",
+        "Hermes as guide",
+        "Achilles",
+        "Patroclus",
+        "Antilochus",
+        "Ajax",
+        "Orion"
+      ],
+      "visualIdentityEn": "Design proposal: an open expanse with pale stalks, low hills and scattered groups of shades. A level horizon and quiet paths distinguish this place from the depth of Tartarus and the splendour of the palace. Stylised clusters of flowers should avoid dense visual noise on mobile screens.",
+      "designNoteEn": "The meadow is suited to open exploration between the major themes. Scattered figures can introduce short accounts without implying that the project exhaustively classifies the dead or assigns them citizenship."
     },
     {
       "id": "judgement",
@@ -995,7 +1008,17 @@
       ],
       "designNoteFa": "انتخاب مسیرهای «دیدن آثار، یادگرفتن، ساختن» می‌تواند در این گره انجام شود. سایت نباید کاربر را از نظر اخلاقی محاکمه یا بر اساس تعداد کلیک به بهشت و دوزخ طبقه‌بندی کند.",
       "kind": "mythic-region",
-      "aliases": []
+      "aliases": [],
+      "descriptionEn": "In the Gorgias, the three judges sit in a meadow at the fork between the Isles of the Blessed and Tartarus; Minos makes the final decision in difficult cases. In the Odyssey, only Minos is described in the act of judging.",
+      "statusNoteEn": "The arrangement of three judges and two branches is specifically Platonic.",
+      "inhabitantsEn": [
+        "Minos",
+        "Rhadamanthus",
+        "Aeacus",
+        "Shades awaiting judgement"
+      ],
+      "visualIdentityEn": "Design proposal: an open platform with three clearly legible seats, a central fissure in the floor and two exits with contrasting ground materials. Avoid an enclosed modern courtroom; columns should frame the landscape and make the approach to the decision clear.",
+      "designNoteEn": "This junction can offer routes for viewing works, learning and creating. The site must not put visitors on moral trial or classify them into heaven and hell according to their number of clicks."
     },
     {
       "id": "palace",
@@ -1052,7 +1075,16 @@
       ],
       "designNoteFa": "بارگاه محل شناخت هادس/پلوتون، پرسفونه و روایتِ ثروت زمین باشد. حضور دو فرمانروا و نمونه‌های هنریِ باستانی قابل خواندن بماند؛ خزانهٔ طراحی‌شده به‌عنوان اتاقی کشف‌شده یا نقشهٔ قطعی باستانی معرفی نشود. روایت‌های نمایشیِ اطراف، هم‌زمانیِ یک ترکیب هنری‌اند و همه در یک لحظهٔ تاریخی رخ نمی‌دهند.",
       "kind": "mythic-region",
-      "aliases": []
+      "aliases": [],
+      "descriptionEn": "Hesiod speaks of the halls of Hades and Persephone. The Homeric Hymn to Demeter recounts Hermes meeting the rulers and Persephone's return, but supplies no floor plan. The Apulian Altamura krater also depicts Hades and Persephone in a palace amid figures of the underworld. Plouton's association with wealth arising from the earth and the cornucopia informs the court's visual identity; the layout of the treasury, halls and veins of gold is the project's own design.",
+      "statusNoteEn": "The court is attested; its form, plan and decoration are artistic choices.",
+      "inhabitantsEn": [
+        "Hades",
+        "Persephone",
+        "Hermes as envoy"
+      ],
+      "visualIdentityEn": "Design proposal: a dark stone court with layered colonnades, ceremonial stairs, friezes and two equally prominent thrones. Cornucopias, ears of grain and fruit, together with restrained gold in the rock veins, connect the architecture to subterranean wealth. The ceiling, darkness and surrounding mass should retain the weight of the underworld. The exact capitals, scale of the gods and gilding of parts of the building are artistic reconstructions.",
+      "designNoteEn": "The court introduces Hades/Plouton, Persephone and the wealth of the earth. Both rulers and the ancient artistic examples should remain legible. The designed treasury is not an excavated room or a definitive ancient plan. The surrounding enacted stories coexist in an artistic composition; they do not all occur at one historical moment."
     },
     {
       "id": "persephone-garden",
@@ -1092,7 +1124,15 @@
       "kind": "mythic-grove",
       "aliases": [
         "Persephone grove"
-      ]
+      ],
+      "descriptionEn": "In Odyssey 10, Persephone's grove of poplars and willows lies on the shore near Odysseus' place of descent. The pomegranate episode in the Homeric Hymn to Demeter does not establish the layout of a permanent pomegranate garden beside the palace.",
+      "statusNoteEn": "The Homeric grove should not be conflated with a garden inside the palace.",
+      "inhabitantsEn": [
+        "Persephone as the grove's namesake and ritual association",
+        "Odysseus on his way along the shore"
+      ],
+      "visualIdentityEn": "Design proposal: slender poplar trunks, hanging willow branches and open intervals with views of the shore. The grove should read independently of the palace's pomegranate garden. The pomegranate belongs to another narrative and is not the fruit of every tree in this grove.",
+      "designNoteEn": "The technical garden identifier is retained for compatibility, but its public title is Grove. The independent setting and visible connection with the water are scene-design choices. The formal rectangular garden and seasonal display beside the palace are artistic interpretations and do not replace the Homeric grove."
     },
     {
       "id": "styx",
