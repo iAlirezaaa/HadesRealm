@@ -336,3 +336,83 @@ test('Inner gate and judgement fixed props clear the complete procession envelop
     }
   }
 });
+
+
+// Unlike fixed masonry, the six flames occupy an interval of space over time.
+// Bound the entire sweep from the authored scale/lean law and anchored base,
+// then screen the shared native/SVG crowd. This is conservative, not mesh CCD.
+test('Animated threshold, gate and court flames clear complete procession lanes and sampled populations',()=>{
+  const source=readFileSync(new URL('../src/underworld-scene.js',import.meta.url),'utf8');
+  const start=source.indexOf('  function steps('),end=source.indexOf('  function poplar(',start);
+  assert.ok(start>=0&&end>start);
+  const helper=source.slice(start,end);
+  const scaleLaw=helper.match(/const scale = ([\d.]+) \+ Math\.sin\(time \* [\d.]+ \+ phase\) \* ([\d.]+);/);
+  const leanLaw=helper.match(/const lean = Math\.sin\(time \* [\d.]+ \+ phase\) \* ([\d.]+);/);
+  const anchorLaw=helper.match(/flame\.position\.y = y \+ ([\d.]+) \+ halfHeight \* Math\.cos\(lean\);/);
+  assert.ok(scaleLaw&&leanLaw&&anchorLaw,'derive sweep from production motion');
+  assert.match(helper,/const halfHeight = 0\.36 \* scale;/);
+  assert.match(helper,/flame\.position\.x = x - halfHeight \* Math\.sin\(lean\);/);
+  assert.match(helper,/flame\.scale\.y = scale; flame\.rotation\.z = lean;/);
+  const maxScale=+scaleLaw[1]+ +scaleLaw[2],minScale=+scaleLaw[1]- +scaleLaw[2];
+  const maxLean=+leanLaw[1],anchor=+anchorLaw[1];
+  assert.ok(minScale>0&&maxLean>=0&&maxLean<Math.PI/2);
+  const boxes=[];
+  for(const [id,last] of [['threshold','\n  });'],['cerberus-gate','// Keep all four paws'],['judgement','// The branching paths']]){
+    const marker="  addRegion('"+id+"', (s, a) => {";
+    const begin=source.indexOf(marker),finish=source.indexOf(last,begin);
+    assert.ok(begin>=0&&finish>begin,id);
+    const s={},a={},animations=[],rows=[];
+    const cylinder=(p,rt,rb,h,m,x,y,z)=>{
+      const object={p,rt,rb,h,m,x,y,z,position:{x,y,z},scale:{x:1,y:1,z:1},rotation:{x:0,y:0,z:0}};
+      rows.push(object);return object;
+    };
+    new Function('s','a','box','cylinder','stone','poplar','animations','M',helper+'\n'+source.slice(begin+marker.length,finish))(
+      s,a,()=>{},cylinder,()=>{},()=>{},animations,new Proxy({},{get:(_,key)=>key}));
+    const flames=rows.filter(o=>o.p===a&&o.m==='ember');
+    assert.equal(flames.length,2,id);
+    assert.equal(animations.length,flames.length,id);
+    const g=REGIONS[id];
+    for(const [i,flame] of flames.entries()){
+      const bowl=rows.find(o=>o.p===s&&o.m==='dark'&&o.x===flame.x&&o.z===flame.z&&Math.abs(o.y-flame.y)<.5);
+      assert.ok(bowl,id+' bowl');
+      assert.equal(flame.h,.72);
+      const radius=Math.max(flame.rt,flame.rb),length=flame.h*maxScale;
+      const base=bowl.y+anchor-1.13;
+      const extentX=radius+length*Math.sin(maxLean),rim=radius*Math.sin(maxLean);
+      const low=base-rim,high=base+length+rim;
+      assert.ok(base+rim<bowl.y+bowl.h/2&&base-rim>bowl.y-bowl.h/2,id+' seated rim');
+      assert.ok(radius<bowl.rt,id+' bowl radius');
+      for(const t of [0,1,2,20,45,90,115,145,86400,1796342400,1796428800,...Array.from({length:101},(_,j)=>j/8)]){
+        animations[i](t);
+        const angle=flame.rotation.z,half=flame.h*flame.scale.y/2;
+        assert.ok(flame.scale.y>=minScale-1e-10&&flame.scale.y<=maxScale+1e-10);
+        assert.ok(Math.abs(angle)<=maxLean+1e-10);
+        assert.ok(Math.abs(flame.position.x+half*Math.sin(angle)-bowl.x)<1e-9);
+        assert.ok(Math.abs(flame.position.y-half*Math.cos(angle)-base)<1e-9);
+        assert.equal(flame.position.z,bowl.z);
+        assert.equal(flame.scale.x,1);assert.equal(flame.scale.z,1);
+        assert.equal(flame.rotation.x,0);assert.equal(flame.rotation.y,0);
+      }
+      boxes.push({region:id,kind:'animated-flame',x:g.x+bowl.x*g.scale,z:g.z+bowl.z*g.scale,
+        w:2*extentX*g.scale,d:2*radius*g.scale,bottom:g.y+low*g.scale,top:g.y+high*g.scale});
+    }
+  }
+  assert.equal(boxes.length,6);
+  let comparisons=0;
+  for(const definition of PROCESSION_ROUTES){
+    const route=preparePopulationRoute(definition);
+    assert.deepEqual(corridorOverlaps(route,boxes),[],route.id);
+    comparisons+=(route.points.length-1)*boxes.length;
+  }
+  assert.equal(comparisons,102);
+  for(const seed of [3173,1,42,112,20261208]){
+    const plan=createPopulationPlan({districts:CROWD_DISTRICTS,routes:PROCESSION_ROUTES,seed});
+    assert.equal(plan.total,4800);
+    const {report,examples}=surveyPopulation(plan,boxes);
+    assert.deepEqual(examples,{});
+    for(const [kind,row] of Object.entries(report)){
+      assert.ok(row.checks>0,kind);
+      assert.equal(row.hits,0,seed+' '+kind);
+    }
+  }
+});
