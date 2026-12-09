@@ -48,8 +48,9 @@ export const PROCESSION_ROUTES = Object.freeze([
   // The shared road deck rises above the southern reference plane. Keep
   // the root above its actual surface even at the low point of the gait.
   { id: 'entrance-procession', points: [[-164, 0.725, 137], [-145, 0.725, 128], [-130, 0.725, 120]], width: 8, count: 160, speed: 0.7, bobAmplitude: .015, circulation: { pairs: 3, radius: .6, pitch: 2.4, svgDedicatedTrack: true } },
-  // Keep the waiting souls south of the Acheron portico's plinth and columns.
-  { id: 'waiting-shore', points: [[-170, 0.7, 99], [-143, 0.7, 90], [-120, 0.7, 86], [-105, 0.7, 85]], width: 8, count: 330, speed: 0.52, terminalClearance: 5, circulation: { pairs: 3, radius: .6, pitch: 2.4, svgDedicatedTrack: true } },
+  // Clear both the Acheron portico and the low flank of the threshold boulder.
+  // Move only the middle waypoint toward the river; retain the dry-bank margin.
+  { id: 'waiting-shore', points: [[-170, 0.7, 99], [-143, 0.7, 88.5], [-120, 0.7, 86], [-105, 0.7, 85]], width: 8, count: 330, speed: 0.52, terminalClearance: 5, circulation: { pairs: 3, radius: .6, pitch: 2.4, svgDedicatedTrack: true } },
   // Keep the procession on the approach, clear of the raised gate stairs and side plinth.
   { id: 'crossing-to-gate', points: [[-77, 3.5, 34], [-65, 3.5, 32], [-56, 3.5, 32]], width: 7, count: 180, speed: 0.61, circulation: { pairs: 3, radius: .65, pitch: 2.4, svgDedicatedTrack: true, svgStaticRows: [-3,-2.2,-1.4,1.4,2.2,3] } },
   // Route the 330 walkers around the northern side of the avenue: the old

@@ -159,3 +159,107 @@ test('Threshold masonry and fixed hardware clear all procession envelopes and sa
     }
   }
 });
+
+
+// The threshold stone helper constructs unrotated detail-0 icosahedra.
+// A full AABB includes empty space at low elevations: clip the convex solid
+// to the actual population height slab before projecting onto XZ.
+const golden=(1+Math.sqrt(5))/2, icoNorm=Math.hypot(1,golden);
+const icoVertices=[-1,1].flatMap(a=>[-1,1].flatMap(b=>[
+  [0,a,b*golden],[a,b*golden,0],[a*golden,0,b],
+])).map(v=>v.map(q=>q/icoNorm));
+
+function stoneSlice(stone,low,high) {
+  const vertices=stone.vertices;
+  const points=vertices.filter(v=>v[1]>=low&&v[1]<=high);
+  // All vertex pairs include every edge of the convex polyhedron. Extra
+  // diagonals produce only interior points, so cannot expand the hull.
+  for(let i=0;i<vertices.length;i++)for(let j=i+1;j<vertices.length;j++){
+    const a=vertices[i],b=vertices[j];
+    for(const y of [low,high]){
+      if((a[1]<y&&b[1]>y)||(b[1]<y&&a[1]>y)){
+        const t=(y-a[1])/(b[1]-a[1]);
+        points.push(a.map((q,k)=>q+t*(b[k]-q)));
+      }
+    }
+  }
+  return points.map(v=>[v[0],v[2]]);
+}
+
+function projectedGap(a,b) {
+  if(!b.length)return Infinity;
+  const axes=[[1,0],[0,1]];
+  // Pair normals include all hull edge normals. An axis that separates
+  // by more than the root radius guarantees clearance for the whole lane.
+  for(const points of [a,b])for(let i=0;i<points.length;i++)for(let j=i+1;j<points.length;j++){
+    const x=points[j][0]-points[i][0],z=points[j][1]-points[i][1],len=Math.hypot(x,z);
+    if(len>1e-10)axes.push([-z/len,x/len]);
+  }
+  let best=-Infinity;
+  for(const [x,z] of axes){
+    const u=a.map(v=>v[0]*x+v[1]*z),v=b.map(v=>v[0]*x+v[1]*z);
+    best=Math.max(best,Math.min(...u)-Math.max(...v),Math.min(...v)-Math.max(...u));
+  }
+  return best;
+}
+
+function thresholdStones(source){
+  assert.match(source,/const stone = \(p, radius, m, x = 0, y = 0, z = 0, scale\) => \{\s*const object = mesh\(p, new THREE\.IcosahedronGeometry\(radius, 0\), m, x, y, z\);\s*if \(scale\) object\.scale\.set\(\.\.\.scale\); return object;\s*\};/);
+  const start=source.indexOf('  function torch(statics'),end=source.indexOf('  // Shore details',start);
+  assert.ok(start>=0&&end>start);
+  const g=REGIONS.threshold, stones=[],statics={},moving={};
+  new Function('addRegion','stone','box','cylinder','animations','M',source.slice(start,end))(
+    (id,build)=>{assert.equal(id,'threshold');build(statics,moving);},
+    (parent,r,m,x,y,z,scale=[1,1,1])=>{
+      assert.equal(parent,statics);
+      const center=[g.x+x*g.scale,g.y+y*g.scale,g.z+z*g.scale];
+      const vertices=icoVertices.map(v=>v.map((q,k)=>center[k]+q*r*scale[k]*g.scale));
+      const min=[0,1,2].map(k=>Math.min(...vertices.map(v=>v[k])));
+      const max=[0,1,2].map(k=>Math.max(...vertices.map(v=>v[k])));
+      stones.push({vertices,min,max,region:'threshold',kind:r<=1?'canopy':'gateway-stone'});
+    },()=>{},()=>{},[],{},
+  );
+  assert.equal(stones.length,9);
+  assert.equal(stones.filter(s=>s.kind==='canopy').length,4);
+  return stones;
+}
+
+function stoneLaneGaps(route,stones){
+  const gaps=[];
+  for(let i=1;i<route.points.length;i++){
+    const a=route.points[i-1],b=route.points[i],bob=route.bobAmplitude??.025;
+    const low=Math.min(a[1],b[1])-bob,high=Math.max(a[1],b[1])+bob+1.83;
+    const corners=[i-1,i].flatMap(j=>[-route.width*.44,route.width*.44].map(l=>[
+      route.points[j][0]+route.laneNormals[j][0]*l,
+      route.points[j][2]+route.laneNormals[j][1]*l,
+    ]));
+    for(const stone of stones)gaps.push(projectedGap(corners,stoneSlice(stone,low,high))-.4);
+  }
+  return gaps;
+}
+
+test('Threshold boulder and canopy slices clear every population lane; legacy waiting-shore overlaps',()=>{
+  const source=readFileSync(new URL('../src/underworld-scene.js',import.meta.url),'utf8');
+  const stones=thresholdStones(source);
+  const definition=PROCESSION_ROUTES.find(r=>r.id==='waiting-shore');
+  const legacy=preparePopulationRoute({...definition,points:definition.points.map((p,i)=>i===1?[p[0],p[1],90]:p)});
+  assert.ok(stoneLaneGaps(legacy,stones).some(gap=>gap<-.5),'legacy stone overlap');
+  let comparisons=0;
+  for(const definition of PROCESSION_ROUTES){
+    const route=preparePopulationRoute(definition),gaps=stoneLaneGaps(route,stones);
+    assert.ok(gaps.every(gap=>gap>1e-6),route.id+' gap '+Math.min(...gaps));
+    comparisons+=gaps.length;
+  }
+  assert.equal(comparisons,153);
+  assert.ok(Math.min(...stoneLaneGaps(preparePopulationRoute(definition),stones))>.4);
+  // Stationary districts do not occupy the nine conservative full AABBs.
+  const boxes=stones.map(s=>({region:s.region,kind:s.kind,
+    x:(s.min[0]+s.max[0])/2,z:(s.min[2]+s.max[2])/2,
+    w:s.max[0]-s.min[0],d:s.max[2]-s.min[2],bottom:s.min[1],top:s.max[1]}));
+  for(const seed of [3173,1,42,112,20261208]){
+    const plan=createPopulationPlan({districts:CROWD_DISTRICTS,routes:PROCESSION_ROUTES,seed});
+    assert.equal(plan.total,4800);
+    const {report}=surveyPopulation(plan,boxes);
+    assert.equal(report.static.hits,0,'static seed '+seed);
+  }
+});

@@ -47,7 +47,7 @@ test('Waiting-shore procession envelope clears the portico and stays on the sout
   assert.ok(min > 2, 'portico clearance '+min);
   assert.ok(bank > 8, 'south bank clearance '+bank);
   assert.equal(route.width,8);
-  assert.deepEqual(route.points.slice(0,2),[[-170,.7,99],[-143,.7,90]]);
+  assert.deepEqual(route.points.slice(0,2),[[-170,.7,99],[-143,.7,88.5]]);
 });
 test('330 waiting-shore walkers keep their counts and clear the portico across seeds and times', () => {
   const footprints = porticoFootprints();
