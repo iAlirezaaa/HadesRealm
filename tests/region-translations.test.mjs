@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 const read = path => readFile(new URL(path, import.meta.url), 'utf8');
 const knowledge = JSON.parse(await read('../src/mythology/knowledge.json'));
-const ids = ['threshold','taenarum','oceanus','dream-gates','acheron','charon-dock','unburied-shore','cerberus-gate','asphodel','judgement','palace','persephone-garden','styx','cocytus','phlegethon','acherousia','lethe','mnemosyne','elysium','isles-blessed','waystation'];
-test('BK-02 twenty-one translated regions have complete English fields and preserved references', () => {
+const ids = ['threshold','taenarum','oceanus','dream-gates','acheron','charon-dock','unburied-shore','cerberus-gate','asphodel','judgement','palace','persephone-garden','styx','cocytus','phlegethon','acherousia','lethe','mnemosyne','elysium','isles-blessed','waystation','tartarus','titan-prison','punishments','sisyphus-slope','tantalus-pool'];
+test('BK-02 twenty-six translated regions have complete English fields and preserved references', () => {
   const sourceIds = new Set(knowledge.sources.map(source => source.id));
   for (const id of ids) {
     const region = knowledge.regions.find(entry => entry.id === id);
@@ -102,4 +102,26 @@ test('BK-02 memory, blessed destinations and authored waystation retain distinct
   assert.equal(byId('waystation').kind, 'project-landmark');
   assert.match(byId('waystation').traditionEn, /Project design/);
   assert.match(byId('waystation').descriptionEn, /not a building named in an ancient source/);
+});
+
+test('BK-02 abyss, Titans and punishments preserve distinct testimony and visitor agency', () => {
+  const byId = id => knowledge.regions.find(entry => entry.id === id);
+  const expected = {
+    tartarus: ['geo-iliad8:8.13–16','geo-theogony:713–744','geo-gorgias:523b; 525a–c'],
+    'titan-prison': ['geo-theogony:147–153; 713–735; 807–819'],
+    punishments: ['geo-odyssey11:11.576–600','geo-ovid10:10.40–48','geo-pausanias10:10.31.9–12','geo-ixion:E.1.20'],
+    'sisyphus-slope': ['geo-odyssey11:11.593–600'],
+    'tantalus-pool': ['geo-odyssey11:11.582–592'],
+  };
+  for (const [id, refs] of Object.entries(expected)) {
+    assert.deepEqual(byId(id).sources.map(ref => ref.id + ':' + ref.passage), refs);
+  }
+  assert.match(byId('tartarus').descriptionEn, /cosmic prison are distinct traditions/);
+  assert.match(byId('tartarus').designNoteEn, /not an engineering measurement/);
+  assert.match(byId('titan-prison').descriptionEn, /815–819/);
+  assert.match(byId('titan-prison').designNoteEn, /does not denote an evil species/);
+  assert.match(byId('punishments').designNoteEn, /not automatically the Danaids/);
+  assert.match(byId('punishments').descriptionEn, /Roman account/);
+  assert.match(byId('sisyphus-slope').designNoteEn, /must never reset/);
+  assert.match(byId('tantalus-pool').designNoteEn, /stable and accessible/);
 });

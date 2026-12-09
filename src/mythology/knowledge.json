@@ -1568,7 +1568,15 @@
       ],
       "designNoteFa": "مدت افتادنِ سندان در شعر، معیار مهندسی یا تعداد طبقات نیست. از لایه‌های زمین، مه و اختلاف تراز برای عمق استفاده شود؛ نه طبقهٔ دوزخ به این روایت افزوده نشود. سه نمای لبه، پل و نگاه به ژرفا، فهم مکان را آسان می‌کنند و هیچ‌کدام دروازهٔ اجباریِ دسترسی به لینک‌ها نیستند.",
       "kind": "cosmic-region",
-      "aliases": []
+      "aliases": [],
+      "descriptionEn": "The Iliad places Tartarus as far below Hades as heaven is above earth, describing iron gates and a bronze threshold. The Theogony evokes its depth through the fall of an anvil, a bronze enclosure and the roots of earth and sea. Plato's Gorgias also associates the fate of certain wrongdoers with Tartarus; this philosophical account and the cosmic prison are distinct traditions.",
+      "statusNoteEn": "Hesiod's cosmic abyss, Zeus's threat in the Iliad and Platonic punishment are distinct testimonies. The dimensions and three-dimensional routes are adaptations by HadesRealm.",
+      "inhabitantsEn": [
+        "Titans imprisoned in Hesiod's account",
+        "Certain souls in Plato's account"
+      ],
+      "visualIdentityEn": "Design proposal: a vertical chasm with several distant ledges, supports vanishing into darkness and bridges narrow relative to the walls. Human shades near the edge establish scale; divine gateways and reliefs suggest a different order of magnitude. Restrained vermilion emerges from the depths, while charcoal stone dominates the composition.",
+      "designNoteEn": "The duration of the anvil's fall in the poem is not an engineering measurement or a floor count. Use terrain layers, mist and differences in elevation to convey depth; do not import nine circles of hell into this account. Three views of the ledge, bridge and abyss help visitors understand the place without making any one view a mandatory gateway to its links."
     },
     {
       "id": "titan-prison",
@@ -1601,7 +1609,17 @@
       ],
       "designNoteFa": "پیکرهای نگهبان، زندانیان و سایه‌های انسانی سه نقش متفاوت دارند. تیتان نامِ گونه‌ای شرور یا دشمن همگانی نیست. روایت‌های رهایی کرونوس و فرمانروایی او بر خجستگان با برچسب سنت جدا خوانده شوند؛ نمایش زندان و جزایر یک لحظهٔ تاریخیِ واحد را ادعا نمی‌کند.",
       "kind": "mythic-prison",
-      "aliases": []
+      "aliases": [],
+      "descriptionEn": "Theogony 729–735 describes the defeated Titans behind bronze gates and an enclosure made by Poseidon, guarded by Kottos, Gyes and Briareus. Each of these Hundred-Handers has a hundred arms and fifty heads in lines 147–153. In 815–819, Kottos and Gyes dwell on the foundations of Oceanus, while Briareus becomes Poseidon's son-in-law. Showing all three guardians beside the prison follows one passage rather than asserting their permanent residence in every account.",
+      "statusNoteEn": "The imprisonment of defeated gods differs from the punishment of mortals. The three guardians appear together in the scene adapted from lines 729–735; later lines describe other arrangements.",
+      "inhabitantsEn": [
+        "Defeated, imprisoned Titans",
+        "Kottos",
+        "Gyes (or Gyas)",
+        "Briareus"
+      ],
+      "visualIdentityEn": "Design proposal: immense bronze walls and gate leaves, heavy bands and partially visible prisoners. Distinguish the three guardians from the Titans through readable groups of arms and heads. Repeated limbs should grow from bodily forms rather than resemble disconnected beams. A few human figures in the foreground reveal the gate's scale.",
+      "designNoteEn": "Guardians, prisoners and human shades have three distinct roles. Titan does not denote an evil species or a universal enemy. Accounts of Kronos's release and rule over the blessed should be read under their own tradition labels; the prison and the islands do not purport to depict one historical instant."
     },
     {
       "id": "punishments",
@@ -1652,7 +1670,18 @@
       ],
       "designNoteFa": "ایکسیونِ پسودوآپولودوروس بر چرخی در هوا می‌گردد؛ جای زیرزمینیِ گروه از شاهد رومی می‌آید. آب‌کش‌های پولیگنوتوس در پاوسانیاس ناآیین‌شدگان‌اند و خودکار دانائیدها نیستند. نمایش سه چرخهٔ منتخب، ادعای ساخته‌شدن همهٔ کیفرهای مدخل را ندارد. بازدید اختیاری و خروج و لینک منبع همیشه در دسترس باشند.",
       "kind": "curated-subregions",
-      "aliases": []
+      "aliases": [],
+      "descriptionEn": "Book 11 of the Odyssey describes Tityos, Tantalus and Sisyphus in succession. In his Roman account of Orpheus, Ovid also includes Ixion's wheel and the Danaids' water vessels among the punishments. This passage through the realm is a gallery of particular fates; the imprisonment of the Titans and the punishment of mortals are presented along separate routes.",
+      "statusNoteEn": "The name of this gallery and the gathering of all these scenes into one place are exhibition-design decisions.",
+      "inhabitantsEn": [
+        "Sisyphus",
+        "Tantalus",
+        "Tityos",
+        "Ixion in the specified narrative tradition",
+        "Danaids in the Roman account"
+      ],
+      "visualIdentityEn": "Design proposal: a broad stone passage with distinct stations and changes in elevation. Sisyphus's slope, Tantalus's basin and Ixion's wheel each need a foreground, a readable action and an exit space. The moving stone, retreating water and turning wheel communicate the stories without detailed bodily suffering. The walls and distant route should continue beyond the close-up frame.",
+      "designNoteEn": "Pseudo-Apollodorus describes Ixion revolving on a wheel in the air; the group's underworld setting draws on Roman testimony. The water carriers in Pausanias's account of Polygnotus are uninitiated people, not automatically the Danaids. Three selected animated cycles do not constitute every punishment in this entry. Visiting remains optional, with exits and source links always available."
     },
     {
       "id": "sisyphus-slope",
@@ -1682,7 +1711,14 @@
       ],
       "designNoteFa": "نمای نزدیک کنشِ موجود را نگه دارد و نمای دور، طول راه و اختلاف تراز را نشان دهد. مسیر و معماری پیرامون بازآفرینی‌اند. این صحنه می‌تواند نوشته‌ای دربارهٔ فرایند و تکرار را معرفی کند؛ دادهٔ ذخیره‌شده و انتخاب واقعی کاربر هرگز به تقلید از سنگ از نو صفر نشوند.",
       "kind": "punishment-scene",
-      "aliases": []
+      "aliases": [],
+      "descriptionEn": "In Odyssey 11.593–600, Sisyphus pushes a huge stone uphill with his hands and feet; near the summit it rolls back down. This passage describes the repeated action without recounting every tradition about the cause of his punishment.",
+      "statusNoteEn": "The action is attested; the shape and location of the slope are a reconstruction.",
+      "inhabitantsEn": [
+        "Sisyphus"
+      ],
+      "visualIdentityEn": "Design proposal: a climbing path on a layered hillside, with erosion marks and traces of the stone's return route. The stone is large relative to the body, but mountain and precipice suggest a greater scale. A pause, exertion, approach to the crest and return form four legible stages of movement.",
+      "designNoteEn": "Keep the existing action in close view and show the route's length and elevation in wide view. The path and surrounding architecture are adaptations. The scene may introduce writing about process and repetition, but saved data and the visitor's actual choices must never reset in imitation of the stone."
     },
     {
       "id": "tantalus-pool",
@@ -1712,7 +1748,14 @@
       ],
       "designNoteFa": "پلانِ حوضه، پلکان و باغ تصمیم هنری است. دسترس‌ناپذیری به افسانه تعلق دارد؛ دکمهٔ مقصد، متن منبع، توقف و خروج برای بازدیدکننده ثابت و قابل دسترس بمانند.",
       "kind": "punishment-scene",
-      "aliases": []
+      "aliases": [],
+      "descriptionEn": "In Odyssey 11.582–592, Tantalus stands in water near his chin. When he bends to drink, the water recedes; when he reaches out, the wind carries the fruit-laden branches away. Other explanations for his punishment cannot be inferred from this passage alone.",
+      "statusNoteEn": "The action is attested; the layout of the pool and garden is a design choice.",
+      "inhabitantsEn": [
+        "Tantalus"
+      ],
+      "visualIdentityEn": "Design proposal: a readable human action within a small pool, itself part of a broad, multi-level stone basin. The waterline, dry shore and fruit branch should be visible in all three views. The coordinated retreat of the water and rise of the branch matter more than the number of fruits; the surroundings should help visitors understand distance and access.",
+      "designNoteEn": "The basin layout, steps and garden are artistic decisions. Inaccessibility belongs to the myth; the destination button, source text, pause and exit must remain stable and accessible to visitors."
     },
     {
       "id": "night-house",
