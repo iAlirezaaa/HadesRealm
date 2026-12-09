@@ -1360,7 +1360,15 @@
       "aliases": [
         "Lethe",
         "Ameles"
-      ]
+      ],
+      "descriptionEn": "In the Myth of Er in Plato's Republic, the Plain of Forgetfulness is associated with the River Ameles. In Virgil's Roman Aeneid, souls beside Lethe prepare to return to life. These are distinct accounts of forgetting before another life, rather than a single geographical description.",
+      "statusNoteEn": "Do not treat the Plain of Lethe and the River Ameles as interchangeable names without explaining the distinction.",
+      "inhabitantsEn": [
+        "Souls on the threshold of rebirth",
+        "Er, the witness in Plato's narrative"
+      ],
+      "visualIdentityEn": "Design proposal: dry, nearly featureless terrain, a very limited area of pale water, and a road that gradually disappears into mist. Environmental detail should diminish with distance, suggesting forgetfulness without abruptly removing information from the interface.",
+      "designNoteEn": "This region must not erase the visitor's actual saved items, collection or progress. Data deletion requires a separate, explicit action and clear confirmation."
     },
     {
       "id": "mnemosyne",
@@ -1405,7 +1413,15 @@
       "aliases": [
         "Mnemosyne",
         "Memory"
-      ]
+      ],
+      "descriptionEn": "The Petelia gold tablet describes water flowing from the Lake of Memory and guardians of the spring. Other tablets give different directions and describe the relationship between the cypress and the spring differently.",
+      "statusNoteEn": "A limited, internally varied initiatory tradition, not a universal instruction followed by all Greeks.",
+      "inhabitantsEn": [
+        "A soul familiar with the ritual instructions",
+        "Guardians of the spring"
+      ],
+      "visualIdentityEn": "Design proposal: two outlets of water with distinct markers and a white cypress, accompanied by a small tablet explaining the differences between accounts. Any sound of dripping water or gradual illumination of the inscription is a design option that must be stoppable; audio production remains outside the present work.",
+      "designNoteEn": "This is a suitable place for the visitor's collection and notes. A saved link may carry a memory emblem, but choosing the wrong spring must not result in data loss."
     },
     {
       "id": "elysium",
@@ -1446,7 +1462,15 @@
       "aliases": [
         "Elysium",
         "Elysian Fields"
-      ]
+      ],
+      "descriptionEn": "In Odyssey 4.561–569, Proteus foretells that Menelaus will live on the Elysian Plain at the ends of the earth, where fair-haired Rhadamanthys dwells and the West Wind blows from Oceanus. This destiny is linked to Helen and kinship with Zeus, not a universal reward for all virtuous people. Virgil's underground Elysium in the Roman Aeneid belongs to a different narrative layer.",
+      "statusNoteEn": "Do not collapse the Homeric plain, the Islands of the Blessed and Virgil's Elysium into one definitive place. Rhadamanthys appears on the plain in the Odyssey; his role as a judge has separate Platonic evidence.",
+      "inhabitantsEn": [
+        "Rhadamanthys in the Homeric account",
+        "Menelaus in the prophecy of Proteus"
+      ],
+      "visualIdentityEn": "Design proposal: an open horizon, a terraced meadow, wind-swept vegetation and soft ivory light. The bright, relatively still architecture contrasts with the moving grass. Greek colonnades and steps are artistic choices; Homer specifies neither a temple plan nor the species of grass. Rhadamanthys's fair hair is a textual cue for his appearance in this region.",
+      "designNoteEn": "Selected works and routes of inspiration may be introduced here while preserving free access to the link directory. The breeze is environmental movement and need not introduce Zephyrus as a new character. Rhadamanthys on the plain represents the Homeric account; his presence near the court does not imply simultaneous events in a single ancient text."
     },
     {
       "id": "isles-blessed",
@@ -1491,7 +1515,16 @@
       "aliases": [
         "Isles of the Blessed",
         "Nesoi Makaron"
-      ]
+      ],
+      "descriptionEn": "In Hesiod's Works and Days, heroes inhabit islands beside Oceanus where the sweet harvest comes three times a year. Pindar's Olympian 2 offers another image, with an island, sea breezes, golden flowers and the presence of Cronus and Rhadamanthys. Plato's Gorgias also presents the islands as a destination after judgment. The accounts resemble one another but do not establish identical conditions of entry or geography.",
+      "statusNoteEn": "In the cited edition of Works and Days and its note 5, the kingship and release of Cronus are matters of textual transmission. Three harvests do not establish the number of islands; the three land masses in the model are an artistic choice.",
+      "inhabitantsEn": [
+        "Blessed heroes in Hesiod's account",
+        "Rhadamanthys and Cronus in Pindar's account",
+        "Peleus, Cadmus and Achilles in Pindar's account"
+      ],
+      "visualIdentityEn": "Design proposal: separate land masses divided by actual water, sparsely planted gardens and a restrained use of golden flowers explicitly inspired by Pindar. The forms and number of islands, their bridges or landing stages and their relationship to the Elysian Plain are project designs. The surrounding dark waters and distant horizon convey separation from the city and the court.",
+      "designNoteEn": "The plain and the islands should remain distinct entries and spatial experiences. An artistic interpretation of abundant harvests must not become a coin mine or a moral test for the visitor. Oceanus in the name and horizon is not evidence that its independent environment has been built. Names from Pindar are research information, not a promise of newly modeled figures."
     },
     {
       "id": "tartarus",
@@ -2373,7 +2406,15 @@
         "Waystation",
         "پاسگاه",
         "ایستگاه"
-      ]
+      ],
+      "descriptionEn": "This waystation is not a building named in an ancient source. Hermes guiding the souls in Odyssey 24 provides only the thematic context of travel; the shelter, lookout and direction signs are designs authored for HadesRealm.",
+      "statusNoteEn": "No archaeological discovery, historical reconstruction or ancient garrison is claimed for this building.",
+      "inhabitantsEn": [
+        "Travelers and guides authored for the project"
+      ],
+      "visualIdentityEn": "Design proposal: a low shelter, a lookout tower larger than human scale, a resting place and several open exits. Direction signs should point to actual map destinations rather than serve as religious architectural decoration.",
+      "designNoteEn": "The station supports direct route selection and easy return without passports, tests, tolls or mandatory stops. The sources support the theme of guidance, while the building's form is explicitly authored.",
+      "traditionEn": "Project design; thematic reference to Homeric travel"
     }
   ],
   "characters": [

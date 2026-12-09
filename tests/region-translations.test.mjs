@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 const read = path => readFile(new URL(path, import.meta.url), 'utf8');
 const knowledge = JSON.parse(await read('../src/mythology/knowledge.json'));
-const ids = ['threshold','taenarum','oceanus','dream-gates','acheron','charon-dock','unburied-shore','cerberus-gate','asphodel','judgement','palace','persephone-garden','styx','cocytus','phlegethon','acherousia'];
-test('BK-02 sixteen translated regions have complete English fields and preserved references', () => {
+const ids = ['threshold','taenarum','oceanus','dream-gates','acheron','charon-dock','unburied-shore','cerberus-gate','asphodel','judgement','palace','persephone-garden','styx','cocytus','phlegethon','acherousia','lethe','mnemosyne','elysium','isles-blessed','waystation'];
+test('BK-02 twenty-one translated regions have complete English fields and preserved references', () => {
   const sourceIds = new Set(knowledge.sources.map(source => source.id));
   for (const id of ids) {
     const region = knowledge.regions.find(entry => entry.id === id);
@@ -80,4 +80,26 @@ test('BK-02 river traditions retain distinct courses and precise source referenc
   assert.match(byId('cocytus').designNoteEn, /Homeric and Platonic connections separately/);
   assert.match(byId('phlegethon').statusNoteEn, /not necessarily a river of lava/);
   assert.match(byId('acherousia').designNoteEn, /not a new religious doctrine/);
+});
+
+test('BK-02 memory, blessed destinations and authored waystation retain distinct traditions', () => {
+  const byId = id => knowledge.regions.find(entry => entry.id === id);
+  const expected = {
+    lethe: ['geo-republic:621a–b','geo-aeneid6:703–751'],
+    mnemosyne: ['geo-petelia:Petelia tablet, opening instructions','geo-getty-tablet:Object inscription','geo-getty-variants:Take the Right Path'],
+    elysium: ['geo-odyssey4:4.561–569','geo-aeneid6:637–678'],
+    'isles-blessed': ['geo-works-days:167–173; note 5 at 169','pindar-olympian2:2.61–83, especially 68–80','geo-gorgias:523b; 524a'],
+    waystation: ['geo-odyssey24:24.1–18؛ فقط مضمونِ راهبری، نه شاهدِ بنای پاسگاه'],
+  };
+  for (const [id, refs] of Object.entries(expected)) {
+    assert.deepEqual(byId(id).sources.map(ref => ref.id + ':' + ref.passage), refs);
+  }
+  assert.match(byId('lethe').statusNoteEn, /River Ameles/);
+  assert.match(byId('lethe').designNoteEn, /must not erase/);
+  assert.match(byId('mnemosyne').statusNoteEn, /not a universal instruction/);
+  assert.match(byId('elysium').descriptionEn, /not a universal reward/);
+  assert.match(byId('isles-blessed').statusNoteEn, /Three harvests do not establish the number of islands/);
+  assert.equal(byId('waystation').kind, 'project-landmark');
+  assert.match(byId('waystation').traditionEn, /Project design/);
+  assert.match(byId('waystation').descriptionEn, /not a building named in an ancient source/);
 });
