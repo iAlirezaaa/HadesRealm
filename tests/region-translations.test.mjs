@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 const read = path => readFile(new URL(path, import.meta.url), 'utf8');
 const knowledge = JSON.parse(await read('../src/mythology/knowledge.json'));
-const ids = ['threshold','taenarum','oceanus','dream-gates','acheron','charon-dock','unburied-shore','cerberus-gate','asphodel','judgement','palace','persephone-garden','styx','cocytus','phlegethon','acherousia','lethe','mnemosyne','elysium','isles-blessed','waystation','tartarus','titan-prison','punishments','sisyphus-slope','tantalus-pool'];
-test('BK-02 twenty-six translated regions have complete English fields and preserved references', () => {
+const ids = ['threshold','taenarum','oceanus','dream-gates','acheron','charon-dock','unburied-shore','cerberus-gate','asphodel','judgement','palace','persephone-garden','styx','cocytus','phlegethon','acherousia','lethe','mnemosyne','elysium','isles-blessed','waystation','tartarus','titan-prison','punishments','sisyphus-slope','tantalus-pool','night-house','avernus','mourning-fields','hades-treasury','palace-halls'];
+test('BK-02 thirty-one translated regions have complete English fields and preserved references', () => {
   const sourceIds = new Set(knowledge.sources.map(source => source.id));
   for (const id of ids) {
     const region = knowledge.regions.find(entry => entry.id === id);
@@ -124,4 +124,26 @@ test('BK-02 abyss, Titans and punishments preserve distinct testimony and visito
   assert.match(byId('punishments').descriptionEn, /Roman account/);
   assert.match(byId('sisyphus-slope').designNoteEn, /must never reset/);
   assert.match(byId('tantalus-pool').designNoteEn, /stable and accessible/);
+});
+
+test('BK-02 cosmic dwellings, Roman itinerary and authored architecture preserve source boundaries', () => {
+  const byId = id => knowledge.regions.find(entry => entry.id === id);
+  const expected = {
+    'night-house': ['geo-theogony:744–766'],
+    avernus: ['geo-aeneid6:237–263; 295–330','geo-aeneid-avernus:۶.۲۳۶–۲۶۳','geo-aeneid-bough:۶.۱۳۶–۱۴۸'],
+    'mourning-fields': ['geo-aeneid6:440–476','geo-aeneid-mourning:۶.۴۴۰–۴۷۶'],
+    'hades-treasury': ['plato-cratylus:403a–404b','orphic-plouton:18.4–7؛ در ترجمهٔ Taylor بخش XVII'],
+    'palace-halls': ['geo-theogony:767–774','geo-hymn-demeter:334–385','getty-underworld-krater:بخش ۱؛ هادس و پرسفونه در کاخ'],
+  };
+  for (const [id, refs] of Object.entries(expected)) {
+    assert.deepEqual(byId(id).sources.map(ref => ref.id + ':' + ref.passage), refs);
+  }
+  assert.match(byId('night-house').designNoteEn, /Death is not Hades himself/);
+  assert.match(byId('avernus').descriptionEn, /Roman literary reception/);
+  assert.match(byId('avernus').designNoteEn, /need not pass through Avernus/);
+  assert.match(byId('mourning-fields').statusNoteEn, /not an exact or permanent equivalent/);
+  assert.match(byId('hades-treasury').statusNoteEn, /authored project elements/);
+  assert.match(byId('hades-treasury').designNoteEn, /no inventory, coins or purchases/);
+  assert.match(byId('palace-halls').descriptionEn, /not an archaeologically documented floor plan/);
+  assert.match(byId('palace-halls').visualIdentityEn, /two equally weighted seats/);
 });

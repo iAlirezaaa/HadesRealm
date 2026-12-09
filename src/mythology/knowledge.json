@@ -1791,7 +1791,17 @@
       ],
       "designNoteFa": "نیکس، تاناتوس و هیپنوس نقش‌های جدا دارند. مرگ را با شخصِ هادس یکی نکن و برای همه یک پیکرهٔ مشابه با نام‌های مختلف نساز.",
       "kind": "cosmic-region",
-      "aliases": []
+      "aliases": [],
+      "descriptionEn": "Hesiod's Theogony places the house of Night and the passage of Night and Day within its account of the cosmic depths; Sleep and Death also have their dwelling there. The passage does not provide a city district or a precise street address.",
+      "statusNoteEn": "A cosmic dwelling; it should not silently become a room inside the palace of Hades.",
+      "inhabitantsEn": [
+        "Nyx",
+        "Hypnos",
+        "Thanatos",
+        "Hemera in the cycle of Night and Day"
+      ],
+      "visualIdentityEn": "Design proposal: a building with few openings at the end of a path, and a threshold through which light enters on one side and leaves on the other. Two moving fields of light and shadow can suggest the cycle without changing the sky of the entire realm every few seconds.",
+      "designNoteEn": "Nyx, Thanatos and Hypnos have distinct roles. Death is not Hades himself, and the three should not be represented by identical figures with different names."
     },
     {
       "id": "avernus",
@@ -1836,7 +1846,15 @@
       "aliases": [
         "Avernus",
         "Cumae"
-      ]
+      ],
+      "descriptionEn": "In Book 6 of Virgil's Aeneid, Aeneas enters the underworld through a route associated with Avernus, guided by the Sibyl. This geography belongs to Roman literary reception, not to a single definitive entrance in Greek myth.",
+      "statusNoteEn": "An Italian regional entrance in a Roman account, presented as an optional layer of the atlas.",
+      "inhabitantsEn": [
+        "Aeneas",
+        "The Cumaean Sibyl"
+      ],
+      "visualIdentityEn": "Design proposal: an enclosed lake, a dark cave mouth and a clearly legible descending route. Its setting should differ from Taenarum so that the change of literary tradition is evident even through the environment.",
+      "designNoteEn": "Include this site in the complete regional index with a Roman tradition label. A visitor need not pass through Avernus to complete the principal Greek itinerary."
     },
     {
       "id": "mourning-fields",
@@ -1875,7 +1893,16 @@
       ],
       "designNoteFa": "کاربرد پیشنهادی، دسترسی به داستان‌ها، سینما و روایت‌های شخصی است. این کاربردِ سایت، بخشی از متن باستانی شمرده نشود.",
       "kind": "roman-region",
-      "aliases": []
+      "aliases": [],
+      "descriptionEn": "Virgil describes the Fields of Mourning as a place for some of the dead consumed by the suffering of love. Aeneas encounters Dido in this part of the Roman underworld.",
+      "statusNoteEn": "A named Roman literary region, not an exact or permanent equivalent of the Homeric Asphodel meadow.",
+      "inhabitantsEn": [
+        "Dido",
+        "Aeneas as a visitor",
+        "Figures named in Virgil's account"
+      ],
+      "visualIdentityEn": "Design proposal: a grove with half-visible paths, a few distant figures and generous separation between groups. Silence and the refusal to approach can convey grief; horror effects are not necessary here.",
+      "designNoteEn": "The proposed project use is a gateway to stories, cinema and personal narratives. This site function is a contemporary addition, not part of the ancient text."
     },
     {
       "id": "hades-treasury",
@@ -1917,7 +1944,15 @@
         "Plouton",
         "معادن",
         "خزانه"
-      ]
+      ],
+      "descriptionEn": "In Plato's Cratylus the name Plouton is associated with wealth arising from the earth; the hymn to Plouton also speaks of annual produce. The mines, tunnels and treasury in this atlas draw on that theme rather than reproducing an attested ancient floor plan.",
+      "statusNoteEn": "The association with wealth is attested; mining operations, tools, workers and storehouses are authored project elements.",
+      "inhabitantsEn": [
+        "Hades / Plouton as the thematic figure",
+        "Authored treasury workers"
+      ],
+      "visualIdentityEn": "Design proposal: a dark mine entrance, subdued metallic veins, storage platforms and hand-scaled tools. Distinguish the extraction route from the ordered treasury; fruit and grain alongside metal should also evoke abundance.",
+      "designNoteEn": "This environment provides a route to discover archives and works. Wealth is an environmental theme; access requires no inventory, coins or purchases."
     },
     {
       "id": "palace-halls",
@@ -1963,7 +1998,16 @@
       "aliases": [
         "Palace interior",
         "تالار کاخ"
-      ]
+      ],
+      "descriptionEn": "The halls of Hades and Persephone appear in Hesiod's Theogony, and the Homeric Hymn to Demeter recounts Hermes' visit to them. The Altamura krater likewise represents the two sovereigns in their palace. The arrangement of rooms, columns and corridors in this setting is not an archaeologically documented floor plan.",
+      "statusNoteEn": "The court itself has ancient testimony; the arrangement of rooms and furnishings is HadesRealm's design.",
+      "inhabitantsEn": [
+        "Hades",
+        "Persephone",
+        "Authored emissaries and shades"
+      ],
+      "visualIdentityEn": "Design proposal: a columned hall, two equally weighted seats, a clear space between them and a side colonnade. The roof treatment should remain legible to an interior camera, and neither sovereign should disappear behind walls or columns.",
+      "designNoteEn": "The hall extends the architecture of the court. Viewing the thrones or choosing a sovereign confers neither a moral score nor ownership on the visitor."
     },
     {
       "id": "orpheus-ascent",
