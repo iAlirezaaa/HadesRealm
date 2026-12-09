@@ -773,3 +773,106 @@ test('Waiting-shore crowd leaves a clear ferry staging pocket without losing pop
     for(const {path} of shore)assert.ok(dist(p,path[0],path[1])>clearance,'crowd record enters staging pocket '+record.id);
   }
 });
+
+
+// A passenger box translates without changing its conservative orientation.
+// Intersect the SAT time intervals on every separating axis, so a thin rail
+// between two sampled poses cannot escape detection. Touching a tread is not
+// a penetration; keep the same numerical tolerance as the road tests.
+function sweptPassengerOverlap(a,b,plan,o){
+  const box=passengerBox(a,plan),velocity=sub(b,a);
+  let lo=0,hi=1;
+  for(const axis of [...basis,...o.axes,...basis.flatMap(x=>o.axes.map(y=>cross(x,y)))]){
+    const length=Math.hypot(...axis);
+    if(length<1e-9)continue;
+    const n=mul(axis,1/length);
+    const radius=v=>v.axes.reduce((sum,x,i)=>sum+Math.abs(dot(x,n))*v.h[i],0);
+    const limit=radius(box)+radius(o)-1e-7;
+    const start=dot(sub(box.c,o.c),n),speed=dot(velocity,n);
+    if(Math.abs(speed)<1e-12){
+      if(Math.abs(start)>=limit)return false;
+    }else{
+      const t0=(-limit-start)/speed,t1=(limit-start)/speed;
+      lo=Math.max(lo,Math.min(t0,t1));hi=Math.min(hi,Math.max(t0,t1));
+      if(lo>=hi)return false;
+    }
+  }
+  return true;
+}
+function shoreRoadTop(vertices,x,z){
+  let h=-Infinity;
+  for(let i=0;i<vertices.length;i+=9){
+    const a=vertices.slice(i,i+3),b=vertices.slice(i+3,i+6),c=vertices.slice(i+6,i+9);
+    const dx=b[0]-a[0],dz=b[2]-a[2],ex=c[0]-a[0],ez=c[2]-a[2],det=dx*ez-dz*ex;
+    if(Math.abs(det)<1e-9)continue;
+    const u=((x-a[0])*ez-(z-a[2])*ex)/det,v=(dx*(z-a[2])-dz*(x-a[0]))/det;
+    if(u>=-1e-8&&v>=-1e-8&&u+v<=1+1e-8)h=Math.max(h,a[1]+u*(b[1]-a[1])+v*(c[1]-a[1]));
+  }
+  return h;
+}
+function shoreSupport(p,plan,floors,vertices){
+  // The hem has a finite footprint. At the authored .02 plank seams its
+  // centre can be over a seam while its edges are supported. At a riser the
+  // high edge deliberately leads: measure the highest support, not the
+  // lowest tread under the back of the robe.
+  let highest=-Infinity;
+  for(let i=-1;i<32;i++){
+    const angle=i*Math.PI/16,x=p[0]+(i<0?0:plan.radius*Math.cos(angle)),z=p[2]+(i<0?0:plan.radius*Math.sin(angle));
+    let h=shoreRoadTop(vertices,x,z);
+    for(const o of floors)if(Math.abs(x-o.c[0])<=o.h[0]+1e-8&&Math.abs(z-o.c[2])<=o.h[2]+1e-8)
+      h=Math.max(h,o.c[1]+o.h[1]);
+    highest=Math.max(highest,h);
+  }
+  return p[1]-highest;
+}
+for(const bank of ['near','far'])test(bank+' complete ferry shore paths clear the dock and retain hem support through every stair and road seam',()=>{
+  const plan=passengerPlan(),obstacles=dockObstacles(),dock=REGIONS.acheron;
+  let routes,vertices;
+  if(bank==='near'){
+    routes=actualNearApproachData().shore;
+    vertices=new Function(block('  function thresholdRoadVertices(','  // Solid mainland roads')+'return thresholdRoadVertices;')()(REGIONS.threshold,dock);
+  }else{
+    const far=actualFarEgressData();
+    routes=far.shore.map(r=>({candidateIndex:r.candidateIndex,path:r.path.concat(far.road.find(q=>q.candidateIndex===r.candidateIndex).path.slice(1))}));
+    const line=source.split('\n').find(l=>l.startsWith('  path([[REGIONS.acheron.x + 11,'));
+    const build=new Function(block('  function northDockRoadVertices(','  // Retain the actual first upward triangle')+'return northDockRoadVertices;')();
+    assert.ok(line);
+    new Function('path','REGIONS','M',line)((p,w,m,d,s)=>{vertices=build(p,w,s);},REGIONS,{});
+  }
+  // Only flat, sufficiently wide dock treads/planks/landings below the
+  // relevant bank's upper platform can be walking support. All other
+  // authored boxes, cylinders, rails, piles, stringers and portico columns
+  // still participate in the independent swept-body collision test.
+  const top=dock.y+(bank==='near'?2.145:4.945);
+  const floors=obstacles.filter(o=>o.kind==='box'&&o.h[0]>=.48&&o.h[2]>=.13&&o.h[1]<=.225+1e-8&&o.c[1]+o.h[1]<=top+1e-8&&
+    o.axes.every((v,i)=>v.every((n,j)=>Math.abs(n-basis[i][j])<1e-9)));
+  assert.ok(floors.length>20&&vertices.length>9);
+  assert.deepEqual(routes.map(r=>r.candidateIndex).sort((a,b)=>a-b),[0,4]);
+  let samples=0,pairs=0,maxGap=0;
+  for(const {candidateIndex,path} of routes){
+    for(let i=1;i<path.length;i++){
+      const a=path[i-1],b=path[i],length=Math.hypot(...sub(b,a)),n=Math.ceil(length/.025);
+      assert.ok(n>0);
+      for(const o of obstacles){
+        pairs++;
+        assert.ok(!sweptPassengerOverlap(a,b,plan,o),'continuous dock penetration '+JSON.stringify({bank,candidateIndex,i,obstacle:o.local}));
+      }
+      for(let k=0;k<=n;k++){
+        const p=add(a,mul(sub(b,a),k/n)),gap=shoreSupport(p,plan,floors,vertices);
+        samples++;maxGap=Math.max(maxGap,gap);
+        assert.ok(Number.isFinite(gap)&&gap>=-1e-7&&gap<=.17500001,'unsupported hem or penetration '+JSON.stringify({bank,candidateIndex,i,p,gap}));
+      }
+    }
+    // Negative controls: a lifted actor has no contact; a narrow obstacle
+    // placed halfway along a clear segment must be detected by the sweep.
+    const a=path[0],b=path[1],middle=mul(add(a,b),.5);
+    assert.ok(shoreSupport(add(a,[0,1,0]),plan,floors,vertices)>.175);
+    const fake={c:add(middle,[0,plan.height/2,0]),axes:basis,h:[.005,.05,.005]};
+    assert.ok(sweptPassengerOverlap(a,b,plan,fake));
+  }
+  // Explicit tunnelling control: neither endpoint overlaps this thin obstacle.
+  const thin={c:[1,plan.height/2,0],axes:basis,h:[.005,.05,.005]};
+  assert.ok(separation(passengerBox([0,0,0],plan),thin)>0&&separation(passengerBox([2,0,0],plan),thin)>0);
+  assert.ok(sweptPassengerOverlap([0,0,0],[2,0,0],plan,thin));
+  assert.ok(samples>1000&&pairs>1000);
+});
