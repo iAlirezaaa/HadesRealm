@@ -261,3 +261,57 @@ for (const webgl of [true,false]) test('Cerberus full angular motion clears the 
     }
   } finally { env.dispose(); }
 });
+
+
+// Moving torches are not part of gate.statics. Screen their entire
+// authored height/lean range against the dog's independently proven sweeps.
+for (const webgl of [true,false]) test('Cerberus clears both animated gate flames throughout their full motion ('+(webgl?'WebGL':'SVG')+')', () => {
+  const source = readFileSync(new URL('../src/underworld-scene.js', import.meta.url), 'utf8');
+  gateCrowdEnvelope(source);
+  const torch = source.slice(source.indexOf('  function torch('), source.indexOf('  function poplar('));
+  assert.match(torch,/const scale = 0\.86 \+ Math\.sin\(time \* 5\.2 \+ phase\) \* 0\.15;/);
+  assert.match(torch,/const lean = Math\.sin\(time \* 2\.8 \+ phase\) \* 0\.09;/);
+  assert.match(torch,/flame\.scale\.y = scale; flame\.rotation\.z = lean;\s*const halfHeight = 0\.36 \* scale;\s*flame\.position\.x = x - halfHeight \* Math\.sin\(lean\);\s*flame\.position\.y = y \+ 1\.21 \+ halfHeight \* Math\.cos\(lean\);/);
+  const env = gateFixture(webgl);
+  try {
+    const {gate,world,animations} = env;
+    const dog = gate.moving.getObjectByName('three-headed-cerberus');
+    assert.ok(dog);
+    const flames = gate.moving.children.filter(o => o.isMesh && o.material.emissiveIntensity === .55);
+    assert.equal(flames.length, 2);
+    world.updateMatrixWorld(true);
+    const sweeps = dogPartSweeps(dog, gate.scale);
+    const floor = 3*.22;
+    const bounds = flames.map(flame => {
+      const {radiusTop,radiusBottom,height} = flame.geometry.parameters;
+      assert.equal(height,.72);
+      assert.equal(radiusTop,.01);
+      assert.equal(radiusBottom,.2);
+      assert.equal(Math.abs(flame.position.x),4.2);
+      assert.equal(flame.position.z,2.1);
+      assert.ok(Math.abs(flame.position.y - (floor+1.57)) < 1e-9);
+      // Every point is at most radius from the centerline; its base is
+      // anchored at the bowl. Include the unanimated initial pose too.
+      const radius = Math.max(radiusTop,radiusBottom);
+      const reach = height*1.01*Math.sin(.09)+radius;
+      const bottom = floor+1.21-radius*Math.sin(.09);
+      const top = floor+1.21+height*1.01+radius*Math.sin(.09);
+      const a = gate.group.localToWorld(new THREE.Vector3(flame.position.x-reach,bottom,flame.position.z-radius));
+      const b = gate.group.localToWorld(new THREE.Vector3(flame.position.x+reach,top,flame.position.z+radius));
+      const bound = new THREE.Box3().setFromPoints([a,b]).expandByScalar(1e-6);
+      assert.ok(!sweeps.some(sweep => sweep.bound.intersectsBox(bound)), 'continuous flame/dog envelopes overlap');
+      // Negative control: move the same flame envelope to a dog part.
+      const offset = sweeps[0].bound.getCenter(new THREE.Vector3()).sub(bound.getCenter(new THREE.Vector3()));
+      assert.ok(sweeps.some(sweep => sweep.bound.intersectsBox(bound.clone().translate(offset))));
+      return bound;
+    });
+    for (const time of [0,.25,1.7,25,100,86400,1796342400,1796428800]) {
+      animations.forEach(update => update(time)); world.updateMatrixWorld(true);
+      flames.forEach((flame,i) => {
+        const pose = new THREE.Box3().setFromObject(flame,true);
+        assert.ok(bounds[i].containsBox(pose), 'actual flame escaped its full-motion envelope');
+        assert.ok(!sweeps.some(sweep => sweep.bound.intersectsBox(pose)));
+      });
+    }
+  } finally { env.dispose(); }
+});
