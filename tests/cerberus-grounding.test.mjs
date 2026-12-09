@@ -177,3 +177,87 @@ for(const webgl of [true,false])test('Actual Cerberus vertices stay within the r
     }
   }finally{env.dispose();}
 });
+
+
+// The crowd envelope is deliberately too wide for the gate's own columns.
+// Instead test each dog's actual part in its neutral pose, padded by an upper
+// bound on its complete angular excursion. A vertex at radius r moves at
+// most r*|angle|, and the sum of the two head angles bounds their composition.
+// The four paws may touch the upper landing; no other part may go below it.
+function gateObstacleTriangles(statics, floorY) {
+  const triangles = [];
+  statics.traverse(mesh => {
+    if (!mesh.isMesh) return;
+    const positions = mesh.geometry.getAttribute('position'), index = mesh.geometry.index;
+    for (let i = 0; i < (index ? index.count : positions.count); i += 3) {
+      const vertices = [0,1,2].map(j => mesh.localToWorld(new THREE.Vector3()
+        .fromBufferAttribute(positions, index ? index.getX(i+j) : i+j)));
+      // The support steps are tested independently by the paw raycasts.
+      // Keep all architectural triangles extending above the upper landing.
+      if (Math.max(...vertices.map(v => v.y)) > floorY + 1e-5)
+        triangles.push(new THREE.Triangle(...vertices));
+    }
+  });
+  return triangles;
+}
+
+function dogPartSweeps(dog, scale) {
+  const torso = dog.children[0];
+  assert.equal(torso.geometry.type, 'IcosahedronGeometry');
+  assert.equal(torso.geometry.parameters.radius, 1);
+  assert.equal(torso.scale.y, .85);
+  assert.equal(dog.children.filter(child => child.isGroup).length, 4);
+  return dog.children.map(child => {
+    const bound = new THREE.Box3().setFromObject(child, true);
+    let pad = child === torso ? .026 * scale : 0;
+    if (child.isGroup) {
+      const pivot = child.getWorldPosition(new THREE.Vector3());
+      let radius = 0;
+      child.traverse(mesh => {
+        if (!mesh.isMesh) return;
+        const vertices = mesh.geometry.getAttribute('position');
+        for (let i = 0; i < vertices.count; i++)
+          radius = Math.max(radius, pivot.distanceTo(mesh.localToWorld(
+            new THREE.Vector3().fromBufferAttribute(vertices, i))));
+      });
+      assert.ok(radius > 0);
+      pad = radius * (child.name.startsWith('cerberus-head-') ? .11 + .045 : .075);
+    }
+    return { child, bound: bound.expandByScalar(pad + 1e-7) };
+  });
+}
+
+for (const webgl of [true,false]) test('Cerberus full angular motion clears the actual gate architecture ('+(webgl?'WebGL':'SVG')+')', () => {
+  const source = readFileSync(new URL('../src/underworld-scene.js', import.meta.url), 'utf8');
+  // Fail closed if the authored motion law changes (including amplitudes).
+  gateCrowdEnvelope(source);
+  const env = gateFixture(webgl);
+  try {
+    const {gate,world,animations} = env;
+    const dog = gate.moving.getObjectByName('three-headed-cerberus');
+    assert.ok(dog);
+    world.updateMatrixWorld(true);
+    const floorY = gate.y + 3*.22*gate.scale;
+    const triangles = gateObstacleTriangles(gate.statics, floorY);
+    assert.ok(triangles.length > 1000, 'nonempty real gate triangle set');
+    const sweeps = dogPartSweeps(dog, gate.scale);
+    assert.equal(sweeps.length, 14, 'all original dog parts');
+    for (const {child,bound} of sweeps) {
+      const paw = /^cerberus-paw-[1-4]$/.test(child.name);
+      assert.ok(bound.min.y >= floorY - (paw ? .005*gate.scale + 1e-6 : 0), 'only paws may touch the landing');
+      assert.ok(!triangles.some(triangle => bound.intersectsTriangle(triangle)),
+        'animated part may not intersect an above-landing architectural triangle: '+(child.name || child.id));
+    }
+    // Negative control: translate the same reserved geometry to the real
+    // front column's axis, not an artificial obstacle or a disabled check.
+    const intoColumn = new THREE.Vector3((3.5-dog.position.x)*gate.scale,0,0);
+    assert.ok(sweeps.some(({bound}) => triangles.some(triangle =>
+      bound.clone().translate(intoColumn).intersectsTriangle(triangle))), 'front column must be detected');
+    // Spot-check actual transforms in addition to the continuous bound.
+    for (const time of [0,.25,1.7,25,100,86400,1796342400,1796428800]) {
+      animations.forEach(update => update(time)); world.updateMatrixWorld(true);
+      for (const {child,bound} of sweeps)
+        assert.ok(bound.containsBox(new THREE.Box3().setFromObject(child,true)), 'actual pose escaped its sweep');
+    }
+  } finally { env.dispose(); }
+});
