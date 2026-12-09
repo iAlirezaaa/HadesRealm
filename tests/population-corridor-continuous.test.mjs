@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { architectureFootprints } from '../scripts/population-architecture-audit.mjs';
-import { preparePopulationRoute } from '../src/population-plan.js';
-import { PROCESSION_ROUTES } from '../src/world-layout.js';
+import { architectureFootprints, surveyPopulation } from '../scripts/population-architecture-audit.mjs';
+import { preparePopulationRoute, createPopulationPlan } from '../src/population-plan.js';
+import { PROCESSION_ROUTES, REGIONS, CROWD_DISTRICTS } from '../src/world-layout.js';
 
 // Every interpolated lateral position is a convex combination of the four
 // section corners (bilinear interpolation). This encloses the full lane,
@@ -114,4 +114,48 @@ test('Every authored procession segment detects a thin obstacle at either latera
     }
   }
   assert.equal(probes, 34);
+});
+
+ 
+// Survey the threshold's fixed masonry, torch hardware and tree trunks
+// directly from the authored constructors. Decorative stone/foliage and
+// animated flames need separate mesh-level review; do not count them here.
+test('Threshold masonry and fixed hardware clear all procession envelopes and sampled populations', () => {
+  const source = readFileSync(new URL('../src/underworld-scene.js', import.meta.url), 'utf8');
+  const start = source.indexOf('  function torch(statics');
+  const end = source.indexOf('  // Shore details', start);
+  assert.ok(start >= 0 && end > start);
+  const g = REGIONS.threshold, boxes = [], statics = {}, moving = {};
+  const add = (w,h,d,x,y,z,kind) => boxes.push({
+    region: 'threshold', kind, w: w*g.scale, d: d*g.scale,
+    x: g.x+x*g.scale, z: g.z+z*g.scale,
+    bottom: g.y+(y-h/2)*g.scale, top: g.y+(y+h/2)*g.scale,
+  });
+  new Function('addRegion','stone','box','cylinder','animations','M',source.slice(start,end))(
+    (id,build) => { assert.equal(id,'threshold'); build(statics,moving); },
+    () => {},
+    (parent,w,h,d,m,x,y,z) => { assert.equal(parent,statics); add(w,h,d,x,y,z,'masonry'); },
+    (parent,rt,rb,h,m,x,y,z) => {
+      if (parent === statics) { const d=2*Math.max(rt,rb); add(d,h,d,x,y,z,'fixed-cylinder'); }
+      else assert.equal(parent,moving);
+    }, [], {},
+  );
+  assert.equal(boxes.length,14);
+  assert.equal(boxes.filter(b=>b.kind==='masonry').length,8);
+  assert.ok(boxes.every(b=>[b.x,b.z,b.w,b.d,b.bottom,b.top].every(Number.isFinite)
+    && b.w>0 && b.d>0 && b.top>b.bottom));
+  for (const definition of PROCESSION_ROUTES) {
+    const route = preparePopulationRoute(definition);
+    assert.deepEqual(corridorOverlaps(route,boxes),[],route.id);
+  }
+  for (const seed of [3173,1,42,112,20261208]) {
+    const plan=createPopulationPlan({districts:CROWD_DISTRICTS,routes:PROCESSION_ROUTES,seed});
+    assert.equal(plan.total,4800);
+    const {report,examples}=surveyPopulation(plan,boxes);
+    assert.deepEqual(examples,{});
+    for (const [kind,row] of Object.entries(report)) {
+      assert.ok(row.checks>0,kind);
+      assert.equal(row.hits,0,seed+' '+kind);
+    }
+  }
 });
