@@ -38,8 +38,8 @@ test('Sacred Way lane envelope clears every actual avenue plinth',()=>{
   // Leave ample margin beyond the spacing of the samples.
   assert.ok(minimum>.5,'minimum plinth clearance '+minimum);
   assert.equal(route.width,10);
-  assert.deepEqual(route.points[0],[-29,3.5,16]);
-  assert.deepEqual(route.points.at(-1),[18,3.5,1]);
+  assert.deepEqual(route.points[0],[-56,3.5,5]);
+  assert.deepEqual(route.points.at(-1),[-10,3.5,-3]);
 });
 test('All 330 Sacred Way walkers clear plinths across nine times with count and speed retained',()=>{
   const plan=createPopulationPlan({routes:PROCESSION_ROUTES,districts:CROWD_DISTRICTS});
