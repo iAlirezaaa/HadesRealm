@@ -263,3 +263,76 @@ test('Threshold boulder and canopy slices clear every population lane; legacy wa
     assert.equal(report.static.hits,0,'static seed '+seed);
   }
 });
+
+
+// Extend the survey beyond the outer porticoes to the actual inner gate
+// and court constructors. Include all fixed props there (even the judges).
+// The dog, moving flames and walkable inlaid route markers are separate.
+function innerMasonry(source) {
+  const boxes=[];
+  const helperStart=source.indexOf('  function steps(');
+  const helperEnd=source.indexOf('  function poplar(',helperStart);
+  assert.ok(helperStart>=0 && helperEnd>helperStart);
+  for(const [id,first,last] of [
+    ['cerberus-gate','for (const x of [-3.5, 3.5])','// Keep all four paws'],
+    ['judgement','for (const x of [-5.0','// The branching paths'],
+  ]){
+    const g=REGIONS[id],s={},a={},M={};
+    const regionStart=source.indexOf("addRegion('"+id+"'");
+    const start=source.indexOf(first,regionStart),end=source.indexOf(last,start);
+    const floor=source.slice(regionStart,start).match(/const floor = (steps\(s,[^;]+\));/);
+    assert.ok(regionStart>=0&&start>=0&&end>start&&floor,id);
+    const add=(kind,w,h,d,x,y,z)=>boxes.push({region:id,kind,w:w*g.scale,d:d*g.scale,x:g.x+x*g.scale,z:g.z+z*g.scale,bottom:g.y+(y-h/2)*g.scale,top:g.y+(y+h/2)*g.scale});
+    // Enclose rotated props in a conservative sphere-sized AABB, retaining
+    // tight axis-aligned boxes for the remaining architecture.
+    const box=(parent,w,h,d,m,x,y,z,rotation)=>{
+      assert.equal(parent,s);
+      if(rotation){const diameter=Math.hypot(w,h,d);add('rotated-box',diameter,diameter,diameter,x,y,z);}
+      else add('box',w,h,d,x,y,z);
+    };
+    const cylinder=(parent,rt,rb,h,m,x,y,z,segments,rotation)=>{
+      if(parent===a)return {}; // animated flame
+      assert.equal(parent,s);
+      const d=2*Math.max(rt,rb);
+      if(rotation){const diameter=Math.hypot(d,h);add('rotated-cylinder',diameter,diameter,diameter,x,y,z);}
+      else add('cylinder',d,h,d,x,y,z);
+      return {};
+    };
+    const stone=(parent,r,m,x,y,z,scale=[1,1,1])=>{
+      assert.equal(parent,s);add('stone',2*r*scale[0],2*r*scale[1],2*r*scale[2],x,y,z);
+    };
+    // Derive floor from the same step helper; do not count already surveyed
+    // stairs twice. This also tracks a future change in tread height.
+    const stepFloor=new Function('s','box','M',source.slice(helperStart,helperEnd)+'\nreturn '+floor[1]+';')(s,()=>{},M);
+    new Function('s','a','floor','box','cylinder','stone','animations','M',
+      source.slice(helperStart,helperEnd)+'\n'+source.slice(start,end))(
+      s,a,stepFloor,box,cylinder,stone,[],M);
+  }
+  return boxes;
+}
+
+test('Inner gate and judgement fixed props clear the complete procession envelopes and sampled static/native/SVG populations',()=>{
+  const source=readFileSync(new URL('../src/underworld-scene.js',import.meta.url),'utf8');
+  const boxes=innerMasonry(source);
+  assert.equal(boxes.length,101);
+  assert.equal(boxes.filter(b=>b.region==='cerberus-gate').length,36);
+  assert.equal(boxes.filter(b=>b.region==='judgement').length,65);
+  assert.ok(boxes.every(b=>[b.x,b.z,b.w,b.d,b.bottom,b.top].every(Number.isFinite)&&b.w>0&&b.d>0&&b.top>b.bottom));
+  let comparisons=0;
+  for(const definition of PROCESSION_ROUTES){
+    const route=preparePopulationRoute(definition);
+    assert.deepEqual(corridorOverlaps(route,boxes),[],route.id);
+    comparisons+=(route.points.length-1)*boxes.length;
+  }
+  assert.equal(comparisons,1717);
+  for(const seed of [3173,1,42,112,20261208]){
+    const plan=createPopulationPlan({districts:CROWD_DISTRICTS,routes:PROCESSION_ROUTES,seed});
+    assert.equal(plan.total,4800);
+    const {report,examples}=surveyPopulation(plan,boxes);
+    assert.deepEqual(examples,{});
+    for(const [kind,row] of Object.entries(report)){
+      assert.ok(row.checks>0,kind);
+      assert.equal(row.hits,0,seed+' '+kind);
+    }
+  }
+});
