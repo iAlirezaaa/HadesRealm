@@ -315,3 +315,91 @@ for (const webgl of [true,false]) test('Cerberus clears both animated gate flame
     }
   } finally { env.dispose(); }
 });
+
+
+// Prove that the animated model's anatomical joints remain connected, not
+// merely that the whole model clears the architecture. A vertex lying inside
+// a convex receiving part with spare depth greater than both motion bounds
+// stays inside it for the entire authored angular/scale excursion.
+function jointReserve(part, target, angle, targetMotion = 0) {
+  const positions = target.geometry.getAttribute('position'), index = target.geometry.index;
+  const planes = [];
+  for (let i = 0; i < (index ? index.count : positions.count); i += 3) {
+    const points = [0,1,2].map(j => target.localToWorld(new THREE.Vector3()
+      .fromBufferAttribute(positions, index ? index.getX(i+j) : i+j)));
+    planes.push(new THREE.Plane().setFromCoplanarPoints(...points));
+  }
+  // This proof is valid for the closed convex body and leg meshes only.
+  const center = target.getWorldPosition(new THREE.Vector3());
+  assert.ok(planes.length >= 12 && planes.every(p => p.distanceToPoint(center) < 0),
+    'receiving joint must have outward-facing planes around its center');
+  for (let i = 0; i < positions.count; i++) {
+    const v = target.localToWorld(new THREE.Vector3().fromBufferAttribute(positions,i));
+    assert.ok(planes.every(p => p.distanceToPoint(v) < 1e-5), 'receiving mesh must be convex');
+  }
+  const pivot = part.getWorldPosition(new THREE.Vector3());
+  let best = -Infinity;
+  part.traverse(mesh => {
+    if (!mesh.isMesh) return;
+    const vertices = mesh.geometry.getAttribute('position');
+    for (let i = 0; i < vertices.count; i++) {
+      const v = mesh.localToWorld(new THREE.Vector3().fromBufferAttribute(vertices,i));
+      const depth = -Math.max(...planes.map(p => p.distanceToPoint(v)));
+      best = Math.max(best, depth - v.distanceTo(pivot)*angle - targetMotion);
+    }
+  });
+  return best;
+}
+
+for (const webgl of [true,false]) test('Cerberus anatomical joints remain connected throughout breathing and angular motion ('+(webgl?'WebGL':'SVG')+')', () => {
+  const source = readFileSync(new URL('../src/underworld-scene.js', import.meta.url), 'utf8');
+  gateCrowdEnvelope(source); // fail closed on changes to authored amplitudes
+  const env = gateFixture(webgl);
+  try {
+    const {gate,world,animations} = env;
+    const dog = gate.moving.getObjectByName('three-headed-cerberus');
+    assert.ok(dog);
+    const [torso,haunch,...limbs] = dog.children;
+    assert.equal(dog.children.length,14);
+    assert.equal(torso.geometry.parameters.radius,1);
+    assert.equal(torso.scale.y,.85);
+    assert.equal(haunch.geometry.type,'IcosahedronGeometry');
+    const joints = [{part:haunch,targets:[torso],angle:0,label:'haunch'}];
+    for (let i = 0; i < 4; i++) {
+      const leg=limbs[2*i], paw=limbs[2*i+1];
+      assert.equal(leg.geometry.type,'BoxGeometry');
+      assert.equal(paw.name,'cerberus-paw-'+(i+1));
+      joints.push({part:leg,targets:[torso,haunch],angle:0,label:'leg '+(i+1)});
+      joints.push({part:paw,targets:[leg],angle:0,label:'paw '+(i+1)});
+    }
+    for (let i = 0; i < 3; i++) {
+      const head=limbs[8+i];
+      assert.equal(head.name,'cerberus-head-'+i);
+      joints.push({part:head,targets:[torso,haunch],angle:.11+.045,label:head.name});
+    }
+    const tail=limbs[11];
+    assert.ok(tail.isGroup);
+    joints.push({part:tail,targets:[torso,haunch],angle:.075,label:'tail'});
+    assert.equal(joints.length,13);
+    world.updateMatrixWorld(true);
+    // The torso's maximum vertex displacement is .026*scale. Its convex
+    // support planes cannot retreat farther than this Hausdorff bound.
+    // Head and tail point displacement is bounded by radius times angle.
+    const reserve = (joint,continuous) => Math.max(...joint.targets.map(target =>
+      jointReserve(joint.part,target,continuous?joint.angle:0,
+        continuous&&target===torso?.026*gate.scale:0)));
+    for (const joint of joints) {
+      const margin=reserve(joint,true);
+      assert.ok(margin>.01, joint.label+' continuous attachment reserve '+margin);
+      const original=joint.part.position.clone();
+      joint.part.position.x+=20; world.updateMatrixWorld(true);
+      assert.ok(reserve(joint,true)<0, joint.label+' detached negative control');
+      joint.part.position.copy(original); world.updateMatrixWorld(true);
+    }
+    for (const time of [0,.25,1.7,25,100,86400,1796342400,1796428800]) {
+      animations.forEach(update=>update(time)); world.updateMatrixWorld(true);
+      for (const joint of joints)
+        assert.ok(reserve(joint,false)>.01, joint.label+' actual pose attachment at '+time);
+    }
+  } finally { env.dispose(); }
+});
