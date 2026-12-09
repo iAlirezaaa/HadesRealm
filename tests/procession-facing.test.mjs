@@ -16,7 +16,8 @@ test('Procession facing is continuous across every authored joint and reflection
       checks++;
     }
   }
-  assert.equal(checks, 38);
+  // Sacred Way now has one additional authored joint, crossed in both directions.
+  assert.equal(checks, 40);
 });
 
 test('Turning remains local and bounded on authored routes, with straight and reverse facing retained', () => {
