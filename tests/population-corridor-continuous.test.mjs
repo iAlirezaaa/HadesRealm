@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { architectureFootprints, surveyPopulation } from '../scripts/population-architecture-audit.mjs';
+import { architectureFootprints, surveyPopulation, populationHemY } from '../scripts/population-architecture-audit.mjs';
 import { preparePopulationRoute, createPopulationPlan } from '../src/population-plan.js';
 import { PROCESSION_ROUTES, REGIONS, CROWD_DISTRICTS } from '../src/world-layout.js';
 
@@ -29,7 +29,7 @@ function corridorOverlaps(route, boxes, radius = .4) {
       const length = Math.hypot(dx, dz);
       if (length > 1e-10) axes.push([-dz / length, dx / length]);
     }
-    const low = Math.min(a[1], b[1]) - bob;
+    const low = populationHemY(Math.min(a[1], b[1]) - bob, 1.83);
     // Population record height is 1.5 + random() * .33.
     const high = Math.max(a[1], b[1]) + bob + 1.83;
     for (const box of boxes) {
@@ -52,7 +52,12 @@ test('Continuous corridor screen catches a thin obstacle between sample position
   const route = preparePopulationRoute({ id: 'fixture', points: [[0, 3.5, 0], [10, 3.5, 0]], width: 2 });
   const box = { x: 5.013, z: 0, w: .002, d: .002, bottom: 3.6, top: 4, region: 'fixture', kind: 'wall' };
   assert.equal(corridorOverlaps(route, [box]).length, 1);
-  assert.deepEqual(corridorOverlaps(route, [{ ...box, z: 3 }, { ...box, top: 3.4 }, { ...box, bottom: 6, top: 7 }]), []);
+  assert.deepEqual(corridorOverlaps(route, [{ ...box, z: 3 }, { ...box, top: 3.2 }, { ...box, bottom: 6, top: 7 }]), []);
+  // A narrow curb entirely below the lowest root still cuts the robe.
+  const curb = { ...box, bottom: 3.32, top: 3.4, kind: 'low-curb' };
+  assert.ok(curb.top < 3.5 - .025);
+  assert.equal(corridorOverlaps(route, [curb]).length, 1);
+  assert.deepEqual(corridorOverlaps(route, [{ ...curb, z: 3 }]), []);
 });
 
 test('Entire Sacred Way lane envelope clears surveyed gate, court and portico masonry continuously', () => {
@@ -228,7 +233,7 @@ function stoneLaneGaps(route,stones){
   const gaps=[];
   for(let i=1;i<route.points.length;i++){
     const a=route.points[i-1],b=route.points[i],bob=route.bobAmplitude??.025;
-    const low=Math.min(a[1],b[1])-bob,high=Math.max(a[1],b[1])+bob+1.83;
+    const low=populationHemY(Math.min(a[1],b[1])-bob,1.83),high=Math.max(a[1],b[1])+bob+1.83;
     const corners=[i-1,i].flatMap(j=>[-route.width*.44,route.width*.44].map(l=>[
       route.points[j][0]+route.laneNormals[j][0]*l,
       route.points[j][2]+route.laneNormals[j][1]*l,

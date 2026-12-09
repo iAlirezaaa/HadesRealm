@@ -1,14 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {architectureFootprints,obstacleGap,surveyPopulation} from '../scripts/population-architecture-audit.mjs';
+import {architectureFootprints,obstacleGap,surveyPopulation,populationHemY} from '../scripts/population-architecture-audit.mjs';
 import {createPopulationPlan,preparePopulationRoute,sampleProcession} from '../src/population-plan.js';
 import {CROWD_DISTRICTS,PROCESSION_ROUTES} from '../src/world-layout.js';
 
-test('Architecture footprint distinguishes penetration from supported floor and overhead lintel',()=>{
+test('Architecture footprint distinguishes robe penetration from vertically separated masonry',()=>{
   const box={x:0,z:0,w:2,d:2,bottom:0,top:1};
   assert.equal(obstacleGap({x:0,y:.2,z:0,height:1.7},box),-.4);
-  assert.equal(obstacleGap({x:0,y:1,z:0,height:1.7},box),Infinity);
+  assert.equal(obstacleGap({x:0,y:1,z:0,height:1.7},box),-.4,'root is above the curb but the robe is not');
+  assert.equal(obstacleGap({x:0,y:1.2,z:0,height:1.7},box),Infinity);
+  assert.equal(obstacleGap({x:0,y:1.18,z:0,height:1.5},box),Infinity);
+  assert.equal(obstacleGap({x:0,y:1.18,z:0,height:1.83},box),-.4,'taller robe intersects the same low obstacle');
+  assert.ok(Math.abs(populationHemY(1.7,1.7)-1.52)<1e-12);
   assert.equal(obstacleGap({x:0,y:-2,z:0,height:1},box),Infinity);
   assert.ok(obstacleGap({x:1.5,y:.2,z:0,height:1.7},box)>.09);
   assert.throws(()=>architectureFootprints(''),/Missing architecture survey section/);

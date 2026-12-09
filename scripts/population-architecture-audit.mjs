@@ -31,10 +31,15 @@ export function architectureFootprints(source, regions = REGIONS) {
   }
   return boxes;
 }
-// Require vertical overlap; a floor below the root or a lintel above the
-// character cannot be mistaken for a wall.
+// Both authored silhouettes have a hem at -0.18 in nominal 1.7 units.
+// The root is above the hem; using the root as the lower collision bound
+// misses low obstacles that intersect the visible robe. Walkable support
+// surfaces must be excluded when collecting obstacles, not by hiding hits.
+export function populationHemY(rootY,height) {
+  return rootY - .18 * height / 1.7;
+}
 export function obstacleGap(p,b,radius=.4) {
-  if (p.y>=b.top || p.y+p.height<=b.bottom) return Infinity;
+  if (populationHemY(p.y,p.height)>=b.top || p.y+p.height<=b.bottom) return Infinity;
   return Math.hypot(Math.max(0,Math.abs(p.x-b.x)-b.w/2),
     Math.max(0,Math.abs(p.z-b.z)-b.d/2))-radius;
 }
