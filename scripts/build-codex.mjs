@@ -264,11 +264,13 @@ export async function buildCodex({ rootDir = SCRIPT_ROOT, outputDir } = {}) {
     if (item.summaryEn || item.descriptionEn) {
       html += '<details class="english-reading" lang="en" dir="ltr"><summary>Read this entry in English</summary><div class="paper-body">' +
         field('Tradition', category === 'regions' ? (item.traditionEn || item.tradition) : item.traditionEn) +
+        field('Role', category === 'characters' ? item.roleEn : null) +
         field('Account and context', item.descriptionEn || item.summaryEn) +
         field('Tradition notes and limits of evidence', item.statusNoteEn || item.variantNoteEn) +
         field('Inhabitants and companions', item.inhabitantsEn || item.locationsEn) +
         field('Appearance and environmental identity', item.visualIdentityEn || item.appearanceEn) +
-        field('HadesRealm staging', item.designNoteEn) + '</div></details>';
+        field('HadesRealm staging', item.designNoteEn) +
+        field('Related place links', category === 'characters' ? item.regionLinkNoteEn : null) + '</div></details>';
     }
     if (category === 'regions' && item.connections?.length) html += '<div class="field-block"><h4>پیوندهای پیشنهادی در نقشهٔ پروژه</h4>' + related(item.connections,regionById,'region') + '</div>';
     if (category === 'characters') {

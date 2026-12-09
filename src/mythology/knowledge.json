@@ -2603,11 +2603,18 @@
         "en": "Hades / Plouton"
       },
       "roleFa": "فرمانروای مردگان و پلوتونِ بخشندهٔ فراوانیِ زمین",
+      "roleEn": "Ruler of the dead and Plouton, giver of the earth's abundance",
       "descriptionFa": "در تقسیم جهانِ ایلیاد، سهم هادس قلمرو تاریک است و زئوس و پوزئیدون آسمان و دریا را می‌گیرند. او با تاناتوس، تجسم مرگ، یکی نیست. «پلوتون» پیوندی با ثروتِ برآمده از زمین دارد؛ بحث کراتیلوس درباره نام‌ها استدلال فلسفی است، نه اثبات ریشه‌شناسی امروزی. هادس در روایت‌ها مقتدر، هراس‌انگیز و گاه مذاکره‌پذیر است: بازگرداندن سربروس را با شرط می‌پذیرد. ربایش پرسفونه نیز بخشی از همان میراث است و نباید حذف یا به عشق کاملاً رضایتمندانه تبدیل شود. این ثروت فقط خزانهٔ سکه نیست: کراتیلوس آن را برخاسته از زیرِ زمین می‌خواند و سرود پلوتون از کلیدهای زمین و محصول سالانه سخن می‌گوید. «پلوتون» در این کاربرد نام هادس است؛ «پلوتوس» که در تئوگونی فرزند دمتر و ایاسیون است، شخصیت متمایزی است و نباید صرف شباهت نام‌ها با هادس یکی شود.",
+      "descriptionEn": "In the division of the world in the Iliad, Hades receives the dark realm, while Zeus takes the sky and Poseidon the sea. Hades is distinct from Thanatos, the personification of death. The name Plouton is associated with wealth arising from the earth; the discussion of names in the Cratylus is a philosophical argument, not proof of modern etymology. Hades is authoritative, fearsome and sometimes open to negotiation: he permits Heracles to take Cerberus under a condition. Persephone's abduction is also part of this tradition and should not be erased or recast as an entirely consensual romance. His wealth is more than a treasury of coins: the Cratylus locates it beneath the earth, and the hymn to Plouton refers to the keys of the earth and the yearly harvest. Plouton here is Hades; Ploutos, the child of Demeter and Iasion in the Theogony, is a distinct figure despite the similar names.",
       "appearanceFa": "مرد بالغ ریش‌دار با جامه و وقار سلطنتی در تندیس گتی؛ شاخ فراوانی باقی مانده، عصای دستِ مفقود فقط احتمال موزه است. کلاه ناپیدایی در ایلیاد گواه متنی دارد.",
+      "appearanceEn": "The Getty statue depicts a mature bearded man in regal dress. Its cornucopia survives; the museum only proposes a sceptre for the missing hand. The Iliad attests the cap of invisibility.",
       "tradition": "ترکیب شواهد یونانی با شاهد هنری رومیِ مشخص",
+      "traditionEn": "Greek testimony with a specifically identified Roman artwork",
       "locations": [
         "کاخ هادس و پرسفونه"
+      ],
+      "locationsEn": [
+        "Palace of Hades and Persephone"
       ],
       "sources": [
         {
@@ -2644,12 +2651,14 @@
         }
       ],
       "designNoteFa": "هادس میزبان و صاحب اقتدار قلمرو باشد: جامهٔ سنگین، تخت، عصای فرمانروایی و شاخ فراوانی با میوه و خوشه. رگه‌های زر در سنگ و تالارِ ثروت، ترجمهٔ بصریِ امروزی از فراوانیِ زیرِ زمین‌اند؛ متون یادشده پلان معدن یا خزانهٔ معینی ارائه نمی‌کنند. بزرگیِ نقش او به شکوه یک فرمانروای ایزدی مربوط است؛ قلمرو تاریکش را نباید به اقامتگاه آسمانیِ المپ تبدیل کرد. شاخ، چنگال، پوست سرخ یا شخصیت شیطان برای او پشتوانهٔ این منابع را ندارد. ورمیلیون از برند پروژه می‌آید؛ زر محدود، نقش مادی و روایی دارد.",
+      "designNoteEn": "Hades should appear as host and sovereign: heavy garments, a throne, a sceptre and a cornucopia filled with fruit and grain. Gold veins in stone and a hall of wealth are modern visual interpretations of subterranean abundance; these texts give no mine or treasury floor plan. His imposing presence expresses divine authority without turning his dark realm into an Olympian sky residence. Horns, claws, red skin and a devil-like identity are not supported by these sources. Vermilion belongs to the project brand; restrained gold serves material and narrative purposes.",
       "regionIds": [
         "palace",
         "hades-treasury",
         "palace-halls"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "regionLinkNoteEn": "These links lead to related entries in the project atlas; they do not establish permanent residence or identity between different accounts."
     },
     {
       "id": "persephone",
@@ -2658,13 +2667,22 @@
         "en": "Persephone / Kore"
       },
       "roleFa": "ملکه جهان زیرین و پیوند میان بازگشت و فقدان",
+      "roleEn": "Queen of the underworld, linking return and loss",
       "descriptionFa": "سرود دمتر او را دختر ربوده‌شده‌ای معرفی می‌کند که به فرمانروایی زیرزمین می‌رسد؛ هادس صریحاً از اختیار و حرمت او بر موجودات آن قلمرو سخن می‌گوید. انار بازگشت کامل را ناممکن می‌کند. در همین سرود، سهم اقامت پایین یک‌سوم سال است؛ اووید سال را به دو نیم تقسیم می‌کند. هر دو روایت باستانی‌اند و یکی را نباید قانون همگانی خواند. حضور او هم در کاخ و هم در باغ یا راه صعود معنادار است. حضور او کنار هادس در نقشِ کاخِ کراتر آلتامورا نیز ثبت شده است؛ این شاهد تصویریِ جنوب ایتالیا، هم‌زمانی چند شخصیت و روایت را در یک ترکیب نشان می‌دهد، نه نقشهٔ یک بنای واقعی.",
+      "descriptionEn": "The Hymn to Demeter introduces Persephone as an abducted daughter who becomes a ruler below; Hades explicitly speaks of her authority and honours among the inhabitants of his realm. The pomegranate prevents an unconditional return. The hymn assigns one third of the year to her stay below; Ovid divides the year into halves. Both are ancient accounts, not a universal timetable. Her presence in the palace, garden and ascent route is meaningful. The Altamura krater also places her beside Hades in the palace; this South Italian visual evidence brings several figures and narratives into one composition, not an actual building plan.",
       "appearanceFa": "جامه بلند و تاج در سفال متروپولیتن؛ انار نشانه روایی مستند است. ترکیب گل، سنگ و اقتدار از نقش دوگانه او الهام می‌گیرد.",
+      "appearanceEn": "Long dress and crown in the Metropolitan Museum vase; the pomegranate is a documented narrative sign. Flowers, stone and authority reflect her dual role.",
       "tradition": "یونانیِ سرود دمتر؛ با نسخه رومیِ جداگانه",
+      "traditionEn": "Greek Hymn to Demeter; separately identified Roman variant",
       "locations": [
         "کاخ هادس و پرسفونه",
         "بیشه پرسفونه",
         "راه بازگشت"
+      ],
+      "locationsEn": [
+        "Palace of Hades and Persephone",
+        "Grove of Persephone",
+        "Return route"
       ],
       "sources": [
         {
@@ -2685,6 +2703,7 @@
         }
       ],
       "designNoteFa": "دو جایگاه هم‌ارزش و کنش مستقل برای هادس و پرسفونه در کاخ در نظر گرفته شود. انار، راه صعود و تغییر محدودِ گیاهان می‌توانند بازگشت فصلی را دیدنی کنند؛ تعداد دانه‌های مدل قانون روایت نیست. سهم یک‌سومِ اقامت در سرود هومری با تقسیم شش‌ماههٔ اووید جدا بماند. باغِ انار کنار کاخ انتخاب هنری است و جایگزین بیشهٔ سپیدار و بیدِ اودیسه نمی‌شود. کاربر با خوردن یا کلیک در دام نیفتد.",
+      "designNoteEn": "Give Hades and Persephone equally weighted seats and independent actions. The pomegranate, ascent and restrained vegetation changes can express seasonal return; the number of seeds in the model is not a rule of myth. Keep the hymn's one-third stay distinct from Ovid's six-month division. The palace pomegranate garden is an artistic choice, not a substitute for the poplar and willow grove of the Odyssey. Eating or clicking must never trap the visitor.",
       "regionIds": [
         "palace",
         "persephone-garden",
@@ -2692,7 +2711,8 @@
         "ascalaphus-orchard",
         "psyche-descent"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "regionLinkNoteEn": "These links lead to related entries in the project atlas; they do not establish permanent residence or identity between different accounts."
     },
     {
       "id": "demeter",
@@ -2701,12 +2721,20 @@
         "en": "Demeter"
       },
       "roleFa": "الهه کشاورزی، مادر جست‌وجوگر و نیروی جهان زنده",
+      "roleEn": "Goddess of agriculture, searching mother and power of the living world",
       "descriptionFa": "دمتر پس از ناپدیدشدن دخترش جست‌وجو می‌کند و با بازداشتن رویش، بحران را از خانواده به کل جهان انسانی می‌کشاند. بنابراین چرخه پرسفونه فقط حکایت عاشقانه نیست؛ سوگ، غذا، قدرت و مذاکره میان خدایان در آن نقش دارند. او ساکن معمول کاخ مردگان نیست. در روایت آپولودوروس، آسکالافوس را برای افشای خوردن انار تنبیه می‌کند؛ این نقش در نسخه اووید به پرسفونه داده می‌شود.",
+      "descriptionEn": "After her daughter disappears, Demeter searches and withholds growth, extending a family crisis to the whole human world. Persephone's cycle is therefore not merely a romance: grief, food, power and negotiation among the gods matter. Demeter is not a regular resident of the palace of the dead. In Apollodorus she punishes Ascalaphus for revealing the eating of the pomegranate; Ovid assigns this role to Persephone.",
       "appearanceFa": "در سفال متروپولیتن، پیکری باشکوه با عصا منتظر بازگشت دختر است. جامه بلند و نشانه‌های رویش با این نقش سازگارند.",
+      "appearanceEn": "On the Metropolitan Museum vase an imposing figure with a staff awaits her daughter's return. Long garments and signs of growth suit her role.",
       "tradition": "یونانی؛ سرود و اسطوره‌نگاری",
+      "traditionEn": "Greek hymn and mythography, with a distinct Roman variant",
       "locations": [
         "جهان زندگان",
         "آستانه بازگشت پرسفونه"
+      ],
+      "locationsEn": [
+        "World of the living",
+        "Threshold of Persephone's return"
       ],
       "sources": [
         {
@@ -2727,11 +2755,13 @@
         }
       ],
       "designNoteFa": "اثر او در روشن‌شدن باغ، جوانه‌ها و کتیبه داستان دیده شود؛ تبدیل او به فروشنده یا ساکن دائمی زیرزمین با نقش این منابع سازگار نیست.",
+      "designNoteEn": "Show her influence in the garden's light, new shoots and narrative inscriptions. Turning her into a merchant or permanent underworld resident would conflict with the roles described by these sources.",
       "regionIds": [
         "persephone-garden",
         "threshold"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "regionLinkNoteEn": "These links lead to related entries in the project atlas; they do not establish permanent residence or identity between different accounts."
     },
     {
       "id": "hermes",
@@ -2740,13 +2770,22 @@
         "en": "Hermes Psychopompos"
       },
       "roleFa": "راهنمای عبور و پیام‌رسان میان قلمروها",
+      "roleEn": "Guide of souls and messenger between realms",
       "descriptionFa": "آغاز کتاب بیست‌وچهارم اودیسه هرمس را در حال رهبری سایه‌های خواستگاران نشان می‌دهد. عصای او راهبری می‌کند و گروه از مرزهای کیهانی و سرزمین رؤیا می‌گذرد تا به دشت آسفودل برسد. در سرود دمتر، او پیام بازگشت پرسفونه را می‌رساند. این وظایف با کار خارون فرق دارند: هرمس راه را می‌شناسد، خارون عبور قایق را انجام می‌دهد. در همه منابع نیز این دو الزاماً در یک مسیر ثابت پشت‌سرهم ظاهر نمی‌شوند.",
+      "descriptionEn": "The opening of Odyssey 24 shows Hermes leading the shades of the suitors. His wand guides the group across cosmic boundaries and the land of dreams to the asphodel meadow. In the Hymn to Demeter he carries the message of Persephone's return. These duties differ from Charon's: Hermes knows the route, while Charon ferries souls across the river. The two do not necessarily appear in one fixed sequence in every source.",
       "appearanceFa": "عصای پیام‌رسانی و کفش‌های بال‌دار در لکیتوس متروپولیتن نشانه تشخیص او هستند.",
+      "appearanceEn": "The messenger's wand and winged footwear on the Metropolitan Museum lekythos help identify him.",
       "tradition": "یونانی؛ حماسه، سرود و سفال",
+      "traditionEn": "Greek epic, hymn and vase painting",
       "locations": [
         "راه‌های ورود",
         "ساحل عبور",
         "دشت آسفودل"
+      ],
+      "locationsEn": [
+        "Entrance routes",
+        "Crossing shore",
+        "Asphodel meadow"
       ],
       "sources": [
         {
@@ -2763,13 +2802,15 @@
         }
       ],
       "designNoteFa": "راهنمای جست‌وجو و مسیر مقصدها باشد؛ اشاره و حرکت عصا می‌تواند لینک مناسب را روشن کند، با امکان عبور فوری از راهنما.",
+      "designNoteEn": "Let him guide exploration and destinations; a gesture and wand movement can illuminate an appropriate link, with an immediate option to bypass the guide.",
       "regionIds": [
         "threshold",
         "acheron",
         "asphodel",
         "dream-gates"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "regionLinkNoteEn": "These links lead to related entries in the project atlas; they do not establish permanent residence or identity between different accounts."
     },
     {
       "id": "charon",
@@ -2778,12 +2819,20 @@
         "en": "Charon"
       },
       "roleFa": "قایقران گذرگاه مردگان",
+      "roleEn": "Ferryman at the crossing of the dead",
       "descriptionFa": "خارون در قورباغه‌های آریستوفان پیرِ قایقرانی است که کرایه می‌گیرد؛ نمایش از دو اُبول سخن می‌گوید. در سفر پسوخه، دو سکه برای رفت و برگشت و دو خوراک برای سگ لازم می‌شود. این تفاوت‌ها دلیل خوبی است که یک تعرفه یا آیین را به همه یونانیان و همه دوره‌ها نسبت ندهیم. هویت او از کار و گذرگاه می‌آید، نه از یکی‌بودن با تاناتوس. قایق، انتظار و حرکت از ساحلی به ساحل دیگر عناصر اصلی صحنه‌اند.",
+      "descriptionEn": "In Aristophanes' Frogs, Charon is an old ferryman who charges a fare; the comedy mentions two obols. Psyche's journey requires two coins for the outward and return crossings and two offerings of food for the dog. These differences caution against attributing a single fare or rite to all Greeks and periods. His identity comes from his work and the crossing, not from being Thanatos. The boat, waiting and travel between shores are the central elements of the scene.",
       "appearanceFa": "لکیتوس آتیک متروپولیتن لباس کار یک‌شانه، اکسومیس، و کلاه باریک‌لبه را ثبت می‌کند؛ اسکلتِ شنل‌پوش چهره لازمِ او نیست.",
+      "appearanceEn": "The Attic lekythos at the Metropolitan Museum records a one-shouldered working garment, the exomis, and a narrow-brimmed hat. A cloaked skeleton is not a required likeness.",
       "tradition": "یونانیِ کمدی و هنر؛ سفر رومی پسوخه به‌عنوان نسخه جدا",
+      "traditionEn": "Greek comedy and art; Psyche's Roman journey is a separate account",
       "locations": [
         "اسکله خارون",
         "گذرگاه رود"
+      ],
+      "locationsEn": [
+        "Charon's dock",
+        "River crossing"
       ],
       "sources": [
         {
@@ -2800,12 +2849,14 @@
         }
       ],
       "designNoteFa": "قایق با تکیه و فشار پارو حرکت کند. اگر سکه باقی می‌ماند یادبود اکتشاف باشد؛ دسترسی به لینک‌ها نیازمند جمع‌کردن پول نشود.",
+      "designNoteEn": "The boat should move with the oar's support and thrust. If a coin is retained, it should be a keepsake of exploration; access to links must not require collecting money.",
       "regionIds": [
         "charon-dock",
         "acheron",
         "psyche-descent"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "regionLinkNoteEn": "These links lead to related entries in the project atlas; they do not establish permanent residence or identity between different accounts."
     },
     {
       "id": "cerberus",
@@ -2814,12 +2865,20 @@
         "en": "Cerberus / Kerberos"
       },
       "roleFa": "نگهبان آستانه و مرز بازگشت",
+      "roleEn": "Guardian of the threshold and the boundary of return",
       "descriptionFa": "سگ جهان زیرین در تئوگونی فرزند اخیدنا و تیفائون است؛ همان شعر پنجاه سر برایش می‌گوید. آپولودوروس نسخه آشنای سه سر، دم مارسان و سرهای مار روی پشت را ثبت می‌کند. هسیود تأکید می‌کند که به واردشوندگان خوشامد می‌گوید اما خروج را مانع می‌شود. در داستان هراکلس، گرفتن او مأموریتی استثنایی با اجازه و شرط هادس است؛ سگ پس از نمایش به قلمرو برگردانده می‌شود. بنابراین کشتن نگهبان، پایان طبیعی این روایت نیست.",
+      "descriptionEn": "The underworld dog is a child of Echidna and Typhaon in the Theogony, which gives him fifty heads. Apollodorus records the familiar variant with three heads, a serpentine tail and snake heads on his back. Hesiod emphasises that the dog welcomes those who enter but bars their departure. Heracles' capture of the dog is an exceptional labour permitted by Hades under a condition; the dog is returned to the realm after being displayed. Killing the guardian is therefore not the natural ending of this account.",
       "appearanceFa": "سه سر سگ و دمی مارسان انتخاب مستندِ آپولودوروسی است. حرکت سه سر می‌تواند مستقل باشد؛ تعداد سر در مدخل به‌عنوان اختلاف روایت ثبت شود.",
+      "appearanceEn": "Three canine heads and a serpentine tail are a documented Apollodoran choice. The heads can move independently; the differing head counts should be recorded as variants.",
       "tradition": "یونانی؛ نسخه هسیودی و نسخه اسطوره‌نگاری متأخر",
+      "traditionEn": "Greek Hesiodic and later mythographic variants",
       "locations": [
         "دروازه سربروس",
         "آستانه کاخ"
+      ],
+      "locationsEn": [
+        "Cerberus gate",
+        "Palace threshold"
       ],
       "sources": [
         {
@@ -2832,10 +2891,12 @@
         }
       ],
       "designNoteFa": "نگهبانی هوشیار و قابل نزدیک‌شدن طراحی شود؛ تشخیص مقصد یا خوشامدگویی با سه سر به کاربرد هاب نزدیک‌تر از باس‌فایت اجباری است.",
+      "designNoteEn": "Design an alert guardian whom visitors can approach. Recognising destinations or greeting visitors with the three heads suits the hub better than a compulsory boss fight.",
       "regionIds": [
         "cerberus-gate"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "regionLinkNoteEn": "These links lead to related entries in the project atlas; they do not establish permanent residence or identity between different accounts."
     },
     {
       "id": "hecate",
@@ -2844,13 +2905,22 @@
         "en": "Hecate / Hekate"
       },
       "roleFa": "همراه مشعل‌دار در جست‌وجو و بازگشت",
+      "roleEn": "Torch-bearing companion in the search and return",
       "descriptionFa": "در سرود دمتر، هکاته فریاد پرسفونه را می‌شنود اما رباینده را نمی‌بیند. با مشعل به دمتر می‌پیوندد و پس از بازگشت دختر، همراه و خدمتگزارِ باحرمت او می‌شود. این نقش متنی برای روشن‌کردن مسیر بسیار مناسب است. نباید صرفاً از شهرت بعدی او در جادو نتیجه گرفت که در هر روایت، ملکه کل مردگان یا جایگزین پرسفونه است. صورت سه‌گانه نیز برای همه دوره‌ها و تصاویر الزامی نیست.",
+      "descriptionEn": "In the Hymn to Demeter, Hecate hears Persephone's cry but does not see the abductor. She joins Demeter with a torch and, following the daughter's return, becomes Persephone's honoured companion and attendant. This textual role is particularly suitable for lighting a route. Her later reputation for magic does not make her queen of all the dead or a replacement for Persephone in every account. A triple form is not obligatory for every period or image.",
       "appearanceFa": "در کراتر آتیکِ بازگشت پرسفونه، دو مشعل مسیر را روشن می‌کنند؛ همین شاهد برای شمایل پایه کافی است.",
+      "appearanceEn": "On the Attic krater of Persephone's return, two torches illuminate the path; that evidence is sufficient for the basic iconography.",
       "tradition": "یونانی؛ سرود دمتر و هنر آتیک",
+      "traditionEn": "Greek Hymn to Demeter and Attic art",
       "locations": [
         "راه بازگشت",
         "بیشه پرسفونه",
         "آستانه‌ها"
+      ],
+      "locationsEn": [
+        "Return route",
+        "Grove of Persephone",
+        "Thresholds"
       ],
       "sources": [
         {
@@ -2863,11 +2933,13 @@
         }
       ],
       "designNoteFa": "برای چراغ مسیر، راهنمای دسترس‌پذیری یا نشانه تقاطع استفاده شود؛ رنگ نارنجی مشعل‌ها تفسیر هماهنگ با برند است.",
+      "designNoteEn": "Use her as a path light, accessibility guide or junction marker. Orange torchlight is an interpretation consistent with the project brand.",
       "regionIds": [
         "threshold",
         "persephone-garden"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "regionLinkNoteEn": "These links lead to related entries in the project atlas; they do not establish permanent residence or identity between different accounts."
     },
     {
       "id": "thanatos",

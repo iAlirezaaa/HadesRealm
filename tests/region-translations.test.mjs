@@ -222,3 +222,33 @@ test('The English regional book explicitly includes its tradition label', async 
   const builder = await read('../scripts/build-codex.mjs');
   assert.match(builder, /field\('Tradition', category === 'regions' \? \(item\.traditionEn \|\| item\.tradition\) : item\.traditionEn\)/);
 });
+
+test('BK-02 character batch has complete English fields, intact references and mapped locations', () => {
+  const sourceIds = new Set(knowledge.sources.map(entry => entry.id));
+  const regionIds = new Set(knowledge.regions.map(entry => entry.id));
+  for (const id of ['hades','persephone','demeter','hermes','charon','cerberus','hecate','cupid']) {
+    const entry = knowledge.characters.find(item => item.id === id);
+    assert.ok(entry, id);
+    for (const key of ['roleEn','descriptionEn','appearanceEn','traditionEn','designNoteEn','regionLinkNoteEn']) {
+      assert.equal(typeof entry[key], 'string', id + '.' + key);
+      assert.ok(entry[key].trim().length > 10, id + '.' + key);
+      assert.doesNotMatch(entry[key], /[\u0600-\u06ff]/u);
+    }
+    assert.equal(entry.locationsEn.length, entry.locations.length);
+    assert.ok(entry.locationsEn.every(value => typeof value === 'string' && value.trim() && !/[\u0600-\u06ff]/u.test(value)));
+    assert.ok(entry.sources.length && entry.sources.every(ref => sourceIds.has(ref.id) && ref.passage));
+    assert.ok(entry.regionIds.length && entry.regionIds.every(id => regionIds.has(id)));
+  }
+  const byId = id => knowledge.characters.find(item => item.id === id);
+  assert.match(byId('hades').descriptionEn, /Ploutos.*distinct figure/);
+  assert.match(byId('persephone').descriptionEn, /one third.*Ovid divides the year into halves/);
+  assert.match(byId('cerberus').descriptionEn, /fifty heads.*three heads/);
+  assert.match(byId('charon').descriptionEn, /single fare or rite/);
+});
+test('English character book includes role and related-place interpretation', async () => {
+  const builder = await read('../scripts/build-codex.mjs');
+  assert.match(builder, /field\('Role', category === 'characters' \? item\.roleEn : null\)/);
+  assert.match(builder, /field\('Related place links', category === 'characters' \? item\.regionLinkNoteEn : null\)/);
+  const lore = await read('../src/world-lore.js');
+  assert.match(lore, /localized\(item,'regionLinkNote'\)/);
+});
