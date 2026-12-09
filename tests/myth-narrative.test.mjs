@@ -199,7 +199,11 @@ test('native and SVG actors agree at every authored cue and cloned fading materi
   try {
     for(const story of Object.values(MYTH_NARRATIVES))for(const beat of story.beats) {
       native.seekBeat(story.id,beat.id);svg.seekBeat(story.id,beat.id);
-      assert.deepEqual(native.motionRoots.map(snapshot),svg.motionRoots.map(snapshot));
+      // SVG splits only the hollow wheel rims into visibility arcs. Their
+      // exact native surface and motion parity has its own regression; every
+      // figure, joint, binding and other descendant remains compared here.
+      const actorSnapshot=root=>snapshot(root).filter(row=>!row[0].startsWith('Ixion-rim-'));
+      assert.deepEqual(native.motionRoots.map(actorSnapshot),svg.motionRoots.map(actorSnapshot));
     }
     const owned=new Set();svg.root.traverse(object=>{if(object.material)owned.add(object.material);});
     const counts=new Map([...owned].map(material=>[material,0]));

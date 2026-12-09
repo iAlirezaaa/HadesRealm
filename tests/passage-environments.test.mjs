@@ -148,12 +148,12 @@ test('SVG interior projection keeps the physically exposed floor above buried su
   const scene=new THREE.Scene(),env=createPassageEnvironments({parent:scene,webgl:false});
   const failures=[];let checked=0;
   try{
-    for(const route of WORLD_PASSAGES)for(const progress of[.18,.5,.82])for(const aspect of[1.6,390/844]){
+    for(const route of WORLD_PASSAGES)for(const progress of[.18,.32,.34,.5,.82])for(const aspect of[1.6,390/844]){
       env.setLayer('interior',route.id);const meshes=visibleMeshes(env.root),sample=samplePassage(route.id,progress);
       const camera=new THREE.PerspectiveCamera(aspect<1?60:43,aspect,.2,2800);camera.position.set(...sample.position);camera.lookAt(...sample.target);camera.updateMatrixWorld(true);
       const faces=new Projector().projectScene(scene,camera,true,true).elements;
       const length=getPassagePath(route.id).length;
-      for(const ahead of[5,7,9,12])for(const lateral of[-1,0,1]){
+      for(const ahead of[5,7,9,12,24,36])for(const lateral of[-1,0,1]){
         const next=samplePassage(route.id,Math.min(1,progress+ahead/length)),n=new THREE.Vector3(next.direction[2],0,-next.direction[0]).normalize();
         const origin=new THREE.Vector3(...next.floor).addScaledVector(n,lateral);origin.y+=.5;
         const top=ray(origin.toArray(),[0,-1,0],meshes,1);if(!top||top.object.userData.passageRole!=='floor')continue;
@@ -166,6 +166,52 @@ test('SVG interior projection keeps the physically exposed floor above buried su
     }
     assert.ok(checked>100,`must exercise visible interior floors, checked ${checked}`);
     assert.equal(failures.length,0,JSON.stringify(failures.slice(0,8)));
+  }finally{env.dispose();}
+});
+
+test('Orpheus interior bend keeps its visible floor opaque without painting through nearer walls',()=>{
+  const scene=new THREE.Scene(),env=createPassageEnvironments({parent:scene,webgl:false});
+  try{
+    env.setLayer('section','orpheus-return');
+    const deck=env.root.getObjectByName('orpheus-return-floor'),sectionOrders=new Map();
+    deck.traverse(o=>{if(o.isMesh)sectionOrders.set(o,o.renderOrder);});
+    const geometries=[...sectionOrders.keys()].map(o=>o.geometry);
+    env.setLayer('interior','orpheus-return');
+    const meshes=visibleMeshes(env.root),pose=samplePassage('orpheus-return',.34);
+    const camera=new THREE.PerspectiveCamera(60,390/844,.2,2800);
+    camera.position.set(...pose.position);camera.lookAt(...pose.target);
+    // Observed 390x844 portrait capture: the passage card leaves the subject
+    // frame above it. The defect is the distant bend, not a missing near floor.
+    camera.setViewOffset(390,844,0,200,390,844);camera.updateMatrixWorld(true);scene.updateMatrixWorld(true);
+    const samples=[],raycaster=new THREE.Raycaster();
+    for(let y=230;y<=330;y+=5)for(let x=120;x<=320;x+=10){
+      const screen=new THREE.Vector2(x/390*2-1,1-y/844*2);raycaster.setFromCamera(screen,camera);
+      const physical=raycaster.intersectObjects(meshes,false)[0];
+      if(physical)samples.push({screen,physical});
+    }
+    const assess=()=>{
+      const faces=new Projector().projectScene(scene,camera,true,true).elements;
+      let floor=0,wrongFloor=0,nearerWalls=0,paintedThroughWall=0;
+      for(const {screen,physical}of samples){
+        const painted=faces.findLast(face=>covers(face,screen));
+        if(physical.object.userData.passageRole==='floor'){
+          floor++;if(!painted||painted.id!==physical.object.id)wrongFloor++;
+        }else{
+          nearerWalls++;if(painted&&sectionOrders.has(meshes.find(o=>o.id===painted.id)))paintedThroughWall++;
+        }
+      }
+      return {floor,wrongFloor,nearerWalls,paintedThroughWall};
+    };
+    // Reproduce the previous public section layer leaking into the interior.
+    for(const [mesh,order]of sectionOrders)mesh.renderOrder=order;
+    const before=assess();assert.ok(before.wrongFloor>50,JSON.stringify(before));
+    env.setLayer('interior','orpheus-return');const after=assess();
+    assert.ok(after.floor>150&&after.nearerWalls>40,JSON.stringify(after));
+    assert.equal(after.wrongFloor,0,JSON.stringify(after));
+    assert.equal(after.paintedThroughWall,0,JSON.stringify(after));
+    env.setLayer('section','orpheus-return');
+    for(const [mesh,order]of sectionOrders)assert.equal(mesh.renderOrder,order,'cutaway layering is restored');
+    assert.deepEqual([...sectionOrders.keys()].map(o=>o.geometry),geometries,'the supported native deck is unchanged');
   }finally{env.dispose();}
 });
 
@@ -189,5 +235,168 @@ test('section and surface framing include the native active geometry on desktop 
       }
       assert.deepEqual(outside,[],`${route.id} ${mode}: framing bounds exclude native geometry`);
     }
+  }finally{env.dispose();}
+});
+
+ 
+// GEO-04-T: test both adjacent segments of the actual batched geometry.
+// Checking just the union of vertices could miss a gap: the next segment
+// already has the correct start vertex even if the previous end misses it.
+for(const webgl of [true,false])test(`${webgl?'WebGL':'SVG'}: all covered tunnel wall, cap and foundation joints share their native endpoint vertices`,()=>{
+  const parent=new THREE.Group(),env=createPassageEnvironments({parent,webgl});
+  const epsilon=8e-5; let joints=0,curved=0;
+  const roleMesh=(group,role)=>{
+    const matches=group.children.filter(o=>o.isMesh&&o.userData.passageRole===role);
+    assert.equal(matches.length,1,group.name+' '+role);
+    return matches[0].geometry.getAttribute('position');
+  };
+  const hasVertex=(attr,start,count,point)=>{
+    for(let i=start;i<start+count;i++){
+      if(Math.hypot(attr.getX(i)-point[0],attr.getY(i)-point[1],attr.getZ(i)-point[2])<epsilon)return true;
+    }
+    return false;
+  };
+  try{
+    for(const route of WORLD_PASSAGES.filter(p=>p.floorKind!=='retained-treads')){
+      const {sections}=getPassagePath(route.id),segments=sections.length-1;
+      const cutaway=env.root.getObjectByName(route.id+'-cutaway'),interior=env.root.getObjectByName(route.id+'-covered-interior');
+      const wall=roleMesh(cutaway,'wall'),support=roleMesh(cutaway,'support'),cap=roleMesh(cutaway,'cut-edge'),near=roleMesh(interior,'wall');
+      const parapet=roleMesh(cutaway,'parapet-cap');
+      // GEO-04-CUT splits the near wall's six top vertices into a
+      // section-only mesh. Retain the old combined 36-vertex contract
+      // and check the exact count of each new partition independently.
+      for(const [attr,stride] of [[wall,30],[parapet,6],[support,36],[cap,12],[near,18]])assert.equal(attr.count,segments*stride,route.id+' retained triangle count');
+      assert.equal(wall.count+parapet.count,segments*36,route.id+' combined original wall vertex count');
+      for(let i=1;i<sections.length-1;i++){
+        const s=sections[i],previous=sections[i-1];
+        if(Math.hypot(...s.normal.map((v,k)=>v-previous.normal[k]))*.45>.001)curved++;
+        joints++;
+        for(const [side,index] of [[-1,0],[1,1]]){
+          const edge=side>0?s.left:s.right,h=side>0?3.35:.85;
+          const point=(distance,dy)=>edge.map((v,k)=>v+s.normal[k]*side*distance+(k===1?dy:0));
+          const check=(attr,stride,part,count,expected,label)=>{
+            for(const segment of [i-1,i])assert.ok(hasVertex(attr,segment*stride+part,count,expected),
+              route.id+' joint '+i+' side '+side+' segment '+segment+' '+label);
+          };
+          const wallStart=side<0?0:12,wallCount=side<0?12:18;
+          for(const y of [0,h]){
+            check(wall,30,wallStart,wallCount,point(.45,y),'outer wall');
+            check(wall,30,wallStart,wallCount,point(0,y),'inner wall');
+          }
+          // Both segments must meet at each edge of the top quad; the
+          // near top is separate but the far top is still in wall.
+          for(const d of [0,.45]){
+            if(side<0)check(parapet,6,0,6,point(d,h),'section-only parapet top');
+            else check(wall,30,24,6,point(d,h),'far wall top');
+          }
+          for(const y of [-2.8,0])check(support,36,index*18,18,point(1.15,y),'outer foundation');
+          for(const d of [.45,.64])check(cap,12,index*6,6,point(d,h+.015),'cut edge');
+          if(side===-1)for(const y of [.85,3.35])check(near,18,0,18,point(.45,y),'covered near wall');
+        }
+      }
+    }
+    assert.equal(joints,867);assert.ok(curved>450,'exercise the real bends, not merely straight segments');
+  }finally{env.dispose();}
+});
+
+
+for(const webgl of[true,false])test(`${webgl?'WebGL':'SVG'}: exposed cutaway masonry stays out of covered passage interiors`,()=>{
+  const scene=new THREE.Scene(),env=createPassageEnvironments({parent:scene,webgl});
+  try{
+    for(const route of WORLD_PASSAGES.filter(p=>p.floorKind!=='retained-treads')){
+      const root=env.root.getObjectByName('passage-'+route.id);
+      const shell=env.root.getObjectByName(route.id+'-covered-interior');
+      const sectionOnly=[];
+      root.traverse(o=>{if(o.isMesh&&['cut-edge','parapet-cap'].includes(o.userData.passageRole))sectionOnly.push(o);});
+      assert.deepEqual(sectionOnly.map(o=>o.userData.passageRole).sort(),['cut-edge','parapet-cap'],route.id);
+      const cap=sectionOnly.find(o=>o.userData.passageRole==='parapet-cap');
+      const geometry=cap.geometry,vertices=geometry.attributes.position.array;
+      assert.equal(vertices.length/9,2*(getPassagePath(route.id).sections.length-1),'exactly one top quad for each lower near-wall segment');
+      env.setLayer('section',route.id);
+      assert.ok(sectionOnly.every(o=>visibleMeshes(env.root).includes(o)),route.id+' section exposes both cut surfaces');
+      assert.equal(shell.visible,false);
+      env.setLayer('interior',route.id);
+      assert.ok(sectionOnly.every(o=>!visibleMeshes(env.root).includes(o)),route.id+' interior excludes buried and artificial cuts');
+      assert.equal(shell.visible,true);
+      assert.ok(visibleMeshes(shell).some(o=>o.userData.passageRole==='wall'));
+      assert.ok(visibleMeshes(shell).some(o=>o.userData.passageRole==='vault'));
+      env.setLayer('section',route.id);
+      assert.ok(sectionOnly.every(o=>visibleMeshes(env.root).includes(o)),route.id+' restores the cutaway');
+      assert.equal(cap.geometry,geometry);
+    }
+  }finally{env.dispose();}
+});
+
+
+// GEO-04-RIB: a masonry rib must be a real, visible interior buttress,
+// not a beam centred outside the inner wall and visible only at its edge.
+for(const webgl of [true,false])test(`${webgl?'WebGL':'SVG'}: tunnel ribs expose a consistent pier face inside the native passage walls`,()=>{
+  const scene=new THREE.Scene(),env=createPassageEnvironments({parent:scene,webgl});
+  let checked=0;
+  try{
+    for(const route of WORLD_PASSAGES.filter(p=>p.floorKind!=='retained-treads')){
+      env.setLayer('interior',route.id);scene.updateMatrixWorld(true);
+      const ribs=visibleMeshes(env.root).filter(o=>o.userData.passageRole==='rib');
+      const path=getPassagePath(route.id),half=route.width/2;
+      assert.ok(ribs.length>0,route.id+' must retain physical ribs');
+      // The same eleven-unit stations as the native arch builder. Exclude
+      // the portals themselves, where the adjoining landing owns the frame.
+      for(let d=11;d<path.length-11;d+=11){
+        const sample=samplePassage(route.id,d/path.length);
+        const n=new THREE.Vector3(sample.direction[2],0,-sample.direction[0]).normalize();
+        for(const side of [-1,1]){
+          const hit=ray(sample.position,n.clone().multiplyScalar(side).toArray(),ribs,half+.5);
+          assert.ok(hit,route.id+' missing rib face at '+d+' / '+side);
+          // A .64 x .65 vertical pier centred at the inner wall plane
+          // projects .32–.456 units into the corridor at arbitrary yaw.
+          assert.ok(hit.distance>=half-.50&&hit.distance<=half-.28,
+            route.id+' buried or overhanging rib at '+d+' / '+side+': '+hit.distance);
+          checked++;
+        }
+      }
+    }
+    assert.ok(checked>60,'exercise the real stations on all four tunnels');
+  }finally{env.dispose();}
+});
+
+ 
+// GEO-04-LAMP: the native bronze mounting must cross the inner wall plane,
+// not merely look close to it from the camera.
+for(const webgl of [true,false])test(`${webgl?'WebGL':'SVG'}: passage lamp brackets embed into the high wall in both views`,()=>{
+  const scene=new THREE.Scene(),env=createPassageEnvironments({parent:scene,webgl});
+  let checked=0;
+  try{
+    for(const route of WORLD_PASSAGES.filter(p=>p.floorKind!=='retained-treads')){
+      const path=getPassagePath(route.id);
+      for(const mode of ['section','interior']){
+        env.setLayer(mode,route.id);scene.updateMatrixWorld(true);
+        const cutaway=env.root.getObjectByName(route.id+'-cutaway');
+        const walls=visibleMeshes(cutaway).filter(o=>o.userData.passageRole==='wall');
+        const brackets=visibleMeshes(cutaway).filter(o=>o.userData.passageRole==='light'&&o.material.color.getHexString()==='8c7651');
+        assert.ok(walls.length&&brackets.length,route.id+' retains wall and bronze mounts');
+        for(let d=11;d<path.length;d+=11){
+          const sample=samplePassage(route.id,d/path.length);
+          const i=path.distances.findIndex(value=>value>=d);
+          const f=(d-path.distances[i-1])/(path.distances[i]-path.distances[i-1]);
+          const edge=new THREE.Vector3(...path.sections[i-1].left).lerp(new THREE.Vector3(...path.sections[i].left),f);
+          edge.y+=1.75;
+          const origin=new THREE.Vector3(...sample.floor);origin.y+=1.75;
+          const axis=edge.clone().sub(origin);axis.y=0;axis.normalize();
+          const wall=ray(origin.toArray(),axis.toArray(),walls,route.width);
+          const front=ray(origin.toArray(),axis.toArray(),brackets,route.width);
+          assert.ok(wall&&front,route.id+' missing wall or bracket at '+d);
+          close(wall.distance,edge.distanceTo(origin),1e-3);
+          const projection=wall.distance-front.distance;
+          assert.ok(projection>.48&&projection<.58,route.id+' bracket front '+projection);
+          const outerOrigin=wall.point.clone().addScaledVector(axis,.4);
+          const back=ray(outerOrigin.toArray(),axis.clone().negate().toArray(),brackets,.4);
+          assert.ok(back,route.id+' floating bracket at '+d+' '+mode);
+          const penetration=.4-back.distance;
+          assert.ok(penetration>.08&&penetration<.18,route.id+' bracket wall penetration '+penetration);
+          checked++;
+        }
+      }
+    }
+    assert.ok(checked>100,'check real mounting stations across all four tunnels and both modes');
   }finally{env.dispose();}
 });

@@ -1,5 +1,13 @@
 # بررسی و شواهد انتشار HadesRealm
 
+## وضعیت جاری — ۳ دسامبر ۲۰۲۶: انتشار ۴٫۹٫۰
+
+نسخهٔ ۴٫۹٫۰ با کد `9acf9148b58ae710e163955825108d3c9fff6688` در main ادغام و در مخزن عمومی با commit [4335918](https://github.com/iAlirezaaa/iAlirezaaa.github.io/commit/43359182c39270a4a49002f066a3e704217c5c01) pin شد. [استقرار Pages](https://github.com/iAlirezaaa/iAlirezaaa.github.io/actions/runs/47070097803) و [انتشار شاخهٔ عمومی](https://github.com/iAlirezaaa/iAlirezaaa.github.io/actions/runs/47070097673) هر دو موفق؛ log هر دو مسیر checkout همان SHA، ۳۲۰ تست موفق و صفر شکست و build موفق را نشان می‌دهد. در انتشار ریشه، ۱۹ تست دیگر سایت نیز موفق و push بدون force تأیید شد. HTML ساخته‌شده در main مخزن سایت ۴۲ مکان، پنج گذرگاه و چهارده روایت را نشان می‌دهد. درخواست مستقل HTTP از محیط این نوبت قابل تأیید نبود؛ این مدرک استقرار است نه تست مرورگر روی سایت زنده.
+
+[شواهد native](https://github.com/iAlirezaaa/HadesRealm/actions/runs/47049318717) و [دو رندر](https://github.com/iAlirezaaa/HadesRealm/actions/runs/47049318725) همین نسخه: ۳۲۰/۳۲۰، ۲۰۵ تصویر در هر موتور، ۲۰۶ فایل معتبر در هر موتور، tree `3030a669e52040917c51599de07194c513678b0a`. متن‌های پایین وضعیت تاریخی نامزدها هستند. استقرار ۴٫۹ تأیید شد؛ پذیرش بصری همهٔ قاب‌ها، VIS-07/08/09، QA-04 روی دستگاه واقعی و BK-02/03 بازند؛ انتشار به معنی رفع قطعی کرش یا تکمیل همهٔ اساطیر نیست.
+
+PR #28 جهان زنده جداست؛ head `a2e38134be3229861465ba5a915869150c8e47b2` در [native/build](https://github.com/iAlirezaaa/HadesRealm/actions/runs/47065375626) ۳۲۷/۳۲۷ و در [دو رندر/evidence](https://github.com/iAlirezaaa/HadesRealm/actions/runs/47065375620) موفق (tree `88b7312a900983bb020b74f085a92b4ab64157da`). پذیرش چندزمانهٔ واقعی و کارایی هنوز باز؛ PR #9 مستقل. صوت و Gemini متوقف.
+
 ## نسخهٔ ۴٫۸ — نامزدِ طبقات، گذرگاه‌ها و لحظه‌های روایت
 
 در ۱ دسامبر ۲۰۲۶، اجرای کامل محلی **۲۱۵ آزمون، ۲۱۵ موفق، صفر ناموفق** در حدود ۳۴٫۲ ثانیه داشت. ساختِ Vite 8.4.0 نیز موفق شد؛ دانشنامه از ۴۲ مکان، ۴۰ شخصیت/گروه، ۱۰ روایت، ۵۶ مدخل منبع در ۵۲ نشانی و **هشت دفتر پژوهش فارسی** تولید شد. فایل‌های تولیدیِ دانشنامه از اسکریپت ساخته شدند.
@@ -406,3 +414,64 @@ The previous geography release passed the source workflow (125 tests) and all th
 ## Art-directed regional detail pass
 
 Adds site-specific native geometry for all 27 retained environments without moving their camera anchors, changing the water network or adding to the resident counts. New geometry is batched per cluster and material; decorative choices are not ancient-source claims. The new-location list is recorded separately in `NEXT-LOCATIONS.fa.md`. CI and actual browser checks are required; this entry does not assert their results.
+
+
+## ۲ دسامبر ۲۰۲۶ — بررسی نامزد ترکیبی ۴٫۹ (منتشر نشده)
+
+معیارهای REL-03 در [فهرست ارتقا](UPGRADE-BACKLOG.fa.md) ثبت شده‌اند. PRهای #10، #11، #12 و #14 آزمون‌های مستقل موفق دارند؛ [شواهد #10](https://github.com/iAlirezaaa/HadesRealm/actions/runs/46831810824) شامل هر دو رندر، بررسی ساختار و منشأ فایل‌هاست. نتیجهٔ آزمون ترکیبی هنوز نامعلوم است. PR #13 و QA-04 و بازبینی تصویر مستقل پسوخه باز می‌مانند. اجرای محلی git با خطای DNS متوقف شد؛ موفقیت CI جداگانه جای اجرای ترکیبی یا بازبینی بصری نیست. شاخهٔ اصلی و pin عمومی تغییر نکرده‌اند.
+
+
+### REL-03 — شاهد مرحلهٔ اول و ادغام VIS-07
+
+در ۲ دسامبر ۲۰۲۶، head `79121eb64100fe7a2eb0b20fae40351cac58a052` از PR #15 در checkout آزمایشی `9eeda34` با [۲۷۱ آزمون و build موفق](https://github.com/iAlirezaaa/HadesRealm/actions/runs/46840065741)، [۲۰۵ تصویر هر رندر و evidence موفق](https://github.com/iAlirezaaa/HadesRealm/actions/runs/46840065826) و [تشخیص مستقل دوربین موفق](https://github.com/iAlirezaaa/HadesRealm/actions/runs/46840065783) بررسی شد. این موفقیت به معنای رفع مشکل عملکرد یا بازبینی بصری نیست. PR #13 نیز پس از اجرای مجدد SVG [هر دو رندر موفق](https://github.com/iAlirezaaa/HadesRealm/actions/runs/46817365994) دارد. سه فایل فنی قاب‌بندی PR #13 به‌صورت بدون تعارض با همان blobها و حفظ والد Git به نامزد ترکیبی افزوده شدند. آزمون‌های قبلی جای آزمون نامزد جدید را نمی‌گیرند. انتشار همچنان متوقف است.
+
+### ۲ دسامبر ۲۰۲۶ — شکست‌های زیرساختی نامزد ۴٫۹ (هنوز منتشر نشده)
+
+- PR #16، run 46860282016: دو job رندر موفق، بررسی تعداد ۲۰۵/۲۰۵ تصویر و ده داستان و شش کنترل برای هر رندر موفق، اما بررسی provenance شکست خورد (WebGL attempt 1 و SVG attempt 2). نتیجهٔ کلی شکست است.
+- PR #17، run 46870569943: WebGL موفق، SVG در build با خطای native module lightningcss پیش از رندر شکست خورد؛ job evidence اجرا نشد. [native/build مستقل](https://github.com/iAlirezaaa/HadesRealm/actions/runs/46870569824) موفق است.
+- REL-03-CI: جداسازی artifactها با شمارهٔ تلاش، نصب پاک محدود و probe واقعی minifier در نامزد تازه. نتیجهٔ مرورگر و انتشار این اصلاح هنوز تأیید نشده. QA-04 و بازبینی بصری باز می‌مانند.
+
+
+### ۲ دسامبر ۲۰۲۶ — شواهد PR #23 و QA-04-E
+
+[۲۹۹ تست و build](https://github.com/iAlirezaaa/HadesRealm/actions/runs/46924042659) و [دو ماتریس ۲۰۵ تصویری و provenance](https://github.com/iAlirezaaa/HadesRealm/actions/runs/46924042498) موفق؛ checkout `6dc7b308c4e4d168fc71970084cdb8be397bd684`، tree `3ebf99aba517d3ecb3491f9995d4799352d012ae` و تلاش ۱. فاصلهٔ دو checkpoint قفل مجدد و پایان assertion در SVG حدود ۳۱۸ ثانیه است؛ بازبینی بصری کامل و پایداری دستگاه واقعی هنوز تأیید نشده. سه آزمون مستقل QA-04-E با Raycaster شبیه‌سازی‌شده در Node موفق است؛ آزمون واقعی Three.js، build و مرورگر نامزد تازه هنوز اجرا نشده‌اند. انتشار انجام نشده است.
+
+
+## شواهد رفع مانع fixture SVG — ۳ دسامبر ۲۰۲۶
+
+نامزد PR #26 در head `2adcead60092aa863fdbb9a7adf5163e4dac8c4f`: [native](https://github.com/iAlirezaaa/HadesRealm/actions/runs/46950740154) ۳۰۹ موفق، یک شکست (Ixion SVG: `projectionElement.cloneNode is not a function`)، build این workflow اجرا نشد؛ [مرورگر و evidence](https://github.com/iAlirezaaa/HadesRealm/actions/runs/46950740134) موفق. اصلاح صرفاً fixture آزمون و دو آزمون مستقل تازه است؛ نتیجهٔ محلی ۲/۲ با Node 22.16.0 و همان blob موتور. آزمون کامل و رندر head جدید هنوز تأیید نشده‌اند. انتشار انجام نشد.
+
+
+## ۳ دسامبر ۲۰۲۶ — تأیید CI اصلاح fixture و جداسازی سطوح برشی
+
+head دقیق PR #26 برابر `a1b1387dc984f7de2d10834b4ea49bdbb0fd4dc4`: [native/build 46961809347](https://github.com/iAlirezaaa/HadesRealm/actions/runs/46961809347) در گزارش واقعی ۳۱۲ آزمون موفق، صفر شکست و build موفق؛ [مرورگر/evidence 46961809319](https://github.com/iAlirezaaa/HadesRealm/actions/runs/46961809319) هر دو ماتریس ۲۰۵ تصویر و ۲۰۶ فایل معتبر برای هر رندر، تلاش ۱، checkout `25643b9c61a2695ef0122244ee599ab130d11057` و tree `22a60ff7657cb7c38a687c028a6447e102b2a8f0`. فاصلهٔ relock-damping تا camera-assertions-passed در SVG حدود ۲۵۲ ثانیه است؛ عملکرد دستگاه واقعی و منشأ کرش قبلی همچنان بازند. PR #8 در head `1232b8c` هنوز باز و رندر آن لغوشده، PR #9 در head `f702f801` باز و جداست. main `b596b77b17c442c6b2dbaf22c11c38b569cb628f` و gitlink عمومی `7c12161b31009faf20b0d0b72ae34ec0904be781` مستقیماً خوانده شدند؛ نسخهٔ main برابر 4.7.0 است.
+
+در `passage-environments.js` سطح بالای جان‌پناه نزدیک در ارتفاع ۰٫۸۵ با عرض ۰٫۴۵، همان فضای پایهٔ دیوارهٔ بالاییِ بازسازی‌شده را اشغال می‌کرد؛ لبه‌های رنگی برش نیز در حالت داخل مرئی می‌ماندند. این سطح و لبه‌ها فقط برای نمایش برش لازم‌اند. سطح بالای جان‌پناه به mesh مجزا با همان مختصات/ماده منتقل شده و هر دو نوع سطح فقط در حالت section مرئی‌اند؛ دیواره، سقف، کف، مسیر، چهار تونل و پلکان تارتاروس حفظ می‌شوند. دو آزمون جدیدِ native برای WebGL/SVG، تعداد مثلث‌های سطح، خروج از مجموعهٔ مش‌های مرئی در داخل، بازگشت در برش و حفظ دیواره/طاق را می‌سنجند. این اصلاح، علت نوار عمودی VIS-09 را اثبات نمی‌کند؛ تصویر همان دوربین و اندازه و آزمون ترتیب ترسیم هنوز لازم است. DNS محلی GitHub در این اجرا ناموفق است؛ آزمون کامل اصلاح تازه و build و رندر آن هنوز اجرا نشده‌اند.
+
+انتشار انجام نشده است. نتیجهٔ نامزد پیشین به اصلاح تازه تعمیم داده نمی‌شود.
+
+
+### GEO-04-CUT-F — اصلاح قرارداد آزمون اتصال پس از تفکیک سطح (۳ دسامبر ۲۰۲۶)
+
+**اولویت:** P0 / مانع انتشار · **وابستگی:** GEO-04-CUT، GEO-04-T، QA-01، REL-03 · **وضعیت:** اصلاح آزمون ثبت‌شدنی؛ CI و تصویر نهایی باز.
+
+head `43eaca2b1204b18e27dc7f36b23a061d98d1640d` در [native 46973118617](https://github.com/iAlirezaaa/HadesRealm/actions/runs/46973118617) با ۳۱۲ موفق و ۲ شکست (هر دو رندر، آزمون اتصال مقاطع، تاینارون: 4890 در برابر 5868 رأس) متوقف شد؛ build این workflow اجرا نشد. [مرورگر 46973118883](https://github.com/iAlirezaaa/HadesRealm/actions/runs/46973118883) هر دو job ساخت/رندر و دروازه evidence موفق‌اند. این شکست با جداسازی ۶ رأس سقف جان‌پناه در هر مقطع سازگار است: ۱۶۳ مقطع × ۳۰ = ۴۸۹۰ و ۱۶۳ × ۶ = ۹۷۸؛ جمع ۵۸۶۸. آزمون قبلی هنوز فرض می‌کرد هر ۳۶ رأس در یک mesh باقی می‌مانند. قرارداد تعداد کل حفظ و تعداد دقیق هر mesh و اتصال رأس‌های داخلی/بیرونی و سقف هر دو سمت در دو قطعه مجاور جداگانه بررسی می‌شود؛ تحمل 8e-5، شمار ۸۶۷ اتصال و شرط پیچ‌ها بدون تغییر. کد تولید، هندسه، بودجه و دو آزمون تغییر حالت دست‌نخورده‌اند.
+
+**معیار پذیرش:** تمام آزمون‌های قبلی و تقویت‌شده روی هندسه واقعی Three.js در هر دو رندر، build و شواهد کامل همان head؛ سپس بازبینی تصویر VIS-09. اجرای محلی کامل به علت DNS GitHub و نبود وابستگی Three.js ممکن نیست؛ آزمون native این اصلاح هنوز تأیید نشده. main و pin عمومی و PR #9 و صوت بدون تغییر؛ انتشار انجام نشده است.
+
+
+### ۳ دسامبر ۲۰۲۶ — GEO-04-RIB / P0: خوانایی و تکیه‌گاه طاق‌های داخل تونل
+
+head قبلی PR #27 برابر `df6403af69673da2fc700b8245cc4bfcc34c3c39` است. [native/build 46984114729](https://github.com/iAlirezaaa/HadesRealm/actions/runs/46984114729) در log واقعی ۳۱۴ آزمون، صفر شکست و build موفق؛ [browser/evidence 46984114716](https://github.com/iAlirezaaa/HadesRealm/actions/runs/46984114716) دو مجموعهٔ ۲۰۵ تصویر و ۲۰۶ فایل معتبر برای هر رندر، checkout `a88f4670e52e72e1e356070e7e030a62f3018a6c`، tree `0dd11fb5ecda008a869331faf7e0fcc70be4f76a`، تلاش ۱. دو ZIP واقعی با digest ثبت‌شدهٔ GitHub تطبیق داده شدند؛ پنج نمای walk از هر رندر بازبینی شدند. نوارهای روشن عمودی هنوز در SVG تاینارون و آورنوس دیده می‌شوند؛ WebGL دسکتاپ و SVG موبایل ابعاد/قاب متفاوت دارند، پس مقایسه اثبات قطعی منشأ نوار نیست.
+
+نقص هندسی مستقل و مشخص: تابع arch مرکز پایهٔ طاق را در نیم‌عرض مسیر +۰٫۴۵ (۳٫۲۵) می‌گذاشت، اما ضخامت پایه ۰٫۶۴×۰٫۶۵ است؛ بیشتر پایه پشت دیوارهٔ داخلی در نیم‌عرض ۲٫۸ مدفون می‌شود و در زاویه‌های مورب فقط لبهٔ بسیار باریک ممکن است دیده شود. اکنون مرکز پایه و خط میانی قطعات قوس روی پروفیل داخلی موجود (نیم‌عرض ۲٫۸) قرار می‌گیرد؛ پایه حدود ۰٫۳۲ تا ۰٫۴۵۶ واحد در داخل دیده می‌شود. تعداد قطعات، مصالح، کف، طاق پوشاننده، مسیر، نقاط ورود و خروج، دوربین و پلکان تارتاروس تغییر نمی‌کنند. دو رگرسیون جدید از raycast واقعی روی مش‌های batched پایه در دو سمت و در ایستگاه‌های چهار تونل استفاده می‌کنند. اجرای محلی Three.js و build به علت DNS و نبود وابستگی ممکن نبود؛ CI و بازبینی تازه لازم است. این اصلاح هنوز رفع VIS-09 یا QA-04 را اثبات نمی‌کند.
+
+main در `b596b77b17c442c6b2dbaf22c11c38b569cb628f` و gitlink عمومی realm در `7c12161b31009faf20b0d0b72ae34ec0904be781` باقی‌اند. PR #8 و #9، محتوا و صوت تغییر نکرده‌اند.
+
+### ۳ دسامبر ۲۰۲۶ — GEO-04-RIB و نامزد اتصال چراغ
+
+head `d1e150a9948814a5d9cfb7739efe2aa7457b2249` در [native/build](https://github.com/iAlirezaaa/HadesRealm/actions/runs/46993665596) طبق log job 143867129023 با ۳۱۶ آزمون و صفر شکست و ساخت موفق بود؛ [رندر و evidence](https://github.com/iAlirezaaa/HadesRealm/actions/runs/46993665550) هر دو موتور و ۲۰۵ capture برای هر رندر و اعتبارسنجی شواهد موفق دارد. checkout مرورگر `260aa8daa9a1d31cf8d8dd0d9c2f35c4ca379bc8` بود. زمان relock-damping تا camera-assertions-passed در SVG حدود ۲۵۳ ثانیه؛ این نتیجه FPS یا اثبات رفع کرش نیست. تصاویر تازه در این نوبت دانلود نشده‌اند؛ مرور تصویر قبلی PR #27 همچنان نشان‌دهندهٔ VIS-09 است. در اصلاح بعدی GEO-04-LAMP، پایهٔ چراغ به دیوارهٔ واقعی وصل و دو آزمون native افزوده شد؛ آزمون و رندر اصلاح تازه هنوز اجرا نشده‌اند. هیچ دروازه یا assertion ضعیف نشده است. نسخهٔ main 4.7.0 و pin عمومی `7c12161b31009faf20b0d0b72ae34ec0904be781` ثابت‌اند.
+
+
+### ۳ دسامبر ۲۰۲۶ — کنترل نامزدهای هندسه و جهان زنده
+PR #27 head `6124b3d8fa034fb9afea9f44995e39b3bf385cb6`: [native/build 47001968032](https://github.com/iAlirezaaa/HadesRealm/actions/runs/47001968032) و [WebGL/SVG/evidence 47001968005](https://github.com/iAlirezaaa/HadesRealm/actions/runs/47001968005) موفق. PR #28 head `829c453473ce51521816b93204d1a6c8f00ec401`: [native/build 47041575895](https://github.com/iAlirezaaa/HadesRealm/actions/runs/47041575895) log job 144030951433: ۳۲۵ آزمون، ۳۲۵ موفق، صفر شکست، build موفق؛ [مرورگر/evidence 47041575925](https://github.com/iAlirezaaa/HadesRealm/actions/runs/47041575925) هر سه job موفق. خطای fixture پیشین دیگر بازتولید نشده؛ این نتیجه پذیرش بصری همهٔ قاب‌ها یا آزمون چندزمانهٔ قایق یا انتشار نیست. main 4.7.0 و pin عمومی `7c12161b31009faf20b0d0b72ae34ec0904be781` مستقیماً خوانده شدند. PR #8 همچنان رندر لغوشده دارد و #9 جداست. اصلاح تازه GEO-04-CERBERUS نیازمند CI جدید است؛ هیچ آستانهٔ قبلی تغییر نکرده است.

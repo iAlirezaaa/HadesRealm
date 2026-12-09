@@ -40,6 +40,15 @@ export async function verifyUpgrade({page,mode,ready}) {
     }
   }finally{await reader.close();await page.bringToFront();}
   await setLanguage(originalLanguage);
+  result.cameraLock=await verifyCameraLock({page,mode,ready});
+  return result;
+}
+
+// Shared with the focused SVG diagnostic; the full release matrix still calls
+// exactly these same UI assertions after the bilingual story traversal.
+export async function verifyCameraLock({page,mode,ready,checkpoint=async phase=>console.log(mode.id,'camera checkpoint',phase)}) {
+  const settle=async()=>{await ready();await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));};
+  await checkpoint('prepare-camera');
   if(await page.locator('#close-panel').isVisible())await page.locator('#close-panel').click();
   await page.locator('#reset-camera').click();await settle();
   if(await page.locator('#motion-toggle').getAttribute('data-playing')==='true')await page.locator('#motion-toggle').click();
@@ -52,25 +61,50 @@ export async function verifyUpgrade({page,mode,ready}) {
   };
   const delta=(a,b)=>Math.abs(((a-b+540)%360)-180);
   const drag=async({button='left',modifier=null}={})=>{
-    const {width,height}=page.viewportSize();const x=width*.5,y=Math.max(190,height*.3);
+    // Previous story navigation can leave the mobile Atlas expanded across
+    // the viewport center. Exercise OrbitControls on an actual canvas path,
+    // including a small edge clearance, rather than dragging a HUD control.
+    const path=await page.evaluate(()=>{
+      const canvas=document.getElementById('world-canvas'),rect=canvas.getBoundingClientRect();
+      const dx=Math.min(70,innerWidth*.16),dy=24;
+      const preferred={x:innerWidth*.5,y:Math.max(190,innerHeight*.3)};
+      const clear=({x,y})=>Array.from({length:7},(_,i)=>({x:x+dx*i/6,y:y+dy*i/6})).every(point=>
+        [[0,0],[-3,0],[3,0],[0,-3],[0,3]].every(([ox,oy])=>document.elementFromPoint(point.x+ox,point.y+oy)===canvas));
+      if(clear(preferred))return {...preferred,dx,dy};
+      const rows=[preferred.y];for(let y=rect.top+16;y<rect.bottom-dy-16;y+=24)rows.push(y);
+      for(const y of rows)for(let x=rect.left+16;x<rect.right-dx-16;x+=24)if(clear({x,y}))return {x,y,dx,dy};
+      return null;
+    });
+    assert.ok(path,mode.id+': camera gestures need an uncovered canvas path');
+    const {x,y,dx,dy}=path;
     if(modifier)await page.keyboard.down(modifier);
-    try{await page.mouse.move(x,y);await page.mouse.down({button});await page.mouse.move(x+Math.min(70,width*.16),y+24,{steps:6});await page.mouse.up({button});}
+    try{
+      await page.mouse.move(x,y);
+      assert.equal(await page.evaluate(({x,y})=>document.elementFromPoint(x,y)===document.getElementById('world-canvas'),path),true,'The drag must begin on the actual world canvas');
+      await page.mouse.down({button});await page.mouse.move(x+dx,y+dy,{steps:6});await page.mouse.up({button});
+    }
     finally{if(modifier)await page.keyboard.up(modifier);}
     await settle();
   };
+  await checkpoint('locked-left-drag');
   const before=await marker();await drag();const panned=await marker();
   assert.ok(delta(before.heading,panned.heading)<.15,'Locked left drag must preserve the camera heading');
   assert.ok(Math.hypot(before.x-panned.x,before.z-panned.z)>.1,'Locked mode must retain actual travel');
+  await checkpoint('locked-right-drag');
   await drag({button:'right'});const right=await marker();
   assert.ok(delta(panned.heading,right.heading)<.15,'Right drag must not bypass the camera lock');
+  await checkpoint('locked-control-drag');
   await drag({modifier:'Control'});const modified=await marker();
   assert.ok(delta(right.heading,modified.heading)<.15,'Modifier drag must not bypass the camera lock');
   const labelPositions=()=>page.locator('#landmark-labels .landmark-label').evaluateAll(elements=>Object.fromEntries(elements.filter(el=>!el.hidden&&el.getClientRects().length).map(el=>{const r=el.getBoundingClientRect();return [el.dataset.landmark,[r.left,r.top]];})));
+  await checkpoint('locked-zoom');
   const beforeZoom=await labelPositions();await page.locator('#zoom-in').click();await settle();const afterZoom=await labelPositions();
   assert.ok(Object.entries(beforeZoom).some(([id,point])=>afterZoom[id]&&Math.hypot(point[0]-afterZoom[id][0],point[1]-afterZoom[id][1])>2),'Locked mode retains real zoom');
   assert.ok(delta(modified.heading,(await marker()).heading)<.15);
+  await checkpoint('unlocked-orbit');
   await page.locator('#navigation-mode').click();const unlocked=await marker();await drag();const turned=await marker();
   assert.ok(delta(unlocked.heading,turned.heading)>1,'Unlocking the camera must restore orbit');
+  await checkpoint('relock-damping');
   // Enable damping before locking so a pending turn cannot leak past the lock.
   await page.locator('#motion-toggle').click();await drag();await page.locator('#navigation-mode').click();await settle();
   const locked=await marker();await page.waitForTimeout(350);await settle();const held=await marker();
@@ -78,7 +112,9 @@ export async function verifyUpgrade({page,mode,ready}) {
   await page.locator('#motion-toggle').click();await settle();
   assert.equal(await page.locator('#world-canvas').getAttribute('data-motion'),'paused');
   assert.equal(await page.locator('#world-canvas').getAttribute('data-navigation'),'pan');
-  result.cameraLock={pan:true,rightDrag:true,modifierDrag:true,zoom:true,orbit:true,residualRotationCleared:true,renderer:mode.renderer};
+  await checkpoint('camera-assertions-passed');
+  const cameraLock={pan:true,rightDrag:true,modifierDrag:true,zoom:true,orbit:true,residualRotationCleared:true,renderer:mode.renderer};
   await page.locator('#reset-camera').click();await settle();
-  return result;
+  await checkpoint('camera-reset-passed');
+  return cameraLock;
 }

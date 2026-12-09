@@ -1,0 +1,31 @@
+name: HadesRealm focused SVG camera diagnostic
+on:
+  pull_request:
+    paths:
+      - 'scripts/realm-svg-camera-diagnostic.mjs'
+      - 'tests/upgrade-browser-integration.mjs'
+      - '.github/workflows/svg-camera-diagnostic.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  camera:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm install --no-save --package-lock=false playwright@latest
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/realm-svg-camera-diagnostic.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: svg-camera-diagnostic
+          path: svg-camera-qa/
+          retention-days: 14

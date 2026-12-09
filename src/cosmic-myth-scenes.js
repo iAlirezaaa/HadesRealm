@@ -91,7 +91,9 @@ export function createCosmicMythScenes({ parent, webgl = true } = {}) {
     const tomb = namedStatic(id, 'Alcestis-tomb', [-4.2, .16, -1.5]);
     box(tomb, 4.7, .35, 3.3, M.basalt, 0, .175); box(tomb, 3.9, 1.35, 2.6, M.bone, 0, 1.025); box(tomb, 4.4, .27, 3.0, M.stone, 0, 1.835);
     box(tomb, 1.2, 2.25, .50, M.basalt, 0, 2.0, -1.12); box(tomb, 1.5, .22, .7, M.bone, 0, 3.24, -1.12);
-    for (let i = 0; i < 6; i++) box(s, 2.3, .07, 1.6, i % 2 ? M.bone : M.pale, -1 + i * 1.65, .20, 3.8);
+    // These raised surfaces sit above the deck. SVG needs the same ordering:
+    // mean face depth can otherwise paint the broad deck over half a slab.
+    for (let i = 0; i < 6; i++) box(s, 2.3, .07, 1.6, i % 2 ? M.bone : M.pale, -1 + i * 1.65, .20, 3.8, -.13);
     const hero = person(a, 'Alcestis-Heracles', { height: 3.2, robe: M.robe });
     orb(hero.body, M.gold, 0, .35, -.05, .40, .28, .29);
     const death = person(a, 'Alcestis-Thanatos', { height: 3.0, robe: M.dark });
@@ -100,7 +102,7 @@ export function createCosmicMythScenes({ parent, webgl = true } = {}) {
     box(woman.head, .44, .45, .10, M.pale, 0, -.015, .20);
     updates.set(id, time => {
       const t = time % 32, approach = part(t, 0, 8), release = part(t, 17, 22), leave = part(t, 22, 29), hold = part(t, 8, 10) * (1 - part(t, 17, 21));
-      const end = 1 - part(t, 29, 32), beginning = .25 + .75 * part(t, 0, 1.5);
+      const end = 1 - part(t, 29, 32);
       hero.root.position.set(-7 + approach * 5 + release * 3 + leave * 5.8, .16, 1.7 + leave * 1.5); hero.root.rotation.y = Math.PI / 2;
       hero.body.rotation.z = -.18 * hold; hero.arms[0].rotation.x = -1.25 * hold; hero.arms[1].rotation.x = -.85 * hold - .45 * release;
       // Retreat along the open foreground, never through the solid tomb.
@@ -109,7 +111,9 @@ export function createCosmicMythScenes({ parent, webgl = true } = {}) {
       // Separate parallel walking lanes keep the returning figures distinct
       // throughout the departure, including where their former tracks crossed.
       woman.root.position.set(-.8 + leave * 5.8, .16, 3.4); woman.root.rotation.y = Math.PI / 2; woman.arms[0].rotation.x = -.3 * leave;
-      hero.fade(end * beginning); death.fade(end * (1 - .72 * release)); woman.fade(release * end);
+      // Entry and replay are held at time zero when paused; Heracles must be
+      // fully present there. The existing end-of-cycle transition is retained.
+      hero.fade(end); death.fade(end * (1 - .72 * release)); woman.fade(release * end);
     });
   }
 
@@ -120,7 +124,10 @@ export function createCosmicMythScenes({ parent, webgl = true } = {}) {
     const provisions = namedStatic(id, 'Psyche-narrative-provisions', [-6, .16, -2]);
     box(provisions, 2.4, .9, 1.8, M.basalt, 0, .45);
     for (const side of [-1, 1]) { mesh(provisions, G.cyl, M.gold, [side * .55, 1.0, -.25], [.28, .12, .28]); mesh(provisions, G.cyl, M.bronze, [side * .35, .95, .48], [.11, .035, .11]); }
-    for (let i = 0; i < 5; i++) box(s, 1.8, .07, 1.6, M.pale, -5.2 + i * 2.0, .2, 2.4);
+    // As at Alcestis's tomb, the broad deck and the raised paving must not
+    // share a painter layer: SVG centroid sorting can cover the stone tops.
+    // Keep this layer below the .1 props and .2 actors; WebGL still uses depth.
+    for (let i = 0; i < 5; i++) box(s, 1.8, .07, 1.6, M.pale, -5.2 + i * 2.0, .2, 2.4, -.13);
     box(s, 1.65, .9, 1.8, M.basalt, -.15, .61, 0);
     const boxRoot = group(a, 'Psyche-narrative-coffer', [-.15, 1.06, 0]);
     box(boxRoot, 1.25, .65, .85, M.bronze, 0, .325); for (const side of [-1, 1]) box(boxRoot, .09, .66, .87, M.gold, side * .43, .33);

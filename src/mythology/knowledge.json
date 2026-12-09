@@ -745,7 +745,15 @@
       ],
       "designNoteFa": "در نسخهٔ پایه، گذرگاه قایق به آکرون اختصاص یابد. اگر تورِ «روایت رومی» فعال شد، متن کارت می‌تواند تفاوت نام‌گذاری آب‌ها در آن روایت را توضیح دهد.",
       "kind": "mythic-region",
-      "aliases": []
+      "aliases": [],
+      "descriptionEn": "In Odyssey 10, Pyriphlegethon and Cocytus flow into Acheron. In Pausanias' description of Polygnotus' painting, Charon's boat is on a body of water understood to be Acheron.",
+      "statusNoteEn": "A major river in several accounts; its precise course and relationship to the Styx vary.",
+      "inhabitantsEn": [
+        "Charon in the visual account",
+        "Souls awaiting passage"
+      ],
+      "visualIdentityEn": "Design proposal: a broad, low riverbed with broken banks, sparse reeds and a clearly legible landing. Long strokes and slowly shifting reflections are enough to suggest a current; the water should not resemble a race track with concentric stripes.",
+      "designNoteEn": "In the base version, the ferry crossing belongs to Acheron. If a Roman-tradition tour is enabled, the entry can explain differences in the names given to the waters in that account."
     },
     {
       "id": "charon-dock",
@@ -789,7 +797,15 @@
         "Harbor",
         "اسکله خارون",
         "گذرگاه خارون"
-      ]
+      ],
+      "descriptionEn": "In his account of Polygnotus' painting, Pausanias places Charon and his boat on Acheron. The extensive harbour, multiple berths, landing areas and waiting space in this atlas are designed for the project; the earlier Charon crossing entry retains its identifier and now occupies its own place on the map.",
+      "statusNoteEn": "The ferryman and the crossing are attested; the harbour and its capacity do not reconstruct an excavated building.",
+      "inhabitantsEn": [
+        "Charon",
+        "Souls making the crossing"
+      ],
+      "visualIdentityEn": "Design proposal: a stepped bank, landings at water level, ropes and posts, a boat and groups of waiting souls. Acheron's waters should remain visibly continuous, and the boat must not intersect the ground or the stone landing.",
+      "designNoteEn": "This expansion does not introduce a second entry named Charon: the previous identifier and sources remain. The boat and the wait are environmental actions; no fare, coin collection or compulsory timer is required to open links."
     },
     {
       "id": "unburied-shore",
@@ -831,7 +847,16 @@
       ],
       "designNoteFa": "عنوان «کرانه» و چیدمان آن در نقشه، تصمیم پروژه است. یادمانِ مورد درخواستِ الپنور در ساحلِ جزیرهٔ کرکه در جهان زندگان قرار می‌گیرد؛ نمایش پاروی آن در جهان زیرین یک اشارهٔ رواییِ طراحی است. وضعیت آیینیِ این روان‌ها معادل گناهکاربودن یا کم‌ارزش‌بودنشان نیست و انتظار صدساله به زمان‌سنجِ دسترسی تبدیل نمی‌شود.",
       "kind": "mythic-region",
-      "aliases": []
+      "aliases": [],
+      "descriptionEn": "Before his burial, Patroclus in the Iliad speaks of being unable to join the other dead. In the Odyssey, Elpenor speaks to Odysseus before burial and asks for a memorial and an oar. One account therefore cannot establish the fate of all the unburied. The hundred-year wait on the shore is a specific detail of Virgil's Roman account.",
+      "statusNoteEn": "The Greek motif and the Roman elaboration should remain distinct in this entry.",
+      "inhabitantsEn": [
+        "Elpenor as a narrative encounter",
+        "Patroclus as narrative testimony",
+        "Unburied souls"
+      ],
+      "visualIdentityEn": "Design proposal: dim lamps, simple grave markers, a commemorative oar and small groups of shades near the bank. Silence and spacing create a sense of suspension; the oar alludes to Elpenor's request.",
+      "designNoteEn": "The name 'shore' and its arrangement on the map are project decisions. Elpenor's requested memorial belongs on the shore of Circe's island in the living world; displaying its oar in the Underworld is a narrative design allusion. The ritual status of these souls does not make them guilty or less worthy, and the hundred-year wait never becomes an access timer."
     },
     {
       "id": "cerberus-gate",
@@ -874,7 +899,15 @@
       "aliases": [
         "Kerberos",
         "Cerberus"
-      ]
+      ],
+      "descriptionEn": "Hesiod's guardian dog greets those who arrive but prevents departure. Pseudo-Apollodorus places the three-headed Cerberus at the gates of Acheron.",
+      "statusNoteEn": "The guardian's function is attested; the number of heads is not constant across traditions.",
+      "inhabitantsEn": [
+        "Cerberus / Kerberos",
+        "Heracles in one account"
+      ],
+      "visualIdentityEn": "Design proposal: massive stone piers and lintel, a resting or watchful place for the dog to one side, and three heads with distinct poses. Breathing, head turns and shifts of weight convey the guardian's presence without constant attacks.",
+      "designNoteEn": "Three heads are the visual choice of the better-known version and should be attributed to the specific account in the codex. Cerberus must not become an enemy that visitors have to defeat to see site links."
     },
     {
       "id": "asphodel",
