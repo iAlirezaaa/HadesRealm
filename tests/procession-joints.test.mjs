@@ -18,7 +18,8 @@ test('Every authored procession lane is continuous at internal joints in both di
       }
     }
   }
-  assert.equal(joints, 10);
+  // The five-point Sacred Way adds one internal joint; keep the full count strict.
+  assert.equal(joints, 11);
 });
 
 test('Shared lane sections preserve route endpoints, centreline and bounded lateral envelope', () => {
