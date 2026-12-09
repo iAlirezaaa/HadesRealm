@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { REGIONS } from '../src/world-layout.js';
+import { REGIONS, PROCESSION_ROUTES, CROWD_DISTRICTS } from '../src/world-layout.js';
+import { preparePopulationRoute, createPopulationPlan } from '../src/population-plan.js';
+import { surveyPopulation } from '../scripts/population-architecture-audit.mjs';
 
 // Execute actual production geometry, helpers and gate builder, without DOM.
 function gateFixture(webgl) {
@@ -69,6 +71,109 @@ for(const webgl of [true,false])test('Cerberus has four grounded paws on the act
           assert.ok(Math.abs(hit.point.y-point.y-.005*gate.scale)<1e-4,'only intended contact overlap, not floating or sunk');
         }
       }
+    }
+  }finally{env.dispose();}
+});
+
+
+// The dog has no translational gait: its body breathes and its three heads
+// and tail rotate about fixed pivots. Reserve an intentionally oversized
+// horizontal envelope, independently validated against the real vertices
+// below. Ignore vertical separation for this crowd-only screen.
+const dogSweepHalf=4;
+function gateCrowdEnvelope(source) {
+  const start=source.indexOf("  addRegion('cerberus-gate',");
+  const end=source.indexOf("  addRegion('judgement',",start);
+  assert.ok(start>=0&&end>start);
+  const code=source.slice(start,end);
+  const placement=code.match(/dog\.position\.set\(([-\d.]+), floor, ([-\d.]+)\)/);
+  assert.ok(placement,'authored dog anchor');
+  // Fail closed if a future animation changes the fixed-pivot motion law.
+  const callback=code.slice(code.lastIndexOf('animations.push((time) => {'));
+  assert.match(callback,/^animations\.push\(\(time\) => \{\s*torso\.scale\.y = 0\.85 \+ Math\.sin\(time \* 1\.7\) \* 0\.026;\s*heads\.forEach\(\(\{ head, side \}\) => \{ head\.rotation\.y = side \* 0\.24 \+ Math\.sin\(time \* 0\.51 \+ side \* 1\.8\) \* 0\.11; head\.rotation\.x = Math\.sin\(time \* 0\.72 \+ side \* 2\) \* 0\.045; \}\);\s*tail\.rotation\.z = Math\.sin\(time \* 0\.62\) \* 0\.075;\s*\}\);\s*\}\);\s*$/);
+  const g=REGIONS['cerberus-gate'];
+  return {region:'cerberus-gate',kind:'cerberus-sweep',
+    x:g.x+Number(placement[1])*g.scale,z:g.z+Number(placement[2])*g.scale,
+    w:2*dogSweepHalf*g.scale,d:2*dogSweepHalf*g.scale,bottom:-Infinity,top:Infinity};
+}
+
+function overlapsDogLane(route,b) {
+  // Every interpolated lateral position lies within the four section
+  // corners. A rectangle around them is a conservative continuous screen.
+  for(let i=1;i<route.points.length;i++){
+    const corners=[i-1,i].flatMap(j=>[-route.width*.44,route.width*.44].map(l=>[
+      route.points[j][0]+route.laneNormals[j][0]*l,
+      route.points[j][2]+route.laneNormals[j][1]*l]));
+    const xs=corners.map(p=>p[0]),zs=corners.map(p=>p[1]);
+    if(Math.max(...xs)>=b.x-b.w/2-.4&&Math.min(...xs)<=b.x+b.w/2+.4&&
+       Math.max(...zs)>=b.z-b.d/2-.4&&Math.min(...zs)<=b.z+b.d/2+.4)return true;
+  }
+  return false;
+}
+
+test('All procession lanes and sampled native/SVG crowds clear the reserved Cerberus motion envelope',()=>{
+  const source=readFileSync(new URL('../src/underworld-scene.js',import.meta.url),'utf8');
+  const b=gateCrowdEnvelope(source);
+  let segments=0;
+  for(const definition of PROCESSION_ROUTES){
+    const route=preparePopulationRoute(definition);
+    assert.equal(overlapsDogLane(route,b),false,route.id);
+    const [x,,z]=route.points[0];
+    assert.equal(overlapsDogLane(route,{...b,x,z}),true,'negative control '+route.id);
+    segments+=route.points.length-1;
+  }
+  assert.equal(segments,17);
+  for(const seed of [3173,1,42,112,20261208]){
+    const plan=createPopulationPlan({districts:CROWD_DISTRICTS,routes:PROCESSION_ROUTES,seed});
+    assert.equal(plan.total,4800);
+    const {report,examples}=surveyPopulation(plan,[b]);
+    assert.deepEqual(examples,{});
+    for(const [kind,row] of Object.entries(report)){
+      assert.ok(row.checks>0,kind);
+      assert.equal(row.hits,0,seed+' '+kind);
+      assert.ok(row.min>0,kind);
+    }
+  }
+});
+
+for(const webgl of [true,false])test('Actual Cerberus vertices stay within the reserved full-pivot sweep ('+(webgl?'WebGL':'SVG')+')',()=>{
+  const source=readFileSync(new URL('../src/underworld-scene.js',import.meta.url),'utf8');
+  const b=gateCrowdEnvelope(source),env=gateFixture(webgl);
+  try{
+    const {gate,world,animations}=env,dog=gate.moving.getObjectByName('three-headed-cerberus');
+    assert.ok(dog);
+    world.updateMatrixWorld(true);
+    const root=dog.getWorldPosition(new THREE.Vector3());
+    assert.ok(Math.abs(root.x-b.x)<1e-8&&Math.abs(root.z-b.z)<1e-8);
+    assert.equal(dog.children.filter(o=>o.isGroup).length,4,'three heads and tail');
+    // A sphere around each direct child's pivot encloses any rotation of
+    // that child. The only scale change is torso Y, at most .026; its
+    // original unit-radius geometry needs less than .03 extra local units.
+    // Compute the radius from actual (including batched) vertices.
+    let vertexCount=0;
+    const pivots=dog.children.map(child=>({child,position:child.position.clone()}));
+    for(const {child,position} of pivots){
+      let radius=0;
+      child.traverse(mesh=>{
+        if(!mesh.isMesh)return;
+        const vertices=mesh.geometry.getAttribute('position');
+        for(let i=0;i<vertices.count;i++){
+          const point=dog.worldToLocal(mesh.localToWorld(new THREE.Vector3().fromBufferAttribute(vertices,i)));
+          radius=Math.max(radius,point.distanceTo(position));vertexCount++;
+        }
+      });
+      assert.ok(radius>0,'nonempty dog part');
+      assert.ok(Math.abs(position.x)+radius+.03<dogSweepHalf,'full X pivot extent '+child.name);
+      assert.ok(Math.abs(position.z)+radius+.03<dogSweepHalf,'full Z pivot extent '+child.name);
+    }
+    assert.ok(vertexCount>100,'actual mesh vertices');
+    for(const time of [0,25,100,86400,1796342400,1796428800]){
+      animations.forEach(update=>update(time));world.updateMatrixWorld(true);
+      assert.ok(dog.getWorldPosition(new THREE.Vector3()).distanceTo(root)<1e-8);
+      for(const {child,position} of pivots)assert.ok(child.position.distanceTo(position)<1e-8);
+      const box=new THREE.Box3().setFromObject(dog,true);
+      assert.ok(box.min.x>b.x-b.w/2&&box.max.x<b.x+b.w/2);
+      assert.ok(box.min.z>b.z-b.d/2&&box.max.z<b.z+b.d/2);
     }
   }finally{env.dispose();}
 });
