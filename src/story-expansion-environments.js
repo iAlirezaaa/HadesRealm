@@ -187,7 +187,9 @@ export function createStoryExpansionEnvironments({parent,webgl=true}={}) {
     const motion=moving(id,'Danaids-water-bearing'),streams=[];
     for(let i=0;i<5;i++){
       const a=(-.85+i*.425)*Math.PI,x=Math.sin(a)*6,z=-3+Math.cos(a)*6;
-      box(land,3.0,1.0,3.0,M.stone,x,.55,z);
+      // Meet the standing figures' soles without moving their vessels or streams.
+      const floorY=STORY_EXPANSION_FOOTPRINTS[id].top,platformTop=1.1;
+      box(land,3.0,platformTop-floorY,3.0,M.stone,x,(platformTop+floorY)/2,z);
       const actor=person(motion,'Danaid-water-bearer-'+i,[x,1.1,z],2.3,i%2?M.robe:M.pale,a+Math.PI,false);counts.representativeDanaids++;
       const vessel=urn(actor.actor,.32,1.7,.28,.72,M.bronze);vessel.rotation.z=-.46;vessel.rotation.x=-.8;actor.arms.forEach(arm=>arm.rotation.x=-2.2);
       vessel.updateWorldMatrix(true,true);
@@ -228,7 +230,9 @@ export function createStoryExpansionEnvironments({parent,webgl=true}={}) {
     // The court precedes its entrance stairs in SVG. Their buried backs are
     // removed below so no hidden tread can paint over this higher surface.
     box(court,5.8,.9,14,M.cut,-5.1,.5,0,-3.2);box(court,5.8,.9,14,M.cut,5.1,.5,0,-3.2);box(court,4.4,.9,4,M.cut,0,.5,-5,-3.2);box(court,4.4,.9,4,M.cut,0,.5,5,-3.2);
-    box(court,4.25,.06,5.9,M.dark,0,.14,0);for(const side of[-1,1])box(court,.18,.15,6.3,M.bone,side*2.27,1.02,0);
+    // Keep the ritual recess's visible surface, but carry its slab to ground.
+    const recessFloor=STORY_EXPANSION_FOOTPRINTS[id].top,recessTop=.17;
+    box(court,4.25,recessTop-recessFloor,5.9,M.dark,0,(recessTop+recessFloor)/2,0);for(const side of[-1,1])box(court,.18,.15,6.3,M.bone,side*2.27,1.02,0);
     const motion=moving(id,'Tiresias-and-Odysseus');
     const prophet=person(motion,'Tiresias-with-golden-staff',[-4.2,.95,-.2],3,M.pale,.3,true);beam(prophet.actor,[-.58,0,.1],[-.58,2,.1],.055,M.gold);rock(prophet.actor,M.gold,-.58,2,.1,[.16,.2,.13]);prophet.arms[0].rotation.z=.35;
     const traveller=person(motion,'Odysseus-at-the-recess',[4.8,.95,2],2.5,M.earth,-.5,true);beam(traveller.actor,[.5,.1,.25],[.5,1.05,.25],.055,M.bone);beam(traveller.actor,[.32,.94,.25],[.68,.94,.25],.045,M.bronze);traveller.arms[1].rotation.x=-.6;
