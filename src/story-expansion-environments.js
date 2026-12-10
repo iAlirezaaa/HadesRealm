@@ -94,7 +94,7 @@ export function createStoryExpansionEnvironments({parent,webgl=true}={}) {
   function person(p,name,[x,y,z],height=1.7,m=M.robe,facing=0,named=false,seated=false){counts[named?'namedCharacters':'authoredResidents']++;const a=mark(p,name,[x,y,z],named?'named-character':'resident');a.scale.setScalar(height/1.7);a.rotation.y=facing;const body=group(name+'-body',a);mesh(body,G.robe,m,0,seated?.85:.60,0,[.50,seated?.70:1.13,.43]);box(body,.62,.25,.38,m,0,seated?1.17:1.12,0);const head=group(name+'-head',a,[0,seated?1.52:1.46,0]);mesh(head,G.head,M.bone,0,0,0,[.20,.245,.19]);box(head,.055,.10,.08,M.bone,0,-.015,.18);rock(head,m,0,.085,-.055,[.22,.21,.20]);for(const s of[-1,1]){if(seated){beam(a,[s*.18,.62,0],[s*.18,.62,.90],.12,m);beam(a,[s*.18,.62,.90],[s*.18,.08,.90],.10,m);box(a,.18,.13,.31,M.rock,s*.18,.054,.94).name=name+'-foot-'+s;}else{box(a,.16,.12,.29,M.rock,s*.14,.06,.08);}}const arms=[-1,1].map(s=>{const arm=group(name+'-arm-'+s,a,[s*.3,seated?1.14:1.11,0]);beam(arm,[0,0,0],[s*.07,-.45,.07],.075,m);rock(arm,M.bone,s*.07,-.49,.08,[.075,.10,.075]);return arm;});anchors[name].height=height;return{actor:a,body,head,arms};}
   function tree(p,x,z,h=10){counts.trees++;beam(p,[x,.1,z],[x,h*.9,z],.3,M.bark);for(let i=0;i<4;i++)rock(p,i%2?M.leaf:M.grass,x,yTree(h,i),z,[h*(.19-i*.025),h*.27,h*(.16-i*.02)]);}
   const yTree=(h,i)=>h*(.34+i*.18);
-  function torch(p,x,y,z){beam(p,[x,y,z],[x,y+2.2,z],.12,M.bronze);rock(p,M.ember,x,y+2.5,z,[.25,.5,.22]);}
+  function torch(p,x,y,z,supportY=y){beam(p,[x,supportY,z],[x,y+2.2,z],.12,M.bronze);rock(p,M.ember,x,y+2.5,z,[.25,.5,.22]);}
   function batch(container){container.updateWorldMatrix(true,true);container.traverse(o=>{if(anchors[o.name]){const b=new THREE.Box3().setFromObject(o);if(!b.isEmpty())anchors[o.name].bounds=[b.min.toArray(),b.max.toArray()];}});const inverse=container.matrixWorld.clone().invert(),buckets=new Map(),originals=[];container.traverse(o=>{if(!o.isMesh)return;let g=o.geometry.clone();g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inverse,o.matrixWorld));if(g.index){const old=g;g=g.toNonIndexed();old.dispose();}for(const key of Object.keys(g.attributes))if(!['position','normal'].includes(key))g.deleteAttribute(key);if(!g.getAttribute('normal'))g.computeVertexNormals();const key=o.material.uuid+'/'+o.renderOrder;if(!buckets.has(key))buckets.set(key,{m:o.material,order:o.renderOrder,parts:[]});buckets.get(key).parts.push(g);originals.push(o);});originals.forEach(o=>o.removeFromParent());for(const{m,order,parts}of buckets.values()){const g=mergeGeometries(parts,false);parts.forEach(g=>g.dispose());if(g)mesh(container,own(g),m,0,0,0,[1,1,1],order);}occluders.push(container);}
 
   // The long ascent is a later scene, separate from the existing Orpheus
@@ -237,7 +237,7 @@ export function createStoryExpansionEnvironments({parent,webgl=true}={}) {
       // Continue the existing base down to the regional floor; preserve its crown.
       cylinder(land,1.65,1.65,M.cut,x,.875,z,-3.2);
       pillar(land,x,z,17+i%3*4,1.1,1.7);if(i<6){const b=Math.PI*(1.07+(i+1)*.145);beam(land,[x,18.9+i%3*4,z],[Math.cos(b)*24,18.9+(i+1)%3*4,Math.sin(b)*23],.75,M.rock);}}
-    for(const side of[-1,1]){box(land,4,9,4,M.rock,side*12,4.55,18);box(land,4.7,.55,4.7,M.bronze,side*12,9.3,18);torch(land,side*12,9.6,18);}
+    for(const side of[-1,1]){box(land,4,9,4,M.rock,side*12,4.55,18);box(land,4.7,.55,4.7,M.bronze,side*12,9.3,18);torch(land,side*12,9.6,18,9.575);}
     const motion=moving(id,'Erinyes-three-watchers');
     const names=['Alecto','Megaera','Tisiphone'],colors=[M.red,M.earth,M.night];
     names.forEach((name,i)=>{const actor=person(motion,name+'-at-the-sanctuary',[(i-1)*8,1.7,i===1?-1:2],4+i%2*.35,colors[i],(1-i)*.18,true);for(let s=0;s<5;s++){const a=s/5*Math.PI*2;tube(actor.head,[[Math.cos(a)*.16,.12,Math.sin(a)*.15],[Math.cos(a)*.35,.28,Math.sin(a)*.32],[Math.cos(a+.4)*.37,.15,Math.sin(a+.4)*.36]],.038,M.bronze);}actor.arms[0].rotation.z=.3+i*.2;actor.arms[1].rotation.x=-.25-i*.15;animations.push(t=>{actor.head.rotation.y=(1-i)*.18+Math.sin(t*.11+i)*.055;actor.arms[0].rotation.z=.3+i*.2+Math.sin(t*.17+i)*.035;});});
@@ -295,11 +295,16 @@ export function createStoryExpansionEnvironments({parent,webgl=true}={}) {
     const psyche=person(motion,'Psyche-carrying-the-closed-box',[3,.1,5],2.6,M.pale,.05,true);
     psyche.arms.forEach(a=>a.rotation.x=-1.05);const coffer=group('Psyche-closed-coffer',psyche.actor,[0,.80,.44]);box(coffer,.7,.35,.44,M.bronze,0,.175);box(coffer,.76,.09,.49,M.gold,0,.395);for(const s of[-1,1])box(coffer,.06,.39,.46,M.gold,s*.22,.20);box(coffer,.1,.12,.05,M.dark,0,.29,.25);
     animations.push(t=>{psyche.head.rotation.y=Math.sin(t*.14)*.055;psyche.arms[0].rotation.x=-1.05+Math.sin(t*.2)*.025;});
-    const provision=mark(land,'Psyche-two-barley-cakes',[10,.1,11]);box(provision,3.3,1.3,2.3,M.cut,0,.65);for(const x of[-.55,.55])cylinder(provision,.38,.16,M.gold,x,1.42,0);
+    const provision=mark(land,'Psyche-two-barley-cakes',[10,.1,11]);
+    // Keep the prop tops and anchor; extend the plinth to the actual floor
+    // and the cakes to the plinth, rather than levitating above either.
+    const plinthBottom=STORY_EXPANSION_FOOTPRINTS[id].top-.1,plinthTop=1.3;
+    box(provision,3.3,plinthTop-plinthBottom,2.3,M.cut,0,(plinthTop+plinthBottom)/2);
+    for(const x of[-.55,.55])cylinder(provision,.38,1.5-plinthTop,M.gold,x,(1.5+plinthTop)/2,0);
     // The former return bend crossed its own coplanar slabs. A single clear
     // approach still meets the tower stair foot and leads toward Psyche. Sink
     // the underside just into the real host surface; retain the original top.
-    paving(land,[[0,.15,31],[1.6,.15,8]],4.6,M.stone,STORY_EXPANSION_FOOTPRINTS[id].top);torch(land,-5,.1,17);torch(land,10,.1,21);
+    paving(land,[[0,.15,31],[1.6,.15,8]],4.6,M.stone,STORY_EXPANSION_FOOTPRINTS[id].top);torch(land,-5,.1,17,STORY_EXPANSION_FOOTPRINTS[id].top);torch(land,10,.1,21,STORY_EXPANSION_FOOTPRINTS[id].top);
     for(let i=0;i<5;i++)person(land,'Psyche-path-shade-'+i,[14+i%2*3,.1,26-i*3],1.62+i*.025,M.robe,-.3);
     batch(land);
   }
