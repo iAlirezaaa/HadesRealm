@@ -31,7 +31,62 @@ export function createStoryExpansionEnvironments({parent,webgl=true}={}) {
   const mark=(p,name,position=[0,0,0],kind='landmark')=>{const g=group(name,p,position);anchors[name]={regionId:p.userData.regionId,kind};return g;};
   function region(id,floorMaterial=M.cut){const p=PHASE_FIVE_REGIONS[id],f=STORY_EXPANSION_FOOTPRINTS[id],g=group('story-region-'+id,staticRoot,[p.x,p.y,p.z]);g.userData.regionId=id;counts.landforms++;polygon(g,f.outline,f.top,floorMaterial);const v=[],bottom=f.base-p.y-.1;for(let i=0;i<f.outline.length;i++){const a=f.outline[i],b=f.outline[(i+1)%f.outline.length];v.push(a[0],f.top,a[1],b[0],f.top,b[1],a[0],bottom,a[1],b[0],f.top,b[1],b[0],bottom,b[1],a[0],bottom,a[1]);}const geo=own(new THREE.BufferGeometry());geo.setAttribute('position',new THREE.Float32BufferAttribute(v,3));geo.computeVertexNormals();mesh(g,geo,M.rock,0,0,0,[1,1,1],-5.3);return g;}
   function moving(id,name){const p=PHASE_FIVE_REGIONS[id],g=group(name,root,[p.x,p.y,p.z]);g.userData.dynamic=true;g.userData.regionId=id;motionRoots.push(g);return g;}
-  function paving(p,points,width=4,m=M.stone,supportY=null){for(let i=1;i<points.length;i++){const a=new THREE.Vector3(...points[i-1]),b=new THREE.Vector3(...points[i]),d=b.clone().sub(a),n=Math.ceil(d.length()/2.3);for(let j=0;j<n;j++){const v=a.clone().lerp(b,(j+.5)/n);const top=v.y+.045;const bottom=supportY===null?v.y-.045:Math.min(v.y-.045,supportY-.01);const o=box(p,width,supportY===null?.09:top-bottom,d.length()/n*.93,m,v.x,supportY===null?v.y:(top+bottom)/2,v.z,-3.1);o.rotation.y=Math.atan2(d.x,d.z);}}}
+  // Union the two overlapping, equal-height end stones at a bend. Retain
+  // their original footprint (including the outer corner and existing gaps),
+  // but remove the interior faces and duplicate coplanar top/bottom surfaces.
+  function joinPavingCorner(a,b){
+    const eps=1e-8,cross=(u,v)=>u[0]*v[1]-u[1]*v[0],sub=(u,v)=>[u[0]-v[0],u[1]-v[1]];
+    const at=(p,q,t)=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t];
+    const same=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1])<eps;
+    const inside=(p,poly)=>poly.every((v,i)=>cross(sub(poly[(i+1)%poly.length],v),sub(p,v))>eps);
+    const edges=[];let crossings=0;
+    for(const [poly,other] of [[a,b],[b,a]])for(let i=0;i<poly.length;i++){
+      const p=poly[i],q=poly[(i+1)%poly.length],d=sub(q,p),ts=[0,1];
+      for(let j=0;j<other.length;j++){
+        const v=other[j],w=other[(j+1)%other.length],e=sub(w,v),det=cross(d,e);
+        if(Math.abs(det)<eps)continue;
+        const t=cross(sub(v,p),e)/det,u=cross(sub(v,p),d)/det;
+        if(t>eps&&t<1-eps&&u>eps&&u<1-eps){ts.push(t);crossings++;}
+      }
+      ts.sort((x,y)=>x-y);
+      for(let j=1;j<ts.length;j++)if(!inside(at(p,q,(ts[j-1]+ts[j])/2),other))edges.push([at(p,q,ts[j-1]),at(p,q,ts[j])]);
+    }
+    // Authored straight runs and disjoint turns keep their original boxes.
+    if(!crossings)return null;
+    const first=edges.shift(),outline=[first[0],first[1]];
+    while(!same(outline[0],outline.at(-1))){
+      const i=edges.findIndex(e=>same(e[0],outline.at(-1)));
+      if(i<0)throw new Error('Unclosed paving corner');
+      outline.push(edges.splice(i,1)[0][1]);
+    }
+    if(edges.length)throw new Error('Disconnected paving corner');
+    outline.pop();return outline;
+  }
+  function paving(p,points,width=4,m=M.stone,supportY=null){
+    const slabs=[];
+    for(let i=1;i<points.length;i++){
+      const a=new THREE.Vector3(...points[i-1]),b=new THREE.Vector3(...points[i]),d=b.clone().sub(a),n=Math.ceil(d.length()/2.3),angle=Math.atan2(d.x,d.z),length=d.length()/n*.93;
+      for(let j=0;j<n;j++){
+        const v=a.clone().lerp(b,(j+.5)/n),top=v.y+.045,bottom=supportY===null?v.y-.045:Math.min(v.y-.045,supportY-.01);
+        const outline=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,z])=>[
+          v.x+x*width/2*Math.cos(angle)+z*length/2*Math.sin(angle),
+          v.z-x*width/2*Math.sin(angle)+z*length/2*Math.cos(angle)
+        ]);
+        slabs.push({v,top,bottom,angle,length,outline,segment:i});
+      }
+    }
+    for(let i=0;i<slabs.length;i++){
+      const a=slabs[i],b=slabs[i+1];
+      const outline=b&&a.segment!==b.segment&&Math.abs(a.top-b.top)<1e-8&&Math.abs(a.bottom-b.bottom)<1e-8?joinPavingCorner(a.outline,b.outline):null;
+      if(outline){
+        const shape=new THREE.Shape();outline.forEach(([x,z],j)=>j?shape.lineTo(x,-z):shape.moveTo(x,-z));shape.closePath();
+        const g=own(new THREE.ExtrudeGeometry(shape,{depth:a.top-a.bottom,bevelEnabled:false,steps:1}).rotateX(-Math.PI/2));
+        mesh(p,g,m,0,a.bottom,0,[1,1,1],-3.1);i++;
+      }else{
+        const o=box(p,width,a.top-a.bottom,a.length,m,a.v.x,(a.top+a.bottom)/2,a.v.z,-3.1);o.rotation.y=a.angle;
+      }
+    }
+  }
   function pillar(p,x,z,height=12,r=.8,y=.05,baseBottom=y){const baseTop=y+.35;cylinder(p,r*1.5,baseTop-baseBottom,M.cut,x,(baseTop+baseBottom)/2,z);mesh(p,G.taper,M.stone,x,y+.35+height/2,z,[r,height,r]);box(p,r*2.5,.5,r*2.5,M.bone,x,y+height+.6,z);for(let j=0;j<5;j++)box(p,r*1.8,.07,.06,M.cut,x,y+.8+j*(height-1)/4,z+r*.78);}
   function urn(p,x,y,z,scale=1,m=M.bronze){const g=group('vessel',p,[x,y,z]);g.scale.setScalar(scale);cylinder(g,.22,.1,M.cut,0,.05);mesh(g,G.taper,m,0,.4,0,[.36,.68,.36]);cylinder(g,.19,.25,m,0,.84);cylinder(g,.27,.09,M.bone,0,1);for(const s of[-1,1])tube(g,[[s*.23,.76,0],[s*.45,.7,0],[s*.46,.39,0],[s*.27,.34,0]],.045,m);return g;}
   // A seated thigh reaches the chair's front edge; the lower legs are outside
