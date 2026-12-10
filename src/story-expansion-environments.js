@@ -171,7 +171,10 @@ export function createStoryExpansionEnvironments({parent,webgl=true}={}) {
   {
     const id='erinyes-sanctuary',land=region(id);
     for(let i=0;i<3;i++)box(land,50-i*7,.55,32-i*5,i%2?M.rock:M.cut,0,.325+i*.55,-4);
-    for(let i=0;i<7;i++){const a=Math.PI*(1.07+i*.145),x=Math.cos(a)*24,z=Math.sin(a)*23;pillar(land,x,z,17+i%3*4,1.1,1.7);if(i<6){const b=Math.PI*(1.07+(i+1)*.145);beam(land,[x,18.9+i%3*4,z],[Math.cos(b)*24,18.9+(i+1)%3*4,Math.sin(b)*23],.75,M.rock);}}
+    for(let i=0;i<7;i++){const a=Math.PI*(1.07+i*.145),x=Math.cos(a)*24,z=Math.sin(a)*23;// The curved colonnade extends beyond the raised rectangular terraces.
+      // Continue the existing base down to the regional floor; preserve its crown.
+      cylinder(land,1.65,1.65,M.cut,x,.875,z,-3.2);
+      pillar(land,x,z,17+i%3*4,1.1,1.7);if(i<6){const b=Math.PI*(1.07+(i+1)*.145);beam(land,[x,18.9+i%3*4,z],[Math.cos(b)*24,18.9+(i+1)%3*4,Math.sin(b)*23],.75,M.rock);}}
     for(const side of[-1,1]){box(land,4,9,4,M.rock,side*12,4.55,18);box(land,4.7,.55,4.7,M.bronze,side*12,9.3,18);torch(land,side*12,9.6,18);}
     const motion=moving(id,'Erinyes-three-watchers');
     const names=['Alecto','Megaera','Tisiphone'],colors=[M.red,M.earth,M.night];
