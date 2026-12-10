@@ -77,7 +77,7 @@ export function createStoryExpansionEnvironments({parent,webgl=true}={}) {
     // Face-centroid sorting alone lets a floor triangle paint over a seat.
     box(land,42,.35,29,M.stone,0,.225,-3,-3.2);box(land,43,.15,2,M.bone,0,.475,12,-3.2);
     for(const x of[-22,-14,0,14,22]){pillar(land,x,-18,x===0?16:12,.85,.4);}
-    box(land,44,1.1,2.5,M.cut,0,14,-18);for(const x of[-22,22])box(land,1.5,5,24,M.rock,x,2.9,-3);
+    box(land,44,1.1,2.5,M.cut,0,14,-18);for(const x of[-22,22])box(land,1.5,5.35,24,M.rock,x,2.725,-3);
     // The cushion ends at the backrest's front face. Its former rear .575
     // units were entirely inside the backrest; removing that hidden overlap
     // preserves the chair's exterior and prevents SVG from painting through it.
@@ -93,7 +93,7 @@ export function createStoryExpansionEnvironments({parent,webgl=true}={}) {
     theseus.arms[0].rotation.z=.72;heracles.arms[1].rotation.z=-.82;heracles.arms[1].rotation.x=-.65;
     rock(heracles.body,M.gold,0,1.08,-.12,[.4,.38,.28]);beam(heracles.actor,[-.57,.1,-.2],[-.55,1.15,-.2],.16,M.bark);
     animations.push(t=>{bound.head.rotation.x=.18+Math.sin(t*.13)*.025;theseus.head.rotation.y=-.25+Math.sin(t*.17)*.04;heracles.arms[1].rotation.z=-.82+Math.sin(t*.16)*.035;});
-    paving(land,[[0,.15,25],[0,.15,16],[0,.47,11]],5);
+    paving(land,[[0,.15,25],[0,.15,16],[0,.47,11]],5,M.stone,STORY_EXPANSION_FOOTPRINTS[id].top);
     batch(land);
   }
 
