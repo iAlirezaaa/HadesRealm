@@ -2,11 +2,10 @@
 // rendered controls and the scene's public evidence attributes, never an
 // injected passage state or a mocked visibility flag.
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import { WORLD_PASSAGES, WORLD_THRESHOLDS, getPortal } from '../src/world-passages.js';
 import { CHAPTER_BOOKMARK_KEY } from '../src/chapter-bookmarks.js';
 import { nativeTabTarget, activateNativeTab } from './native-tab-activation.mjs';
+import { launchNativeBrowser } from './native-browser-host.mjs';
 
 const PROGRESS_KEYS = ['hadesrealm.world.v1', 'hadesrealm.atlas.v3', CHAPTER_BOOKMARK_KEY];
 const near = (a, b, tolerance = .00006) => a.length === b.length && a.every((value, i) => Math.abs(value - b[i]) <= tolerance);
@@ -90,40 +89,20 @@ export async function verifyPassages({ page, mode, ready, evidence = { captures:
       focusEmulation: false, activation: 'Target.activateTarget', renderer: mode.renderer, events: [], passed: false };
     let host, browser, inspector, observer, nativePage;
     try {
-      // Ordinary Playwright pages enable focus emulation on their own CDP
-      // session. Chromium retains a visible capture handle for that session;
-      // freezing the page, or changing a second session, cannot test hiding.
-      // Use the official noDefaults/default-context pattern from Playwright's
-      // CD-034 test. Full headless Chrome supplies real foreground/background
-      // tabs. Playwright owns this temporary browser and profile for cleanup.
-      // https://playwright.dev/docs/api/class-browsertype#browser-type-connect-over-cdp
-      // https://github.com/microsoft/playwright/blob/main/tests/library/chromium/connect-over-cdp.spec.ts
-      // Browser.getBrowserCommandLine requires this explicit automation flag;
-      // it does not enable the page focus emulation excluded by noDefaults.
-      host = await browserType.launch({ ...(process.env.REALM_QA_BROWSER ? { executablePath: process.env.REALM_QA_BROWSER } : { channel: 'chromium' }), headless: true, timeout: 30000,
-        args: ['--enable-automation', '--remote-debugging-port=0', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-dev-shm-usage'] });
-      inspector = await host.newBrowserCDPSession();
-      const { arguments: args } = await inspector.send('Browser.getBrowserCommandLine');
-      const profile = args.find(argument => argument.startsWith('--user-data-dir='))?.slice('--user-data-dir='.length);
-      assert.ok(profile, 'The dedicated browser must expose its temporary profile through the public CDP command');
-      let endpoint;
-      const deadline = Date.now() + 10000;
-      while (!endpoint && Date.now() < deadline) {
-        try {
-          const [port, socket] = (await readFile(join(profile, 'DevToolsActivePort'), 'utf8')).trim().split(/\r?\n/);
-          if (/^\d+$/.test(port) && socket?.startsWith('/devtools/browser/')) endpoint = 'http://127.0.0.1:' + port;
-        } catch (error) { if (error.code !== 'ENOENT') throw error; }
-        if (!endpoint) await delay(100);
-      }
-      assert.ok(endpoint, 'The genuine-visibility browser must start its CDP endpoint within ten seconds');
-      // Keep the browser-level session for actual top-level tab activation.
-      browser = await browserType.connectOverCDP(endpoint, { noDefaults: true, timeout: 30000 });
+      // Chrome 160 kept the first tab visible even after Target.activateTarget.
+      // Remove both headless window semantics and the launching Playwright
+      // connection. One raw Chrome window, one noDefaults attachment, and
+      // two actual targets in that same window supply native lifecycle events.
+      host = await launchNativeBrowser(process.env.REALM_QA_BROWSER || browserType.executablePath());
+      record.host = process.platform === 'linux' ? 'isolated-xvfb-native' : 'native-window';
+      browser = await browserType.connectOverCDP(host.endpoint, { noDefaults: true, timeout: 30000 });
       record.browser = browser.version();
+      inspector = await browser.newBrowserCDPSession();
       const context = browser.contexts()[0];
       assert.ok(context, 'noDefaults must operate on the existing default context');
-      // Do not create a new context: those receive Playwright focus overrides.
-      nativePage = context.pages()[0] || await context.newPage();
-      const background = await context.newPage(), errors = [];
+      nativePage = context.pages()[0];
+      assert.ok(nativePage, 'The raw browser must expose its original page');
+      const errors = [];
       nativePage.on('pageerror', error => errors.push(String(error)));
       nativePage.setDefaultTimeout(90000);
       await nativePage.setViewportSize(mode.viewport);
@@ -136,8 +115,12 @@ export async function verifyPassages({ page, mode, ready, evidence = { captures:
         };
       });
       const nativeTarget = await nativeTabTarget(context, nativePage);
-      const backgroundTarget = await nativeTabTarget(context, background);
+      const { targetId: backgroundTarget } = await inspector.send('Target.createTarget', { url: 'about:blank' });
       assert.notEqual(nativeTarget, backgroundTarget, 'Visibility requires two distinct native tabs');
+      const firstWindow = await inspector.send('Browser.getWindowForTarget', { targetId: nativeTarget });
+      const secondWindow = await inspector.send('Browser.getWindowForTarget', { targetId: backgroundTarget });
+      assert.equal(firstWindow.windowId, secondWindow.windowId, 'Visibility requires two tabs in one native window');
+      record.sameWindow = true;
       await activateNativeTab(inspector, nativeTarget);
       await nativePage.goto(page.url(), { waitUntil: 'domcontentloaded' });
       await nativePage.waitForFunction(() => document.querySelector('#world-canvas')?.getAttribute('aria-busy') === 'false' && document.querySelector('#loading')?.hidden);
@@ -233,13 +216,13 @@ export async function verifyPassages({ page, mode, ready, evidence = { captures:
       record.native = true; record.passed = true;
       return record;
     } finally {
-      // The CDP connection does not own Chrome; close it, then close the
-      // launching Playwright Browser so its process and temporary profile go.
+      // Disconnect the single automation owner before stopping the raw
+      // browser process, its isolated display and its temporary profile.
       if (observer && nativePage && !nativePage.isClosed()) {
         await observer.evaluate(value => value.stop()).catch(() => {}); await observer.dispose().catch(() => {});
       }
-      try { await browser?.close(); }
-      finally { try { await inspector?.detach(); } finally { await host?.close(); } }
+      try { await inspector?.detach(); }
+      finally { try { await browser?.close(); } finally { await host?.close(); } }
       await page.bringToFront();
     }
   };
