@@ -116,10 +116,11 @@ export function createStoryExpansionEnvironments({parent,webgl=true}={}) {
     const id='orpheus-ascent',land=region(id);
     for(const side of[-1,1])for(let i=0;i<5;i++){const x=side*(15+i%2*4),z=17-i*9;rock(land,i%2?M.rock:M.cut,x,6+i*1.9,z,[8+i%2,10+i*1.6,7]);box(land,6,.35,4,M.stone,x,4+i*2,z+1);}
     const stairs=mark(land,'Orpheus-continuous-ascent');
-    for(let i=0;i<28;i++){const h=.20+i*.32;box(stairs,8.1,h,1.42,M.stone,0,.05+h/2,20-i*1.35);box(stairs,8.2,.06,.13,M.bone,0,.05+h,20.61-i*1.35);}
+    const treadTop=i=>STORY_EXPANSION_FOOTPRINTS[id].top+.20+i*.32;
+    for(let i=0;i<28;i++){const h=.20+i*.32;box(stairs,8.1,h,1.42,M.stone,0,treadTop(i)-h/2,20-i*1.35);box(stairs,8.2,.06,.13,M.bone,0,treadTop(i),20.61-i*1.35);}
     // The original portal piers started above an empty gap. Carry their
     // load down to the regional floor and join the last tread at its rear.
-    const landingTop=.05+.20+27*.32,landingFront=20-27*1.35-1.42/2,landingBack=-23.4;
+    const landingTop=treadTop(27),landingFront=20-27*1.35-1.42/2,landingBack=-23.4;
     box(land,18.2,landingTop-.05,landingFront-landingBack,M.stone,0,(landingTop+.05)/2,(landingBack+landingFront)/2,-3.2);
     // Preserve the portal crown and trim; shorten only the concealed pier feet.
     const pierTop=23.6;
@@ -127,8 +128,8 @@ export function createStoryExpansionEnvironments({parent,webgl=true}={}) {
     box(land,18.5,2.5,5,M.cut,0,24.75,-21);box(land,12.8,.34,4.9,M.bone,0,23.35,-20.9);
     paving(land,[[0,.15,31],[0,.15,23],[0,.15,20]],5,M.stone,STORY_EXPANSION_FOOTPRINTS[id].top);
     const motion=moving(id,'Orpheus-ascent-companions');
-    const orpheus=person(motion,'Orpheus-on-the-ascent',[0,5.39,-1.6],2.7,M.red,.05,true);
-    const eurydice=person(motion,'Eurydice-following-the-ascent',[1.8,3.15,7.85],2.5,M.pale,Math.PI,true);
+    const orpheus=person(motion,'Orpheus-on-the-ascent',[0,treadTop(16),-1.6],2.7,M.red,.05,true);
+    const eurydice=person(motion,'Eurydice-following-the-ascent',[1.8,treadTop(9),7.85],2.5,M.pale,Math.PI,true);
     const lyre=group('ascent-lyre',orpheus.actor,[.65,.68,.16]);
     rock(lyre,M.bronze,0,0,0,[.32,.22,.12]);for(const s of[-1,1])beam(lyre,[s*.25,.06,0],[s*.34,.72,0],.055,M.gold);beam(lyre,[-.34,.70,0],[.34,.70,0],.05,M.gold);for(let i=0;i<7;i++)beam(lyre,[-.22+i*.073,.12,.02],[-.22+i*.073,.68,.02],.007,M.ivory);
     orpheus.arms[1].rotation.x=-.72;eurydice.arms[0].rotation.x=-.17;
@@ -156,9 +157,11 @@ export function createStoryExpansionEnvironments({parent,webgl=true}={}) {
     // The cushion ends at the backrest's front face. Its former rear .575
     // units were entirely inside the backrest; removing that hidden overlap
     // preserves the chair's exterior and prevents SVG from painting through it.
-    for(const x of[-7,7]){const throne=mark(land,x<0?'Theseus-vacated-seat':'Pirithous-bound-seat',[x,.4,-4]);box(throne,3.5,.45,3.4,M.cut,0,.225,0);box(throne,2.8,.6,2.125,M.stone,0,1.05,.2875);box(throne,2.9,4,.65,M.rock,0,2.3,-1.1);box(throne,2.5,.22,.75,M.bone,0,4.3,-1.1);for(const s of[-1,1]){box(throne,.35,1.6,2.7,M.bronze,s*1.45,1.4,0);rock(throne,M.gold,s*1.45,2.3,.9,[.3,.22,.35]);}}
+    for(const x of[-7,7]){const throne=mark(land,x<0?'Theseus-vacated-seat':'Pirithous-bound-seat',[x,.4,-4]);// Extend only the occupied plinth's front to support the seated feet.
+      const footrestExtension=x>0?.36:0;
+      box(throne,3.5,.45,3.4+footrestExtension,M.cut,0,.225,footrestExtension/2);box(throne,2.8,.6,2.125,M.stone,0,1.05,.2875);box(throne,2.9,4,.65,M.rock,0,2.3,-1.1);box(throne,2.5,.22,.75,M.bone,0,4.3,-1.1);for(const s of[-1,1]){box(throne,.35,1.6,2.7,M.bronze,s*1.45,1.4,0);rock(throne,M.gold,s*1.45,2.3,.9,[.3,.22,.35]);}}
     const motion=moving(id,'seats-separate-fates');
-    const bound=person(motion,'Pirithous-still-bound',[7,.87,-4],3,M.night,0,true,true);
+    const bound=person(motion,'Pirithous-still-bound',[7,.85+(.13/2-.054)*3/1.7,-4],3,M.night,0,true,true);
     // Share the actor's SVG pass so the bindings remain in front of his body.
     // Their geometry itself stays still, in the same regional coordinates.
     for(let j=0;j<3;j++)tube(motion,[[5.4,.8+j*.4,-3.6],[5.6,1.8+j*.4,-2.7],[7,2+j*.4,-2.35],[8.4,1.7+j*.4,-2.8],[8.6,.8+j*.4,-4.1]],.11,M.bronze).name='Pirithous-serpent-binding-'+j;
