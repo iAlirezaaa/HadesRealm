@@ -554,7 +554,15 @@
       ],
       "designNoteFa": "این مدخل می‌تواند آموزش حرکت، انتخاب مقصد و بازگشت را در خود جای دهد؛ عبور نباید به خرید سکه یا انجام مأموریتی بی‌ارتباط با کار سایت وابسته شود.",
       "kind": "project-synthesis",
-      "aliases": []
+      "aliases": [],
+      "descriptionEn": "The sources speak of gates and paths of entry, but do not provide a single entrance with a fixed location. The project's principal threshold brings these motifs together; it is neither a historical entrance nor a building with a discovered plan.",
+      "statusNoteEn": "Ancient motif; the single form and connection in the map are project design.",
+      "inhabitantsEn": [
+        "Hermes, guide of souls",
+        "Newly arrived souls"
+      ],
+      "visualIdentityEn": "Design proposal: a large cleft in the rock, a low ceiling at first, and then a sudden opening onto the river landscape. Light remains behind the visitor and a bright line on the floor makes the direction of travel legible. The entrance should be recognizable from afar by its asymmetric rock silhouette and two stone piers.",
+      "designNoteEn": "This entry can introduce movement, destination selection and return. Passage must not depend on buying a coin or completing a task unrelated to the site's purpose."
     },
     {
       "id": "taenarum",
@@ -593,7 +601,15 @@
       "aliases": [
         "Taenarum",
         "Tainaron"
-      ]
+      ],
+      "descriptionEn": "Pseudo-Apollodorus recounts Heracles' descent from Taenarum in Laconia. Pausanias describes the same place but expresses doubt that there was an actual passage underground. This disagreement belongs to the history of the tradition itself.",
+      "statusNoteEn": "A regional entrance in the world of the living, not the exclusive entrance of all accounts.",
+      "inhabitantsEn": [
+        "Heracles in the descent account",
+        "Poseidon in the description of the site"
+      ],
+      "visualIdentityEn": "Design proposal: a rocky coast, a narrow opening and a small indication of a coastal sanctuary. Distinguish the exterior through pale light and a surface different from the interior rock, so the transition between worlds is apparent.",
+      "designNoteEn": "Present the cave as a secondary entrance with historical context to introduce different routes of descent. Its position in the three-dimensional map is not identical to the actual geography of Greece."
     },
     {
       "id": "oceanus",
@@ -634,7 +650,15 @@
       "aliases": [
         "Okeanos",
         "Ocean"
-      ]
+      ],
+      "descriptionEn": "In Circe's instructions, Odysseus crosses the stream of Oceanus to reach the shore near Persephone's grove. This Homeric boundary is not on the same scale as an ordinary river within a city.",
+      "statusNoteEn": "A cosmic boundary; its position is not identical to those in Platonic models.",
+      "inhabitantsEn": [
+        "Odysseus and his companions on their journey",
+        "Souls guided by Hermes"
+      ],
+      "visualIdentityEn": "Design proposal: a dark expanse whose edge disappears into mist, several broad currents and a horizon without a visible opposite shore. Convey its scale through reduced detail and the absence of human-scale markers.",
+      "designNoteEn": "Placing Oceanus at the edge of the map is a visual device. Do not present it as one of five equally sized rivers within Hades."
     },
     {
       "id": "dream-gates",
@@ -673,7 +697,15 @@
         "Leukas Petra",
         "Gates of the Sun",
         "Land of Dreams"
-      ]
+      ],
+      "descriptionEn": "Odyssey 24 names the White Rock, the Gates of the Sun and the land of dreams on the souls' route to the asphodel meadow. The text does not describe an architectural plan for these landmarks.",
+      "statusNoteEn": "Three distinct landmarks are brought together in one staged entry.",
+      "inhabitantsEn": [
+        "Hermes",
+        "The souls accompanying him"
+      ],
+      "visualIdentityEn": "Design proposal: an upright bone-white rock, a luminous opening and then slowly moving banks of mist. The light of the passage must never become a rapid flash or continual flicker.",
+      "designNoteEn": "Preserve the full names of all three landmarks in the codex, even if map readability requires a compact composition. Do not identify this place with the gates of horn and ivory in Odyssey 19."
     },
     {
       "id": "acheron",
@@ -713,7 +745,15 @@
       ],
       "designNoteFa": "در نسخهٔ پایه، گذرگاه قایق به آکرون اختصاص یابد. اگر تورِ «روایت رومی» فعال شد، متن کارت می‌تواند تفاوت نام‌گذاری آب‌ها در آن روایت را توضیح دهد.",
       "kind": "mythic-region",
-      "aliases": []
+      "aliases": [],
+      "descriptionEn": "In Odyssey 10, Pyriphlegethon and Cocytus flow into Acheron. In Pausanias' description of Polygnotus' painting, Charon's boat is on a body of water understood to be Acheron.",
+      "statusNoteEn": "A major river in several accounts; its precise course and relationship to the Styx vary.",
+      "inhabitantsEn": [
+        "Charon in the visual account",
+        "Souls awaiting passage"
+      ],
+      "visualIdentityEn": "Design proposal: a broad, low riverbed with broken banks, sparse reeds and a clearly legible landing. Long strokes and slowly shifting reflections are enough to suggest a current; the water should not resemble a race track with concentric stripes.",
+      "designNoteEn": "In the base version, the ferry crossing belongs to Acheron. If a Roman-tradition tour is enabled, the entry can explain differences in the names given to the waters in that account."
     },
     {
       "id": "charon-dock",
@@ -757,7 +797,15 @@
         "Harbor",
         "اسکله خارون",
         "گذرگاه خارون"
-      ]
+      ],
+      "descriptionEn": "In his account of Polygnotus' painting, Pausanias places Charon and his boat on Acheron. The extensive harbour, multiple berths, landing areas and waiting space in this atlas are designed for the project; the earlier Charon crossing entry retains its identifier and now occupies its own place on the map.",
+      "statusNoteEn": "The ferryman and the crossing are attested; the harbour and its capacity do not reconstruct an excavated building.",
+      "inhabitantsEn": [
+        "Charon",
+        "Souls making the crossing"
+      ],
+      "visualIdentityEn": "Design proposal: a stepped bank, landings at water level, ropes and posts, a boat and groups of waiting souls. Acheron's waters should remain visibly continuous, and the boat must not intersect the ground or the stone landing.",
+      "designNoteEn": "This expansion does not introduce a second entry named Charon: the previous identifier and sources remain. The boat and the wait are environmental actions; no fare, coin collection or compulsory timer is required to open links."
     },
     {
       "id": "unburied-shore",
@@ -799,7 +847,16 @@
       ],
       "designNoteFa": "عنوان «کرانه» و چیدمان آن در نقشه، تصمیم پروژه است. یادمانِ مورد درخواستِ الپنور در ساحلِ جزیرهٔ کرکه در جهان زندگان قرار می‌گیرد؛ نمایش پاروی آن در جهان زیرین یک اشارهٔ رواییِ طراحی است. وضعیت آیینیِ این روان‌ها معادل گناهکاربودن یا کم‌ارزش‌بودنشان نیست و انتظار صدساله به زمان‌سنجِ دسترسی تبدیل نمی‌شود.",
       "kind": "mythic-region",
-      "aliases": []
+      "aliases": [],
+      "descriptionEn": "Before his burial, Patroclus in the Iliad speaks of being unable to join the other dead. In the Odyssey, Elpenor speaks to Odysseus before burial and asks for a memorial and an oar. One account therefore cannot establish the fate of all the unburied. The hundred-year wait on the shore is a specific detail of Virgil's Roman account.",
+      "statusNoteEn": "The Greek motif and the Roman elaboration should remain distinct in this entry.",
+      "inhabitantsEn": [
+        "Elpenor as a narrative encounter",
+        "Patroclus as narrative testimony",
+        "Unburied souls"
+      ],
+      "visualIdentityEn": "Design proposal: dim lamps, simple grave markers, a commemorative oar and small groups of shades near the bank. Silence and spacing create a sense of suspension; the oar alludes to Elpenor's request.",
+      "designNoteEn": "The name 'shore' and its arrangement on the map are project decisions. Elpenor's requested memorial belongs on the shore of Circe's island in the living world; displaying its oar in the Underworld is a narrative design allusion. The ritual status of these souls does not make them guilty or less worthy, and the hundred-year wait never becomes an access timer."
     },
     {
       "id": "cerberus-gate",
@@ -842,7 +899,15 @@
       "aliases": [
         "Kerberos",
         "Cerberus"
-      ]
+      ],
+      "descriptionEn": "Hesiod's guardian dog greets those who arrive but prevents departure. Pseudo-Apollodorus places the three-headed Cerberus at the gates of Acheron.",
+      "statusNoteEn": "The guardian's function is attested; the number of heads is not constant across traditions.",
+      "inhabitantsEn": [
+        "Cerberus / Kerberos",
+        "Heracles in one account"
+      ],
+      "visualIdentityEn": "Design proposal: massive stone piers and lintel, a resting or watchful place for the dog to one side, and three heads with distinct poses. Breathing, head turns and shifts of weight convey the guardian's presence without constant attacks.",
+      "designNoteEn": "Three heads are the visual choice of the better-known version and should be attributed to the specific account in the codex. Cerberus must not become an enemy that visitors have to defeat to see site links."
     },
     {
       "id": "asphodel",
@@ -888,7 +953,20 @@
       ],
       "designNoteFa": "این دشت مناسب‌ترین فضای میانی برای مرور آزاد موضوع‌هاست. پراکندگی شخصیت‌ها می‌تواند روایت‌های کوتاه را باز کند، بدون آنکه ادعای شهروندی یا طبقه‌بندیِ کامل همهٔ مردگان شود.",
       "kind": "mythic-region",
-      "aliases": []
+      "aliases": [],
+      "descriptionEn": "At the beginning of Odyssey 24, Hermes leads the shades with his golden wand to the Asphodel Meadow, where Achilles, Patroclus, Antilochus and Ajax are gathered. Odyssey 11 also mentions Achilles and Orion hunting in this meadow. These passages do not restrict Asphodel to a fixed moral category of 'ordinary people'.",
+      "statusNoteEn": "A meadow of shades; neither a purgatory nor a fixed moral category is specified.",
+      "inhabitantsEn": [
+        "Shades of the dead",
+        "Hermes as guide",
+        "Achilles",
+        "Patroclus",
+        "Antilochus",
+        "Ajax",
+        "Orion"
+      ],
+      "visualIdentityEn": "Design proposal: an open expanse with pale stalks, low hills and scattered groups of shades. A level horizon and quiet paths distinguish this place from the depth of Tartarus and the splendour of the palace. Stylised clusters of flowers should avoid dense visual noise on mobile screens.",
+      "designNoteEn": "The meadow is suited to open exploration between the major themes. Scattered figures can introduce short accounts without implying that the project exhaustively classifies the dead or assigns them citizenship."
     },
     {
       "id": "judgement",
@@ -930,7 +1008,17 @@
       ],
       "designNoteFa": "انتخاب مسیرهای «دیدن آثار، یادگرفتن، ساختن» می‌تواند در این گره انجام شود. سایت نباید کاربر را از نظر اخلاقی محاکمه یا بر اساس تعداد کلیک به بهشت و دوزخ طبقه‌بندی کند.",
       "kind": "mythic-region",
-      "aliases": []
+      "aliases": [],
+      "descriptionEn": "In the Gorgias, the three judges sit in a meadow at the fork between the Isles of the Blessed and Tartarus; Minos makes the final decision in difficult cases. In the Odyssey, only Minos is described in the act of judging.",
+      "statusNoteEn": "The arrangement of three judges and two branches is specifically Platonic.",
+      "inhabitantsEn": [
+        "Minos",
+        "Rhadamanthus",
+        "Aeacus",
+        "Shades awaiting judgement"
+      ],
+      "visualIdentityEn": "Design proposal: an open platform with three clearly legible seats, a central fissure in the floor and two exits with contrasting ground materials. Avoid an enclosed modern courtroom; columns should frame the landscape and make the approach to the decision clear.",
+      "designNoteEn": "This junction can offer routes for viewing works, learning and creating. The site must not put visitors on moral trial or classify them into heaven and hell according to their number of clicks."
     },
     {
       "id": "palace",
@@ -987,7 +1075,16 @@
       ],
       "designNoteFa": "بارگاه محل شناخت هادس/پلوتون، پرسفونه و روایتِ ثروت زمین باشد. حضور دو فرمانروا و نمونه‌های هنریِ باستانی قابل خواندن بماند؛ خزانهٔ طراحی‌شده به‌عنوان اتاقی کشف‌شده یا نقشهٔ قطعی باستانی معرفی نشود. روایت‌های نمایشیِ اطراف، هم‌زمانیِ یک ترکیب هنری‌اند و همه در یک لحظهٔ تاریخی رخ نمی‌دهند.",
       "kind": "mythic-region",
-      "aliases": []
+      "aliases": [],
+      "descriptionEn": "Hesiod speaks of the halls of Hades and Persephone. The Homeric Hymn to Demeter recounts Hermes meeting the rulers and Persephone's return, but supplies no floor plan. The Apulian Altamura krater also depicts Hades and Persephone in a palace amid figures of the underworld. Plouton's association with wealth arising from the earth and the cornucopia informs the court's visual identity; the layout of the treasury, halls and veins of gold is the project's own design.",
+      "statusNoteEn": "The court is attested; its form, plan and decoration are artistic choices.",
+      "inhabitantsEn": [
+        "Hades",
+        "Persephone",
+        "Hermes as envoy"
+      ],
+      "visualIdentityEn": "Design proposal: a dark stone court with layered colonnades, ceremonial stairs, friezes and two equally prominent thrones. Cornucopias, ears of grain and fruit, together with restrained gold in the rock veins, connect the architecture to subterranean wealth. The ceiling, darkness and surrounding mass should retain the weight of the underworld. The exact capitals, scale of the gods and gilding of parts of the building are artistic reconstructions.",
+      "designNoteEn": "The court introduces Hades/Plouton, Persephone and the wealth of the earth. Both rulers and the ancient artistic examples should remain legible. The designed treasury is not an excavated room or a definitive ancient plan. The surrounding enacted stories coexist in an artistic composition; they do not all occur at one historical moment."
     },
     {
       "id": "persephone-garden",
@@ -1027,7 +1124,15 @@
       "kind": "mythic-grove",
       "aliases": [
         "Persephone grove"
-      ]
+      ],
+      "descriptionEn": "In Odyssey 10, Persephone's grove of poplars and willows lies on the shore near Odysseus' place of descent. The pomegranate episode in the Homeric Hymn to Demeter does not establish the layout of a permanent pomegranate garden beside the palace.",
+      "statusNoteEn": "The Homeric grove should not be conflated with a garden inside the palace.",
+      "inhabitantsEn": [
+        "Persephone as the grove's namesake and ritual association",
+        "Odysseus on his way along the shore"
+      ],
+      "visualIdentityEn": "Design proposal: slender poplar trunks, hanging willow branches and open intervals with views of the shore. The grove should read independently of the palace's pomegranate garden. The pomegranate belongs to another narrative and is not the fruit of every tree in this grove.",
+      "designNoteEn": "The technical garden identifier is retained for compatibility, but its public title is Grove. The independent setting and visible connection with the water are scene-design choices. The formal rectangular garden and seasonal display beside the palace are artistic interpretations and do not replace the Homeric grove."
     },
     {
       "id": "styx",
@@ -1061,13 +1166,25 @@
         {
           "id": "geo-odyssey10",
           "passage": "10.513–514"
+        },
+        {
+          "id": "geo-aeneid6",
+          "passage": "6.438–439"
         }
       ],
       "designNoteFa": "رود حلقه‌وار نسخهٔ قبلی یک تمهید بصری بوده است؛ تمامِ جغرافیای اسطوره قلمداد نشود. سنتِ نه‌پیچِ استیکس با برچسبِ روایت رومی توضیح داده شود. حرکتِ ایریس بازنماییِ نقشِ آورندهٔ آب است؛ دسترسی به هویت و راه‌های ارتباطِ سایت به سوگند یا انتظار وابسته نشود.",
       "kind": "river-and-deity",
       "aliases": [
         "Styx"
-      ]
+      ],
+      "descriptionEn": "In Hesiod, Styx is a goddess whose rocky dwelling has silver pillars. Iris brings the cold water falling from a high rock in a golden vessel for the oaths of the gods. This place is not simply a river encircling a city, nor an account of Charon's duties.",
+      "statusNoteEn": "Distinguish the goddess, the water and the narrative boundary when explaining this place.",
+      "inhabitantsEn": [
+        "Styx",
+        "Iris as the bearer of the oath water"
+      ],
+      "visualIdentityEn": "Design proposal: a high rock face, a flow of cold water, silver pillars and Iris's golden vessel, with dark water and restrained lighting. The named materials have textual support; the dimensions, architectural form, water colour and motion cycle are the project's inventions.",
+      "designNoteEn": "The circular river of the earlier version was a visual device, not the entirety of mythical geography. Virgil's Roman Aeneid 6.439 describes the Styx enclosing the dead nine times; identify this as a distinct Roman tradition. Iris's movement represents her role as bearer of the water. Access to the site's lore and routes must not depend on swearing an oath or waiting."
     },
     {
       "id": "cocytus",
@@ -1104,7 +1221,14 @@
       ],
       "designNoteFa": "در رابط، اتصالِ هومری و افلاطونی باید به‌صورت دو توضیح جدا دیده شود. یک مسیر آبِ واحد در مدل می‌تواند انتخاب اجرایی باشد، اما برچسب منبع آن لازم است.",
       "kind": "mythic-region",
-      "aliases": []
+      "aliases": [],
+      "descriptionEn": "Homer describes Cocytus as a branch of the Styx that meets Acheron together with Pyriphlegethon. In Plato's Phaedo its course passes through the Stygian lake and returns to Tartarus.",
+      "statusNoteEn": "The connections depend on the account; they are not one definitive shared river network.",
+      "inhabitantsEn": [
+        "Souls in Plato's model of the afterlife following judgment"
+      ],
+      "visualIdentityEn": "Design proposal: a narrow waterway in a resonant gorge, with close rock walls and a blue ribbon of water that disappears among the rocks. Suggest lamentation through softly repeated reflections and restrained movement; sound should be opt-in only.",
+      "designNoteEn": "The interface should explain the Homeric and Platonic connections separately. A single watercourse in the model may be a practical implementation choice, but its source context must be stated."
     },
     {
       "id": "phlegethon",
@@ -1143,7 +1267,14 @@
       "aliases": [
         "Pyriphlegethon",
         "Phlegethon"
-      ]
+      ],
+      "descriptionEn": "The Odyssey names Pyriphlegethon at the confluence of the rivers. In the Phaedo it passes through a region of fire and a lake of boiling water and mud, winds around the Acherusian lake without mixing with it, and plunges into Tartarus. Homer's river junction and Plato's philosophical circulation are distinct accounts.",
+      "statusNoteEn": "The 'river of fire' is not necessarily a river of lava: the Phaedo explicitly mentions boiling water and mud. The proximity of regions in this implementation is not a universal map of the sources.",
+      "inhabitantsEn": [
+        "Souls associated with Plato's process of punishment"
+      ],
+      "visualIdentityEn": "Design proposal: a broad, irregular waterway between rock terraces, with a dark surface, vermilion streaks, sparse steam and points of bubbling. A bridge and small figures convey the width and fall of the riverbed. Water should flow between the rocks rather than becoming a decorative glowing line on the ground.",
+      "designNoteEn": "Three views should explain the direction of flow, fiery origin and descent into the depths. The riverbed and bridges are project designs. Vermilion comes from the brand palette; steam and surface motion must respect pause and reduced motion."
     },
     {
       "id": "acherousia",
@@ -1180,7 +1311,15 @@
       "aliases": [
         "Acherusia",
         "Acherousian Lake"
-      ]
+      ],
+      "descriptionEn": "In Plato's Phaedo, Acheron reaches the Acherusian lake. Souls remain there for varying lengths of time in this model; the text connects punishment, purification and rebirth with different destinies.",
+      "statusNoteEn": "This is part of the philosophical model in the Phaedo, not a fixed feature shared by every poet.",
+      "inhabitantsEn": [
+        "Souls of intermediate moral standing in the Phaedo's classification",
+        "Certain souls on the way to reconciliation and release"
+      ],
+      "visualIdentityEn": "Design proposal: an open basin with quiet shores, a few rocky islands and paths that end at the water. The water should move more slowly than Acheron, distinguishing a place of waiting from a place of passage.",
+      "designNoteEn": "This lake is not identical to every real lake called Acherusia. On the project map it provides a place to pause and review; this practical role is not a new religious doctrine."
     },
     {
       "id": "lethe",
@@ -1221,7 +1360,15 @@
       "aliases": [
         "Lethe",
         "Ameles"
-      ]
+      ],
+      "descriptionEn": "In the Myth of Er in Plato's Republic, the Plain of Forgetfulness is associated with the River Ameles. In Virgil's Roman Aeneid, souls beside Lethe prepare to return to life. These are distinct accounts of forgetting before another life, rather than a single geographical description.",
+      "statusNoteEn": "Do not treat the Plain of Lethe and the River Ameles as interchangeable names without explaining the distinction.",
+      "inhabitantsEn": [
+        "Souls on the threshold of rebirth",
+        "Er, the witness in Plato's narrative"
+      ],
+      "visualIdentityEn": "Design proposal: dry, nearly featureless terrain, a very limited area of pale water, and a road that gradually disappears into mist. Environmental detail should diminish with distance, suggesting forgetfulness without abruptly removing information from the interface.",
+      "designNoteEn": "This region must not erase the visitor's actual saved items, collection or progress. Data deletion requires a separate, explicit action and clear confirmation."
     },
     {
       "id": "mnemosyne",
@@ -1266,7 +1413,15 @@
       "aliases": [
         "Mnemosyne",
         "Memory"
-      ]
+      ],
+      "descriptionEn": "The Petelia gold tablet describes water flowing from the Lake of Memory and guardians of the spring. Other tablets give different directions and describe the relationship between the cypress and the spring differently.",
+      "statusNoteEn": "A limited, internally varied initiatory tradition, not a universal instruction followed by all Greeks.",
+      "inhabitantsEn": [
+        "A soul familiar with the ritual instructions",
+        "Guardians of the spring"
+      ],
+      "visualIdentityEn": "Design proposal: two outlets of water with distinct markers and a white cypress, accompanied by a small tablet explaining the differences between accounts. Any sound of dripping water or gradual illumination of the inscription is a design option that must be stoppable; audio production remains outside the present work.",
+      "designNoteEn": "This is a suitable place for the visitor's collection and notes. A saved link may carry a memory emblem, but choosing the wrong spring must not result in data loss."
     },
     {
       "id": "elysium",
@@ -1307,7 +1462,15 @@
       "aliases": [
         "Elysium",
         "Elysian Fields"
-      ]
+      ],
+      "descriptionEn": "In Odyssey 4.561–569, Proteus foretells that Menelaus will live on the Elysian Plain at the ends of the earth, where fair-haired Rhadamanthys dwells and the West Wind blows from Oceanus. This destiny is linked to Helen and kinship with Zeus, not a universal reward for all virtuous people. Virgil's underground Elysium in the Roman Aeneid belongs to a different narrative layer.",
+      "statusNoteEn": "Do not collapse the Homeric plain, the Islands of the Blessed and Virgil's Elysium into one definitive place. Rhadamanthys appears on the plain in the Odyssey; his role as a judge has separate Platonic evidence.",
+      "inhabitantsEn": [
+        "Rhadamanthys in the Homeric account",
+        "Menelaus in the prophecy of Proteus"
+      ],
+      "visualIdentityEn": "Design proposal: an open horizon, a terraced meadow, wind-swept vegetation and soft ivory light. The bright, relatively still architecture contrasts with the moving grass. Greek colonnades and steps are artistic choices; Homer specifies neither a temple plan nor the species of grass. Rhadamanthys's fair hair is a textual cue for his appearance in this region.",
+      "designNoteEn": "Selected works and routes of inspiration may be introduced here while preserving free access to the link directory. The breeze is environmental movement and need not introduce Zephyrus as a new character. Rhadamanthys on the plain represents the Homeric account; his presence near the court does not imply simultaneous events in a single ancient text."
     },
     {
       "id": "isles-blessed",
@@ -1352,7 +1515,16 @@
       "aliases": [
         "Isles of the Blessed",
         "Nesoi Makaron"
-      ]
+      ],
+      "descriptionEn": "In Hesiod's Works and Days, heroes inhabit islands beside Oceanus where the sweet harvest comes three times a year. Pindar's Olympian 2 offers another image, with an island, sea breezes, golden flowers and the presence of Cronus and Rhadamanthys. Plato's Gorgias also presents the islands as a destination after judgment. The accounts resemble one another but do not establish identical conditions of entry or geography.",
+      "statusNoteEn": "In the cited edition of Works and Days and its note 5, the kingship and release of Cronus are matters of textual transmission. Three harvests do not establish the number of islands; the three land masses in the model are an artistic choice.",
+      "inhabitantsEn": [
+        "Blessed heroes in Hesiod's account",
+        "Rhadamanthys and Cronus in Pindar's account",
+        "Peleus, Cadmus and Achilles in Pindar's account"
+      ],
+      "visualIdentityEn": "Design proposal: separate land masses divided by actual water, sparsely planted gardens and a restrained use of golden flowers explicitly inspired by Pindar. The forms and number of islands, their bridges or landing stages and their relationship to the Elysian Plain are project designs. The surrounding dark waters and distant horizon convey separation from the city and the court.",
+      "designNoteEn": "The plain and the islands should remain distinct entries and spatial experiences. An artistic interpretation of abundant harvests must not become a coin mine or a moral test for the visitor. Oceanus in the name and horizon is not evidence that its independent environment has been built. Names from Pindar are research information, not a promise of newly modeled figures."
     },
     {
       "id": "tartarus",
@@ -1396,7 +1568,15 @@
       ],
       "designNoteFa": "مدت افتادنِ سندان در شعر، معیار مهندسی یا تعداد طبقات نیست. از لایه‌های زمین، مه و اختلاف تراز برای عمق استفاده شود؛ نه طبقهٔ دوزخ به این روایت افزوده نشود. سه نمای لبه، پل و نگاه به ژرفا، فهم مکان را آسان می‌کنند و هیچ‌کدام دروازهٔ اجباریِ دسترسی به لینک‌ها نیستند.",
       "kind": "cosmic-region",
-      "aliases": []
+      "aliases": [],
+      "descriptionEn": "The Iliad places Tartarus as far below Hades as heaven is above earth, describing iron gates and a bronze threshold. The Theogony evokes its depth through the fall of an anvil, a bronze enclosure and the roots of earth and sea. Plato's Gorgias also associates the fate of certain wrongdoers with Tartarus; this philosophical account and the cosmic prison are distinct traditions.",
+      "statusNoteEn": "Hesiod's cosmic abyss, Zeus's threat in the Iliad and Platonic punishment are distinct testimonies. The dimensions and three-dimensional routes are adaptations by HadesRealm.",
+      "inhabitantsEn": [
+        "Titans imprisoned in Hesiod's account",
+        "Certain souls in Plato's account"
+      ],
+      "visualIdentityEn": "Design proposal: a vertical chasm with several distant ledges, supports vanishing into darkness and bridges narrow relative to the walls. Human shades near the edge establish scale; divine gateways and reliefs suggest a different order of magnitude. Restrained vermilion emerges from the depths, while charcoal stone dominates the composition.",
+      "designNoteEn": "The duration of the anvil's fall in the poem is not an engineering measurement or a floor count. Use terrain layers, mist and differences in elevation to convey depth; do not import nine circles of hell into this account. Three views of the ledge, bridge and abyss help visitors understand the place without making any one view a mandatory gateway to its links."
     },
     {
       "id": "titan-prison",
@@ -1429,7 +1609,17 @@
       ],
       "designNoteFa": "پیکرهای نگهبان، زندانیان و سایه‌های انسانی سه نقش متفاوت دارند. تیتان نامِ گونه‌ای شرور یا دشمن همگانی نیست. روایت‌های رهایی کرونوس و فرمانروایی او بر خجستگان با برچسب سنت جدا خوانده شوند؛ نمایش زندان و جزایر یک لحظهٔ تاریخیِ واحد را ادعا نمی‌کند.",
       "kind": "mythic-prison",
-      "aliases": []
+      "aliases": [],
+      "descriptionEn": "Theogony 729–735 describes the defeated Titans behind bronze gates and an enclosure made by Poseidon, guarded by Kottos, Gyes and Briareus. Each of these Hundred-Handers has a hundred arms and fifty heads in lines 147–153. In 815–819, Kottos and Gyes dwell on the foundations of Oceanus, while Briareus becomes Poseidon's son-in-law. Showing all three guardians beside the prison follows one passage rather than asserting their permanent residence in every account.",
+      "statusNoteEn": "The imprisonment of defeated gods differs from the punishment of mortals. The three guardians appear together in the scene adapted from lines 729–735; later lines describe other arrangements.",
+      "inhabitantsEn": [
+        "Defeated, imprisoned Titans",
+        "Kottos",
+        "Gyes (or Gyas)",
+        "Briareus"
+      ],
+      "visualIdentityEn": "Design proposal: immense bronze walls and gate leaves, heavy bands and partially visible prisoners. Distinguish the three guardians from the Titans through readable groups of arms and heads. Repeated limbs should grow from bodily forms rather than resemble disconnected beams. A few human figures in the foreground reveal the gate's scale.",
+      "designNoteEn": "Guardians, prisoners and human shades have three distinct roles. Titan does not denote an evil species or a universal enemy. Accounts of Kronos's release and rule over the blessed should be read under their own tradition labels; the prison and the islands do not purport to depict one historical instant."
     },
     {
       "id": "punishments",
@@ -1480,7 +1670,18 @@
       ],
       "designNoteFa": "ایکسیونِ پسودوآپولودوروس بر چرخی در هوا می‌گردد؛ جای زیرزمینیِ گروه از شاهد رومی می‌آید. آب‌کش‌های پولیگنوتوس در پاوسانیاس ناآیین‌شدگان‌اند و خودکار دانائیدها نیستند. نمایش سه چرخهٔ منتخب، ادعای ساخته‌شدن همهٔ کیفرهای مدخل را ندارد. بازدید اختیاری و خروج و لینک منبع همیشه در دسترس باشند.",
       "kind": "curated-subregions",
-      "aliases": []
+      "aliases": [],
+      "descriptionEn": "Book 11 of the Odyssey describes Tityos, Tantalus and Sisyphus in succession. In his Roman account of Orpheus, Ovid also includes Ixion's wheel and the Danaids' water vessels among the punishments. This passage through the realm is a gallery of particular fates; the imprisonment of the Titans and the punishment of mortals are presented along separate routes.",
+      "statusNoteEn": "The name of this gallery and the gathering of all these scenes into one place are exhibition-design decisions.",
+      "inhabitantsEn": [
+        "Sisyphus",
+        "Tantalus",
+        "Tityos",
+        "Ixion in the specified narrative tradition",
+        "Danaids in the Roman account"
+      ],
+      "visualIdentityEn": "Design proposal: a broad stone passage with distinct stations and changes in elevation. Sisyphus's slope, Tantalus's basin and Ixion's wheel each need a foreground, a readable action and an exit space. The moving stone, retreating water and turning wheel communicate the stories without detailed bodily suffering. The walls and distant route should continue beyond the close-up frame.",
+      "designNoteEn": "Pseudo-Apollodorus describes Ixion revolving on a wheel in the air; the group's underworld setting draws on Roman testimony. The water carriers in Pausanias's account of Polygnotus are uninitiated people, not automatically the Danaids. Three selected animated cycles do not constitute every punishment in this entry. Visiting remains optional, with exits and source links always available."
     },
     {
       "id": "sisyphus-slope",
@@ -1510,7 +1711,14 @@
       ],
       "designNoteFa": "نمای نزدیک کنشِ موجود را نگه دارد و نمای دور، طول راه و اختلاف تراز را نشان دهد. مسیر و معماری پیرامون بازآفرینی‌اند. این صحنه می‌تواند نوشته‌ای دربارهٔ فرایند و تکرار را معرفی کند؛ دادهٔ ذخیره‌شده و انتخاب واقعی کاربر هرگز به تقلید از سنگ از نو صفر نشوند.",
       "kind": "punishment-scene",
-      "aliases": []
+      "aliases": [],
+      "descriptionEn": "In Odyssey 11.593–600, Sisyphus pushes a huge stone uphill with his hands and feet; near the summit it rolls back down. This passage describes the repeated action without recounting every tradition about the cause of his punishment.",
+      "statusNoteEn": "The action is attested; the shape and location of the slope are a reconstruction.",
+      "inhabitantsEn": [
+        "Sisyphus"
+      ],
+      "visualIdentityEn": "Design proposal: a climbing path on a layered hillside, with erosion marks and traces of the stone's return route. The stone is large relative to the body, but mountain and precipice suggest a greater scale. A pause, exertion, approach to the crest and return form four legible stages of movement.",
+      "designNoteEn": "Keep the existing action in close view and show the route's length and elevation in wide view. The path and surrounding architecture are adaptations. The scene may introduce writing about process and repetition, but saved data and the visitor's actual choices must never reset in imitation of the stone."
     },
     {
       "id": "tantalus-pool",
@@ -1540,7 +1748,14 @@
       ],
       "designNoteFa": "پلانِ حوضه، پلکان و باغ تصمیم هنری است. دسترس‌ناپذیری به افسانه تعلق دارد؛ دکمهٔ مقصد، متن منبع، توقف و خروج برای بازدیدکننده ثابت و قابل دسترس بمانند.",
       "kind": "punishment-scene",
-      "aliases": []
+      "aliases": [],
+      "descriptionEn": "In Odyssey 11.582–592, Tantalus stands in water near his chin. When he bends to drink, the water recedes; when he reaches out, the wind carries the fruit-laden branches away. Other explanations for his punishment cannot be inferred from this passage alone.",
+      "statusNoteEn": "The action is attested; the layout of the pool and garden is a design choice.",
+      "inhabitantsEn": [
+        "Tantalus"
+      ],
+      "visualIdentityEn": "Design proposal: a readable human action within a small pool, itself part of a broad, multi-level stone basin. The waterline, dry shore and fruit branch should be visible in all three views. The coordinated retreat of the water and rise of the branch matter more than the number of fruits; the surroundings should help visitors understand distance and access.",
+      "designNoteEn": "The basin layout, steps and garden are artistic decisions. Inaccessibility belongs to the myth; the destination button, source text, pause and exit must remain stable and accessible to visitors."
     },
     {
       "id": "night-house",
@@ -1576,7 +1791,17 @@
       ],
       "designNoteFa": "نیکس، تاناتوس و هیپنوس نقش‌های جدا دارند. مرگ را با شخصِ هادس یکی نکن و برای همه یک پیکرهٔ مشابه با نام‌های مختلف نساز.",
       "kind": "cosmic-region",
-      "aliases": []
+      "aliases": [],
+      "descriptionEn": "Hesiod's Theogony places the house of Night and the passage of Night and Day within its account of the cosmic depths; Sleep and Death also have their dwelling there. The passage does not provide a city district or a precise street address.",
+      "statusNoteEn": "A cosmic dwelling; it should not silently become a room inside the palace of Hades.",
+      "inhabitantsEn": [
+        "Nyx",
+        "Hypnos",
+        "Thanatos",
+        "Hemera in the cycle of Night and Day"
+      ],
+      "visualIdentityEn": "Design proposal: a building with few openings at the end of a path, and a threshold through which light enters on one side and leaves on the other. Two moving fields of light and shadow can suggest the cycle without changing the sky of the entire realm every few seconds.",
+      "designNoteEn": "Nyx, Thanatos and Hypnos have distinct roles. Death is not Hades himself, and the three should not be represented by identical figures with different names."
     },
     {
       "id": "avernus",
@@ -1621,7 +1846,15 @@
       "aliases": [
         "Avernus",
         "Cumae"
-      ]
+      ],
+      "descriptionEn": "In Book 6 of Virgil's Aeneid, Aeneas enters the underworld through a route associated with Avernus, guided by the Sibyl. This geography belongs to Roman literary reception, not to a single definitive entrance in Greek myth.",
+      "statusNoteEn": "An Italian regional entrance in a Roman account, presented as an optional layer of the atlas.",
+      "inhabitantsEn": [
+        "Aeneas",
+        "The Cumaean Sibyl"
+      ],
+      "visualIdentityEn": "Design proposal: an enclosed lake, a dark cave mouth and a clearly legible descending route. Its setting should differ from Taenarum so that the change of literary tradition is evident even through the environment.",
+      "designNoteEn": "Include this site in the complete regional index with a Roman tradition label. A visitor need not pass through Avernus to complete the principal Greek itinerary."
     },
     {
       "id": "mourning-fields",
@@ -1660,7 +1893,16 @@
       ],
       "designNoteFa": "کاربرد پیشنهادی، دسترسی به داستان‌ها، سینما و روایت‌های شخصی است. این کاربردِ سایت، بخشی از متن باستانی شمرده نشود.",
       "kind": "roman-region",
-      "aliases": []
+      "aliases": [],
+      "descriptionEn": "Virgil describes the Fields of Mourning as a place for some of the dead consumed by the suffering of love. Aeneas encounters Dido in this part of the Roman underworld.",
+      "statusNoteEn": "A named Roman literary region, not an exact or permanent equivalent of the Homeric Asphodel meadow.",
+      "inhabitantsEn": [
+        "Dido",
+        "Aeneas as a visitor",
+        "Figures named in Virgil's account"
+      ],
+      "visualIdentityEn": "Design proposal: a grove with half-visible paths, a few distant figures and generous separation between groups. Silence and the refusal to approach can convey grief; horror effects are not necessary here.",
+      "designNoteEn": "The proposed project use is a gateway to stories, cinema and personal narratives. This site function is a contemporary addition, not part of the ancient text."
     },
     {
       "id": "hades-treasury",
@@ -1702,7 +1944,16 @@
         "Plouton",
         "معادن",
         "خزانه"
-      ]
+      ],
+      "descriptionEn": "In Plato's Cratylus the name Plouton is associated with wealth arising from the earth; the hymn to Plouton also speaks of annual produce. The mines, tunnels and treasury in this atlas draw on that theme rather than reproducing an attested ancient floor plan.",
+      "statusNoteEn": "The association with wealth is attested; mining operations, tools, workers and storehouses are authored project elements.",
+      "inhabitantsEn": [
+        "Hades / Plouton as the thematic figure",
+        "Authored treasury workers"
+      ],
+      "visualIdentityEn": "Design proposal: a dark mine entrance, subdued metallic veins, storage platforms and hand-scaled tools. Distinguish the extraction route from the ordered treasury; fruit and grain alongside metal should also evoke abundance.",
+      "designNoteEn": "This environment provides a route to discover archives and works. Wealth is an environmental theme; access requires no inventory, coins or purchases.",
+      "traditionEn": "Greek philosophical interpretation of the name and ritual hymn; authored architecture"
     },
     {
       "id": "palace-halls",
@@ -1748,7 +1999,16 @@
       "aliases": [
         "Palace interior",
         "تالار کاخ"
-      ]
+      ],
+      "descriptionEn": "The halls of Hades and Persephone appear in Hesiod's Theogony, and the Homeric Hymn to Demeter recounts Hermes' visit to them. The Altamura krater likewise represents the two sovereigns in their palace. The arrangement of rooms, columns and corridors in this setting is not an archaeologically documented floor plan.",
+      "statusNoteEn": "The court itself has ancient testimony; the arrangement of rooms and furnishings is HadesRealm's design.",
+      "inhabitantsEn": [
+        "Hades",
+        "Persephone",
+        "Authored emissaries and shades"
+      ],
+      "visualIdentityEn": "Design proposal: a columned hall, two equally weighted seats, a clear space between them and a side colonnade. The roof treatment should remain legible to an interior camera, and neither sovereign should disappear behind walls or columns.",
+      "designNoteEn": "The hall extends the architecture of the court. Viewing the thrones or choosing a sovereign confers neither a moral score nor ownership on the visitor."
     },
     {
       "id": "orpheus-ascent",
@@ -1789,7 +2049,16 @@
         "Orpheus",
         "Eurydice",
         "راه اورفئوس"
-      ]
+      ],
+      "descriptionEn": "The Library connects the recovery of Eurydice to the condition that Orpheus must not look back, and to his breaking of that condition. This passage gives spatial form to the return journey; its bends and illuminated doorway are not derived from the text. Ovid's Roman telling can be consulted through the separate source reference.",
+      "statusNoteEn": "The story is attested; the route, distance between the figures and timing of the scene are project choices.",
+      "inhabitantsEn": [
+        "Orpheus",
+        "Eurydice"
+      ],
+      "visualIdentityEn": "Design proposal: a long ascending ramp, a slit of light above, two figures separated by distance and a small stringed instrument. The action should be legible through a restrained turn of the head and the distance between companions, not through text replacing the characters.",
+      "designNoteEn": "Rotating the camera incurs no penalty or loss of progress. The existing myth episode and the passage environment are two views of one story, not two independent incarnations of Orpheus.",
+      "traditionEn": "Greek mythography; separate Roman literary reception"
     },
     {
       "id": "forgetfulness-seats",
@@ -1831,7 +2100,15 @@
         "Theseus",
         "Pirithous",
         "صندلی فراموشی"
-      ]
+      ],
+      "descriptionEn": "The Epitome recounts how Hades seated Theseus and Pirithous on the Chair of Forgetfulness, where serpent-like bonds held them. Theseus' release and Pirithous' continued captivity are different outcomes. The two seats and separate chamber are the project's staging of this account.",
+      "statusNoteEn": "The text names the Chair of Forgetfulness; separate seats and the chamber's floor plan are design choices.",
+      "inhabitantsEn": [
+        "Theseus and Pirithous",
+        "Heracles in the account of release"
+      ],
+      "visualIdentityEn": "Design proposal: two stone seats in contrasting states, curved bonds and a visible exit. Avoid duplicating the royal throne; retain human scale against the stone walls.",
+      "designNoteEn": "Forgetfulness is a narrative subject only; no travel marker, inventory or browser data is erased. The link to Lethe is thematic, not a claim that the accounts describe the same event."
     },
     {
       "id": "danaid-court",
@@ -1875,7 +2152,14 @@
         "Danaids",
         "Danaides",
         "حوض دانائیدها"
-      ]
+      ],
+      "descriptionEn": "Ovid mentions the daughters of Danaus carrying water fruitlessly in the underworld. The Library separately recounts the family story and the exception of Hypermnestra. The water carriers in the painting at Delphi described by Pausanias need not be the same group.",
+      "statusNoteEn": "The punishment in this setting rests on Roman testimony; not all women carrying vessels or all daughters of Danaus are treated alike.",
+      "inhabitantsEn": [
+        "A representative group of Danaids"
+      ],
+      "visualIdentityEn": "Design proposal: a short path between water and reservoir, recognizable vessels and flowing water that never accumulates. The figures represent the group; their number does not purport to depict every daughter.",
+      "designNoteEn": "The water cycle is environmental motion rather than a repetitive task for the visitor. This court is distinct from the Titan prison and the spring of Memory."
     },
     {
       "id": "tityos-rock",
@@ -1911,7 +2195,15 @@
         "Tityos",
         "Tityus",
         "تیتیوس"
-      ]
+      ],
+      "descriptionEn": "The Odyssey depicts Tityos lying on the ground with two vultures and identifies his assault on Leto as the cause of his punishment. He is not an imprisoned Titan or Prometheus. The rock, surrounding walls and rendered scale of the figure are choices of scene design.",
+      "statusNoteEn": "The enormous figure and two birds are textually attested; the non-graphic depiction and terrain are artistic choices.",
+      "inhabitantsEn": [
+        "Tityos",
+        "Two vultures"
+      ],
+      "visualIdentityEn": "Design proposal: an immense reclining body on a stone bed, two bird silhouettes and a viewing path alongside. Nearby human shades establish the scale; depicting wounds is not necessary to recognize the scene.",
+      "designNoteEn": "This is an independent setting for an existing encyclopedia character. Bird movements and close views do not turn the scene into a game of torment or a reward for violence."
     },
     {
       "id": "tiresias-precinct",
@@ -1953,7 +2245,16 @@
         "Tiresias",
         "Teiresias",
         "پیشگو"
-      ]
+      ],
+      "descriptionEn": "In the Odyssey, Odysseus seeks Tiresias to ask about his journey home; the seer appears with a golden staff. This precinct stages their meeting, rather than claiming to be an attested temple or permanent residence of Tiresias.",
+      "statusNoteEn": "The meeting and staff are attested; the shore, surrounding stones and position in the atlas are authored.",
+      "inhabitantsEn": [
+        "Tiresias",
+        "Odysseus",
+        "Shades surrounding the encounter"
+      ],
+      "visualIdentityEn": "Design proposal: a low open area, a simple ritual pit, a seer holding his staff and a standing visitor at some distance. Keep the boundary waters in the background rather than making the precinct an enormous court.",
+      "designNoteEn": "The sources and connected routes remain available. Tiresias does not foretell the visitor's real life; his action recreates a literary encounter."
     },
     {
       "id": "erinyes-sanctuary",
@@ -1999,7 +2300,17 @@
         "Erinyes",
         "Furies",
         "ارینی‌ها"
-      ]
+      ],
+      "descriptionEn": "Aeschylus' Eumenides presents the Erinyes as pursuers of Orestes; their role is not confined to anonymous servants of Hades. The Library names Alecto, Tisiphone and Megaera. This underworld precinct does not reconstruct the Athenian setting at the end of the play.",
+      "statusNoteEn": "Their identities and roles are attested; the three shrines and the link to the court are project designs. Snakes in their hair belong to Ovid's Roman account, while wingless figures follow the opening description in Eumenides.",
+      "inhabitantsEn": [
+        "Alecto",
+        "Megaera",
+        "Tisiphone"
+      ],
+      "visualIdentityEn": "Design proposal: three distinct stations, dark-robed figures and empty space between them. Movements of attention and hands should be restrained; avoid identical monsters or score-collecting gatekeepers.",
+      "designNoteEn": "The link to the court is thematic within the atlas. Differences in ancestry and literary reception remain in the character entries; the architecture does not document a single Greek cult practice.",
+      "traditionEn": "Greek tragedy and mythography; authored architecture"
     },
     {
       "id": "ascalaphus-orchard",
@@ -2043,7 +2354,15 @@
         "Ascalaphus",
         "Askalaphos",
         "سنگ آسکالافوس"
-      ]
+      ],
+      "descriptionEn": "In the Library, Heracles removes the stone of Ascalaphus and Demeter transforms him into an owl. In Ovid's Roman telling, Persephone (Proserpina) effects the transformation. The project's pomegranate enclosure presents the difference without calling him an attested official gardener.",
+      "statusNoteEn": "The stone and owl belong to the accounts; the garden and separate enclosure are artistic interpretations.",
+      "inhabitantsEn": [
+        "Ascalaphus in owl form"
+      ],
+      "visualIdentityEn": "Design proposal: a small pomegranate tree, a displaced stone and a recognizable perched owl. Keep this intimate setting distinct from the Homeric grove of poplars and willows; the interface should explain the difference between the two accounts.",
+      "designNoteEn": "This symbolic scene helps visitors read the variants; the owl's presence does not mean that every moment of the story is happening simultaneously. The number of seeds is explained separately according to the particular source.",
+      "traditionEn": "Greek mythography; separate Roman account"
     },
     {
       "id": "menoetes-pasture",
@@ -2080,7 +2399,15 @@
         "Menoetes",
         "Menoitēs",
         "مرتع گاوهای هادس"
-      ]
+      ],
+      "descriptionEn": "The Library identifies Menoetes as the keeper of Hades' cattle. This Menoetes is not the Titan of the same name. The form of the pasture and its quiet everyday atmosphere are project choices that diversify the landscape.",
+      "statusNoteEn": "The cattle and herdsman are attested; the enclosure, number of animals and location of the pasture are authored.",
+      "inhabitantsEn": [
+        "Menoetes",
+        "Cattle of Hades"
+      ],
+      "visualIdentityEn": "Design proposal: low-growing vegetation, cattle with recognizable horns and bodies, a herdsman by the path and an enclosure. Spacing between animals and still areas of the meadow distinguish it from the queues of shades.",
+      "designNoteEn": "This place depicts an occupation and habitat in the story. The cattle are neither merchandise nor a hunting objective for the visitor; Heracles' confrontation is described in the source entry."
     },
     {
       "id": "horn-ivory-gates",
@@ -2121,7 +2448,14 @@
         "Penelope",
         "شاخ",
         "عاج"
-      ]
+      ],
+      "descriptionEn": "In Odyssey 19, Penelope describes dreams passing through the ivory gate as deceptive and those passing through the horn gate as fulfilled. Her speech is distinct from Hermes' route and the Gates of the Sun in Odyssey 24. The two constructed thresholds give visual form to that distinction.",
+      "statusNoteEn": "The two materials and the distinction between dreams occur in the text; their position in the explorable realm is authored.",
+      "inhabitantsEn": [
+        "Dream shades; authored depiction"
+      ],
+      "visualIdentityEn": "Design proposal: two openings with different silhouettes and materials, dark horn and bone-colored ivory, separated by open space. Slow movement of dream signs should distinguish the two streams from the columns of the Gates of the Sun.",
+      "designNoteEn": "No button or content is locked according to whether a visitor's dream is true or false. Penelope speaks these lines; this testimony does not make her a resident of the underworld."
     },
     {
       "id": "warriors-meadow",
@@ -2158,7 +2492,15 @@
         "Warriors",
         "Aeneid",
         "جنگجویان"
-      ]
+      ],
+      "descriptionEn": "The Aeneid describes a separate area for those renowned in war. Trojans gather around Aeneas while Greeks react with fear. This scene should not be equated with Elysium or the entire Asphodel meadow.",
+      "statusNoteEn": "The area and encounter belong to Virgil; the meadow, arrangement of shields and memorials are visual adaptations.",
+      "inhabitantsEn": [
+        "Shades of warriors in the Aeneid",
+        "Aeneas on his journey"
+      ],
+      "visualIdentityEn": "Design proposal: broken ranks of shields and spears, distinct groups of human figures and a path between them. This is not an ongoing battlefield; stillness and distance convey the aftermath of war.",
+      "designNoteEn": "The Roman label remains in the guide. Representative figures are not presented as exact portraits of every person named in the text, and the link with Psyche is a literary comparison."
     },
     {
       "id": "psyche-descent",
@@ -2197,7 +2539,15 @@
         "Psyche",
         "سایکی",
         "صندوق پسوخه"
-      ]
+      ],
+      "descriptionEn": "In The Golden Ass, Psyche travels by way of Taenarum to Proserpina and receives a casket. Opening it after returning brings on a deathlike sleep. This staged passage is a sublocation for reading the story, not a new ancient entrance independent of Taenarum.",
+      "statusNoteEn": "The journey and casket are attested; the platform, route markers and camera position belong to the project.",
+      "inhabitantsEn": [
+        "Psyche",
+        "Proserpina in the account of the meeting"
+      ],
+      "visualIdentityEn": "Design proposal: a legible descending route, a figure carrying a closed casket and a platform for pausing. Its size should read clearly against the hands without becoming a giant treasure chest.",
+      "designNoteEn": "The two coins and two cakes belong to the literary account; the visitor does not collect money or prepare food, and opening the archive does not immobilize or penalize them. Psyche is not presented as a permanent inhabitant of the Homeric realm."
     },
     {
       "id": "waystation",
@@ -2234,7 +2584,15 @@
         "Waystation",
         "پاسگاه",
         "ایستگاه"
-      ]
+      ],
+      "descriptionEn": "This waystation is not a building named in an ancient source. Hermes guiding the souls in Odyssey 24 provides only the thematic context of travel; the shelter, lookout and direction signs are designs authored for HadesRealm.",
+      "statusNoteEn": "No archaeological discovery, historical reconstruction or ancient garrison is claimed for this building.",
+      "inhabitantsEn": [
+        "Travelers and guides authored for the project"
+      ],
+      "visualIdentityEn": "Design proposal: a low shelter, a lookout tower larger than human scale, a resting place and several open exits. Direction signs should point to actual map destinations rather than serve as religious architectural decoration.",
+      "designNoteEn": "The station supports direct route selection and easy return without passports, tests, tolls or mandatory stops. The sources support the theme of guidance, while the building's form is explicitly authored.",
+      "traditionEn": "Project design; thematic reference to Homeric travel"
     }
   ],
   "characters": [
@@ -2245,11 +2603,18 @@
         "en": "Hades / Plouton"
       },
       "roleFa": "فرمانروای مردگان و پلوتونِ بخشندهٔ فراوانیِ زمین",
+      "roleEn": "Ruler of the dead and Plouton, giver of the earth's abundance",
       "descriptionFa": "در تقسیم جهانِ ایلیاد، سهم هادس قلمرو تاریک است و زئوس و پوزئیدون آسمان و دریا را می‌گیرند. او با تاناتوس، تجسم مرگ، یکی نیست. «پلوتون» پیوندی با ثروتِ برآمده از زمین دارد؛ بحث کراتیلوس درباره نام‌ها استدلال فلسفی است، نه اثبات ریشه‌شناسی امروزی. هادس در روایت‌ها مقتدر، هراس‌انگیز و گاه مذاکره‌پذیر است: بازگرداندن سربروس را با شرط می‌پذیرد. ربایش پرسفونه نیز بخشی از همان میراث است و نباید حذف یا به عشق کاملاً رضایتمندانه تبدیل شود. این ثروت فقط خزانهٔ سکه نیست: کراتیلوس آن را برخاسته از زیرِ زمین می‌خواند و سرود پلوتون از کلیدهای زمین و محصول سالانه سخن می‌گوید. «پلوتون» در این کاربرد نام هادس است؛ «پلوتوس» که در تئوگونی فرزند دمتر و ایاسیون است، شخصیت متمایزی است و نباید صرف شباهت نام‌ها با هادس یکی شود.",
+      "descriptionEn": "In the division of the world in the Iliad, Hades receives the dark realm, while Zeus takes the sky and Poseidon the sea. Hades is distinct from Thanatos, the personification of death. The name Plouton is associated with wealth arising from the earth; the discussion of names in the Cratylus is a philosophical argument, not proof of modern etymology. Hades is authoritative, fearsome and sometimes open to negotiation: he permits Heracles to take Cerberus under a condition. Persephone's abduction is also part of this tradition and should not be erased or recast as an entirely consensual romance. His wealth is more than a treasury of coins: the Cratylus locates it beneath the earth, and the hymn to Plouton refers to the keys of the earth and the yearly harvest. Plouton here is Hades; Ploutos, the child of Demeter and Iasion in the Theogony, is a distinct figure despite the similar names.",
       "appearanceFa": "مرد بالغ ریش‌دار با جامه و وقار سلطنتی در تندیس گتی؛ شاخ فراوانی باقی مانده، عصای دستِ مفقود فقط احتمال موزه است. کلاه ناپیدایی در ایلیاد گواه متنی دارد.",
+      "appearanceEn": "The Getty statue depicts a mature bearded man in regal dress. Its cornucopia survives; the museum only proposes a sceptre for the missing hand. The Iliad attests the cap of invisibility.",
       "tradition": "ترکیب شواهد یونانی با شاهد هنری رومیِ مشخص",
+      "traditionEn": "Greek testimony with a specifically identified Roman artwork",
       "locations": [
         "کاخ هادس و پرسفونه"
+      ],
+      "locationsEn": [
+        "Palace of Hades and Persephone"
       ],
       "sources": [
         {
@@ -2286,12 +2651,14 @@
         }
       ],
       "designNoteFa": "هادس میزبان و صاحب اقتدار قلمرو باشد: جامهٔ سنگین، تخت، عصای فرمانروایی و شاخ فراوانی با میوه و خوشه. رگه‌های زر در سنگ و تالارِ ثروت، ترجمهٔ بصریِ امروزی از فراوانیِ زیرِ زمین‌اند؛ متون یادشده پلان معدن یا خزانهٔ معینی ارائه نمی‌کنند. بزرگیِ نقش او به شکوه یک فرمانروای ایزدی مربوط است؛ قلمرو تاریکش را نباید به اقامتگاه آسمانیِ المپ تبدیل کرد. شاخ، چنگال، پوست سرخ یا شخصیت شیطان برای او پشتوانهٔ این منابع را ندارد. ورمیلیون از برند پروژه می‌آید؛ زر محدود، نقش مادی و روایی دارد.",
+      "designNoteEn": "Hades should appear as host and sovereign: heavy garments, a throne, a sceptre and a cornucopia filled with fruit and grain. Gold veins in stone and a hall of wealth are modern visual interpretations of subterranean abundance; these texts give no mine or treasury floor plan. His imposing presence expresses divine authority without turning his dark realm into an Olympian sky residence. Horns, claws, red skin and a devil-like identity are not supported by these sources. Vermilion belongs to the project brand; restrained gold serves material and narrative purposes.",
       "regionIds": [
         "palace",
         "hades-treasury",
         "palace-halls"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "regionLinkNoteEn": "These links lead to related entries in the project atlas; they do not establish permanent residence or identity between different accounts."
     },
     {
       "id": "persephone",
@@ -2300,13 +2667,22 @@
         "en": "Persephone / Kore"
       },
       "roleFa": "ملکه جهان زیرین و پیوند میان بازگشت و فقدان",
+      "roleEn": "Queen of the underworld, linking return and loss",
       "descriptionFa": "سرود دمتر او را دختر ربوده‌شده‌ای معرفی می‌کند که به فرمانروایی زیرزمین می‌رسد؛ هادس صریحاً از اختیار و حرمت او بر موجودات آن قلمرو سخن می‌گوید. انار بازگشت کامل را ناممکن می‌کند. در همین سرود، سهم اقامت پایین یک‌سوم سال است؛ اووید سال را به دو نیم تقسیم می‌کند. هر دو روایت باستانی‌اند و یکی را نباید قانون همگانی خواند. حضور او هم در کاخ و هم در باغ یا راه صعود معنادار است. حضور او کنار هادس در نقشِ کاخِ کراتر آلتامورا نیز ثبت شده است؛ این شاهد تصویریِ جنوب ایتالیا، هم‌زمانی چند شخصیت و روایت را در یک ترکیب نشان می‌دهد، نه نقشهٔ یک بنای واقعی.",
+      "descriptionEn": "The Hymn to Demeter introduces Persephone as an abducted daughter who becomes a ruler below; Hades explicitly speaks of her authority and honours among the inhabitants of his realm. The pomegranate prevents an unconditional return. The hymn assigns one third of the year to her stay below; Ovid divides the year into halves. Both are ancient accounts, not a universal timetable. Her presence in the palace, garden and ascent route is meaningful. The Altamura krater also places her beside Hades in the palace; this South Italian visual evidence brings several figures and narratives into one composition, not an actual building plan.",
       "appearanceFa": "جامه بلند و تاج در سفال متروپولیتن؛ انار نشانه روایی مستند است. ترکیب گل، سنگ و اقتدار از نقش دوگانه او الهام می‌گیرد.",
+      "appearanceEn": "Long dress and crown in the Metropolitan Museum vase; the pomegranate is a documented narrative sign. Flowers, stone and authority reflect her dual role.",
       "tradition": "یونانیِ سرود دمتر؛ با نسخه رومیِ جداگانه",
+      "traditionEn": "Greek Hymn to Demeter; separately identified Roman variant",
       "locations": [
         "کاخ هادس و پرسفونه",
         "بیشه پرسفونه",
         "راه بازگشت"
+      ],
+      "locationsEn": [
+        "Palace of Hades and Persephone",
+        "Grove of Persephone",
+        "Return route"
       ],
       "sources": [
         {
@@ -2327,6 +2703,7 @@
         }
       ],
       "designNoteFa": "دو جایگاه هم‌ارزش و کنش مستقل برای هادس و پرسفونه در کاخ در نظر گرفته شود. انار، راه صعود و تغییر محدودِ گیاهان می‌توانند بازگشت فصلی را دیدنی کنند؛ تعداد دانه‌های مدل قانون روایت نیست. سهم یک‌سومِ اقامت در سرود هومری با تقسیم شش‌ماههٔ اووید جدا بماند. باغِ انار کنار کاخ انتخاب هنری است و جایگزین بیشهٔ سپیدار و بیدِ اودیسه نمی‌شود. کاربر با خوردن یا کلیک در دام نیفتد.",
+      "designNoteEn": "Give Hades and Persephone equally weighted seats and independent actions. The pomegranate, ascent and restrained vegetation changes can express seasonal return; the number of seeds in the model is not a rule of myth. Keep the hymn's one-third stay distinct from Ovid's six-month division. The palace pomegranate garden is an artistic choice, not a substitute for the poplar and willow grove of the Odyssey. Eating or clicking must never trap the visitor.",
       "regionIds": [
         "palace",
         "persephone-garden",
@@ -2334,7 +2711,8 @@
         "ascalaphus-orchard",
         "psyche-descent"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "regionLinkNoteEn": "These links lead to related entries in the project atlas; they do not establish permanent residence or identity between different accounts."
     },
     {
       "id": "demeter",
@@ -2343,12 +2721,20 @@
         "en": "Demeter"
       },
       "roleFa": "الهه کشاورزی، مادر جست‌وجوگر و نیروی جهان زنده",
+      "roleEn": "Goddess of agriculture, searching mother and power of the living world",
       "descriptionFa": "دمتر پس از ناپدیدشدن دخترش جست‌وجو می‌کند و با بازداشتن رویش، بحران را از خانواده به کل جهان انسانی می‌کشاند. بنابراین چرخه پرسفونه فقط حکایت عاشقانه نیست؛ سوگ، غذا، قدرت و مذاکره میان خدایان در آن نقش دارند. او ساکن معمول کاخ مردگان نیست. در روایت آپولودوروس، آسکالافوس را برای افشای خوردن انار تنبیه می‌کند؛ این نقش در نسخه اووید به پرسفونه داده می‌شود.",
+      "descriptionEn": "After her daughter disappears, Demeter searches and withholds growth, extending a family crisis to the whole human world. Persephone's cycle is therefore not merely a romance: grief, food, power and negotiation among the gods matter. Demeter is not a regular resident of the palace of the dead. In Apollodorus she punishes Ascalaphus for revealing the eating of the pomegranate; Ovid assigns this role to Persephone.",
       "appearanceFa": "در سفال متروپولیتن، پیکری باشکوه با عصا منتظر بازگشت دختر است. جامه بلند و نشانه‌های رویش با این نقش سازگارند.",
+      "appearanceEn": "On the Metropolitan Museum vase an imposing figure with a staff awaits her daughter's return. Long garments and signs of growth suit her role.",
       "tradition": "یونانی؛ سرود و اسطوره‌نگاری",
+      "traditionEn": "Greek hymn and mythography, with a distinct Roman variant",
       "locations": [
         "جهان زندگان",
         "آستانه بازگشت پرسفونه"
+      ],
+      "locationsEn": [
+        "World of the living",
+        "Threshold of Persephone's return"
       ],
       "sources": [
         {
@@ -2369,11 +2755,13 @@
         }
       ],
       "designNoteFa": "اثر او در روشن‌شدن باغ، جوانه‌ها و کتیبه داستان دیده شود؛ تبدیل او به فروشنده یا ساکن دائمی زیرزمین با نقش این منابع سازگار نیست.",
+      "designNoteEn": "Show her influence in the garden's light, new shoots and narrative inscriptions. Turning her into a merchant or permanent underworld resident would conflict with the roles described by these sources.",
       "regionIds": [
         "persephone-garden",
         "threshold"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "regionLinkNoteEn": "These links lead to related entries in the project atlas; they do not establish permanent residence or identity between different accounts."
     },
     {
       "id": "hermes",
@@ -2382,13 +2770,22 @@
         "en": "Hermes Psychopompos"
       },
       "roleFa": "راهنمای عبور و پیام‌رسان میان قلمروها",
+      "roleEn": "Guide of souls and messenger between realms",
       "descriptionFa": "آغاز کتاب بیست‌وچهارم اودیسه هرمس را در حال رهبری سایه‌های خواستگاران نشان می‌دهد. عصای او راهبری می‌کند و گروه از مرزهای کیهانی و سرزمین رؤیا می‌گذرد تا به دشت آسفودل برسد. در سرود دمتر، او پیام بازگشت پرسفونه را می‌رساند. این وظایف با کار خارون فرق دارند: هرمس راه را می‌شناسد، خارون عبور قایق را انجام می‌دهد. در همه منابع نیز این دو الزاماً در یک مسیر ثابت پشت‌سرهم ظاهر نمی‌شوند.",
+      "descriptionEn": "The opening of Odyssey 24 shows Hermes leading the shades of the suitors. His wand guides the group across cosmic boundaries and the land of dreams to the asphodel meadow. In the Hymn to Demeter he carries the message of Persephone's return. These duties differ from Charon's: Hermes knows the route, while Charon ferries souls across the river. The two do not necessarily appear in one fixed sequence in every source.",
       "appearanceFa": "عصای پیام‌رسانی و کفش‌های بال‌دار در لکیتوس متروپولیتن نشانه تشخیص او هستند.",
+      "appearanceEn": "The messenger's wand and winged footwear on the Metropolitan Museum lekythos help identify him.",
       "tradition": "یونانی؛ حماسه، سرود و سفال",
+      "traditionEn": "Greek epic, hymn and vase painting",
       "locations": [
         "راه‌های ورود",
         "ساحل عبور",
         "دشت آسفودل"
+      ],
+      "locationsEn": [
+        "Entrance routes",
+        "Crossing shore",
+        "Asphodel meadow"
       ],
       "sources": [
         {
@@ -2405,13 +2802,15 @@
         }
       ],
       "designNoteFa": "راهنمای جست‌وجو و مسیر مقصدها باشد؛ اشاره و حرکت عصا می‌تواند لینک مناسب را روشن کند، با امکان عبور فوری از راهنما.",
+      "designNoteEn": "Let him guide exploration and destinations; a gesture and wand movement can illuminate an appropriate link, with an immediate option to bypass the guide.",
       "regionIds": [
         "threshold",
         "acheron",
         "asphodel",
         "dream-gates"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "regionLinkNoteEn": "These links lead to related entries in the project atlas; they do not establish permanent residence or identity between different accounts."
     },
     {
       "id": "charon",
@@ -2420,12 +2819,20 @@
         "en": "Charon"
       },
       "roleFa": "قایقران گذرگاه مردگان",
+      "roleEn": "Ferryman at the crossing of the dead",
       "descriptionFa": "خارون در قورباغه‌های آریستوفان پیرِ قایقرانی است که کرایه می‌گیرد؛ نمایش از دو اُبول سخن می‌گوید. در سفر پسوخه، دو سکه برای رفت و برگشت و دو خوراک برای سگ لازم می‌شود. این تفاوت‌ها دلیل خوبی است که یک تعرفه یا آیین را به همه یونانیان و همه دوره‌ها نسبت ندهیم. هویت او از کار و گذرگاه می‌آید، نه از یکی‌بودن با تاناتوس. قایق، انتظار و حرکت از ساحلی به ساحل دیگر عناصر اصلی صحنه‌اند.",
+      "descriptionEn": "In Aristophanes' Frogs, Charon is an old ferryman who charges a fare; the comedy mentions two obols. Psyche's journey requires two coins for the outward and return crossings and two offerings of food for the dog. These differences caution against attributing a single fare or rite to all Greeks and periods. His identity comes from his work and the crossing, not from being Thanatos. The boat, waiting and travel between shores are the central elements of the scene.",
       "appearanceFa": "لکیتوس آتیک متروپولیتن لباس کار یک‌شانه، اکسومیس، و کلاه باریک‌لبه را ثبت می‌کند؛ اسکلتِ شنل‌پوش چهره لازمِ او نیست.",
+      "appearanceEn": "The Attic lekythos at the Metropolitan Museum records a one-shouldered working garment, the exomis, and a narrow-brimmed hat. A cloaked skeleton is not a required likeness.",
       "tradition": "یونانیِ کمدی و هنر؛ سفر رومی پسوخه به‌عنوان نسخه جدا",
+      "traditionEn": "Greek comedy and art; Psyche's Roman journey is a separate account",
       "locations": [
         "اسکله خارون",
         "گذرگاه رود"
+      ],
+      "locationsEn": [
+        "Charon's dock",
+        "River crossing"
       ],
       "sources": [
         {
@@ -2442,12 +2849,14 @@
         }
       ],
       "designNoteFa": "قایق با تکیه و فشار پارو حرکت کند. اگر سکه باقی می‌ماند یادبود اکتشاف باشد؛ دسترسی به لینک‌ها نیازمند جمع‌کردن پول نشود.",
+      "designNoteEn": "The boat should move with the oar's support and thrust. If a coin is retained, it should be a keepsake of exploration; access to links must not require collecting money.",
       "regionIds": [
         "charon-dock",
         "acheron",
         "psyche-descent"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "regionLinkNoteEn": "These links lead to related entries in the project atlas; they do not establish permanent residence or identity between different accounts."
     },
     {
       "id": "cerberus",
@@ -2456,12 +2865,20 @@
         "en": "Cerberus / Kerberos"
       },
       "roleFa": "نگهبان آستانه و مرز بازگشت",
+      "roleEn": "Guardian of the threshold and the boundary of return",
       "descriptionFa": "سگ جهان زیرین در تئوگونی فرزند اخیدنا و تیفائون است؛ همان شعر پنجاه سر برایش می‌گوید. آپولودوروس نسخه آشنای سه سر، دم مارسان و سرهای مار روی پشت را ثبت می‌کند. هسیود تأکید می‌کند که به واردشوندگان خوشامد می‌گوید اما خروج را مانع می‌شود. در داستان هراکلس، گرفتن او مأموریتی استثنایی با اجازه و شرط هادس است؛ سگ پس از نمایش به قلمرو برگردانده می‌شود. بنابراین کشتن نگهبان، پایان طبیعی این روایت نیست.",
+      "descriptionEn": "The underworld dog is a child of Echidna and Typhaon in the Theogony, which gives him fifty heads. Apollodorus records the familiar variant with three heads, a serpentine tail and snake heads on his back. Hesiod emphasises that the dog welcomes those who enter but bars their departure. Heracles' capture of the dog is an exceptional labour permitted by Hades under a condition; the dog is returned to the realm after being displayed. Killing the guardian is therefore not the natural ending of this account.",
       "appearanceFa": "سه سر سگ و دمی مارسان انتخاب مستندِ آپولودوروسی است. حرکت سه سر می‌تواند مستقل باشد؛ تعداد سر در مدخل به‌عنوان اختلاف روایت ثبت شود.",
+      "appearanceEn": "Three canine heads and a serpentine tail are a documented Apollodoran choice. The heads can move independently; the differing head counts should be recorded as variants.",
       "tradition": "یونانی؛ نسخه هسیودی و نسخه اسطوره‌نگاری متأخر",
+      "traditionEn": "Greek Hesiodic and later mythographic variants",
       "locations": [
         "دروازه سربروس",
         "آستانه کاخ"
+      ],
+      "locationsEn": [
+        "Cerberus gate",
+        "Palace threshold"
       ],
       "sources": [
         {
@@ -2474,10 +2891,12 @@
         }
       ],
       "designNoteFa": "نگهبانی هوشیار و قابل نزدیک‌شدن طراحی شود؛ تشخیص مقصد یا خوشامدگویی با سه سر به کاربرد هاب نزدیک‌تر از باس‌فایت اجباری است.",
+      "designNoteEn": "Design an alert guardian whom visitors can approach. Recognising destinations or greeting visitors with the three heads suits the hub better than a compulsory boss fight.",
       "regionIds": [
         "cerberus-gate"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "regionLinkNoteEn": "These links lead to related entries in the project atlas; they do not establish permanent residence or identity between different accounts."
     },
     {
       "id": "hecate",
@@ -2486,13 +2905,22 @@
         "en": "Hecate / Hekate"
       },
       "roleFa": "همراه مشعل‌دار در جست‌وجو و بازگشت",
+      "roleEn": "Torch-bearing companion in the search and return",
       "descriptionFa": "در سرود دمتر، هکاته فریاد پرسفونه را می‌شنود اما رباینده را نمی‌بیند. با مشعل به دمتر می‌پیوندد و پس از بازگشت دختر، همراه و خدمتگزارِ باحرمت او می‌شود. این نقش متنی برای روشن‌کردن مسیر بسیار مناسب است. نباید صرفاً از شهرت بعدی او در جادو نتیجه گرفت که در هر روایت، ملکه کل مردگان یا جایگزین پرسفونه است. صورت سه‌گانه نیز برای همه دوره‌ها و تصاویر الزامی نیست.",
+      "descriptionEn": "In the Hymn to Demeter, Hecate hears Persephone's cry but does not see the abductor. She joins Demeter with a torch and, following the daughter's return, becomes Persephone's honoured companion and attendant. This textual role is particularly suitable for lighting a route. Her later reputation for magic does not make her queen of all the dead or a replacement for Persephone in every account. A triple form is not obligatory for every period or image.",
       "appearanceFa": "در کراتر آتیکِ بازگشت پرسفونه، دو مشعل مسیر را روشن می‌کنند؛ همین شاهد برای شمایل پایه کافی است.",
+      "appearanceEn": "On the Attic krater of Persephone's return, two torches illuminate the path; that evidence is sufficient for the basic iconography.",
       "tradition": "یونانی؛ سرود دمتر و هنر آتیک",
+      "traditionEn": "Greek Hymn to Demeter and Attic art",
       "locations": [
         "راه بازگشت",
         "بیشه پرسفونه",
         "آستانه‌ها"
+      ],
+      "locationsEn": [
+        "Return route",
+        "Grove of Persephone",
+        "Thresholds"
       ],
       "sources": [
         {
@@ -2505,11 +2933,13 @@
         }
       ],
       "designNoteFa": "برای چراغ مسیر، راهنمای دسترس‌پذیری یا نشانه تقاطع استفاده شود؛ رنگ نارنجی مشعل‌ها تفسیر هماهنگ با برند است.",
+      "designNoteEn": "Use her as a path light, accessibility guide or junction marker. Orange torchlight is an interpretation consistent with the project brand.",
       "regionIds": [
         "threshold",
         "persephone-garden"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "regionLinkNoteEn": "These links lead to related entries in the project atlas; they do not establish permanent residence or identity between different accounts."
     },
     {
       "id": "thanatos",
@@ -2543,7 +2973,17 @@
       "regionIds": [
         "night-house"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "roleEn": "Personification of death, distinct from the ruler of the dead",
+      "descriptionEn": "Hesiod makes Thanatos and Hypnos children of Night. Death is hard-hearted and does not readily release those he has taken. In Euripides' Alcestis, Death is a figure distinct from Hades, and Heracles wrestles with him near the tomb. The occurrence of death, rule over the dead and escorting souls are therefore three separate functions. Thanatos must not be conflated with Charon, Hades or a wandering shade.",
+      "appearanceEn": "Pausanias describes Death and Sleep as two children in the arms of Night on the Chest of Cypselus. This example alone challenges the familiar skeleton-with-scythe stereotype.",
+      "traditionEn": "Greek: Hesiodic poetry, drama and testimony about an artwork",
+      "locationsEn": [
+        "House of Night",
+        "Boundary between death and life"
+      ],
+      "designNoteEn": "Give him a limited presence in the narrative sequences. Turning every inhabitant into a miniature Thanatos would erase the social identity of the shades.",
+      "regionLinkNoteEn": "These links lead to related entries in the project atlas; they do not establish permanent residence or identity between different accounts."
     },
     {
       "id": "hypnos",
@@ -2573,7 +3013,17 @@
       "regionIds": [
         "night-house"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "roleEn": "Personification of sleep and brother of Death",
+      "descriptionEn": "In the Theogony, Sleep inhabits the same dark vicinity as the other children of Night, but his conduct towards humans is described as gentler than his brother's. Proximity to Death does not make them identical. Sleep also offers a thematic link between the underworld, dreams and invisibility; this should not be turned into a claim for a fixed district on an ancient map.",
+      "appearanceEn": "The Chest of Cypselus depicts the child Sleep in Night's arms. A mist-like or closed-eyed appearance in the project would be an artistic choice.",
+      "traditionEn": "Greek cosmogony and testimony about art",
+      "locationsEn": [
+        "House of Night",
+        "Boundary of dreams"
+      ],
+      "designNoteEn": "He may introduce stillness and reduced motion as a thematic feature; the reduced-motion control must remain directly available without discovering the character.",
+      "regionLinkNoteEn": "These links lead to related entries in the project atlas; they do not establish permanent residence or identity between different accounts."
     },
     {
       "id": "nyx",
@@ -2603,7 +3053,17 @@
       "regionIds": [
         "night-house"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "roleEn": "Cosmic personification of Night, not a shade living in a city",
+      "descriptionEn": "Hesiod describes the dwelling of Night and Day in a boundary region with a bronze threshold: one enters as the other leaves, and both are never inside together. Sleep and Death dwell nearby. This passage concerns cosmology rather than a list of citizens of Hades' palace. Placing Nyx in a remote part of the atlas is an adaptation of cosmic relationships, not a precise map shared by every ancient text.",
+      "appearanceEn": "Enveloping darkness and the bronze threshold have textual support. A starry robe or a featureless face belongs to the project's artistic interpretation.",
+      "traditionEn": "Greek: Hesiodic cosmogony",
+      "locationsEn": [
+        "House of Night",
+        "Cosmic shore"
+      ],
+      "designNoteEn": "In a later phase, represent her as a distant presence or in a hall of Night. Scale and slow movement can distinguish her from an ordinary shade.",
+      "regionLinkNoteEn": "These links lead to related entries in the project atlas; they do not establish permanent residence or identity between different accounts."
     },
     {
       "id": "minos",
@@ -2633,7 +3093,17 @@
       "regionIds": [
         "judgement"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "roleEn": "Judge of the dead and final arbiter in Plato's account",
+      "descriptionEn": "The Odyssey shows Minos with a golden sceptre among the dead, who come to him for judgement. Later, in the Gorgias, Plato places him alongside Rhadamanthys and Aeacus within a system of moral judgement and assigns him the final decision in disputed cases. The two accounts can be compared in a research chapter, but the three-judge system should not be retrojected into every Homeric scene without explanation.",
+      "appearanceEn": "The golden sceptre and seated judgement come from the Odyssey. A three-seat bench or the hall's architecture is a design reconstruction.",
+      "traditionEn": "Greek: Homeric and Platonic accounts, explicitly distinguished",
+      "locationsEn": [
+        "Court of the Three Judges",
+        "Meadow at the crossroads"
+      ],
+      "designNoteEn": "Use him to explain choices and destinations. Real visitors must not receive moral scores, and access to works must not depend on the character's judgement.",
+      "regionLinkNoteEn": "These links lead to related entries in the project atlas; they do not establish permanent residence or identity between different accounts."
     },
     {
       "id": "rhadamanthys",
@@ -2670,7 +3140,18 @@
         "elysium",
         "isles-blessed"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "roleEn": "Homeric figure of Elysium and one of Plato's three judges",
+      "descriptionEn": "The Odyssey places fair-haired Rhadamanthys in the Elysian plain at the ends of the earth. In the Gorgias, Zeus makes him judge of souls arriving from Asia; that division belongs to Plato's narrative, not a classification of visitors today. Pindar also places him on the Isle of the Blessed near the seat of Cronus. These appearances are labelled by tradition; they do not describe a single continuous residence.",
+      "appearanceEn": "His fair hair comes from Odyssey 4. Gorgias 523e describes judgement stripped of bodily and social standing; a long robe and a readable silhouette in the project are artistic adaptations. The meadow companion and the court figure are two narrative manifestations, not evidence of a simultaneous ancient event.",
+      "traditionEn": "Homeric epic; Pindaric lyric; Platonic philosophical myth",
+      "locationsEn": [
+        "Elysian plain in the Odyssey",
+        "Court of the Three Judges in the Gorgias",
+        "Isle of the Blessed in Olympian 2"
+      ],
+      "designNoteEn": "The meadow companion may introduce Elysium and the route to selected works; the three positions in court serve a different guiding function. Explain each manifestation's clothing and role by its own tradition. The Asia/Europe division and moral merit must not enter the visitor's navigation logic.",
+      "regionLinkNoteEn": "These links lead to related entries in the project atlas; they do not establish permanent residence or identity between different accounts."
     },
     {
       "id": "aeacus",
@@ -2700,7 +3181,17 @@
       "regionIds": [
         "judgement"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "roleEn": "Judge and, in another account, keeper of the keys",
+      "descriptionEn": "In the Gorgias, Aeacus judges souls arriving from Europe and is one of the three sons of Zeus appointed to judge. Apollodorus emphasises his piety during life and says that after death he keeps the keys of Hades. The judicial and key-bearing roles come from distinct witnesses. They may be juxtaposed, but depicting him as the sole guardian of every doorway would go beyond the evidence.",
+      "appearanceEn": "The key is an attested attribute in the Library; this passage does not specify its shape, material or size.",
+      "traditionEn": "Greek: philosophical myth and later mythography",
+      "locationsEn": [
+        "Court of the Three Judges",
+        "Thresholds"
+      ],
+      "designNoteEn": "The key can serve as a map or chapter-index symbol; access to essential links must not depend on a key that visitors can lose.",
+      "regionLinkNoteEn": "These links lead to related entries in the project atlas; they do not establish permanent residence or identity between different accounts."
     },
     {
       "id": "erinyes",
@@ -2741,7 +3232,18 @@
         "punishments",
         "erinyes-sanctuary"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "roleEn": "Powers of blood vengeance and the pursuit of violations of fundamental bonds.",
+      "descriptionEn": "In Hesiod's Theogony the Erinyes arise from the blood of Uranus falling upon Earth; in the Eumenides they call themselves children of Night. Apollodorus explicitly names Alecto, Tisiphone and Megaera. Aeschylus dramatizes their pursuit of Orestes and their subsequent acceptance of a new order. Their role is not reducible to anonymous torturers under Hades. Preserve these alternative genealogies rather than combining them into a single certain family tree.",
+      "appearanceEn": "The opening of the Eumenides describes frightening bodies, dark clothing and strange faces; they are wingless in that initial description. Ovid depicts snakes in their hair.",
+      "traditionEn": "Greek, with variant accounts; snake-haired imagery is also attested in Roman literature.",
+      "locationsEn": [
+        "Boundary of the court of judgment",
+        "Passage of punishments",
+        "World of the living in the Orestes narrative"
+      ],
+      "designNoteEn": "Place them at the margins of justice and obligation, with distinct actions and identities; do not make them random enemies for collecting points.",
+      "regionLinkNoteEn": "These links lead to related entries in the project atlas; they do not establish permanent presence or equivalence between accounts."
     },
     {
       "id": "styx",
@@ -2767,7 +3269,17 @@
       "regionIds": [
         "styx"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "roleEn": "Divine personification of the oath water and a cosmic boundary.",
+      "descriptionEn": "In the Theogony, Styx is more than the name of a watercourse: she is a goddess living apart from the gods in a rocky dwelling with silver pillars. Iris brings her water for the gods' oaths, and breaking those oaths has severe consequences. This role overlaps with the familiar image of the river crossed by the dead, but Hesiod's passage does not describe every detail of the ferry crossing. The design should distinguish the goddess, the banks and the crossing.",
+      "appearanceEn": "The rocky dwelling and silver pillars are textual evidence. Glossy black water, a streak of light or a female form emerging from the surface would be artistic choices.",
+      "traditionEn": "Greek; Hesiodic cosmogony.",
+      "locationsEn": [
+        "River Styx",
+        "Source of the oath water"
+      ],
+      "designNoteEn": "The Styx area can explain trust, identity and connections. Water colour and animation should follow the Hades palette and must not be read as historical evidence.",
+      "regionLinkNoteEn": "These links lead to related entries in the project atlas; they do not establish permanent presence or equivalence between accounts."
     },
     {
       "id": "iris",
@@ -2793,7 +3305,17 @@
       "regionIds": [
         "styx"
       ],
-      "regionLinkNoteFa": "این پیوند برای خواندن مدخلِ مرتبط در اطلس پروژه است؛ حضور دائمی یا همسانیِ روایت‌ها را اثبات نمی‌کند."
+      "regionLinkNoteFa": "این پیوند برای خواندن مدخلِ مرتبط در اطلس پروژه است؛ حضور دائمی یا همسانیِ روایت‌ها را اثبات نمی‌کند.",
+      "roleEn": "Messenger and bearer of Styx water for the gods' oaths.",
+      "descriptionEn": "In the Theogony, when the gods quarrel, Iris fetches the cold water of Styx in a golden vessel from a high rocky cascade. Her role connects the independent domain of Styx with the assembly of gods. In this episode she carries the water; her office is distinct from Charon's ferrying and Hermes' guidance of souls.",
+      "appearanceEn": "The golden vessel and the falling water are supported by the text. Clothing colour, face, wings if used, figure design and the motion of carrying the vessel are artistic decisions for this project; the cited passage does not prescribe her complete appearance.",
+      "traditionEn": "Greek; Hesiodic cosmogony.",
+      "locationsEn": [
+        "Dwelling of Styx",
+        "Source of the oath water"
+      ],
+      "designNoteEn": "A gentle movement with the golden vessel beside the water can make her role legible. This cycle is not a reconstruction of a specific ritual performance. Keep the character card and destinations accessible without waiting for the motion to finish.",
+      "regionLinkNoteEn": "This link leads to the related entry in the project atlas; it does not establish permanent presence or equivalence between accounts."
     },
     {
       "id": "hecatoncheires",
@@ -2824,7 +3346,17 @@
         "titan-prison",
         "tartarus"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "roleEn": "Allies of Zeus and guardians of the imprisoned powers.",
+      "descriptionEn": "In the Theogony, Cottus, Briareus and Gyes each have a hundred arms and fifty heads. They are allies of Zeus and in lines 729–735 become guards of the defeated Titans; they are not the prisoners in this scene. In lines 815–819 Cottus and Gyes are at the foundations of Oceanus and Briareus is joined to Cymopoleia, daughter of Poseidon. Showing all three by the gate is an adaptation of the guardianship passage, not a denial of the different dwellings.",
+      "appearanceEn": "A hundred arms and fifty heads for each is an explicit feature of Theogony 147–153. The arrangement of heads in rings, clusters of arms, skin colours and body proportions are design choices; the text gives no anatomical diagram or uniform colour.",
+      "traditionEn": "Greek; cosmogony and mythography.",
+      "locationsEn": [
+        "Boundary of Tartarus",
+        "Foundations of Oceanus"
+      ],
+      "designNoteEn": "Distinguish the three guardians visually and represent their many limbs with lightweight repeated geometry. Close views should clarify the attachment of limbs and their guarding role; convey immense scale through comparison with humans and the gate. Report the literary number of limbs separately from the geometry actually implemented.",
+      "regionLinkNoteEn": "These links lead to related entries in the project atlas; they do not establish permanent presence or equivalence between accounts."
     },
     {
       "id": "titans",
@@ -2854,7 +3386,16 @@
         "titan-prison",
         "tartarus"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "roleEn": "Earlier generation of gods and prisoners of the cosmic war.",
+      "descriptionEn": "In the story of the Titan war, Tartarus confines defeated powers; this older function should not be equated with the judgment and punishment of all humans. Hesiod describes a conflict between divine generations, and Apollodorus describes the confinement of the defeated Titans under the guard of the Hundred-Handers. It is inaccurate to say that all Titans are prisoners: members of this generation play different roles across accounts, and the name Titan does not itself mean an evil being.",
+      "appearanceEn": "These passages give the entire generation no single dress or face. Enormous size and weathered forms are artistic decisions intended to make scale legible.",
+      "traditionEn": "Greek; myth of the cosmic war.",
+      "locationsEn": [
+        "Depths of Tartarus"
+      ],
+      "designNoteEn": "Introduce cosmic imprisonment through gates, restraints and distances that convey scale. Distinguish prisoners from the three Hundred-Handed guardians and human souls. Weathering, size and clothing are artistic designs; being a Titan does not automatically assign an enemy role or moral evil.",
+      "regionLinkNoteEn": "These links lead to related entries in the project atlas; they do not establish permanent presence or equivalence between accounts."
     },
     {
       "id": "shades",
@@ -2890,7 +3431,18 @@
         "waystation",
         "tiresias-precinct"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "roleEn": "The principal population of the underworld, retaining memories and individual differences.",
+      "descriptionEn": "In the Odyssey the dead are not simply a mass of evil spirits: Anticleia, Odysseus' mother, Agamemnon, Achilles, Ajax and others have their own pasts, grief and relationships. Ajax even refuses to speak to Odysseus. The son cannot hold his mother's shade in an embrace. Achilles prefers a lowly life among the living to sovereignty over the dead, so heroic honour is not simply equivalent to paradise. In Book 24 the sounds of the assembled shades are likened to bats.",
+      "appearanceEn": "Light, elusive and dreamlike forms draw on the text. There is no necessary textual basis for giving every shade an identical shroud, helmet or blue glow.",
+      "traditionEn": "Greek; Homeric epic.",
+      "locationsEn": [
+        "Asphodel Meadow",
+        "Waiting shore",
+        "Path of souls"
+      ],
+      "designNoteEn": "Create distinct kinds of movement and silhouette: waiting travellers, groups following Hermes, and shades remembering their past. Bone colours and fading are the visual language of the brand.",
+      "regionLinkNoteEn": "These links lead to related entries in the project atlas; they do not establish permanent presence or equivalence between accounts."
     },
     {
       "id": "tiresias",
@@ -2922,7 +3474,17 @@
         "oceanus",
         "tiresias-precinct"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "roleEn": "The dead seer who retains exceptional understanding",
+      "descriptionEn": "Circe explains that Persephone has granted Tiresias understanding even after death, while the others flit like shadows. He carries a golden staff when he meets Odysseus and warns him about the return journey and the danger posed by the cattle of Helios. This exception shows that the dead do not all possess the same faculties or powers. He suits a station devoted to knowledge and orientation, but his prophecy belongs to a particular story.",
+      "appearanceEn": "The golden staff is directly attested in the Odyssey; precise clothing and colours require artistic interpretation.",
+      "traditionEn": "Greek; Homeric epic",
+      "locationsEn": [
+        "Asphodel meadow",
+        "Odysseus's meeting place"
+      ],
+      "designNoteEn": "Use him as a guide to related material, providing clear, practical advice rather than claiming to predict a visitor's personal future.",
+      "regionLinkNoteEn": "These links lead to related entries in the project atlas; they do not establish permanent residence or equivalence between different accounts."
     },
     {
       "id": "elpenor",
@@ -2949,7 +3511,17 @@
         "unburied-shore",
         "oceanus"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "roleEn": "Unburied companion and reminder of the right to remembrance",
+      "descriptionEn": "Elpenor speaks with Odysseus before his companions have buried his body. He requests cremation, a memorial and an oar set upon it so that future travellers will know him. His encounter shows why one ferry story cannot establish a universal rule that no unburied dead person can communicate with others in any account. His central concerns are remembrance and the fulfilment of an unfinished obligation.",
+      "appearanceEn": "The memorial oar is a clear identifying feature; wounds or a depiction of the corpse are unnecessary.",
+      "traditionEn": "Greek; Homeric epic",
+      "locationsEn": [
+        "Threshold shore",
+        "Odysseus's meeting place"
+      ],
+      "designNoteEn": "Connect him with archival memory, crediting creators and returning to unfinished work. Do not hide useful material behind compulsory rituals. His requested memorial is on Circe's island in the world of the living; an oar memorial in the underworld scene is a project adaptation.",
+      "regionLinkNoteEn": "These links lead to related entries in the project atlas; they do not establish permanent residence or equivalence between different accounts."
     },
     {
       "id": "odysseus",
@@ -2982,7 +3554,18 @@
         "persephone-garden",
         "tiresias-precinct"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "roleEn": "Living visitor who questions the dead",
+      "descriptionEn": "Following Circe's directions, Odysseus travels to the shore of Oceanus and the place where he summons the dead, seeking Tiresias's guidance for his return. He converses with relatives and heroes and sees figures undergoing punishment. Although commonly discussed alongside heroic descents, Homer's scene is not a step-by-step tour through every district of an underground city. It is chiefly an encounter at the threshold and an acquisition of knowledge through dialogue.",
+      "appearanceEn": "The sword and ritual trench have roles in the text; a seafarer's appearance and an oar can make the return journey legible.",
+      "traditionEn": "Greek; Homeric epic",
+      "locationsEn": [
+        "Shore of Oceanus",
+        "Grove of Persephone",
+        "Place where the dead are summoned"
+      ],
+      "designNoteEn": "Make him a model for a visitor who enters to learn. The user must not be involuntarily cast as a condemned soul or a warrior escaping imprisonment.",
+      "regionLinkNoteEn": "These links lead to related entries in the project atlas; they do not establish permanent residence or equivalence between different accounts."
     },
     {
       "id": "orpheus",
@@ -3010,7 +3593,17 @@
         "threshold",
         "orpheus-ascent"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "roleEn": "Musician who seeks permission to return with the dead",
+      "descriptionEn": "In the Library attributed to Apollodorus, Orpheus is known for his music and descends after Eurydice's death. He receives permission to bring her back provided he does not look behind him before reaching the destination; breaking the condition separates them again. In this account his strength lies in persuasion and art. Familiar details such as putting every guardian to sleep should not be attributed to this passage without separate evidence.",
+      "appearanceEn": "A stringed instrument identifies his art. The project's costume and palette should be independent of modern game and film designs.",
+      "traditionEn": "Greek; mythography in the Library",
+      "locationsEn": [
+        "Palace of Hades and Persephone",
+        "Ascent route"
+      ],
+      "designNoteEn": "He suits a gallery of animation, sound and narrative. An artwork may open an optional story; do not use the prohibition on looking back to penalize camera control.",
+      "regionLinkNoteEn": "These links lead to related entries in the project atlas; they do not establish permanent residence or equivalence between different accounts."
     },
     {
       "id": "eurydice",
@@ -3038,7 +3631,17 @@
         "threshold",
         "orpheus-ascent"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "roleEn": "The companion whose return is cut short in the story of Orpheus",
+      "descriptionEn": "The Library describes Eurydice's death from a snakebite and Orpheus's attempt to recover her. She is more than the motivation for a hero's quest: her presence and renewed loss form the emotional centre of the story. Anything the source does not say about her independent voice, clothing or behaviour must be identified as the author's invention in an adaptation. Similar names elsewhere in mythology do not establish that those figures are the same person.",
+      "appearanceEn": "A companion shade on the ascent accords with the narrative; flowers, clothing colours and facial expressions are design choices.",
+      "traditionEn": "Greek; mythography in the Library",
+      "locationsEn": [
+        "Ascent route",
+        "Meadow of the dead"
+      ],
+      "designNoteEn": "An interactive version should also give her a perspective and role, clearly distinguishing this modern addition from the ancient text.",
+      "regionLinkNoteEn": "These links lead to related entries in the project atlas; they do not establish permanent residence or equivalence between different accounts."
     },
     {
       "id": "heracles",
@@ -3075,7 +3678,19 @@
         "menoetes-pasture",
         "ascalaphus-orchard"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "roleEn": "Living visitor who temporarily brings Cerberus away",
+      "descriptionEn": "The Library describes Heracles descending at Taenarum, receiving help from Hermes and encountering several figures. He releases Theseus but cannot free Pirithous; he wrestles Menoetes and spares him at Persephone's request. Hades permits him to take Cerberus without using weapons. After displaying the dog to Eurystheus, Heracles returns it. In the Odyssey the phantom of Heracles appears below while Heracles himself is among the gods; both aspects of that account must be acknowledged.",
+      "appearanceEn": "His strength and the capture without weapons are attested in this labour; a club must not become the means of overcoming Cerberus in this version.",
+      "traditionEn": "Greek; epic and mythographic compilation",
+      "locationsEn": [
+        "Taenarum",
+        "Cerberus gate",
+        "Cattle pasture",
+        "Palace of Hades and Persephone"
+      ],
+      "designNoteEn": "Use the labour as an optional episode or relief rather than making every ordinary visit a reenactment of the twelfth labour.",
+      "regionLinkNoteEn": "These links lead to related entries in the project atlas; they do not establish permanent residence or equivalence between different accounts."
     },
     {
       "id": "theseus-pirithous",
@@ -3107,7 +3722,17 @@
         "palace",
         "forgetfulness-seats"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "roleEn": "Trespassing guests held on the Chair of Forgetfulness",
+      "descriptionEn": "The pair descend to seize Persephone as a wife for Pirithous. In the Epitome Hades pretends to offer hospitality, seats them on the Chair of Forgetfulness and holds them with serpent-like restraints. Heracles frees Theseus but Pirithous remains. This is not the willing return of an ordinary traveller: their transgression against the queen and the boundaries of her realm explains their predicament. Other accounts may differ in the details of their release.",
+      "appearanceEn": "The seat and serpent-like bonds are explicit in the Epitome; the shape of the throne and the stone are project choices.",
+      "traditionEn": "Greek; Epitome and Library",
+      "locationsEn": [
+        "Chair of Forgetfulness",
+        "Vicinity of Hades' gates"
+      ],
+      "designNoteEn": "Stage the episode with two distinct places; forgetfulness must never erase the user's actual progress or saved material.",
+      "regionLinkNoteEn": "These links lead to related entries in the project atlas; they do not establish permanent residence or equivalence between different accounts."
     },
     {
       "id": "alcestis",
@@ -3137,7 +3762,17 @@
       "regionIds": [
         "threshold"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "roleEn": "The woman who dies in place of her husband and is restored",
+      "descriptionEn": "Alcestis accepts death in place of Admetus. In Euripides' play, Heracles overcomes Death at the tomb, so that version does not require a battle in Hades' palace. The Library records two other versions: Kore sends her back, or Heracles fights Hades. The contrast makes explicit attribution essential; a single scene cannot stand as the definitive form of every account.",
+      "appearanceEn": "In the play the returned woman is initially unrecognized and remains silent; her exact face and clothing are artistic choices.",
+      "traditionEn": "Greek; Euripidean drama and differing mythographic versions",
+      "locationsEn": [
+        "World of the living and tomb in Euripides' version",
+        "Threshold of return in the adaptation"
+      ],
+      "designNoteEn": "Use her story to explore return and hospitality without making its self-sacrifice a compulsory moral standard for visitors or modern relationships.",
+      "regionLinkNoteEn": "These links lead to related entries in the project atlas; they do not establish permanent residence or equivalence between different accounts."
     },
     {
       "id": "psyche",
@@ -3170,7 +3805,19 @@
         "psyche-descent",
         "palace-halls"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "roleEn": "A traveller tested in a Roman novel",
+      "descriptionEn": "Psyche's journey to Proserpina belongs to Apuleius' Golden Ass. Guided by a tower, she travels through Taenarum and takes two coins and two barley-and-honey cakes for the outward and return journeys. She receives a closed box; opening it brings a deathlike sleep and Cupid awakens her. The trials and travel objects can inspire interactive design, but the story must be identified as Roman and literary. Psyche is not a permanent inhabitant of the Homeric underworld.",
+      "appearanceEn": "The two cakes, coins and box come from this account. A butterfly-winged form would require separate iconographic evidence or an explicit artistic label.",
+      "traditionEn": "Roman; Latin novel",
+      "locationsEn": [
+        "Taenarum",
+        "Charon's ferry",
+        "Gate of the dog",
+        "Palace of Proserpina"
+      ],
+      "designNoteEn": "The box can serve as a metaphor for an archive or collection of works; opening content must not trap users or deprive them of access.",
+      "regionLinkNoteEn": "These links lead to related entries in the project atlas; they do not establish permanent residence or equivalence between different accounts."
     },
     {
       "id": "cupid",
@@ -3231,7 +3878,17 @@
         "sisyphus-slope",
         "punishments"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "roleEn": "Punishment through futile repetition",
+      "descriptionEn": "Odysseus sees Sisyphus pushing a great stone uphill, only for it to roll back before it can settle. The Homeric passage supplies the image of punishment rather than the various offences that later stories offer as its cause. The figure, boulder and slope can therefore be reconstructed from Homer, but an explanation of the sentence needs separate evidence. Placing this image in Tartarus within a composite map is an editorial choice.",
+      "appearanceEn": "The boulder, incline, exertion and returning stone are attested in the text; chains or fire are unnecessary.",
+      "traditionEn": "Homeric Greek tradition; the project's spatial arrangement is labelled as an adaptation",
+      "locationsEn": [
+        "Passage of punishments",
+        "Tartarus in the composite map"
+      ],
+      "designNoteEn": "Create a short, observable animation cycle; the visitor must not have to click or push endlessly to unlock the main content.",
+      "regionLinkNoteEn": "These links lead to related entries in the project's atlas; they do not establish permanent residence or equivalence between traditions."
     },
     {
       "id": "tantalus",
@@ -3258,7 +3915,17 @@
         "tantalus-pool",
         "punishments"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "roleEn": "Hunger and thirst beside things forever out of reach",
+      "descriptionEn": "In the Odyssey, Tantalus stands in water, but it recedes whenever he bends to drink; nearby fruit also withdraws when he reaches for it. Homer does not explain the cause of his punishment in this scene. Adding tales about a banquet of the gods or Pelops without naming a source would silently conflate traditions. His setting should feel different from Sisyphus's: one punishment depends on distance and desire, the other on repetitive labour.",
+      "appearanceEn": "Receding water and withdrawing branches suffice; blood or graphic violence is unnecessary for recognition.",
+      "traditionEn": "Greek; Homeric epic",
+      "locationsEn": [
+        "Passage of punishments",
+        "Pool of Tantalus"
+      ],
+      "designNoteEn": "Keep this movement inside the story scene; site buttons and links must never retreat from the visitor's pointer or touch.",
+      "regionLinkNoteEn": "These links lead to related entries in the project's atlas; they do not establish permanent residence or equivalence between traditions."
     },
     {
       "id": "tityus",
@@ -3285,7 +3952,17 @@
         "punishments",
         "tityos-rock"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "roleEn": "A figure punished for his assault on Leto",
+      "descriptionEn": "The Odyssey depicts Tityus as a giant son of Gaia whose liver is attacked by two vultures; it also identifies his assault on Leto as the cause. He is not Prometheus, despite the visual similarity of birds and a liver. The immense scale of his body is part of the meaning of the setting, but reproducing the injury in detail is unnecessary to communicate the historical account.",
+      "appearanceEn": "A giant figure and two vultures are attested. Abstract bird shadows on stone can replace the depiction of the wound.",
+      "traditionEn": "Greek; Homeric epic",
+      "locationsEn": [
+        "Passage of punishments",
+        "Tartarus in the composite map"
+      ],
+      "designNoteEn": "A distant scene or relief with an optional explanation preserves his identity without making the brand's visual language depend on depictions of suffering.",
+      "regionLinkNoteEn": "These links lead to related entries in the project's atlas; they do not establish permanent residence or equivalence between traditions."
     },
     {
       "id": "ixion",
@@ -3315,7 +3992,17 @@
       "regionIds": [
         "punishments"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "roleEn": "Bound to a revolving wheel",
+      "descriptionEn": "The Epitome recounts Ixion's desire for Hera, the cloud made in her likeness and his subsequent wheel. The spatial detail matters: in that passage the wheel revolves in the air with the winds; Tartarus is not its explicit location. Ovid includes Ixion among the punished inhabitants of the underworld. Placing him alongside Sisyphus and Tantalus therefore has Roman support, but is not the only possible Greek reading.",
+      "appearanceEn": "The wheel and bonds are attested; a burning wheel is not established by this passage of Apollodorus and needs separate evidence.",
+      "traditionEn": "Greek Epitome; subterranean setting in a Roman witness",
+      "locationsEn": [
+        "Wheel in the air in the Epitome",
+        "Passage of punishments in Ovid"
+      ],
+      "designNoteEn": "Label the Tartarus scene as a Roman version or composite arrangement. The wheel should be a visible moving landmark, not an arbitrary obstacle to navigation.",
+      "regionLinkNoteEn": "These links lead to related entries in the project's atlas; they do not establish permanent residence or equivalence between traditions."
     },
     {
       "id": "danaids",
@@ -3350,7 +4037,17 @@
         "punishments",
         "danaid-court"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "roleEn": "Water carriers in the tradition of punishment",
+      "descriptionEn": "The Library recounts the killing of the husbands on their wedding night, except for Hypermnestra, who spares Lynceus. It also recounts purification and subsequent marriages for the other daughters. Ovid's Metamorphoses depicts their fruitless water carrying in the underworld. These stages come from separate sources. The water-carrying women in Pausanias's description of the Delphi painting may instead be the uninitiated; not every leaking vessel should automatically identify the Danaids.",
+      "appearanceEn": "A line of water carriers and a vessel that never fills convey the punishment; the number of figures shown may be reduced for performance.",
+      "traditionEn": "Greek mythography; punishment in a Roman witness; distinction from the local Delphi painting",
+      "locationsEn": [
+        "Passage of punishments",
+        "Court of the Danaids"
+      ],
+      "designNoteEn": "Record Hypermnestra's exception in the codex. The water cycle suits ambient animation and should not become a repetitive task imposed on the visitor.",
+      "regionLinkNoteEn": "These links lead to related entries in the project's atlas; they do not establish permanent residence or equivalence between traditions."
     },
     {
       "id": "ascalaphus",
@@ -3386,7 +4083,18 @@
         "persephone-garden",
         "ascalaphus-orchard"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "roleEn": "Witness to the eating of the pomegranate, transformed into an owl",
+      "descriptionEn": "In the Library, Ascalaphus is the son of Acheron and Gorgyra and reports that Persephone ate the pomegranate. Demeter places a stone over him; Heracles removes it and Demeter transforms him into an owl. In Ovid his mother is Orphne, and Persephone herself transforms him with water from Phlegethon; the seven seeds also belong to this version. His attested role is that of witness; the title of official palace gardener is not established by these passages alone.",
+      "appearanceEn": "The owl is an attested final form; colour, size and placement on a column or branch are artistic choices.",
+      "traditionEn": "Two distinct accounts: the Greek Library and Roman Ovid",
+      "locationsEn": [
+        "Grove of Persephone",
+        "Pomegranate garden",
+        "Rock of Ascalaphus"
+      ],
+      "designNoteEn": "Use the character to point to source notes and variant traditions. Do not combine the two versions into a single definitive biography with two mothers or two agents of punishment.",
+      "regionLinkNoteEn": "These links lead to related entries in the project's atlas; they do not establish permanent residence or equivalence between traditions."
     },
     {
       "id": "menoetes",
@@ -3412,7 +4120,16 @@
         "asphodel",
         "menoetes-pasture"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "roleEn": "Herdsman guarding the cattle of Hades",
+      "descriptionEn": "Apollodorus identifies Menoetes, son of Ceuthonymus, as the herdsman of Hades's cattle. After Heracles kills a cow to provide blood for the shades, Menoetes wrestles with him and is injured; Persephone asks that the struggle stop. The episode reminds us that the realm is more than palace and prison: the accounts also describe pasture and other forms of service. This herdsman is not the Titan of the same name or a similarly named modern character.",
+      "appearanceEn": "The source specifies no precise face or clothing. Cattle, the herdsman's position and his care for the pasture provide narrative evidence.",
+      "traditionEn": "Greek; mythographic compilation in the Library",
+      "locationsEn": [
+        "Pasture of Hades's cattle"
+      ],
+      "designNoteEn": "A quiet pasture adds variety to the locations. His occupation and defence of the herd are more appropriate here than inventing an arbitrary enemy.",
+      "regionLinkNoteEn": "These links lead to related entries in the project's atlas; they do not establish permanent residence or equivalence between traditions."
     },
     {
       "id": "eurynomus",
@@ -3438,7 +4155,17 @@
       "regionIds": [
         "punishments"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "roleEn": "A spirit of a local tradition in a painting of the underworld",
+      "descriptionEn": "Describing Polygnotus's painting at Delphi, Pausanias reports that local guides regarded Eurynomus as a flesh-eating spirit who left the bones of the dead. The author immediately notes that he knows no such figure in the Odyssey, the Minyas or the Returns. This qualification makes the limits of the evidence clear: Eurynomus is attested in a particular pictorial tradition, not as a universal administrator of the dead or a central figure in every source.",
+      "appearanceEn": "Pausanias describes a blue-black figure with exposed teeth and a vulture skin beneath his seat.",
+      "traditionEn": "Greek; local report and pictorial testimony with an explicit qualification by the author",
+      "locationsEn": [
+        "Underworld in the Delphi painting",
+        "Local traditions section"
+      ],
+      "designNoteEn": "Include him fully in the codex; a three-dimensional model is an option for future development. A dark neutral palette and abstract form should be identified as the brand's adaptation.",
+      "regionLinkNoteEn": "These links lead to related entries in the project's atlas; they do not establish permanent residence or equivalence between traditions."
     },
     {
       "id": "aeneas",
@@ -3474,7 +4201,17 @@
         "mourning-fields",
         "warriors-meadow"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "roleEn": "Living traveller to the underworld in Virgil's Aeneid",
+      "descriptionEn": "In Book Six of the Aeneid, Aeneas descends to the underworld with the Sibyl as his guide. At her instruction he seeks the golden bough and, at the descent, enters the cave behind her. In the Fields of Mourning he encounters Dido; his words meet silence as she withdraws. The journey belongs to Roman literary tradition and should not be generalised to every Greek account.",
+      "appearanceEn": "Travel clothing, simple martial attire and the golden bough appear in the entrance scene; the costume and face are design choices, not reconstructions of a particular ancient image.",
+      "traditionEn": "Roman literary tradition; Virgil's Aeneid",
+      "locationsEn": [
+        "Avernus",
+        "Fields of Mourning"
+      ],
+      "designNoteEn": "His presence in two settings represents two moments of one journey, not two different characters. Carrying the bough in the entrance shot combines several passages of Book Six visually. Atlas routes and visitor links must not depend on obtaining the bough.",
+      "regionLinkNoteEn": "These links lead to related entries in the project's atlas; they do not establish permanent residence or equivalence between traditions."
     },
     {
       "id": "cumaean-sibyl",
@@ -3503,7 +4240,16 @@
       "regionIds": [
         "avernus"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "roleEn": "Prophetess and guide to Aeneas in the Roman underworld journey",
+      "descriptionEn": "In the Aeneid the Sibyl explains the difficulty of returning and the need to find the golden bough. At the cave she summons Aeneas to begin the journey and enters ahead of him. Her role is to guide this particular journey; she is not the same as Hermes leading the shades in the Odyssey.",
+      "appearanceEn": "A standing figure in a long garment with a guiding hand; clothing colour and hand movement are artistic decisions of the project.",
+      "traditionEn": "Roman literary tradition; Virgil's Aeneid",
+      "locationsEn": [
+        "Avernus"
+      ],
+      "designNoteEn": "Place the Sibyl ahead of Aeneas, using her distinct posture and hand gesture to express guidance. Her motion follows the shared scene clock and stops when motion is paused.",
+      "regionLinkNoteEn": "These links lead to related entries in the project's atlas; they do not establish permanent residence or equivalence between traditions."
     },
     {
       "id": "dido",
@@ -3528,7 +4274,16 @@
       "regionIds": [
         "mourning-fields"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "roleEn": "A figure of grief and silent refusal in the encounter with Aeneas",
+      "descriptionEn": "In Book Six of the Aeneid, Dido appears among the myrtle groves in the Fields of Mourning. Aeneas speaks to her, but she keeps her gaze on the ground and withdraws. The text then takes her to her former husband, Sychaeus. The atlas scene selects only the moment of turning away and separation; it does not enact the whole continuation of the narrative.",
+      "appearanceEn": "A long garment with restrained royal detail; the inclination of her head and the act of turning away make her recognisable. The clothing is a project design choice.",
+      "traditionEn": "Roman literary tradition; Virgil's Aeneid",
+      "locationsEn": [
+        "Fields of Mourning"
+      ],
+      "designNoteEn": "Give Dido independent action: lowered eyes, a slow turn and distance from Aeneas. Silence and grief shape the scene. The myrtle grove is distinct from Homer's asphodel.",
+      "regionLinkNoteEn": "These links lead to related entries in the project's atlas; they do not establish permanent residence or equivalence between traditions."
     },
     {
       "id": "warrior-shades",
@@ -3553,7 +4308,16 @@
       "regionIds": [
         "warriors-meadow"
       ],
-      "regionLinkNoteFa": "این پیوند فقط همین صحنهٔ رومی را در اطلس قابل دسترس می‌کند؛ با روان‌های همهٔ روایت‌های یونانی یکسان نیست."
+      "regionLinkNoteFa": "این پیوند فقط همین صحنهٔ رومی را در اطلس قابل دسترس می‌کند؛ با روان‌های همهٔ روایت‌های یونانی یکسان نیست.",
+      "roleEn": "A group of renowned war dead encountered on Aeneas's journey",
+      "descriptionEn": "In Aeneid 6.477–493 Virgil presents groups of Trojans and Greeks who react differently to Aeneas's arrival. This collective entry interprets that specific Roman witness; it is neither a list of all heroes nor a single account of the fate of everyone killed in war.",
+      "appearanceEn": "Human groups, martial equipment and the spacing between groups inform the scene; the faces and clothing of representative figures are project designs.",
+      "traditionEn": "Roman literary reception",
+      "locationsEn": [
+        "Separate field of the renowned war dead in the Aeneid"
+      ],
+      "designNoteEn": "A few figures represent the group. The movement is an encounter and pause, not a new battle, a killing quest or a reward for fighting.",
+      "regionLinkNoteEn": "This link makes only this Roman scene accessible in the atlas; it is not equivalent to the shades of all Greek traditions."
     }
   ],
   "stories": [

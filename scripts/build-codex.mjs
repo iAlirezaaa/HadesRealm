@@ -140,6 +140,8 @@ const CSS = [
   '.table-scroll{overflow-x:auto;max-width:100%;margin:24px 0;border:1px solid var(--line)}table{width:100%;border-collapse:collapse;min-width:580px;font-size:14px;text-align:start}th,td{padding:14px 16px;vertical-align:top;text-align:start;border-bottom:1px solid var(--line)}th{background:var(--panel);font-weight:550}tr:last-child td{border-bottom:0}blockquote{margin:24px 0;padding:12px 20px;border-inline-start:2px solid var(--line);color:var(--bone)}ul,ol{padding-inline-start:25px}li{margin-bottom:7px}hr{border:0;border-top:1px solid var(--line);margin:30px 0}.phase{border-top:1px solid var(--line);padding:22px 0}.phase h3{font-size:20px}.empty{border:1px solid var(--line);padding:24px}.footer{padding:36px 0 60px;color:var(--muted);font-size:14px}',
   '@media(max-width:1000px){.layout{grid-template-columns:180px minmax(0,1fr);gap:32px}.shell{padding:0 26px}}',
   '@media(max-width:760px){body{font-size:16px}.shell{padding:0 20px}.topbar{min-height:85px}.brand strong{font-size:15px}.brand small{font-size:11px}.back{font-size:12px}.hero{padding:40px 0}.lead{font-size:18px}.layout{display:block}.toc{position:static;display:flex;flex-wrap:wrap;gap:0 20px;margin-bottom:38px;padding:16px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.toc strong{flex-basis:100%;margin:0}.toc a{border:0;padding:8px 0;font-size:13px}.search-tools{grid-template-columns:1fr}.entry-header{align-items:start}.entry-header h3{font-size:22px}.section{padding-bottom:32px;margin-bottom:32px}.stats{gap:20px}.stat strong{font-size:26px}.download{font-size:13px}.paper-body p,.field-block p{font-size:16px}h1{font-size:40px}}',
+  '@media screen{html[data-catalog-language="en"] .entry[data-has-english] .persian-reading{display:none}.english-reading[open]{margin:18px 0}.english-reading .paper-body{text-align:start}}',
+  '.reading-language{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;margin:24px 0}.reading-language select{width:auto;min-width:160px}.reading-language label{font-size:14px;color:var(--muted)}.reading-language p{flex-basis:100%;margin:0;font-size:13px;color:var(--muted)}',
   '@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}',
   '@media print{:root{color-scheme:light}body{color:#111;background:#fff;font-size:11pt;line-height:1.7}.shell{max-width:none;padding:0}.topbar,.toc,.downloads,.search-tools,.search-message,.entry-index,.back,.skip,.footer{display:none!important}.layout{display:block}.hero{padding:0 0 20px}.hero h1{font-size:30pt}.section{margin:0 0 24px;padding:0 0 20px;break-before:auto}.entry{break-inside:avoid-page}.entry p,.field-block p,.paper-body p{font-size:11pt}.tag,.muted,.metadata,.section-intro,.entry-en,.field-block h4{color:#444}.note{background:transparent}.entry-header h3{font-size:17pt}a{color:#111;text-decoration:underline}.paper-body{display:block!important}details>summary{font-size:18pt}table{min-width:0;font-size:9pt}th,td{border-color:#ccc;padding:8px}.table-scroll{overflow:visible}.source-record{break-inside:avoid}h2,h3,h4{break-after:avoid}code{background:none}}',
 ].join('\n');
@@ -156,11 +158,36 @@ const CLIENT_SCRIPT = [
   '    message.textContent=new Intl.NumberFormat("fa-IR").format(total)+" مدخل در این نما";document.getElementById("no-results").hidden=total!==0;',
   '  }',
   '  input.addEventListener("input",apply);select.addEventListener("change",apply);document.getElementById("codex-search").addEventListener("submit",function(event){event.preventDefault();});',
+  '  var readingSelect=document.getElementById("codex-reading-language");',
+  '  var readingKey="hades-realm.codex-language.v1";',
+  '  function applyReadingLanguage(value,persist){',
+  '    var language=value==="en"?"en":"fa";',
+  '    document.documentElement.dataset.catalogLanguage=language;',
+  '    readingSelect.value=language;',
+  '    document.querySelectorAll(".english-reading").forEach(function(item){item.open=language==="en";});',
+  '    if(persist){try{localStorage.setItem(readingKey,language);}catch{}}',
+  '  }',
+  '  function setupReadingLanguage(){',
+  '    var saved="fa";try{saved=localStorage.getItem(readingKey);}catch{}',
+  '    applyReadingLanguage(saved,false);',
+  '    readingSelect.addEventListener("change",function(){applyReadingLanguage(readingSelect.value,true);});',
+  '    document.getElementById("codex-language-controls").hidden=false;',
+  '  }',
+  '  setupReadingLanguage();',
   '  function revealHash(){var id;try{id=decodeURIComponent(location.hash.slice(1));}catch{return;}var target=document.getElementById(id);if(!target)return;',
-  '    var catalog=target.closest("[data-catalog-section]");if(catalog&&(target.hidden||catalog.hidden)){input.value="";select.value="all";apply();}',
+  '    var catalog=target.closest("[data-catalog-section]"),entry=target.closest("[data-entry]");if(catalog&&(target.hidden||catalog.hidden||(entry&&entry.hidden))){input.value="";select.value="all";apply();}',
   '    var paper=target.closest("details");if(paper)paper.open=true;requestAnimationFrame(function(){target.scrollIntoView({block:"start",behavior:"auto"});});',
   '  }',
-  '  window.addEventListener("hashchange",revealHash);apply();if(location.hash)revealHash();',
+  '  window.addEventListener("hashchange",revealHash);',
+  '  // A repeated fragment does not fire hashchange. Reveal filtered targets on ordinary same-fragment clicks too.',
+  '  function revisitHash(event){',
+  '    if(event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;',
+  '    var anchor=event.target?.closest?.("a[href]");if(!anchor||anchor.hasAttribute("download")||(anchor.target&&anchor.target!=="_self"))return;',
+  '    var href=anchor.getAttribute("href");if(!href||href==="#"||href!==location.hash)return;',
+  '    var id;try{id=decodeURIComponent(href.slice(1));}catch{return;}if(!document.getElementById(id))return;',
+  '    event.preventDefault();revealHash();',
+  '  }',
+  '  document.addEventListener("click",revisitHash);apply();if(location.hash)revealHash();',
   '  var printState=[];window.addEventListener("beforeprint",function(){printState=Array.from(document.querySelectorAll("details")).map(function(item){var state={item:item,open:item.open};item.open=true;return state;});entries.forEach(function(item){item.hidden=false;});sections.forEach(function(item){item.hidden=false;});});',
   '  window.addEventListener("afterprint",function(){printState.forEach(function(state){state.item.open=state.open;});apply();});',
   '})();',
@@ -224,12 +251,16 @@ export async function buildCodex({ rootDir = SCRIPT_ROOT, outputDir } = {}) {
   const phaseById = new Map(plan.PHASES.map(item => [item.id,item]));
   const readyMajor = (plan.WORLD_PLACES || []).filter(place => place.status === 'ready').length;
   const notesDate = knowledge.researchedAt || knowledge.updatedAt || '2026-11-28';
-  const sourceLinks = references => '<ul class="sources-list">' + (references || []).map(ref => {
+  const sourceLinks = (references, language = 'fa') => '<ul class="sources-list">' + (references || []).map(ref => {
     const source = sourceById.get(ref.id);
-    return '<li><a href="#source-' + esc(source.id) + '">' + esc(source.author || '') + (source.author ? '، ' : '') + esc(source.work || source.title) + '</a> <span dir="auto">— ' + esc(ref.passage || source.passage || '') + '</span><a class="direct" href="' + esc(safeURL(source.url)) + '" target="_blank" rel="noopener noreferrer">متن منبع ↗</a><small><a href="#source-' + esc(source.id) + '"><code dir="ltr">' + esc(source.id) + '</code></a></small></li>';
+    return '<li><a href="#source-' + esc(source.id) + '">' + esc(source.author || '') + (source.author ? (language === 'en' ? ', ' : '، ') : '') + esc(source.work || source.title) + '</a> <span dir="auto">— ' + esc(ref.passage || source.passage || '') + '</span><a class="direct" href="' + esc(safeURL(source.url)) + '" target="_blank" rel="noopener noreferrer">' + (language === 'en' ? 'Read source ↗' : 'متن منبع ↗') + '</a><small><a href="#source-' + esc(source.id) + '"><code dir="ltr">' + esc(source.id) + '</code></a></small></li>';
   }).join('') + '</ul>';
   const field = (label, value) => value && plain(value) ? '<div class="field-block"><h4>' + esc(label) + '</h4><p>' + esc(plain(value)) + '</p></div>' : '';
-  const related = (ids, byId, prefix) => '<ul class="related">' + [...new Set(ids || [])].filter(id => byId.has(id)).map(id => '<li><a href="#' + prefix + '-' + esc(id) + '">' + esc(fa(byId.get(id).title)) + '</a></li>').join('') + '</ul>';
+  const related = (ids, byId, prefix, language = 'fa') => '<ul class="related">' + [...new Set(ids || [])].filter(id => byId.has(id)).map(id => {
+    const entry = byId.get(id);
+    const english = language === 'en' && Boolean(entry.summaryEn || entry.descriptionEn);
+    return '<li><a href="#' + (english ? 'english-' : '') + prefix + '-' + esc(id) + '">' + esc(language === 'en' ? (entry.title?.en || fa(entry.title)) : fa(entry.title)) + '</a></li>';
+  }).join('') + '</ul>';
   function readiness(item) {
     const ready = plan.isDetailedRegion(item.id), place = plan.mapPlaceForRegion(item.id), phase = plan.regionPhase(item.id);
     if (!phaseById.has(phase)) throw new Error('Unknown build phase for region: ' + item.id);
@@ -246,7 +277,8 @@ export async function buildCodex({ rootDir = SCRIPT_ROOT, outputDir } = {}) {
   }
   function entryHTML(item, category, index) {
     const type = category === 'regions' ? 'region' : category === 'characters' ? 'character' : 'story';
-    let html = '<article class="entry" data-entry data-category="' + category + '" data-aliases="' + esc((item.aliases || []).join(' ')) + '" id="' + type + '-' + esc(item.id) + '">' + entryHeader(item,index);
+    const hasEnglish = Boolean(item.summaryEn || item.descriptionEn);
+    let html = '<article class="entry" data-entry data-category="' + category + '"' + (hasEnglish ? ' data-has-english' : '') + ' data-aliases="' + esc((item.aliases || []).join(' ')) + '" id="' + type + '-' + esc(item.id) + '">' + entryHeader(item,index) + '<div class="persian-reading" lang="fa" dir="rtl">';
     const summary = fa(item.summary) || item.roleFa || item.summaryFa;
     if (summary) html += '<p class="entry-summary">' + esc(summary) + '</p>';
     html += '<div class="entry-meta">' + (item.tradition ? '<span class="tag">' + esc(traditionLabel(item.tradition)) + '</span>' : '');
@@ -261,12 +293,24 @@ export async function buildCodex({ rootDir = SCRIPT_ROOT, outputDir } = {}) {
     html += field('ساکنان و همراهان', item.inhabitants);
     html += field('شمایل و هویت محیطی', item.visualIdentityFa || item.appearanceFa);
     html += field('تصمیم طراحی HadesRealm', item.designNoteFa);
-    if (item.summaryEn || item.descriptionEn) {
-      html += '<details class="english-reading" lang="en" dir="ltr"><summary>Read this entry in English</summary><div class="paper-body">' +
+    html += '</div>';
+    if (hasEnglish) {
+      const englishRegionIds = category === 'regions' ? item.connections : category === 'characters' ? item.regionIds : [];
+      html += '<details class="english-reading" id="english-' + type + '-' + esc(item.id) + '" lang="en" dir="ltr"><summary>Read this entry in English</summary><div class="paper-body">' +
+        field('Summary', category === 'regions' ? item.summary?.en : null) +
+        field('Tradition', category === 'regions' ? (item.traditionEn || item.tradition) : item.traditionEn) +
+        field('Role', category === 'characters' ? item.roleEn : null) +
         field('Account and context', item.descriptionEn || item.summaryEn) +
-        field('Appearance', item.appearanceEn) +
-        field('HadesRealm staging', item.designNoteEn) + '</div></details>';
+        field('Tradition notes and limits of evidence', item.statusNoteEn || item.variantNoteEn) +
+        field('Inhabitants and companions', item.inhabitantsEn || item.locationsEn) +
+        field('Appearance and environmental identity', item.visualIdentityEn || item.appearanceEn) +
+        field('HadesRealm staging', item.designNoteEn) +
+        field('Related place links', category === 'characters' ? item.regionLinkNoteEn : null) +
+        (englishRegionIds?.length ? '<div class="field-block"><h4>Related atlas entries</h4>' + related(englishRegionIds,regionById,'region','en') + '</div>' : '') +
+        (category === 'stories' && item.characters?.length ? '<div class="field-block"><h4>Related characters</h4>' + related(item.characters,characterById,'character','en') + '</div>' : '') +
+        '<div class="field-block"><h4>Sources and references</h4>' + sourceLinks(item.sources,'en') + '</div></div></details>';
     }
+    html += '<div class="persian-reading" lang="fa" dir="rtl">';
     if (category === 'regions' && item.connections?.length) html += '<div class="field-block"><h4>پیوندهای پیشنهادی در نقشهٔ پروژه</h4>' + related(item.connections,regionById,'region') + '</div>';
     if (category === 'characters') {
       html += field('جای حضور در روایت', item.locations);
@@ -275,7 +319,7 @@ export async function buildCodex({ rootDir = SCRIPT_ROOT, outputDir } = {}) {
       html += field('توضیح پیوندهای مکانی', item.regionLinkNoteFa);
     }
     if (category === 'stories' && item.characters?.length) html += '<div class="field-block"><h4>شخصیت‌های مرتبط</h4>' + related(item.characters,characterById,'character') + '</div>';
-    html += '<div class="field-block"><h4>منابع و محل مراجعه</h4>' + sourceLinks(item.sources) + '</div><p class="entry-id">شناسهٔ مدخل: <code dir="ltr">' + esc(item.id) + '</code></p></article>';
+    html += '<div class="field-block"><h4>منابع و محل مراجعه</h4>' + sourceLinks(item.sources) + '</div><p class="entry-id">شناسهٔ مدخل: <code dir="ltr">' + esc(item.id) + '</code></p></div></article>';
     return html;
   }
   function catalogSection(category, label, description) {
@@ -295,7 +339,7 @@ export async function buildCodex({ rootDir = SCRIPT_ROOT, outputDir } = {}) {
     '<div class="layout"><nav class="toc" aria-label="فهرست دفتر"><strong>در این دفتر</strong><a href="#method">روش و حدود پژوهش</a><a href="#papers">متن کامل دفترها</a><a href="#catalog-search">جست‌وجوی دانشنامه</a><a href="#regions">اطلس مکان‌ها</a><a href="#characters">شخصیت‌ها و گروه‌ها</a><a href="#stories">روایت‌ها</a><a href="#phases">فازهای ساخت محیط</a><a href="#sources">منابع و نشانی‌ها</a></nav><main id="main" tabindex="-1">' +
     '<section class="section" id="method"><h2>روش و حدود پژوهش</h2><div class="note"><p>اطلاعات همهٔ مدخل‌های این مجموعه اکنون قابل خواندن است. «به‌زودی» فقط به ساخت محیط تفصیلی اشاره دارد. ' + count(readyMajor) + ' ناحیهٔ اصلیِ صحنه آماده است؛ زیرمدخلِ نمایش‌داده‌شده در یک ناحیه، محیط مستقل به شمار نمی‌آید.</p></div>' + renderMarkdown(withoutTitle(method),'method',1) + '</section>' +
     '<section class="section" id="papers"><h2>متن کامل دفترهای پژوهش</h2><p class="section-intro">هر دفتر با همهٔ توضیح‌ها، جدول‌ها و ارجاع‌هایش حفظ شده است. بخش‌های دانشنامه‌ای آن‌ها در نمای جست‌وجوی پایین نیز از دادهٔ ساختاریافته قابل خواندن‌اند؛ این تکرار، دو شیوهٔ مطالعهٔ یک پژوهش است. دانلود فارسی هر دفتر را یک‌بار در خود دارد.</p>' + paperHTML + '</section>' +
-    '<section class="section" id="catalog-search"><h2>پیدا کردن یک مقصد یا روایت</h2><p class="section-intro">جست‌وجو روی مدخل‌های مکان، شخصیت، روایت و منبع انجام می‌شود. متن کامل دفترها از فهرست بالا در دسترس است.</p><form id="codex-search" role="search"><div class="search-tools"><div class="field"><label for="codex-query">نام یا واژهٔ مورد نظر</label><input id="codex-query" type="search" autocomplete="off" placeholder="مثلاً سربروس، حافظه یا Acheron"></div><div class="field"><label for="codex-category">نوع مدخل</label><select id="codex-category"><option value="all">همهٔ مدخل‌ها</option value="regions">مکان‌ها</option><option value="characters">شخصیت‌ها</option><option value="stories">روایت‌ها</option><option value="sources">منابع</option></select></div></div></form><p id="search-message" class="search-message" aria-live="polite" aria-atomic="true">' + count(knowledge.regions.length + knowledge.characters.length + knowledge.stories.length + knowledge.sources.length) + ' مدخل</p><noscript><p class="note">بدون جاوااسکریپت نیز همهٔ متن و پیوندها قابل خواندن‌اند. برای جست‌وجو از جست‌وجوی مرورگر استفاده کنید.</p></noscript><p id="no-results" class="empty" hidden>مدخلی پیدا نشد. واژهٔ کوتاه‌تر یا دستهٔ دیگری را امتحان کنید.</p></section>' +
+    '<section class="section" id="catalog-search"><h2>پیدا کردن یک مقصد یا روایت</h2><p class="section-intro">جست‌وجو روی مدخل‌های مکان، شخصیت، روایت و منبع انجام می‌شود. متن کامل دفترها از فهرست بالا در دسترس است.</p><div class="reading-language" id="codex-language-controls" hidden><label for="codex-reading-language">زبان مطالعهٔ مدخل‌ها / <span lang="en" dir="ltr">Catalogue reading language</span></label><select id="codex-reading-language" aria-describedby="codex-language-note"><option value="fa" lang="fa">فارسی</option><option value="en" lang="en">English</option></select><p id="codex-language-note">فقط خوانش مدخل‌های دانشنامه تغییر می‌کند؛ دفترهای پژوهش فارسی حفظ می‌شوند. <span lang="en" dir="ltr">Only catalogue readings change; Persian research papers and bilingual titles remain available.</span></p></div><form id="codex-search" role="search"><div class="search-tools"><div class="field"><label for="codex-query">نام یا واژهٔ مورد نظر</label><input id="codex-query" type="search" autocomplete="off" placeholder="مثلاً سربروس، حافظه یا Acheron"></div><div class="field"><label for="codex-category">نوع مدخل</label><select id="codex-category"><option value="all">همهٔ مدخل‌ها</option value="regions">مکان‌ها</option><option value="characters">شخصیت‌ها</option><option value="stories">روایت‌ها</option><option value="sources">منابع</option></select></div></div></form><p id="search-message" class="search-message" aria-live="polite" aria-atomic="true">' + count(knowledge.regions.length + knowledge.characters.length + knowledge.stories.length + knowledge.sources.length) + ' مدخل</p><noscript><p class="note">بدون جاوااسکریپت نیز همهٔ متن و پیوندها قابل خواندن‌اند. برای جست‌وجو از جست‌وجوی مرورگر استفاده کنید.</p></noscript><p id="no-results" class="empty" hidden>مدخلی پیدا نشد. واژهٔ کوتاه‌تر یا دستهٔ دیگری را امتحان کنید.</p></section>' +
     catalogSection('regions','اطلس مکان‌ها','هر اتصال، پیشنهاد ناوبری پروژه است؛ اختلاف منابع و نوع شاهد در خود مدخل نوشته شده‌اند.') +
     catalogSection('characters','شخصیت‌ها و گروه‌ها','فرمانروایان، راهنمایان، نگهبانان، مردگان و بازدیدکنندگان؛ نقش روایی و پیشنهاد تصویری جدا ثبت شده‌اند.') +
     catalogSection('stories','روایت‌ها','داستان‌هایی برای شناخت جهان و کشف اختیاری؛ انجام یک داستان شرط دسترسی به لینک‌های سایت نیست.') +
