@@ -290,9 +290,10 @@ export function createStoryExpansionEnvironments({parent,webgl=true}={}) {
       rock(memorial,M.gold,x,1.15,z+1.1,[.22,.22,.12]);
     }
     const motion=moving(id,'Warriors-encounter');
-    const aeneas=person(motion,'Aeneas-among-the-warriors',[3,.1,5],2.5,M.red,-.45,true);rock(aeneas.body,M.bronze,0,.97,.16,[.3,.36,.15]);
+    // The standing encounter takes place on the regional floor, not above it.
+    const aeneas=person(motion,'Aeneas-among-the-warriors',[3,floorY,5],2.5,M.red,-.45,true);rock(aeneas.body,M.bronze,0,.97,.16,[.3,.36,.15]);
     const veterans=[];
-    for(let i=0;i<3;i++){const v=person(motion,'warrior-veteran-'+i,[-3-i*2,.1,1+i*3],2.1+i*.06,M.robe,.4+i*.12);const shield=cylinder(v.actor,.39,.08,M.bronze,-.48,.71,.23);shield.rotation.x=Math.PI/2;rock(v.head,M.bronze,0,.1,-.035,[.23,.22,.23]);v.arms[1].rotation.x=-.45;veterans.push(v);}
+    for(let i=0;i<3;i++){const v=person(motion,'warrior-veteran-'+i,[-3-i*2,floorY,1+i*3],2.1+i*.06,M.robe,.4+i*.12);const shield=cylinder(v.actor,.39,.08,M.bronze,-.48,.71,.23);shield.rotation.x=Math.PI/2;rock(v.head,M.bronze,0,.1,-.035,[.23,.22,.23]);v.arms[1].rotation.x=-.45;veterans.push(v);}
     animations.push(t=>{aeneas.head.rotation.y=-.25+Math.sin(t*.14)*.07;veterans.forEach((v,i)=>{v.head.rotation.y=.2+Math.sin(t*.11+i)*.06;v.arms[1].rotation.x=-.45+Math.sin(t*.16+i)*.05;});});
     for(let i=0;i<10;i++){const a=i/10*Math.PI*2;person(land,'warriors-meadow-shade-'+i,[Math.cos(a)*20,.1,Math.sin(a)*19],1.65+i%3*.06,i%2?M.robe:M.night,-a);}
     paving(land,[[0,.15,36],[0,.15,22],[2,.15,13],[7,.15,6],[12,.15,-8]],4,M.stone,STORY_EXPANSION_FOOTPRINTS[id].top);
@@ -318,7 +319,8 @@ export function createStoryExpansionEnvironments({parent,webgl=true}={}) {
     for(let i=1;i<18;i++){const z=-6.8+i*1.23,x=-14+i*.68,h=sill-i*.33;box(land,5.1,h,1.35,M.stone,x,.05+h/2,z);}
     for(let i=0;i<4;i++)rock(land,i%2?M.cut:M.rock,16+i%2*5,6+i, -19+i*6,[7,9+i,7]);
     const motion=moving(id,'Psyche-entrusted-box');
-    const psyche=person(motion,'Psyche-carrying-the-closed-box',[3,.1,5],2.6,M.pale,.05,true);
+    // Keep her stance on the actual floor; the box follows its existing parent.
+    const psyche=person(motion,'Psyche-carrying-the-closed-box',[3,STORY_EXPANSION_FOOTPRINTS[id].top,5],2.6,M.pale,.05,true);
     psyche.arms.forEach(a=>a.rotation.x=-1.05);const coffer=group('Psyche-closed-coffer',psyche.actor,[0,.80,.44]);box(coffer,.7,.35,.44,M.bronze,0,.175);box(coffer,.76,.09,.49,M.gold,0,.395);for(const s of[-1,1])box(coffer,.06,.39,.46,M.gold,s*.22,.20);box(coffer,.1,.12,.05,M.dark,0,.29,.25);
     animations.push(t=>{psyche.head.rotation.y=Math.sin(t*.14)*.055;psyche.arms[0].rotation.x=-1.05+Math.sin(t*.2)*.025;});
     const provision=mark(land,'Psyche-two-barley-cakes',[10,.1,11]);
