@@ -157,7 +157,7 @@ const CLIENT_SCRIPT = [
   '  }',
   '  input.addEventListener("input",apply);select.addEventListener("change",apply);document.getElementById("codex-search").addEventListener("submit",function(event){event.preventDefault();});',
   '  function revealHash(){var id;try{id=decodeURIComponent(location.hash.slice(1));}catch{return;}var target=document.getElementById(id);if(!target)return;',
-  '    var catalog=target.closest("[data-catalog-section]");if(catalog&&(target.hidden||catalog.hidden)){input.value="";select.value="all";apply();}',
+  '    var catalog=target.closest("[data-catalog-section]"),entry=target.closest("[data-entry]");if(catalog&&(target.hidden||catalog.hidden||(entry&&entry.hidden))){input.value="";select.value="all";apply();}',
   '    var paper=target.closest("details");if(paper)paper.open=true;requestAnimationFrame(function(){target.scrollIntoView({block:"start",behavior:"auto"});});',
   '  }',
   '  window.addEventListener("hashchange",revealHash);apply();if(location.hash)revealHash();',
@@ -224,12 +224,16 @@ export async function buildCodex({ rootDir = SCRIPT_ROOT, outputDir } = {}) {
   const phaseById = new Map(plan.PHASES.map(item => [item.id,item]));
   const readyMajor = (plan.WORLD_PLACES || []).filter(place => place.status === 'ready').length;
   const notesDate = knowledge.researchedAt || knowledge.updatedAt || '2026-11-28';
-  const sourceLinks = references => '<ul class="sources-list">' + (references || []).map(ref => {
+  const sourceLinks = (references, language = 'fa') => '<ul class="sources-list">' + (references || []).map(ref => {
     const source = sourceById.get(ref.id);
-    return '<li><a href="#source-' + esc(source.id) + '">' + esc(source.author || '') + (source.author ? '، ' : '') + esc(source.work || source.title) + '</a> <span dir="auto">— ' + esc(ref.passage || source.passage || '') + '</span><a class="direct" href="' + esc(safeURL(source.url)) + '" target="_blank" rel="noopener noreferrer">متن منبع ↗</a><small><a href="#source-' + esc(source.id) + '"><code dir="ltr">' + esc(source.id) + '</code></a></small></li>';
+    return '<li><a href="#source-' + esc(source.id) + '">' + esc(source.author || '') + (source.author ? (language === 'en' ? ', ' : '، ') : '') + esc(source.work || source.title) + '</a> <span dir="auto">— ' + esc(ref.passage || source.passage || '') + '</span><a class="direct" href="' + esc(safeURL(source.url)) + '" target="_blank" rel="noopener noreferrer">' + (language === 'en' ? 'Read source ↗' : 'متن منبع ↗') + '</a><small><a href="#source-' + esc(source.id) + '"><code dir="ltr">' + esc(source.id) + '</code></a></small></li>';
   }).join('') + '</ul>';
   const field = (label, value) => value && plain(value) ? '<div class="field-block"><h4>' + esc(label) + '</h4><p>' + esc(plain(value)) + '</p></div>' : '';
-  const related = (ids, byId, prefix) => '<ul class="related">' + [...new Set(ids || [])].filter(id => byId.has(id)).map(id => '<li><a href="#' + prefix + '-' + esc(id) + '">' + esc(fa(byId.get(id).title)) + '</a></li>').join('') + '</ul>';
+  const related = (ids, byId, prefix, language = 'fa') => '<ul class="related">' + [...new Set(ids || [])].filter(id => byId.has(id)).map(id => {
+    const entry = byId.get(id);
+    const english = language === 'en' && Boolean(entry.summaryEn || entry.descriptionEn);
+    return '<li><a href="#' + (english ? 'english-' : '') + prefix + '-' + esc(id) + '">' + esc(language === 'en' ? (entry.title?.en || fa(entry.title)) : fa(entry.title)) + '</a></li>';
+  }).join('') + '</ul>';
   function readiness(item) {
     const ready = plan.isDetailedRegion(item.id), place = plan.mapPlaceForRegion(item.id), phase = plan.regionPhase(item.id);
     if (!phaseById.has(phase)) throw new Error('Unknown build phase for region: ' + item.id);
@@ -262,7 +266,9 @@ export async function buildCodex({ rootDir = SCRIPT_ROOT, outputDir } = {}) {
     html += field('شمایل و هویت محیطی', item.visualIdentityFa || item.appearanceFa);
     html += field('تصمیم طراحی HadesRealm', item.designNoteFa);
     if (item.summaryEn || item.descriptionEn) {
-      html += '<details class="english-reading" lang="en" dir="ltr"><summary>Read this entry in English</summary><div class="paper-body">' +
+      const englishRegionIds = category === 'regions' ? item.connections : category === 'characters' ? item.regionIds : [];
+      html += '<details class="english-reading" id="english-' + type + '-' + esc(item.id) + '" lang="en" dir="ltr"><summary>Read this entry in English</summary><div class="paper-body">' +
+        field('Summary', category === 'regions' ? item.summary?.en : null) +
         field('Tradition', category === 'regions' ? (item.traditionEn || item.tradition) : item.traditionEn) +
         field('Role', category === 'characters' ? item.roleEn : null) +
         field('Account and context', item.descriptionEn || item.summaryEn) +
@@ -270,7 +276,10 @@ export async function buildCodex({ rootDir = SCRIPT_ROOT, outputDir } = {}) {
         field('Inhabitants and companions', item.inhabitantsEn || item.locationsEn) +
         field('Appearance and environmental identity', item.visualIdentityEn || item.appearanceEn) +
         field('HadesRealm staging', item.designNoteEn) +
-        field('Related place links', category === 'characters' ? item.regionLinkNoteEn : null) + '</div></details>';
+        field('Related place links', category === 'characters' ? item.regionLinkNoteEn : null) +
+        (englishRegionIds?.length ? '<div class="field-block"><h4>Related atlas entries</h4>' + related(englishRegionIds,regionById,'region','en') + '</div>' : '') +
+        (category === 'stories' && item.characters?.length ? '<div class="field-block"><h4>Related characters</h4>' + related(item.characters,characterById,'character','en') + '</div>' : '') +
+        '<div class="field-block"><h4>Sources and references</h4>' + sourceLinks(item.sources,'en') + '</div></div></details>';
     }
     if (category === 'regions' && item.connections?.length) html += '<div class="field-block"><h4>پیوندهای پیشنهادی در نقشهٔ پروژه</h4>' + related(item.connections,regionById,'region') + '</div>';
     if (category === 'characters') {
