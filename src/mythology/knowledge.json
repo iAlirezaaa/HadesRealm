@@ -3232,7 +3232,18 @@
         "punishments",
         "erinyes-sanctuary"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "roleEn": "Powers of blood vengeance and the pursuit of violations of fundamental bonds.",
+      "descriptionEn": "In Hesiod's Theogony the Erinyes arise from the blood of Uranus falling upon Earth; in the Eumenides they call themselves children of Night. Apollodorus explicitly names Alecto, Tisiphone and Megaera. Aeschylus dramatizes their pursuit of Orestes and their subsequent acceptance of a new order. Their role is not reducible to anonymous torturers under Hades. Preserve these alternative genealogies rather than combining them into a single certain family tree.",
+      "appearanceEn": "The opening of the Eumenides describes frightening bodies, dark clothing and strange faces; they are wingless in that initial description. Ovid depicts snakes in their hair.",
+      "traditionEn": "Greek, with variant accounts; snake-haired imagery is also attested in Roman literature.",
+      "locationsEn": [
+        "Boundary of the court of judgment",
+        "Passage of punishments",
+        "World of the living in the Orestes narrative"
+      ],
+      "designNoteEn": "Place them at the margins of justice and obligation, with distinct actions and identities; do not make them random enemies for collecting points.",
+      "regionLinkNoteEn": "These links lead to related entries in the project atlas; they do not establish permanent presence or equivalence between accounts."
     },
     {
       "id": "styx",
@@ -3258,7 +3269,17 @@
       "regionIds": [
         "styx"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "roleEn": "Divine personification of the oath water and a cosmic boundary.",
+      "descriptionEn": "In the Theogony, Styx is more than the name of a watercourse: she is a goddess living apart from the gods in a rocky dwelling with silver pillars. Iris brings her water for the gods' oaths, and breaking those oaths has severe consequences. This role overlaps with the familiar image of the river crossed by the dead, but Hesiod's passage does not describe every detail of the ferry crossing. The design should distinguish the goddess, the banks and the crossing.",
+      "appearanceEn": "The rocky dwelling and silver pillars are textual evidence. Glossy black water, a streak of light or a female form emerging from the surface would be artistic choices.",
+      "traditionEn": "Greek; Hesiodic cosmogony.",
+      "locationsEn": [
+        "River Styx",
+        "Source of the oath water"
+      ],
+      "designNoteEn": "The Styx area can explain trust, identity and connections. Water colour and animation should follow the Hades palette and must not be read as historical evidence.",
+      "regionLinkNoteEn": "These links lead to related entries in the project atlas; they do not establish permanent presence or equivalence between accounts."
     },
     {
       "id": "iris",
@@ -3284,7 +3305,17 @@
       "regionIds": [
         "styx"
       ],
-      "regionLinkNoteFa": "این پیوند برای خواندن مدخلِ مرتبط در اطلس پروژه است؛ حضور دائمی یا همسانیِ روایت‌ها را اثبات نمی‌کند."
+      "regionLinkNoteFa": "این پیوند برای خواندن مدخلِ مرتبط در اطلس پروژه است؛ حضور دائمی یا همسانیِ روایت‌ها را اثبات نمی‌کند.",
+      "roleEn": "Messenger and bearer of Styx water for the gods' oaths.",
+      "descriptionEn": "In the Theogony, when the gods quarrel, Iris fetches the cold water of Styx in a golden vessel from a high rocky cascade. Her role connects the independent domain of Styx with the assembly of gods. In this episode she carries the water; her office is distinct from Charon's ferrying and Hermes' guidance of souls.",
+      "appearanceEn": "The golden vessel and the falling water are supported by the text. Clothing colour, face, wings if used, figure design and the motion of carrying the vessel are artistic decisions for this project; the cited passage does not prescribe her complete appearance.",
+      "traditionEn": "Greek; Hesiodic cosmogony.",
+      "locationsEn": [
+        "Dwelling of Styx",
+        "Source of the oath water"
+      ],
+      "designNoteEn": "A gentle movement with the golden vessel beside the water can make her role legible. This cycle is not a reconstruction of a specific ritual performance. Keep the character card and destinations accessible without waiting for the motion to finish.",
+      "regionLinkNoteEn": "This link leads to the related entry in the project atlas; it does not establish permanent presence or equivalence between accounts."
     },
     {
       "id": "hecatoncheires",
@@ -3315,7 +3346,17 @@
         "titan-prison",
         "tartarus"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "roleEn": "Allies of Zeus and guardians of the imprisoned powers.",
+      "descriptionEn": "In the Theogony, Cottus, Briareus and Gyes each have a hundred arms and fifty heads. They are allies of Zeus and in lines 729–735 become guards of the defeated Titans; they are not the prisoners in this scene. In lines 815–819 Cottus and Gyes are at the foundations of Oceanus and Briareus is joined to Cymopoleia, daughter of Poseidon. Showing all three by the gate is an adaptation of the guardianship passage, not a denial of the different dwellings.",
+      "appearanceEn": "A hundred arms and fifty heads for each is an explicit feature of Theogony 147–153. The arrangement of heads in rings, clusters of arms, skin colours and body proportions are design choices; the text gives no anatomical diagram or uniform colour.",
+      "traditionEn": "Greek; cosmogony and mythography.",
+      "locationsEn": [
+        "Boundary of Tartarus",
+        "Foundations of Oceanus"
+      ],
+      "designNoteEn": "Distinguish the three guardians visually and represent their many limbs with lightweight repeated geometry. Close views should clarify the attachment of limbs and their guarding role; convey immense scale through comparison with humans and the gate. Report the literary number of limbs separately from the geometry actually implemented.",
+      "regionLinkNoteEn": "These links lead to related entries in the project atlas; they do not establish permanent presence or equivalence between accounts."
     },
     {
       "id": "titans",
@@ -3345,7 +3386,16 @@
         "titan-prison",
         "tartarus"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "roleEn": "Earlier generation of gods and prisoners of the cosmic war.",
+      "descriptionEn": "In the story of the Titan war, Tartarus confines defeated powers; this older function should not be equated with the judgment and punishment of all humans. Hesiod describes a conflict between divine generations, and Apollodorus describes the confinement of the defeated Titans under the guard of the Hundred-Handers. It is inaccurate to say that all Titans are prisoners: members of this generation play different roles across accounts, and the name Titan does not itself mean an evil being.",
+      "appearanceEn": "These passages give the entire generation no single dress or face. Enormous size and weathered forms are artistic decisions intended to make scale legible.",
+      "traditionEn": "Greek; myth of the cosmic war.",
+      "locationsEn": [
+        "Depths of Tartarus"
+      ],
+      "designNoteEn": "Introduce cosmic imprisonment through gates, restraints and distances that convey scale. Distinguish prisoners from the three Hundred-Handed guardians and human souls. Weathering, size and clothing are artistic designs; being a Titan does not automatically assign an enemy role or moral evil.",
+      "regionLinkNoteEn": "These links lead to related entries in the project atlas; they do not establish permanent presence or equivalence between accounts."
     },
     {
       "id": "shades",
@@ -3381,7 +3431,18 @@
         "waystation",
         "tiresias-precinct"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "roleEn": "The principal population of the underworld, retaining memories and individual differences.",
+      "descriptionEn": "In the Odyssey the dead are not simply a mass of evil spirits: Anticleia, Odysseus' mother, Agamemnon, Achilles, Ajax and others have their own pasts, grief and relationships. Ajax even refuses to speak to Odysseus. The son cannot hold his mother's shade in an embrace. Achilles prefers a lowly life among the living to sovereignty over the dead, so heroic honour is not simply equivalent to paradise. In Book 24 the sounds of the assembled shades are likened to bats.",
+      "appearanceEn": "Light, elusive and dreamlike forms draw on the text. There is no necessary textual basis for giving every shade an identical shroud, helmet or blue glow.",
+      "traditionEn": "Greek; Homeric epic.",
+      "locationsEn": [
+        "Asphodel Meadow",
+        "Waiting shore",
+        "Path of souls"
+      ],
+      "designNoteEn": "Create distinct kinds of movement and silhouette: waiting travellers, groups following Hermes, and shades remembering their past. Bone colours and fading are the visual language of the brand.",
+      "regionLinkNoteEn": "These links lead to related entries in the project atlas; they do not establish permanent presence or equivalence between accounts."
     },
     {
       "id": "tiresias",

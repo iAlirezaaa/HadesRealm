@@ -1,4 +1,5 @@
 import knowledge from './mythology/knowledge.json';
+import { matchesCodexEntry } from './codex-search.js';
 import { WORLD_PLACES, FIRST_JOURNEY, PHASES, mapPlaceForRegion, isDetailedRegion, regionPhase } from './world-plan.js';
 import { MYTH_EPISODES } from './myth-episodes.js';
 import { storyAtlasEntry, atlasStoriesAt } from './story-atlas.js';
@@ -67,10 +68,10 @@ export function createLoreRenderer({tr,local,esc,number,icon,heading,getVisited,
   function renderResults() {
     if(category==='phases') return '<p class="panel-note">'+esc(tr('محیط‌های هر پنج فاز آماده‌اند. هر روایت با سنت و منبعِ خودش خوانده می‌شود.','All five phases have detailed environments. Each account retains its own tradition and sources.'))+'</p>'+PHASES.filter(phase=>!query||normal(JSON.stringify(phase)).includes(normal(query))).map(phase=>'<article class="codex-card phase-card"><span class="phase-status '+(phase.status==='ready'?'ready':phase.status==='partial'?'partial':'')+'">'+esc(phase.status==='ready'?tr('منتشر شده','Published'):phase.status==='partial'?tr('بخشی ساخته شده','Partly built'):tr('به‌زودی','Coming soon'))+'</span><h2>'+esc(title(phase))+'</h2>'+prose(phase.descriptionFa)+'</article>').join('');
     if(category==='sources') {
-      const items=knowledge.sources.filter(item=>!query||normal([item.title,item.author,item.work,item.tradition].join(' ')).includes(normal(query)));
+      const items=knowledge.sources.filter(item=>matchesCodexEntry(item,query));
       return '<p class="directory-count">'+number(items.length)+' '+esc(tr('منبع و متن مرجع','reference sources'))+'</p>'+items.map(item=>'<article class="codex-card"><span class="codex-tradition">'+esc(fieldText(getLanguage()==='en'&&item.traditionEn?item.traditionEn:item.tradition))+'</span><h2><a href="'+esc(item.url)+'" target="_blank" rel="noopener noreferrer">'+esc(item.title || item.work)+'</a></h2><p>'+esc([item.author,item.passage].filter(Boolean).join(' · '))+'</p></article>').join('');
     }
-    const items=knowledge[category].filter(item=>!query||normal([item.title?.fa,item.title?.en,item.summary?.fa,item.summary?.en,item.roleFa,item.roleEn,item.summaryFa,item.summaryEn,item.descriptionFa,item.descriptionEn,item.tradition,...(item.aliases||[])].join(' ')).includes(normal(query)));
+    const items=knowledge[category].filter(item=>matchesCodexEntry(item,query));
     return '<p class="directory-count">'+number(items.length)+' '+esc(tr('مدخل','entries'))+'</p>'+(items.length?items.map(item=>{
       const description=item.summary ? local(item.summary) : localized(item,item.roleFa?'role':item.summaryFa?'summary':'description').value;
       return '<button type="button" class="codex-card codex-entry" data-action="lore-entry" data-kind="'+category+'" data-id="'+item.id+'"><span class="codex-tradition">'+esc(fieldText(getLanguage()==='en'&&item.traditionEn?item.traditionEn:item.tradition) || tr('روایت اساطیری','Mythic tradition'))+'</span><h2>'+esc(title(item))+'</h2><p dir="auto">'+esc(description)+'</p>'+(category==='regions'?'<span class="phase-status '+(isDetailedRegion(item.id)?'ready':'')+'">'+esc(status(item.id))+'</span>':'')+'</button>';
