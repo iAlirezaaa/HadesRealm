@@ -88,7 +88,7 @@ export function createStoryExpansionEnvironments({parent,webgl=true}={}) {
     }
   }
   function pillar(p,x,z,height=12,r=.8,y=.05,baseBottom=y){const baseTop=y+.35;cylinder(p,r*1.5,baseTop-baseBottom,M.cut,x,(baseTop+baseBottom)/2,z);mesh(p,G.taper,M.stone,x,y+.35+height/2,z,[r,height,r]);box(p,r*2.5,.5,r*2.5,M.bone,x,y+height+.6,z);for(let j=0;j<5;j++)box(p,r*1.8,.07,.06,M.cut,x,y+.8+j*(height-1)/4,z+r*.78);}
-  function urn(p,x,y,z,scale=1,m=M.bronze){const g=group('vessel',p,[x,y,z]);g.scale.setScalar(scale);cylinder(g,.22,.1,M.cut,0,.05);mesh(g,G.taper,m,0,.4,0,[.36,.68,.36]);cylinder(g,.19,.25,m,0,.84);cylinder(g,.27,.09,M.bone,0,1);for(const s of[-1,1])tube(g,[[s*.23,.76,0],[s*.45,.7,0],[s*.46,.39,0],[s*.27,.34,0]],.045,m);return g;}
+  function urn(p,x,y,z,scale=1,m=M.bronze,supportY=y){const g=group('vessel',p,[x,y,z]);g.scale.setScalar(scale);const baseBottom=(supportY-y)/scale;cylinder(g,.22,.1-baseBottom,M.cut,0,(.1+baseBottom)/2);mesh(g,G.taper,m,0,.4,0,[.36,.68,.36]);cylinder(g,.19,.25,m,0,.84);cylinder(g,.27,.09,M.bone,0,1);for(const s of[-1,1])tube(g,[[s*.23,.76,0],[s*.45,.7,0],[s*.46,.39,0],[s*.27,.34,0]],.045,m);return g;}
   // A seated thigh reaches the chair's front edge; the lower legs are outside
   // the cushion and the feet can make actual contact with its low plinth.
   function person(p,name,[x,y,z],height=1.7,m=M.robe,facing=0,named=false,seated=false){counts[named?'namedCharacters':'authoredResidents']++;const a=mark(p,name,[x,y,z],named?'named-character':'resident');a.scale.setScalar(height/1.7);a.rotation.y=facing;const body=group(name+'-body',a);mesh(body,G.robe,m,0,seated?.85:.60,0,[.50,seated?.70:1.13,.43]);box(body,.62,.25,.38,m,0,seated?1.17:1.12,0);const head=group(name+'-head',a,[0,seated?1.52:1.46,0]);mesh(head,G.head,M.bone,0,0,0,[.20,.245,.19]);box(head,.055,.10,.08,M.bone,0,-.015,.18);rock(head,m,0,.085,-.055,[.22,.21,.20]);for(const s of[-1,1]){if(seated){beam(a,[s*.18,.62,0],[s*.18,.62,.90],.12,m);beam(a,[s*.18,.62,.90],[s*.18,.08,.90],.10,m);box(a,.18,.13,.31,M.rock,s*.18,.054,.94).name=name+'-foot-'+s;}else{box(a,.16,.12,.29,M.rock,s*.14,.06,.08);}}const arms=[-1,1].map(s=>{const arm=group(name+'-arm-'+s,a,[s*.3,seated?1.14:1.11,0]);beam(arm,[0,0,0],[s*.07,-.45,.07],.075,m);rock(arm,M.bone,s*.07,-.49,.08,[.075,.10,.075]);return arm;});anchors[name].height=height;return{actor:a,body,head,arms};}
@@ -184,7 +184,7 @@ export function createStoryExpansionEnvironments({parent,webgl=true}={}) {
     }
     for(let i=0;i<6;i++){const a=i*Math.PI/3;const flow=beam(motion,[Math.sin(a)*3.6,.8,-3+Math.cos(a)*3.6],[Math.sin(a)*4.7,.36,-3+Math.cos(a)*4.7],.055,M.water);streams.push({stream:flow,i:i+5});}
     animations.push(t=>streams.forEach(({stream,actor,i,curve})=>{stream.scale.x=stream.scale.z=curve?.985+.015*(.5+.5*Math.sin(t*.7+i)):.035+.018*(.5+.5*Math.sin(t*.7+i));if(actor){actor.arms[1].rotation.x=-2.2+Math.sin(t*.28+i)*.07;actor.head.rotation.x=.12+Math.sin(t*.22+i)*.04;}}));
-    for(const[x,z]of[[-16,16],[-14,-14],[17,15]])urn(land,x,.1,z,1.9,M.cut);
+    for(const[x,z]of[[-16,16],[-14,-14],[17,15]])urn(land,x,.1,z,1.9,M.cut,STORY_EXPANSION_FOOTPRINTS[id].top);
     paving(land,[[0,.15,28],[0,.15,19],[9,.15,10]],4.5,M.stone,STORY_EXPANSION_FOOTPRINTS[id].top);
     batch(land);
   }
@@ -221,7 +221,7 @@ export function createStoryExpansionEnvironments({parent,webgl=true}={}) {
     const traveller=person(motion,'Odysseus-at-the-recess',[4.8,.95,2],2.5,M.earth,-.5,true);beam(traveller.actor,[.5,.1,.25],[.5,1.05,.25],.055,M.bone);beam(traveller.actor,[.32,.94,.25],[.68,.94,.25],.045,M.bronze);traveller.arms[1].rotation.x=-.6;
     animations.push(t=>{prophet.head.rotation.y=.15+Math.sin(t*.14)*.08;prophet.arms[1].rotation.x=-.35+Math.sin(t*.2)*.06;traveller.head.rotation.y=-.2+Math.sin(t*.13)*.04;});
     for(let i=0;i<9;i++){const a=Math.PI*(1.05+i*.11);person(land,'Tiresias-gathered-shade-'+i,[Math.cos(a)*16,.1,Math.sin(a)*14],1.6+i%3*.07,i%2?M.robe:M.night,-a-Math.PI/2);}
-    for(const[x,z]of[[-10,7],[11,7],[-11,-4]])urn(land,x,.1,z,1.4);
+    for(const[x,z]of[[-10,7],[11,7],[-11,-4]])urn(land,x,.1,z,1.4,M.bronze,STORY_EXPANSION_FOOTPRINTS[id].top);
     // Preserve each visible tread, front riser and side: only the lower
     // step's buried z=7..7.2 and upper step's buried z=5.2..7 are trimmed.
     paving(land,[[0,.15,26],[0,.15,18],[0,.15,10]],4.4,M.stone,STORY_EXPANSION_FOOTPRINTS[id].top);box(land,9,.3,1.8,M.stone,0,.2,8.1);box(land,9,.6,.2,M.stone,0,.35,7.1,-3.1);
