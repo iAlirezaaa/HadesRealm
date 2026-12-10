@@ -57,7 +57,7 @@ export function createStoryExpansionEnvironments({parent,webgl=true}={}) {
     const pierTop=23.6;
     for(const s of[-1,1]){box(land,3.4,pierTop-landingTop,4.8,M.rock,s*7.4,(pierTop+landingTop)/2,-21);box(land,.28,14,.35,M.gold,s*5.65,16.1,-18.55);}
     box(land,18.5,2.5,5,M.cut,0,24.75,-21);box(land,12.8,.34,4.9,M.bone,0,23.35,-20.9);
-    paving(land,[[0,.15,31],[0,.15,23],[0,.15,20]],5);
+    paving(land,[[0,.15,31],[0,.15,23],[0,.15,20]],5,M.stone,STORY_EXPANSION_FOOTPRINTS[id].top);
     const motion=moving(id,'Orpheus-ascent-companions');
     const orpheus=person(motion,'Orpheus-on-the-ascent',[0,5.39,-1.6],2.7,M.red,.05,true);
     const eurydice=person(motion,'Eurydice-following-the-ascent',[1.8,3.15,7.85],2.5,M.pale,Math.PI,true);
@@ -130,7 +130,7 @@ export function createStoryExpansionEnvironments({parent,webgl=true}={}) {
     for(let i=0;i<6;i++){const a=i*Math.PI/3;const flow=beam(motion,[Math.sin(a)*3.6,.8,-3+Math.cos(a)*3.6],[Math.sin(a)*4.7,.36,-3+Math.cos(a)*4.7],.055,M.water);streams.push({stream:flow,i:i+5});}
     animations.push(t=>streams.forEach(({stream,actor,i,curve})=>{stream.scale.x=stream.scale.z=curve?.985+.015*(.5+.5*Math.sin(t*.7+i)):.035+.018*(.5+.5*Math.sin(t*.7+i));if(actor){actor.arms[1].rotation.x=-2.2+Math.sin(t*.28+i)*.07;actor.head.rotation.x=.12+Math.sin(t*.22+i)*.04;}}));
     for(const[x,z]of[[-16,16],[-14,-14],[17,15]])urn(land,x,.1,z,1.9,M.cut);
-    paving(land,[[0,.15,28],[0,.15,19],[9,.15,10]],4.5);
+    paving(land,[[0,.15,28],[0,.15,19],[9,.15,10]],4.5,M.stone,STORY_EXPANSION_FOOTPRINTS[id].top);
     batch(land);
   }
 
@@ -146,7 +146,7 @@ export function createStoryExpansionEnvironments({parent,webgl=true}={}) {
     const birds=moving(id,'Tityos-two-vultures'),wings=[];
     for(let i=0;i<2;i++){counts.vultures++;const bird=mark(birds,'Tityos-vulture-'+(i+1),[i?5:-4,i?8.5:6,i?-4:1],'animal');bird.rotation.y=i?-.7:.5;rock(bird,M.feather,0,0,0,[1.4,.66,.8]);beam(bird,[0,.2,.45],[0,1.3,.8],.18,M.bone);rock(bird,M.bone,0,1.4,.9,[.32,.31,.38]);rock(bird,M.gold,0,1.3,1.24,[.13,.16,.3]);for(const side of[-1,1]){const wing=group('vulture-wing',bird,[side*.8,.15,0]);rock(wing,M.feather,side*1.15,0,-.16,[1.55,.18,.8]);for(let f=0;f<4;f++)rock(wing,M.dark,side*(1.5+f*.24),-.03,-.7+f*.21,[.75,.09,.2]);wings.push({wing,side,i});}for(const side of[-1,1])beam(bird,[side*.4,-.3,0],[side*.45,-1,.14],.07,M.bronze);}
     animations.push(t=>wings.forEach(({wing,side,i})=>{wing.rotation.z=side*(.10+Math.sin(t*.45+i)*.13);}));
-    paving(land,[[0,.15,30],[0,.15,22],[18,.15,13]],4.2);
+    paving(land,[[0,.15,30],[0,.15,22],[18,.15,13]],4.2,M.stone,STORY_EXPANSION_FOOTPRINTS[id].top);
     for(let i=0;i<5;i++)person(land,'Tityos-scale-witness-'+i,[-4+i*2,.1,23+i%2*2],1.65+i*.025,M.robe,i*.12-.3);
     batch(land);
   }
@@ -169,7 +169,7 @@ export function createStoryExpansionEnvironments({parent,webgl=true}={}) {
     for(const[x,z]of[[-10,7],[11,7],[-11,-4]])urn(land,x,.1,z,1.4);
     // Preserve each visible tread, front riser and side: only the lower
     // step's buried z=7..7.2 and upper step's buried z=5.2..7 are trimmed.
-    paving(land,[[0,.15,26],[0,.15,18],[0,.15,10]],4.4);box(land,9,.3,1.8,M.stone,0,.2,8.1);box(land,9,.6,.2,M.stone,0,.35,7.1,-3.1);
+    paving(land,[[0,.15,26],[0,.15,18],[0,.15,10]],4.4,M.stone,STORY_EXPANSION_FOOTPRINTS[id].top);box(land,9,.3,1.8,M.stone,0,.2,8.1);box(land,9,.6,.2,M.stone,0,.35,7.1,-3.1);
     batch(land);
   }
 
@@ -186,7 +186,7 @@ export function createStoryExpansionEnvironments({parent,webgl=true}={}) {
     const motion=moving(id,'Erinyes-three-watchers');
     const names=['Alecto','Megaera','Tisiphone'],colors=[M.red,M.earth,M.night];
     names.forEach((name,i)=>{const actor=person(motion,name+'-at-the-sanctuary',[(i-1)*8,1.7,i===1?-1:2],4+i%2*.35,colors[i],(1-i)*.18,true);for(let s=0;s<5;s++){const a=s/5*Math.PI*2;tube(actor.head,[[Math.cos(a)*.16,.12,Math.sin(a)*.15],[Math.cos(a)*.35,.28,Math.sin(a)*.32],[Math.cos(a+.4)*.37,.15,Math.sin(a+.4)*.36]],.038,M.bronze);}actor.arms[0].rotation.z=.3+i*.2;actor.arms[1].rotation.x=-.25-i*.15;animations.push(t=>{actor.head.rotation.y=(1-i)*.18+Math.sin(t*.11+i)*.055;actor.arms[0].rotation.z=.3+i*.2+Math.sin(t*.17+i)*.035;});});
-    paving(land,[[0,.15,32],[0,.15,22],[0,.15,15]],7);for(let i=0;i<5;i++)box(land,11,.31+i*.30,1.6,M.stone,0,.05+(.31+i*.30)/2,14-i*1.55);
+    paving(land,[[0,.15,32],[0,.15,22],[0,.15,15]],7,M.stone,STORY_EXPANSION_FOOTPRINTS[id].top);for(let i=0;i<5;i++)box(land,11,.31+i*.30,1.6,M.stone,0,.05+(.31+i*.30)/2,14-i*1.55);
     for(let i=0;i<6;i++)person(land,'Erinyes-approach-shade-'+i,[(i%2?1:-1)*(5+i*.3),.1,28-Math.floor(i/2)*3],1.62+i%3*.06,M.robe,i%2?.2:-.2);
     batch(land);
   }
@@ -214,7 +214,7 @@ export function createStoryExpansionEnvironments({parent,webgl=true}={}) {
     for(let i=0;i<3;i++){const v=person(motion,'warrior-veteran-'+i,[-3-i*2,.1,1+i*3],2.1+i*.06,M.robe,.4+i*.12);const shield=cylinder(v.actor,.39,.08,M.bronze,-.48,.71,.23);shield.rotation.x=Math.PI/2;rock(v.head,M.bronze,0,.1,-.035,[.23,.22,.23]);v.arms[1].rotation.x=-.45;veterans.push(v);}
     animations.push(t=>{aeneas.head.rotation.y=-.25+Math.sin(t*.14)*.07;veterans.forEach((v,i)=>{v.head.rotation.y=.2+Math.sin(t*.11+i)*.06;v.arms[1].rotation.x=-.45+Math.sin(t*.16+i)*.05;});});
     for(let i=0;i<10;i++){const a=i/10*Math.PI*2;person(land,'warriors-meadow-shade-'+i,[Math.cos(a)*20,.1,Math.sin(a)*19],1.65+i%3*.06,i%2?M.robe:M.night,-a);}
-    paving(land,[[0,.15,36],[0,.15,22],[2,.15,13],[7,.15,6],[12,.15,-8]],4);
+    paving(land,[[0,.15,36],[0,.15,22],[2,.15,13],[7,.15,6],[12,.15,-8]],4,M.stone,STORY_EXPANSION_FOOTPRINTS[id].top);
     batch(land);
   }
 
