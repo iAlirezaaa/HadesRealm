@@ -423,3 +423,91 @@ test('BK-02 living travellers and witnesses preserve complete English articles a
   }
   assert.match(knowledge.characters.find(c => c.id === 'psyche').traditionEn, /^Roman;/);
 });
+
+test('BK-02 all 41 characters have complete bilingual accounts and final batch preserves source distinctions', () => {
+  assert.equal(knowledge.characters.length, 41);
+  assert.equal(new Set(knowledge.characters.map(c => c.id)).size, 41);
+  const sourceIds = new Set(knowledge.sources.map(s => s.id));
+  const regionIds = new Set(knowledge.regions.map(r => r.id));
+  for (const c of knowledge.characters) {
+    for (const key of ['roleEn','descriptionEn','appearanceEn','traditionEn','designNoteEn','regionLinkNoteEn']) {
+      assert.equal(typeof c[key], 'string', c.id + '.' + key);
+      assert.ok(c[key].trim().length > 10, c.id + '.' + key);
+      assert.doesNotMatch(c[key], /[\u0600-\u06ff]/u);
+    }
+    assert.ok(Array.isArray(c.locationsEn), c.id);
+    assert.equal(c.locationsEn.length, c.locations.length, c.id);
+    assert.ok(c.locationsEn.every(value => typeof value === 'string' && value.trim() && !/[\u0600-\u06ff]/u.test(value)), c.id);
+    assert.ok(c.sources.length && c.sources.every(ref => sourceIds.has(ref.id) && ref.passage), c.id);
+    assert.ok(c.regionIds.length && c.regionIds.every(id => regionIds.has(id)), c.id);
+    for (const key of ['roleFa','descriptionFa','appearanceFa','designNoteFa','regionLinkNoteFa']) {
+      assert.ok(typeof c[key] === 'string' && c[key].trim(), c.id + '.' + key);
+    }
+  }
+  const expected = {
+  "sisyphus": [
+    "homer-od11:۱۱.۵۹۳–۶۰۰"
+  ],
+  "tantalus": [
+    "homer-od11:۱۱.۵۸۲–۵۹۲"
+  ],
+  "tityus": [
+    "homer-od11:۱۱.۵۷۶–۵۸۱"
+  ],
+  "ixion": [
+    "apollodorus-epitome:۱.۲۰",
+    "ovid-met4:۴.۴۵۷–۴۶۳"
+  ],
+  "danaids": [
+    "apollodorus-2:۲.۱.۴–۵",
+    "ovid-met4:۴.۴۶۲–۴۶۳",
+    "pausanias-10:۱۰.۳۱.۹"
+  ],
+  "ascalaphus": [
+    "apollodorus-1:۱.۵.۳",
+    "apollodorus-2:۲.۵.۱۲",
+    "ovid-met5:۵.۵۳۳–۵۵۰"
+  ],
+  "menoetes": [
+    "apollodorus-2:۲.۵.۱۲"
+  ],
+  "eurynomus": [
+    "pausanias-10:۱۰.۲۸.۷"
+  ],
+  "aeneas": [
+    "geo-aeneid-bough:۶.۱۲۴–۱۵۵؛ به‌ویژه ۱۳۶–۱۴۸",
+    "geo-aeneid-avernus:۶.۲۵۵–۲۶۳",
+    "geo-aeneid-mourning:۶.۴۵۰–۴۷۶"
+  ],
+  "cumaean-sibyl": [
+    "geo-aeneid-bough:۶.۱۲۴–۱۵۵",
+    "geo-aeneid-avernus:۶.۲۵۸–۲۶۳"
+  ],
+  "dido": [
+    "geo-aeneid-mourning:۶.۴۴۰–۴۷۶؛ به‌ویژه ۴۶۹–۴۷۴"
+  ],
+  "warrior-shades": [
+    "geo-aeneid-warriors:6.477–493"
+  ]
+};
+  const phrases = {
+  "sisyphus": "editorial choice",
+  "tantalus": "does not explain the cause",
+  "tityus": "not Prometheus",
+  "ixion": "Tartarus is not its explicit location",
+  "danaids": "may instead be the uninitiated",
+  "ascalaphus": "seven seeds also belong to this version",
+  "menoetes": "not the Titan",
+  "eurynomus": "not as a universal administrator",
+  "aeneas": "Roman literary tradition",
+  "cumaean-sibyl": "not the same as Hermes",
+  "dido": "does not enact the whole continuation",
+  "warrior-shades": "neither a list of all heroes"
+};
+  for (const [id, refs] of Object.entries(expected)) {
+    const c = knowledge.characters.find(item => item.id === id);
+    assert.ok(c, id);
+    assert.deepEqual(c.sources.map(ref => ref.id + ':' + ref.passage), refs, id);
+    assert.ok(c.descriptionEn.includes(phrases[id]), id + ': source distinction');
+  }
+});

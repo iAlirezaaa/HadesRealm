@@ -3878,7 +3878,17 @@
         "sisyphus-slope",
         "punishments"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "roleEn": "Punishment through futile repetition",
+      "descriptionEn": "Odysseus sees Sisyphus pushing a great stone uphill, only for it to roll back before it can settle. The Homeric passage supplies the image of punishment rather than the various offences that later stories offer as its cause. The figure, boulder and slope can therefore be reconstructed from Homer, but an explanation of the sentence needs separate evidence. Placing this image in Tartarus within a composite map is an editorial choice.",
+      "appearanceEn": "The boulder, incline, exertion and returning stone are attested in the text; chains or fire are unnecessary.",
+      "traditionEn": "Homeric Greek tradition; the project's spatial arrangement is labelled as an adaptation",
+      "locationsEn": [
+        "Passage of punishments",
+        "Tartarus in the composite map"
+      ],
+      "designNoteEn": "Create a short, observable animation cycle; the visitor must not have to click or push endlessly to unlock the main content.",
+      "regionLinkNoteEn": "These links lead to related entries in the project's atlas; they do not establish permanent residence or equivalence between traditions."
     },
     {
       "id": "tantalus",
@@ -3905,7 +3915,17 @@
         "tantalus-pool",
         "punishments"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "roleEn": "Hunger and thirst beside things forever out of reach",
+      "descriptionEn": "In the Odyssey, Tantalus stands in water, but it recedes whenever he bends to drink; nearby fruit also withdraws when he reaches for it. Homer does not explain the cause of his punishment in this scene. Adding tales about a banquet of the gods or Pelops without naming a source would silently conflate traditions. His setting should feel different from Sisyphus's: one punishment depends on distance and desire, the other on repetitive labour.",
+      "appearanceEn": "Receding water and withdrawing branches suffice; blood or graphic violence is unnecessary for recognition.",
+      "traditionEn": "Greek; Homeric epic",
+      "locationsEn": [
+        "Passage of punishments",
+        "Pool of Tantalus"
+      ],
+      "designNoteEn": "Keep this movement inside the story scene; site buttons and links must never retreat from the visitor's pointer or touch.",
+      "regionLinkNoteEn": "These links lead to related entries in the project's atlas; they do not establish permanent residence or equivalence between traditions."
     },
     {
       "id": "tityus",
@@ -3932,7 +3952,17 @@
         "punishments",
         "tityos-rock"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "roleEn": "A figure punished for his assault on Leto",
+      "descriptionEn": "The Odyssey depicts Tityus as a giant son of Gaia whose liver is attacked by two vultures; it also identifies his assault on Leto as the cause. He is not Prometheus, despite the visual similarity of birds and a liver. The immense scale of his body is part of the meaning of the setting, but reproducing the injury in detail is unnecessary to communicate the historical account.",
+      "appearanceEn": "A giant figure and two vultures are attested. Abstract bird shadows on stone can replace the depiction of the wound.",
+      "traditionEn": "Greek; Homeric epic",
+      "locationsEn": [
+        "Passage of punishments",
+        "Tartarus in the composite map"
+      ],
+      "designNoteEn": "A distant scene or relief with an optional explanation preserves his identity without making the brand's visual language depend on depictions of suffering.",
+      "regionLinkNoteEn": "These links lead to related entries in the project's atlas; they do not establish permanent residence or equivalence between traditions."
     },
     {
       "id": "ixion",
@@ -3962,7 +3992,17 @@
       "regionIds": [
         "punishments"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "roleEn": "Bound to a revolving wheel",
+      "descriptionEn": "The Epitome recounts Ixion's desire for Hera, the cloud made in her likeness and his subsequent wheel. The spatial detail matters: in that passage the wheel revolves in the air with the winds; Tartarus is not its explicit location. Ovid includes Ixion among the punished inhabitants of the underworld. Placing him alongside Sisyphus and Tantalus therefore has Roman support, but is not the only possible Greek reading.",
+      "appearanceEn": "The wheel and bonds are attested; a burning wheel is not established by this passage of Apollodorus and needs separate evidence.",
+      "traditionEn": "Greek Epitome; subterranean setting in a Roman witness",
+      "locationsEn": [
+        "Wheel in the air in the Epitome",
+        "Passage of punishments in Ovid"
+      ],
+      "designNoteEn": "Label the Tartarus scene as a Roman version or composite arrangement. The wheel should be a visible moving landmark, not an arbitrary obstacle to navigation.",
+      "regionLinkNoteEn": "These links lead to related entries in the project's atlas; they do not establish permanent residence or equivalence between traditions."
     },
     {
       "id": "danaids",
@@ -3997,7 +4037,17 @@
         "punishments",
         "danaid-court"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "roleEn": "Water carriers in the tradition of punishment",
+      "descriptionEn": "The Library recounts the killing of the husbands on their wedding night, except for Hypermnestra, who spares Lynceus. It also recounts purification and subsequent marriages for the other daughters. Ovid's Metamorphoses depicts their fruitless water carrying in the underworld. These stages come from separate sources. The water-carrying women in Pausanias's description of the Delphi painting may instead be the uninitiated; not every leaking vessel should automatically identify the Danaids.",
+      "appearanceEn": "A line of water carriers and a vessel that never fills convey the punishment; the number of figures shown may be reduced for performance.",
+      "traditionEn": "Greek mythography; punishment in a Roman witness; distinction from the local Delphi painting",
+      "locationsEn": [
+        "Passage of punishments",
+        "Court of the Danaids"
+      ],
+      "designNoteEn": "Record Hypermnestra's exception in the codex. The water cycle suits ambient animation and should not become a repetitive task imposed on the visitor.",
+      "regionLinkNoteEn": "These links lead to related entries in the project's atlas; they do not establish permanent residence or equivalence between traditions."
     },
     {
       "id": "ascalaphus",
@@ -4033,7 +4083,18 @@
         "persephone-garden",
         "ascalaphus-orchard"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "roleEn": "Witness to the eating of the pomegranate, transformed into an owl",
+      "descriptionEn": "In the Library, Ascalaphus is the son of Acheron and Gorgyra and reports that Persephone ate the pomegranate. Demeter places a stone over him; Heracles removes it and Demeter transforms him into an owl. In Ovid his mother is Orphne, and Persephone herself transforms him with water from Phlegethon; the seven seeds also belong to this version. His attested role is that of witness; the title of official palace gardener is not established by these passages alone.",
+      "appearanceEn": "The owl is an attested final form; colour, size and placement on a column or branch are artistic choices.",
+      "traditionEn": "Two distinct accounts: the Greek Library and Roman Ovid",
+      "locationsEn": [
+        "Grove of Persephone",
+        "Pomegranate garden",
+        "Rock of Ascalaphus"
+      ],
+      "designNoteEn": "Use the character to point to source notes and variant traditions. Do not combine the two versions into a single definitive biography with two mothers or two agents of punishment.",
+      "regionLinkNoteEn": "These links lead to related entries in the project's atlas; they do not establish permanent residence or equivalence between traditions."
     },
     {
       "id": "menoetes",
@@ -4059,7 +4120,16 @@
         "asphodel",
         "menoetes-pasture"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "roleEn": "Herdsman guarding the cattle of Hades",
+      "descriptionEn": "Apollodorus identifies Menoetes, son of Ceuthonymus, as the herdsman of Hades's cattle. After Heracles kills a cow to provide blood for the shades, Menoetes wrestles with him and is injured; Persephone asks that the struggle stop. The episode reminds us that the realm is more than palace and prison: the accounts also describe pasture and other forms of service. This herdsman is not the Titan of the same name or a similarly named modern character.",
+      "appearanceEn": "The source specifies no precise face or clothing. Cattle, the herdsman's position and his care for the pasture provide narrative evidence.",
+      "traditionEn": "Greek; mythographic compilation in the Library",
+      "locationsEn": [
+        "Pasture of Hades's cattle"
+      ],
+      "designNoteEn": "A quiet pasture adds variety to the locations. His occupation and defence of the herd are more appropriate here than inventing an arbitrary enemy.",
+      "regionLinkNoteEn": "These links lead to related entries in the project's atlas; they do not establish permanent residence or equivalence between traditions."
     },
     {
       "id": "eurynomus",
@@ -4085,7 +4155,17 @@
       "regionIds": [
         "punishments"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "roleEn": "A spirit of a local tradition in a painting of the underworld",
+      "descriptionEn": "Describing Polygnotus's painting at Delphi, Pausanias reports that local guides regarded Eurynomus as a flesh-eating spirit who left the bones of the dead. The author immediately notes that he knows no such figure in the Odyssey, the Minyas or the Returns. This qualification makes the limits of the evidence clear: Eurynomus is attested in a particular pictorial tradition, not as a universal administrator of the dead or a central figure in every source.",
+      "appearanceEn": "Pausanias describes a blue-black figure with exposed teeth and a vulture skin beneath his seat.",
+      "traditionEn": "Greek; local report and pictorial testimony with an explicit qualification by the author",
+      "locationsEn": [
+        "Underworld in the Delphi painting",
+        "Local traditions section"
+      ],
+      "designNoteEn": "Include him fully in the codex; a three-dimensional model is an option for future development. A dark neutral palette and abstract form should be identified as the brand's adaptation.",
+      "regionLinkNoteEn": "These links lead to related entries in the project's atlas; they do not establish permanent residence or equivalence between traditions."
     },
     {
       "id": "aeneas",
@@ -4121,7 +4201,17 @@
         "mourning-fields",
         "warriors-meadow"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "roleEn": "Living traveller to the underworld in Virgil's Aeneid",
+      "descriptionEn": "In Book Six of the Aeneid, Aeneas descends to the underworld with the Sibyl as his guide. At her instruction he seeks the golden bough and, at the descent, enters the cave behind her. In the Fields of Mourning he encounters Dido; his words meet silence as she withdraws. The journey belongs to Roman literary tradition and should not be generalised to every Greek account.",
+      "appearanceEn": "Travel clothing, simple martial attire and the golden bough appear in the entrance scene; the costume and face are design choices, not reconstructions of a particular ancient image.",
+      "traditionEn": "Roman literary tradition; Virgil's Aeneid",
+      "locationsEn": [
+        "Avernus",
+        "Fields of Mourning"
+      ],
+      "designNoteEn": "His presence in two settings represents two moments of one journey, not two different characters. Carrying the bough in the entrance shot combines several passages of Book Six visually. Atlas routes and visitor links must not depend on obtaining the bough.",
+      "regionLinkNoteEn": "These links lead to related entries in the project's atlas; they do not establish permanent residence or equivalence between traditions."
     },
     {
       "id": "cumaean-sibyl",
@@ -4150,7 +4240,16 @@
       "regionIds": [
         "avernus"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "roleEn": "Prophetess and guide to Aeneas in the Roman underworld journey",
+      "descriptionEn": "In the Aeneid the Sibyl explains the difficulty of returning and the need to find the golden bough. At the cave she summons Aeneas to begin the journey and enters ahead of him. Her role is to guide this particular journey; she is not the same as Hermes leading the shades in the Odyssey.",
+      "appearanceEn": "A standing figure in a long garment with a guiding hand; clothing colour and hand movement are artistic decisions of the project.",
+      "traditionEn": "Roman literary tradition; Virgil's Aeneid",
+      "locationsEn": [
+        "Avernus"
+      ],
+      "designNoteEn": "Place the Sibyl ahead of Aeneas, using her distinct posture and hand gesture to express guidance. Her motion follows the shared scene clock and stops when motion is paused.",
+      "regionLinkNoteEn": "These links lead to related entries in the project's atlas; they do not establish permanent residence or equivalence between traditions."
     },
     {
       "id": "dido",
@@ -4175,7 +4274,16 @@
       "regionIds": [
         "mourning-fields"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "roleEn": "A figure of grief and silent refusal in the encounter with Aeneas",
+      "descriptionEn": "In Book Six of the Aeneid, Dido appears among the myrtle groves in the Fields of Mourning. Aeneas speaks to her, but she keeps her gaze on the ground and withdraws. The text then takes her to her former husband, Sychaeus. The atlas scene selects only the moment of turning away and separation; it does not enact the whole continuation of the narrative.",
+      "appearanceEn": "A long garment with restrained royal detail; the inclination of her head and the act of turning away make her recognisable. The clothing is a project design choice.",
+      "traditionEn": "Roman literary tradition; Virgil's Aeneid",
+      "locationsEn": [
+        "Fields of Mourning"
+      ],
+      "designNoteEn": "Give Dido independent action: lowered eyes, a slow turn and distance from Aeneas. Silence and grief shape the scene. The myrtle grove is distinct from Homer's asphodel.",
+      "regionLinkNoteEn": "These links lead to related entries in the project's atlas; they do not establish permanent residence or equivalence between traditions."
     },
     {
       "id": "warrior-shades",
@@ -4200,7 +4308,16 @@
       "regionIds": [
         "warriors-meadow"
       ],
-      "regionLinkNoteFa": "این پیوند فقط همین صحنهٔ رومی را در اطلس قابل دسترس می‌کند؛ با روان‌های همهٔ روایت‌های یونانی یکسان نیست."
+      "regionLinkNoteFa": "این پیوند فقط همین صحنهٔ رومی را در اطلس قابل دسترس می‌کند؛ با روان‌های همهٔ روایت‌های یونانی یکسان نیست.",
+      "roleEn": "A group of renowned war dead encountered on Aeneas's journey",
+      "descriptionEn": "In Aeneid 6.477–493 Virgil presents groups of Trojans and Greeks who react differently to Aeneas's arrival. This collective entry interprets that specific Roman witness; it is neither a list of all heroes nor a single account of the fate of everyone killed in war.",
+      "appearanceEn": "Human groups, martial equipment and the spacing between groups inform the scene; the faces and clothing of representative figures are project designs.",
+      "traditionEn": "Roman literary reception",
+      "locationsEn": [
+        "Separate field of the renowned war dead in the Aeneid"
+      ],
+      "designNoteEn": "A few figures represent the group. The movement is an encounter and pause, not a new battle, a killing quest or a reward for fighting.",
+      "regionLinkNoteEn": "This link makes only this Roman scene accessible in the atlas; it is not equivalent to the shades of all Greek traditions."
     }
   ],
   "stories": [
