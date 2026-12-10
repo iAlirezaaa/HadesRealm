@@ -6,6 +6,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { WORLD_PASSAGES, WORLD_THRESHOLDS, getPortal } from '../src/world-passages.js';
 import { CHAPTER_BOOKMARK_KEY } from '../src/chapter-bookmarks.js';
+import { nativeTabTarget, activateNativeTab } from './native-tab-activation.mjs';
 
 const PROGRESS_KEYS = ['hadesrealm.world.v1', 'hadesrealm.atlas.v3', CHAPTER_BOOKMARK_KEY];
 const near = (a, b, tolerance = .00006) => a.length === b.length && a.every((value, i) => Math.abs(value - b[i]) <= tolerance);
@@ -86,7 +87,7 @@ export async function verifyPassages({ page, mode, ready, evidence = { captures:
     const original = await state(), browserType = page.context().browser().browserType();
     assert.equal(original.playing, 'false');
     const record = evidence.visibility = { context: 'separate-genuine-visibility', mechanism: 'foreground-tab-switch',
-      focusEmulation: false, renderer: mode.renderer, events: [], passed: false };
+      focusEmulation: false, activation: 'Target.activateTarget', renderer: mode.renderer, events: [], passed: false };
     let host, browser, inspector, observer, nativePage;
     try {
       // Ordinary Playwright pages enable focus emulation on their own CDP
@@ -115,7 +116,7 @@ export async function verifyPassages({ page, mode, ready, evidence = { captures:
         if (!endpoint) await delay(100);
       }
       assert.ok(endpoint, 'The genuine-visibility browser must start its CDP endpoint within ten seconds');
-      await inspector.detach(); inspector = null;
+      // Keep the browser-level session for actual top-level tab activation.
       browser = await browserType.connectOverCDP(endpoint, { noDefaults: true, timeout: 30000 });
       record.browser = browser.version();
       const context = browser.contexts()[0];
@@ -134,7 +135,10 @@ export async function verifyPassages({ page, mode, ready, evidence = { captures:
           return original.call(this, type, ...args);
         };
       });
-      await nativePage.bringToFront();
+      const nativeTarget = await nativeTabTarget(context, nativePage);
+      const backgroundTarget = await nativeTabTarget(context, background);
+      assert.notEqual(nativeTarget, backgroundTarget, 'Visibility requires two distinct native tabs');
+      await activateNativeTab(inspector, nativeTarget);
       await nativePage.goto(page.url(), { waitUntil: 'domcontentloaded' });
       await nativePage.waitForFunction(() => document.querySelector('#world-canvas')?.getAttribute('aria-busy') === 'false' && document.querySelector('#loading')?.hidden);
       assert.equal(await nativePage.locator('#world-canvas').getAttribute('data-renderer'), mode.renderer);
@@ -169,11 +173,25 @@ export async function verifyPassages({ page, mode, ready, evidence = { captures:
         return { events, stop: () => document.removeEventListener('visibilitychange', listen) };
       });
       const switchTab = async hidden => {
-        await (hidden ? background : nativePage).bringToFront();
-        // requestAnimationFrame is intentionally suspended in a real hidden
-        // tab, so visibility polling must use a timer rather than rAF.
-        await nativePage.waitForFunction(expected => document.hidden === expected, hidden, { polling: 50, timeout: 10000 });
-        record.events = await observer.evaluate(value => value.events);
+        try {
+          await activateNativeTab(inspector, hidden ? backgroundTarget : nativeTarget);
+          // requestAnimationFrame is intentionally suspended in a real hidden
+          // tab, so visibility polling must use a timer rather than rAF.
+          await nativePage.waitForFunction(expected => document.hidden === expected, hidden, { polling: 50, timeout: 10000 });
+          record.events = await observer.evaluate(value => value.events);
+        } catch (error) {
+          // Retain actual lifecycle evidence even when the gate fails.
+          // This is diagnostic only; never substitute an emulated event or pass.
+          const detail = await Promise.race([
+            Promise.all([
+              nativePage.evaluate(() => ({ hidden: document.hidden, visibilityState: document.visibilityState, focus: document.hasFocus() })),
+              observer.evaluate(value => value.events),
+            ]).then(([documentState, events]) => ({ documentState, events }), failure => ({ diagnosticError: String(failure) })),
+            delay(2000).then(() => ({ diagnosticError: 'Visibility evidence unavailable within two seconds' })),
+          ]);
+          console.error('native passage visibility failure', JSON.stringify({ browser: record.browser, renderer: mode.renderer, expectedHidden: hidden, ...detail }));
+          throw error;
+        }
       };
       await switchTab(true);
       assert.equal((await read()).hidden, true, 'The browser must actually enter its hidden lifecycle');
