@@ -191,7 +191,16 @@ export function createStoryExpansionEnvironments({parent,webgl=true}={}) {
     for(let i=0;i<10;i++){const a=Math.PI*(1.05+i*.09);tree(land,Math.cos(a)*32,Math.sin(a)*30,10+i%4*2);}
     for(let i=0;i<100;i++){const x=-34+(i*17%69),z=-31+(i*23%66);if(Math.abs(x)<7&&z>0)continue;const h=.5+i%4*.15;beam(land,[x,.1,z],[x+.15,h,z+.1],.035,M.grass);beam(land,[x-.12,.1,z],[x-.4,h*.8,z+.1],.028,M.leaf);}
     const memorial=mark(land,'Warriors-uninscribed-memorials');
-    for(let i=0;i<5;i++){const x=-25+i*3.4,z=-12+i%2*4;box(memorial,2.2,3.4+i%2,1.1,M.cut,x,1.8+i%2*.5,z);box(memorial,2.6,.35,1.5,M.stone,x,3.6+i%2,z);const shield=cylinder(memorial,.9,.13,M.bronze,x,1.15,z+1);shield.rotation.x=Math.PI/2;rock(memorial,M.gold,x,1.15,z+1.1,[.22,.22,.12]);}
+    // Ground the five stelae without moving their crowns. The shields stand
+    // proud of the stone on a short bronze mount, not in mid-air.
+    for(let i=0;i<5;i++){
+      const x=-25+i*3.4,z=-12+i%2*4;
+      box(memorial,2.2,3.45+i%2,1.1,M.cut,x,1.775+i%2*.5,z);
+      box(memorial,2.6,.35,1.5,M.stone,x,3.6+i%2,z);
+      const mount=cylinder(memorial,.25,.45,M.bronze,x,1.15,z+.725);mount.rotation.x=Math.PI/2;
+      const shield=cylinder(memorial,.9,.13,M.bronze,x,1.15,z+1);shield.rotation.x=Math.PI/2;
+      rock(memorial,M.gold,x,1.15,z+1.1,[.22,.22,.12]);
+    }
     const motion=moving(id,'Warriors-encounter');
     const aeneas=person(motion,'Aeneas-among-the-warriors',[3,.1,5],2.5,M.red,-.45,true);rock(aeneas.body,M.bronze,0,.97,.16,[.3,.36,.15]);
     const veterans=[];
