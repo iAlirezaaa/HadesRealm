@@ -49,7 +49,13 @@ export function createStoryExpansionEnvironments({parent,webgl=true}={}) {
     for(const side of[-1,1])for(let i=0;i<5;i++){const x=side*(15+i%2*4),z=17-i*9;rock(land,i%2?M.rock:M.cut,x,6+i*1.9,z,[8+i%2,10+i*1.6,7]);box(land,6,.35,4,M.stone,x,4+i*2,z+1);}
     const stairs=mark(land,'Orpheus-continuous-ascent');
     for(let i=0;i<28;i++){const h=.20+i*.32;box(stairs,8.1,h,1.42,M.stone,0,.05+h/2,20-i*1.35);box(stairs,8.2,.06,.13,M.bone,0,.05+h,20.61-i*1.35);}
-    for(const s of[-1,1]){box(land,3.4,15,4.8,M.rock,s*7.4,16.1,-21);box(land,.28,14,.35,M.gold,s*5.65,16.1,-18.55);}
+    // The original portal piers started above an empty gap. Carry their
+    // load down to the regional floor and join the last tread at its rear.
+    const landingTop=.05+.20+27*.32,landingFront=20-27*1.35-1.42/2,landingBack=-23.4;
+    box(land,18.2,landingTop-.05,landingFront-landingBack,M.stone,0,(landingTop+.05)/2,(landingBack+landingFront)/2,-3.2);
+    // Preserve the portal crown and trim; shorten only the concealed pier feet.
+    const pierTop=23.6;
+    for(const s of[-1,1]){box(land,3.4,pierTop-landingTop,4.8,M.rock,s*7.4,(pierTop+landingTop)/2,-21);box(land,.28,14,.35,M.gold,s*5.65,16.1,-18.55);}
     box(land,18.5,2.5,5,M.cut,0,24.75,-21);box(land,12.8,.34,4.9,M.bone,0,23.35,-20.9);
     paving(land,[[0,.15,31],[0,.15,23],[0,.15,20]],5);
     const motion=moving(id,'Orpheus-ascent-companions');
