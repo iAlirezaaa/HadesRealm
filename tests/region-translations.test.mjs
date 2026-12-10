@@ -328,3 +328,98 @@ test('BK-02 Night and judges preserve complete English fields, exact sources and
     }
   }
 });
+
+test('BK-02 living travellers and witnesses preserve complete English articles and source distinctions', () => {
+  const expected = {
+  "tiresias": [
+    "homer-od10:۱۰.۴۸۷–۴۹۵",
+    "homer-od11:۱۱.۹۰–۱۵۱"
+  ],
+  "elpenor": [
+    "homer-od11:۱۱.۵۱–۸۳"
+  ],
+  "odysseus": [
+    "homer-od10:۱۰.۵۰۳–۵۴۰",
+    "homer-od11:۱۱.۱–۵۰؛ ۹۰–۲۲۴؛ ۶۲۸–۶۴۰"
+  ],
+  "orpheus": [
+    "apollodorus-1:۱.۳.۲"
+  ],
+  "eurydice": [
+    "apollodorus-1:۱.۳.۲"
+  ],
+  "heracles": [
+    "apollodorus-2:۲.۵.۱۲",
+    "homer-od11:۱۱.۶۰۱–۶۲۷"
+  ],
+  "theseus-pirithous": [
+    "apollodorus-epitome:۱.۲۳–۲۴",
+    "apollodorus-2:۲.۵.۱۲"
+  ],
+  "alcestis": [
+    "euripides-alcestis:۸۴۳–۸۶۰؛ ۱۱۴۰–۱۱۴۸",
+    "apollodorus-1:۱.۹.۱۵"
+  ],
+  "psyche": [
+    "apuleius-ass6:۶.۱۸–۲۱"
+  ]
+};
+  const phrases = {
+  "tiresias": [
+    "even after death",
+    "personal future"
+  ],
+  "elpenor": [
+    "cannot establish a universal rule",
+    "world of the living"
+  ],
+  "odysseus": [
+    "not a step-by-step tour",
+    "involuntarily cast"
+  ],
+  "orpheus": [
+    "without separate evidence",
+    "penalize camera control"
+  ],
+  "eurydice": [
+    "author's invention",
+    "her a perspective"
+  ],
+  "heracles": [
+    "without using weapons",
+    "phantom of Heracles"
+  ],
+  "theseus-pirithous": [
+    "Pirithous remains",
+    "never erase"
+  ],
+  "alcestis": [
+    "at the tomb",
+    "Kore sends her back"
+  ],
+  "psyche": [
+    "Roman and literary",
+    "not a permanent inhabitant"
+  ]
+};
+  const sourceIds = new Set(knowledge.sources.map(s => s.id));
+  const regionIds = new Set(knowledge.regions.map(r => r.id));
+  for (const [id, refs] of Object.entries(expected)) {
+    const entry = knowledge.characters.find(c => c.id === id);
+    assert.ok(entry, id);
+    for (const key of ['roleEn','descriptionEn','appearanceEn','traditionEn','designNoteEn','regionLinkNoteEn']) {
+      assert.equal(typeof entry[key], 'string', id + '.' + key);
+      assert.ok(entry[key].trim().length > 10, id + '.' + key);
+      assert.doesNotMatch(entry[key], /[\u0600-\u06ff]/u);
+    }
+    assert.equal(entry.locationsEn.length, entry.locations.length);
+    assert.ok(entry.locationsEn.every(value => typeof value === 'string' && value.trim() && !/[\u0600-\u06ff]/u.test(value)));
+    assert.deepEqual(entry.sources.map(ref => ref.id + ':' + ref.passage), refs);
+    assert.ok(entry.sources.every(ref => sourceIds.has(ref.id)));
+    assert.ok(entry.regionIds.length && entry.regionIds.every(id => regionIds.has(id)));
+    for (const phrase of phrases[id]) {
+      assert.ok([entry.descriptionEn, entry.appearanceEn, entry.designNoteEn].some(value => value.includes(phrase)), id + ': ' + phrase);
+    }
+  }
+  assert.match(knowledge.characters.find(c => c.id === 'psyche').traditionEn, /^Roman;/);
+});

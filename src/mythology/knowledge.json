@@ -3474,7 +3474,17 @@
         "oceanus",
         "tiresias-precinct"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "roleEn": "The dead seer who retains exceptional understanding",
+      "descriptionEn": "Circe explains that Persephone has granted Tiresias understanding even after death, while the others flit like shadows. He carries a golden staff when he meets Odysseus and warns him about the return journey and the danger posed by the cattle of Helios. This exception shows that the dead do not all possess the same faculties or powers. He suits a station devoted to knowledge and orientation, but his prophecy belongs to a particular story.",
+      "appearanceEn": "The golden staff is directly attested in the Odyssey; precise clothing and colours require artistic interpretation.",
+      "traditionEn": "Greek; Homeric epic",
+      "locationsEn": [
+        "Asphodel meadow",
+        "Odysseus's meeting place"
+      ],
+      "designNoteEn": "Use him as a guide to related material, providing clear, practical advice rather than claiming to predict a visitor's personal future.",
+      "regionLinkNoteEn": "These links lead to related entries in the project atlas; they do not establish permanent residence or equivalence between different accounts."
     },
     {
       "id": "elpenor",
@@ -3501,7 +3511,17 @@
         "unburied-shore",
         "oceanus"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "roleEn": "Unburied companion and reminder of the right to remembrance",
+      "descriptionEn": "Elpenor speaks with Odysseus before his companions have buried his body. He requests cremation, a memorial and an oar set upon it so that future travellers will know him. His encounter shows why one ferry story cannot establish a universal rule that no unburied dead person can communicate with others in any account. His central concerns are remembrance and the fulfilment of an unfinished obligation.",
+      "appearanceEn": "The memorial oar is a clear identifying feature; wounds or a depiction of the corpse are unnecessary.",
+      "traditionEn": "Greek; Homeric epic",
+      "locationsEn": [
+        "Threshold shore",
+        "Odysseus's meeting place"
+      ],
+      "designNoteEn": "Connect him with archival memory, crediting creators and returning to unfinished work. Do not hide useful material behind compulsory rituals. His requested memorial is on Circe's island in the world of the living; an oar memorial in the underworld scene is a project adaptation.",
+      "regionLinkNoteEn": "These links lead to related entries in the project atlas; they do not establish permanent residence or equivalence between different accounts."
     },
     {
       "id": "odysseus",
@@ -3534,7 +3554,18 @@
         "persephone-garden",
         "tiresias-precinct"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "roleEn": "Living visitor who questions the dead",
+      "descriptionEn": "Following Circe's directions, Odysseus travels to the shore of Oceanus and the place where he summons the dead, seeking Tiresias's guidance for his return. He converses with relatives and heroes and sees figures undergoing punishment. Although commonly discussed alongside heroic descents, Homer's scene is not a step-by-step tour through every district of an underground city. It is chiefly an encounter at the threshold and an acquisition of knowledge through dialogue.",
+      "appearanceEn": "The sword and ritual trench have roles in the text; a seafarer's appearance and an oar can make the return journey legible.",
+      "traditionEn": "Greek; Homeric epic",
+      "locationsEn": [
+        "Shore of Oceanus",
+        "Grove of Persephone",
+        "Place where the dead are summoned"
+      ],
+      "designNoteEn": "Make him a model for a visitor who enters to learn. The user must not be involuntarily cast as a condemned soul or a warrior escaping imprisonment.",
+      "regionLinkNoteEn": "These links lead to related entries in the project atlas; they do not establish permanent residence or equivalence between different accounts."
     },
     {
       "id": "orpheus",
@@ -3562,7 +3593,17 @@
         "threshold",
         "orpheus-ascent"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "roleEn": "Musician who seeks permission to return with the dead",
+      "descriptionEn": "In the Library attributed to Apollodorus, Orpheus is known for his music and descends after Eurydice's death. He receives permission to bring her back provided he does not look behind him before reaching the destination; breaking the condition separates them again. In this account his strength lies in persuasion and art. Familiar details such as putting every guardian to sleep should not be attributed to this passage without separate evidence.",
+      "appearanceEn": "A stringed instrument identifies his art. The project's costume and palette should be independent of modern game and film designs.",
+      "traditionEn": "Greek; mythography in the Library",
+      "locationsEn": [
+        "Palace of Hades and Persephone",
+        "Ascent route"
+      ],
+      "designNoteEn": "He suits a gallery of animation, sound and narrative. An artwork may open an optional story; do not use the prohibition on looking back to penalize camera control.",
+      "regionLinkNoteEn": "These links lead to related entries in the project atlas; they do not establish permanent residence or equivalence between different accounts."
     },
     {
       "id": "eurydice",
@@ -3590,7 +3631,17 @@
         "threshold",
         "orpheus-ascent"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "roleEn": "The companion whose return is cut short in the story of Orpheus",
+      "descriptionEn": "The Library describes Eurydice's death from a snakebite and Orpheus's attempt to recover her. She is more than the motivation for a hero's quest: her presence and renewed loss form the emotional centre of the story. Anything the source does not say about her independent voice, clothing or behaviour must be identified as the author's invention in an adaptation. Similar names elsewhere in mythology do not establish that those figures are the same person.",
+      "appearanceEn": "A companion shade on the ascent accords with the narrative; flowers, clothing colours and facial expressions are design choices.",
+      "traditionEn": "Greek; mythography in the Library",
+      "locationsEn": [
+        "Ascent route",
+        "Meadow of the dead"
+      ],
+      "designNoteEn": "An interactive version should also give her a perspective and role, clearly distinguishing this modern addition from the ancient text.",
+      "regionLinkNoteEn": "These links lead to related entries in the project atlas; they do not establish permanent residence or equivalence between different accounts."
     },
     {
       "id": "heracles",
@@ -3627,7 +3678,19 @@
         "menoetes-pasture",
         "ascalaphus-orchard"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "roleEn": "Living visitor who temporarily brings Cerberus away",
+      "descriptionEn": "The Library describes Heracles descending at Taenarum, receiving help from Hermes and encountering several figures. He releases Theseus but cannot free Pirithous; he wrestles Menoetes and spares him at Persephone's request. Hades permits him to take Cerberus without using weapons. After displaying the dog to Eurystheus, Heracles returns it. In the Odyssey the phantom of Heracles appears below while Heracles himself is among the gods; both aspects of that account must be acknowledged.",
+      "appearanceEn": "His strength and the capture without weapons are attested in this labour; a club must not become the means of overcoming Cerberus in this version.",
+      "traditionEn": "Greek; epic and mythographic compilation",
+      "locationsEn": [
+        "Taenarum",
+        "Cerberus gate",
+        "Cattle pasture",
+        "Palace of Hades and Persephone"
+      ],
+      "designNoteEn": "Use the labour as an optional episode or relief rather than making every ordinary visit a reenactment of the twelfth labour.",
+      "regionLinkNoteEn": "These links lead to related entries in the project atlas; they do not establish permanent residence or equivalence between different accounts."
     },
     {
       "id": "theseus-pirithous",
@@ -3659,7 +3722,17 @@
         "palace",
         "forgetfulness-seats"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "roleEn": "Trespassing guests held on the Chair of Forgetfulness",
+      "descriptionEn": "The pair descend to seize Persephone as a wife for Pirithous. In the Epitome Hades pretends to offer hospitality, seats them on the Chair of Forgetfulness and holds them with serpent-like restraints. Heracles frees Theseus but Pirithous remains. This is not the willing return of an ordinary traveller: their transgression against the queen and the boundaries of her realm explains their predicament. Other accounts may differ in the details of their release.",
+      "appearanceEn": "The seat and serpent-like bonds are explicit in the Epitome; the shape of the throne and the stone are project choices.",
+      "traditionEn": "Greek; Epitome and Library",
+      "locationsEn": [
+        "Chair of Forgetfulness",
+        "Vicinity of Hades' gates"
+      ],
+      "designNoteEn": "Stage the episode with two distinct places; forgetfulness must never erase the user's actual progress or saved material.",
+      "regionLinkNoteEn": "These links lead to related entries in the project atlas; they do not establish permanent residence or equivalence between different accounts."
     },
     {
       "id": "alcestis",
@@ -3689,7 +3762,17 @@
       "regionIds": [
         "threshold"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "roleEn": "The woman who dies in place of her husband and is restored",
+      "descriptionEn": "Alcestis accepts death in place of Admetus. In Euripides' play, Heracles overcomes Death at the tomb, so that version does not require a battle in Hades' palace. The Library records two other versions: Kore sends her back, or Heracles fights Hades. The contrast makes explicit attribution essential; a single scene cannot stand as the definitive form of every account.",
+      "appearanceEn": "In the play the returned woman is initially unrecognized and remains silent; her exact face and clothing are artistic choices.",
+      "traditionEn": "Greek; Euripidean drama and differing mythographic versions",
+      "locationsEn": [
+        "World of the living and tomb in Euripides' version",
+        "Threshold of return in the adaptation"
+      ],
+      "designNoteEn": "Use her story to explore return and hospitality without making its self-sacrifice a compulsory moral standard for visitors or modern relationships.",
+      "regionLinkNoteEn": "These links lead to related entries in the project atlas; they do not establish permanent residence or equivalence between different accounts."
     },
     {
       "id": "psyche",
@@ -3722,7 +3805,19 @@
         "psyche-descent",
         "palace-halls"
       ],
-      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند."
+      "regionLinkNoteFa": "این پیوندها برای خواندن مدخل‌های مرتبط در اطلس پروژه‌اند؛ حضور دائمی یا همسانی روایت‌ها را اثبات نمی‌کنند.",
+      "roleEn": "A traveller tested in a Roman novel",
+      "descriptionEn": "Psyche's journey to Proserpina belongs to Apuleius' Golden Ass. Guided by a tower, she travels through Taenarum and takes two coins and two barley-and-honey cakes for the outward and return journeys. She receives a closed box; opening it brings a deathlike sleep and Cupid awakens her. The trials and travel objects can inspire interactive design, but the story must be identified as Roman and literary. Psyche is not a permanent inhabitant of the Homeric underworld.",
+      "appearanceEn": "The two cakes, coins and box come from this account. A butterfly-winged form would require separate iconographic evidence or an explicit artistic label.",
+      "traditionEn": "Roman; Latin novel",
+      "locationsEn": [
+        "Taenarum",
+        "Charon's ferry",
+        "Gate of the dog",
+        "Palace of Proserpina"
+      ],
+      "designNoteEn": "The box can serve as a metaphor for an archive or collection of works; opening content must not trap users or deprive them of access.",
+      "regionLinkNoteEn": "These links lead to related entries in the project atlas; they do not establish permanent residence or equivalence between different accounts."
     },
     {
       "id": "cupid",
