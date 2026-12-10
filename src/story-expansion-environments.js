@@ -199,8 +199,17 @@ export function createStoryExpansionEnvironments({parent,webgl=true}={}) {
     const id='psyche-descent',land=region(id);
     const tower=mark(land,'Psyche-advising-tower',[-15,.05,-14]);
     cylinder(tower,7,1.2,M.cut,0,.6);cylinder(tower,5.5,22,M.rock,0,12.2);cylinder(tower,6.2,1.2,M.stone,0,23.8);for(let i=0;i<8;i++){const a=i*Math.PI/4;box(tower,2.2,2,2.2,M.cut,Math.sin(a)*4.8,25.4,Math.cos(a)*4.8);for(let j=0;j<6;j++){const seam=box(tower,3.8,.1,.07,M.stone,Math.sin(a)*5.12,3+j*3.5,Math.cos(a)*5.12);seam.rotation.y=a;}}
-    box(tower,2.9,5.1,.12,M.dark,0,3.75,5.54);box(tower,3.8,.6,1.7,M.bone,0,6.6,5.1);for(const s of[-1,1])box(tower,.65,5.8,1.5,M.cut,s*1.9,3.7,5.1);
-    for(let i=0;i<18;i++){const z=-6.8+i*1.23,x=-14+i*.68,h=6.1-i*.33;box(land,5.1,h,1.35,M.stone,x,.05+h/2,z);}
+    // Align the tower's symbolic doorway with the existing upper tread.
+    // The masonry surround penetrates the octagonal wall and supports the
+    // flat facade; the tower is a landmark, not an enterable interior.
+    const sill=6.1;
+    box(tower,4.5,5.62,1.7,M.cut,0,sill+2.81,4.65);
+    box(tower,2.9,5.1,.12,M.dark,0,sill+2.55,5.54);box(tower,3.8,.6,1.7,M.bone,0,sill+5.4,5.1);for(const s of[-1,1])box(tower,.65,5.8,1.5,M.cut,s*1.9,sill+2.5,5.1);
+    // Extend the first tread itself, rather than overlapping a coplanar slab.
+    // Its rear reaches the surround, its front and all other steps stay put.
+    const landingBack=-14+5.5,landingFront=-6.8+1.35/2;
+    box(land,5.1,sill,landingFront-landingBack,M.stone,-15,.05+sill/2,(landingBack+landingFront)/2);
+    for(let i=1;i<18;i++){const z=-6.8+i*1.23,x=-14+i*.68,h=sill-i*.33;box(land,5.1,h,1.35,M.stone,x,.05+h/2,z);}
     for(let i=0;i<4;i++)rock(land,i%2?M.cut:M.rock,16+i%2*5,6+i, -19+i*6,[7,9+i,7]);
     const motion=moving(id,'Psyche-entrusted-box');
     const psyche=person(motion,'Psyche-carrying-the-closed-box',[3,.1,5],2.6,M.pale,.05,true);
