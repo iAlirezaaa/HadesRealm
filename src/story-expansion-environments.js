@@ -92,8 +92,21 @@ export function createStoryExpansionEnvironments({parent,webgl=true}={}) {
   // A seated thigh reaches the chair's front edge; the lower legs are outside
   // the cushion and the feet can make actual contact with its low plinth.
   function person(p,name,[x,y,z],height=1.7,m=M.robe,facing=0,named=false,seated=false){counts[named?'namedCharacters':'authoredResidents']++;const a=mark(p,name,[x,y,z],named?'named-character':'resident');a.scale.setScalar(height/1.7);a.rotation.y=facing;const body=group(name+'-body',a);mesh(body,G.robe,m,0,seated?.85:.60,0,[.50,seated?.70:1.13,.43]);box(body,.62,.25,.38,m,0,seated?1.17:1.12,0);const head=group(name+'-head',a,[0,seated?1.52:1.46,0]);mesh(head,G.head,M.bone,0,0,0,[.20,.245,.19]);box(head,.055,.10,.08,M.bone,0,-.015,.18);rock(head,m,0,.085,-.055,[.22,.21,.20]);for(const s of[-1,1]){if(seated){beam(a,[s*.18,.62,0],[s*.18,.62,.90],.12,m);beam(a,[s*.18,.62,.90],[s*.18,.08,.90],.10,m);box(a,.18,.13,.31,M.rock,s*.18,.054,.94).name=name+'-foot-'+s;}else{box(a,.16,.12,.29,M.rock,s*.14,.06,.08);}}const arms=[-1,1].map(s=>{const arm=group(name+'-arm-'+s,a,[s*.3,seated?1.14:1.11,0]);beam(arm,[0,0,0],[s*.07,-.45,.07],.075,m);rock(arm,M.bone,s*.07,-.49,.08,[.075,.10,.075]);return arm;});anchors[name].height=height;return{actor:a,body,head,arms};}
-  function tree(p,x,z,h=10){counts.trees++;beam(p,[x,.1,z],[x,h*.9,z],.3,M.bark);for(let i=0;i<4;i++)rock(p,i%2?M.leaf:M.grass,x,yTree(h,i),z,[h*(.19-i*.025),h*.27,h*(.16-i*.02)]);}
+  function tree(p,x,z,h=10,floor=.1){counts.trees++;beam(p,[x,floor,z],[x,h*.9,z],.3,M.bark);for(let i=0;i<4;i++)rock(p,i%2?M.leaf:M.grass,x,yTree(h,i),z,[h*(.19-i*.025),h*.27,h*(.16-i*.02)]);}
   const yTree=(h,i)=>h*(.34+i*.18);
+  // The meadow's authored convex, CCW footprint contains its local origin.
+  // Only edge clumps move inward; retain the seeded layout and reserve
+  // enough space for both leaning blades and their finite radii.
+  function insetMeadowRoot(x,z,outline,margin=.5){
+    let scale=1;
+    for(let i=0;i<outline.length;i++){
+      const [ax,az]=outline[i],[bx,bz]=outline[(i+1)%outline.length];
+      const dx=bx-ax,dz=bz-az,len=Math.hypot(dx,dz);
+      const atOrigin=(dz*ax-dx*az)/len,toward=(dx*z-dz*x)/len;
+      if(toward<0)scale=Math.min(scale,(atOrigin-margin)/-toward);
+    }
+    return [x*scale,z*scale];
+  }
   function torch(p,x,y,z,supportY=y){beam(p,[x,supportY,z],[x,y+2.2,z],.12,M.bronze);rock(p,M.ember,x,y+2.5,z,[.25,.5,.22]);}
   function batch(container){container.updateWorldMatrix(true,true);container.traverse(o=>{if(anchors[o.name]){const b=new THREE.Box3().setFromObject(o);if(!b.isEmpty())anchors[o.name].bounds=[b.min.toArray(),b.max.toArray()];}});const inverse=container.matrixWorld.clone().invert(),buckets=new Map(),originals=[];container.traverse(o=>{if(!o.isMesh)return;let g=o.geometry.clone();g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inverse,o.matrixWorld));if(g.index){const old=g;g=g.toNonIndexed();old.dispose();}for(const key of Object.keys(g.attributes))if(!['position','normal'].includes(key))g.deleteAttribute(key);if(!g.getAttribute('normal'))g.computeVertexNormals();const key=o.material.uuid+'/'+o.renderOrder;if(!buckets.has(key))buckets.set(key,{m:o.material,order:o.renderOrder,parts:[]});buckets.get(key).parts.push(g);originals.push(o);});originals.forEach(o=>o.removeFromParent());for(const{m,order,parts}of buckets.values()){const g=mergeGeometries(parts,false);parts.forEach(g=>g.dispose());if(g)mesh(container,own(g),m,0,0,0,[1,1,1],order);}occluders.push(container);}
 
@@ -250,8 +263,17 @@ export function createStoryExpansionEnvironments({parent,webgl=true}={}) {
   // and Blessed settings. These are unnamed representatives, not a new roster.
   {
     const id='warriors-meadow',land=region(id,M.earth);
-    for(let i=0;i<10;i++){const a=Math.PI*(1.05+i*.09);tree(land,Math.cos(a)*32,Math.sin(a)*30,10+i%4*2);}
-    for(let i=0;i<100;i++){const x=-34+(i*17%69),z=-31+(i*23%66);if(Math.abs(x)<7&&z>0)continue;const h=.5+i%4*.15;beam(land,[x,.1,z],[x+.15,h,z+.1],.035,M.grass);beam(land,[x-.12,.1,z],[x-.4,h*.8,z+.1],.028,M.leaf);}
+    const meadowFootprint=STORY_EXPANSION_FOOTPRINTS[id],floorY=meadowFootprint.top;
+    for(let i=0;i<10;i++){const a=Math.PI*(1.05+i*.09);tree(land,Math.cos(a)*32,Math.sin(a)*30,10+i%4*2,floorY);}
+    for(let i=0;i<100;i++){
+      const rawX=-34+(i*17%69),rawZ=-31+(i*23%66);
+      if(Math.abs(rawX)<7&&rawZ>0)continue;
+      const [x,z]=insetMeadowRoot(rawX,rawZ,meadowFootprint.outline);
+      // Bury the angled root caps below the floor, without moving the tips.
+      const h=.5+i%4*.15,rootY=floorY-.04;
+      beam(land,[x,rootY,z],[x+.15,h,z+.1],.035,M.grass);
+      beam(land,[x-.12,rootY,z],[x-.4,h*.8,z+.1],.028,M.leaf);
+    }
     const memorial=mark(land,'Warriors-uninscribed-memorials');
     // Ground the five stelae without moving their crowns. The shields stand
     // proud of the stone on a short bronze mount, not in mid-air.
