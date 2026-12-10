@@ -164,16 +164,21 @@ test('Seats chairs, bindings and full figures remain visible in the two SVG pass
     for(const dx of[-1.1,.8])for(const y of[1.05,2.1,3.4,4.4])probes.push(['chair back',[x+dx,y,-4.775]]);
     for(const dx of[-1.45,1.45])for(const y of[1.2,2.4])probes.push(['chair arm',[x+dx,y,-2.65]]);
     for(const dx of[-.8,.8])probes.push(['seat front',[x+dx,1.45,-2.65]]);
-    for(const dx of[-1,1])probes.push(['chair plinth',[x+dx,.625,-2.3]]);
+    // The occupied plinth now extends .36 units forward to support both soles.
+    // Sample its actual front face, not the former face buried inside the stone.
+    const plinthFront=key==='action'?-1.94:-2.3;
+    for(const dx of[-1,1])probes.push(['chair plinth',[x+dx,.625,plinthFront]]);
     for(const floorX of[-8,-2,4,10])for(const z of[-10,-2,6])probes.push(['court',[floorX,.4,z]]);
-    const checked={chair:0,court:0};
+    const checked={chair:0,court:0,plinth:0};
     for(const[name,local]of probes){
       const point=world('forgetfulness-seats',local),s=surfaceSample(camera,point,staticFaces,e.staticRoot);
       if(Math.abs(s.projected.x)>.98||Math.abs(s.projected.y)>.98||!s.actual||s.actual.point.distanceTo(point)>.4)continue;
       checked[name==='court'?'court':'chair']++;
+      if(name==='chair plinth')checked.plinth++;
       assert.ok(s.paintedPoint&&s.actual.point.distanceTo(s.paintedPoint)<.03,`${key}/${width}px: SVG paints across the ${name}`);
       assert.ok(s.painted.normalModel.dot(s.actual.normal)>.99,`${key}/${width}px: a hidden reverse face paints across the ${name}`);
     }
+    assert.equal(checked.plinth,2,`${key}/${width}px: both plinth front probes must be visible`);
     assert.ok(checked.chair>=12&&checked.court>=4,`${key}/${width}px: furniture or its supporting court left the view`);
 
     if(key==='action')for(let j=0;j<3;j++){
