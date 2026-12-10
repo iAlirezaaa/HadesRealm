@@ -87,7 +87,14 @@ export function createStoryExpansionEnvironments({parent,webgl=true}={}) {
       }
     }
   }
-  function pillar(p,x,z,height=12,r=.8,y=.05,baseBottom=y){const baseTop=y+.35;cylinder(p,r*1.5,baseTop-baseBottom,M.cut,x,(baseTop+baseBottom)/2,z);mesh(p,G.taper,M.stone,x,y+.35+height/2,z,[r,height,r]);box(p,r*2.5,.5,r*2.5,M.bone,x,y+height+.6,z);for(let j=0;j<5;j++)box(p,r*1.8,.07,.06,M.cut,x,y+.8+j*(height-1)/4,z+r*.78);}
+  function pillar(p,x,z,height=12,r=.8,y=.05,baseBottom=y){const baseTop=y+.35;cylinder(p,r*1.5,baseTop-baseBottom,M.cut,x,(baseTop+baseBottom)/2,z);mesh(p,G.taper,M.stone,x,y+.35+height/2,z,[r,height,r]);box(p,r*2.5,.5,r*2.5,M.bone,x,y+height+.6,z);for(let j=0;j<5;j++){
+    const bandY=y+.8+j*(height-1)/4,front=r*.78+.03;
+    // The shaft tapers from r to .7r. Carry each band's rear into its
+    // narrowest section (at the upper edge), preserving the visible front.
+    const radiusAtUpper=r*(1-.3*(bandY+.035-y-.35)/height);
+    const rear=Math.min(r*.78-.03,radiusAtUpper-.025);
+    box(p,r*1.8,.07,front-rear,M.cut,x,bandY,z+(front+rear)/2);
+  }}
   function urn(p,x,y,z,scale=1,m=M.bronze,supportY=y){const g=group('vessel',p,[x,y,z]);g.scale.setScalar(scale);const baseBottom=(supportY-y)/scale;cylinder(g,.22,.1-baseBottom,M.cut,0,(.1+baseBottom)/2);mesh(g,G.taper,m,0,.4,0,[.36,.68,.36]);cylinder(g,.19,.25,m,0,.84);cylinder(g,.27,.09,M.bone,0,1);for(const s of[-1,1])tube(g,[[s*.23,.76,0],[s*.45,.7,0],[s*.46,.39,0],[s*.27,.34,0]],.045,m);return g;}
   // A seated thigh reaches the chair's front edge; the lower legs are outside
   // the cushion and the feet can make actual contact with its low plinth.
