@@ -132,4 +132,5 @@
   .myth-beat-copy { max-height:82px; overflow:auto; }
   .myth-beat-copy p { min-height:0; max-height:none; overflow:visible; }
 }
+.myth-beat-copy:focus-visible { outline:2px solid var(--old-gold); outline-offset:-2px; }
 @media(prefers-reduced-motion:reduce) { .myth-card { transition:none; } }

@@ -213,6 +213,19 @@ try{
             assert.equal(playback.length,4);
             assert.ok(playback.every(control=>control.visible),episode.id+' compact phone playback clipped: '+JSON.stringify(playback));
             await page.screenshot({path:'browser-qa/'+mode.id+'-myth-'+episode.id+'-2-en-320x568.png',timeout:90000});views++;
+             if(episode.id==='heracles-cerberus'){
+               const caption=page.locator('.myth-beat-copy'), panel=page.locator('#myth-player');
+               const scroll=()=>caption.evaluate(el=>el.scrollTop+el.querySelector('#myth-beat-text').scrollTop);
+               const beat=await panel.getAttribute('data-beat-index');
+               await caption.focus();await caption.press('End');
+               assert.ok(await scroll()>0,'Focused compact caption must scroll to its end');
+               assert.equal(await panel.getAttribute('data-beat-index'),beat,'Reading End must not seek the narrative');
+               await caption.press('Home');assert.equal(await scroll(),0,'Reading Home must return to the caption start');
+               await caption.press('End');
+               await panel.locator('[data-myth-control="beat-next"]').click();await ready();
+               assert.equal(Number(await panel.getAttribute('data-beat-index')),Number(beat)+1);
+               assert.equal(await scroll(),0,'A new story moment must begin at the caption start');
+             }
           } finally {await page.setViewportSize(mode.viewport);await setLanguage('fa');}
         }
         await page.locator('[data-myth-control="exit"]').click();await ready();

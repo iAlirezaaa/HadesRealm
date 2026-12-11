@@ -3,6 +3,7 @@ import { MYTH_BRIDGES } from './myth-bridges.js';
 import { sampleMythNarrative } from './myth-narrative.js';
 import { knowledge } from './world-lore.js';
 import { pendingStoryEntries } from './story-atlas.js';
+import { resetMythCaption, handleMythCaptionKey } from './myth-caption-scroll.js';
 
 // This interface owns no timer or progress currency. Camera views and narrative
 // moments are independent; the host sends state from the world's shared clock.
@@ -20,6 +21,7 @@ export function createMythExperience({ element, tr, local, esc, number, icon, he
     const title = element.querySelector('#myth-beat-title'), text = element.querySelector('#myth-beat-text');
     if (title && title.textContent !== local(beat.title)) title.textContent = local(beat.title);
     if (text && text.textContent !== local(beat.text)) text.textContent = local(beat.text);
+    if (changed) resetMythCaption(element);
     const position = element.querySelector('#myth-beat-position');
     const positionText = tr('لحظهٔ ','Moment ') + number(beatIndex + 1) + ' / ' + number(current.narrative.beats.length);
     if (position && position.textContent !== positionText) position.textContent = positionText;
@@ -58,7 +60,7 @@ export function createMythExperience({ element, tr, local, esc, number, icon, he
     const host = getNarrativeState?.(), state = host?.id === current.id ? host : narrativeState?.id === current.id ? narrativeState : { ...sampleMythNarrative(current.id,0), playing: false };
     element.setAttribute('aria-label',local(current.title));
     element.innerHTML = `<div class="myth-player-heading"><span class="myth-emblem">${icon(motif(current.id))}</span><div><span class="myth-player-kicker">${esc(tr('روایت زنده','A LIVING MYTH'))}</span><strong>${esc(local(current.title))}</strong></div><button type="button" class="icon-button myth-source" data-myth-control="research" aria-label="${esc(tr('روایت و منابع','Story & sources'))}" title="${esc(tr('روایت و منابع','Story & sources'))}">${icon('book')}</button><button type="button" class="icon-button myth-exit" data-myth-control="exit" aria-label="${esc(tr('پایان تماشای روایت','Leave the story'))}">${icon('close')}</button></div>
-      <div class="myth-caption myth-beat-copy" aria-live="polite" aria-atomic="true"><span id="myth-beat-position" class="myth-beat-position"></span><h2 id="myth-beat-title"></h2><p id="myth-beat-text"></p></div>
+      <div class="myth-caption myth-beat-copy" role="region" tabindex="0" aria-label="${esc(tr('متن لحظهٔ روایت؛ قابل پیمایش','Story moment text; scroll to read'))}" aria-live="polite" aria-atomic="true"><span id="myth-beat-position" class="myth-beat-position"></span><h2 id="myth-beat-title"></h2><p id="myth-beat-text"></p></div>
       <div class="myth-timeline"><progress id="myth-progress" max="1" value="0" aria-label="${esc(tr('پیشرویِ چرخهٔ روایت','Progress through the story cycle'))}"></progress><span id="myth-play-state"></span></div>
       <div class="myth-moment-controls" role="group" aria-label="${esc(tr('لحظه‌های روایت','Story moments'))}"><button type="button" data-myth-control="beat-previous">${esc(tr('لحظهٔ قبل','Previous moment'))}</button><button type="button" class="myth-motion" data-myth-control="motion"></button><button type="button" data-myth-control="replay">${esc(tr('از آغاز','Replay'))}</button><button type="button" data-myth-control="beat-next">${esc(tr('لحظهٔ بعد','Next moment'))}</button></div>
       <div class="myth-camera-heading"><span>${esc(tr('نمای دوربین','Camera view'))}</span><strong id="myth-shot-title">${esc(local(shot.title))}</strong></div>
@@ -88,7 +90,7 @@ export function createMythExperience({ element, tr, local, esc, number, icon, he
   }
   function replay() {
     if (!current || disposed || onReplay?.(current.id) !== true) return false;
-    refreshNarrative(); return true;
+    refreshNarrative(); resetMythCaption(element); return true;
   }
   function stop() {
     if (!current) return;
@@ -111,6 +113,7 @@ export function createMythExperience({ element, tr, local, esc, number, icon, he
     else if (action === 'motion') { onMotion?.(!narrativeState?.playing); refreshNarrative(); }
   }
   function keydown(event) {
+    if (current && handleMythCaptionKey(event)) return;
     if (!current || event.altKey || event.ctrlKey || event.metaKey || !['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
     event.preventDefault(); event.stopPropagation();
     const direction = document.documentElement.dir === 'rtl' ? -1 : 1;
