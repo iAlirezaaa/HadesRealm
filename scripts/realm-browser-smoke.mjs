@@ -196,6 +196,22 @@ try{
             await page.setViewportSize({width:320,height:568});await setLanguage('en');
             assert.equal(await page.locator('#myth-shot-title').textContent(),episode.shots[2].title.en);
             assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'English phone story overflows');
+            // The panel may scroll to camera choices, but at its initial top
+            // all four playback controls must be fully visible and reachable.
+            await page.evaluate(async()=>{await document.fonts.ready;await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));});
+            const playback=await page.evaluate(()=>{
+              const panel=document.querySelector('#myth-player');
+              panel.scrollTop=0;
+              const bounds=panel.getBoundingClientRect();
+              const top=bounds.top+panel.clientTop,bottom=top+panel.clientHeight;
+              return [...panel.querySelectorAll('.myth-moment-controls button')].map(button=>{
+                const rect=button.getBoundingClientRect();
+                const hit=document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2);
+                return {id:button.dataset.mythControl,visible:rect.top>=top-0.5&&rect.bottom<=bottom+0.5&&rect.height>=44&&button.contains(hit)};
+              });
+            });
+            assert.equal(playback.length,4);
+            assert.ok(playback.every(control=>control.visible),episode.id+' compact phone playback clipped: '+JSON.stringify(playback));
             await page.screenshot({path:'browser-qa/'+mode.id+'-myth-'+episode.id+'-2-en-320x568.png',timeout:90000});views++;
           } finally {await page.setViewportSize(mode.viewport);await setLanguage('fa');}
         }
