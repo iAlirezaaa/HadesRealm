@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { WORLD_PASSAGES, WORLD_THRESHOLDS, getPortal } from '../src/world-passages.js';
 import { CHAPTER_BOOKMARK_KEY } from '../src/chapter-bookmarks.js';
-import { nativeTabTarget, activateNativeTab } from './native-tab-activation.mjs';
+import { connectNativePage } from './native-page-cdp.mjs';
 import { launchNativeBrowser } from './native-browser-host.mjs';
 
 const PROGRESS_KEYS = ['hadesrealm.world.v1', 'hadesrealm.atlas.v3', CHAPTER_BOOKMARK_KEY];
@@ -87,88 +87,85 @@ export async function verifyPassages({ page, mode, ready, evidence = { captures:
     assert.equal(original.playing, 'false');
     const record = evidence.visibility = { context: 'separate-genuine-visibility', mechanism: 'foreground-tab-switch',
       focusEmulation: false, activation: 'Target.activateTarget', renderer: mode.renderer, events: [], passed: false };
-    let host, browser, inspector, observer, nativePage;
+    let host, native;
     try {
-      // Chrome 160 kept the first tab visible even after Target.activateTarget.
-      // Remove both headless window semantics and the launching Playwright
-      // connection. One raw Chrome window, one noDefaults attachment, and
-      // two actual targets in that same window supply native lifecycle events.
+      // A second Playwright connection still kept the document visible on
+      // Chrome 160. Own the isolated native target with raw CDP only.
       host = await launchNativeBrowser(process.env.REALM_QA_BROWSER || browserType.executablePath());
       record.host = process.platform === 'linux' ? 'isolated-xvfb-native' : 'native-window';
-      browser = await browserType.connectOverCDP(host.endpoint, { noDefaults: true, timeout: 30000 });
-      record.browser = browser.version();
-      inspector = await browser.newBrowserCDPSession();
-      const context = browser.contexts()[0];
-      assert.ok(context, 'noDefaults must operate on the existing default context');
-      nativePage = context.pages()[0];
-      assert.ok(nativePage, 'The raw browser must expose its original page');
-      const errors = [];
-      nativePage.on('pageerror', error => errors.push(String(error)));
-      nativePage.setDefaultTimeout(90000);
-      await nativePage.setViewportSize(mode.viewport);
-      await nativePage.emulateMedia({ reducedMotion: 'reduce' });
-      if (mode.fallback) await nativePage.addInitScript(() => {
-        const original = HTMLCanvasElement.prototype.getContext;
-        HTMLCanvasElement.prototype.getContext = function (type, ...args) {
-          if (['webgl', 'webgl2', 'experimental-webgl'].includes(type)) return null;
-          return original.call(this, type, ...args);
+      native = await connectNativePage(host.endpoint);
+      const { targetId: nativeTarget, send, command, evaluate, waitFor, click } = native;
+      record.browser = native.browser;
+      record.driver = 'raw-cdp';
+      await command('Emulation.setDeviceMetricsOverride', { ...mode.viewport, deviceScaleFactor: 1, mobile: false });
+      await command('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+      if (mode.fallback) {
+        const forceSVG = () => {
+          const original = HTMLCanvasElement.prototype.getContext;
+          HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+            if (['webgl', 'webgl2', 'experimental-webgl'].includes(type)) return null;
+            return original.call(this, type, ...args);
+          };
         };
-      });
-      const nativeTarget = await nativeTabTarget(context, nativePage);
-      const { targetId: backgroundTarget } = await inspector.send('Target.createTarget', { url: 'about:blank' });
+        await command('Page.addScriptToEvaluateOnNewDocument', { source: '(' + forceSVG.toString() + ')()' });
+      }
+      const { targetId: backgroundTarget } = await send('Target.createTarget', { url: 'about:blank' });
       assert.notEqual(nativeTarget, backgroundTarget, 'Visibility requires two distinct native tabs');
-      const firstWindow = await inspector.send('Browser.getWindowForTarget', { targetId: nativeTarget });
-      const secondWindow = await inspector.send('Browser.getWindowForTarget', { targetId: backgroundTarget });
+      const firstWindow = await send('Browser.getWindowForTarget', { targetId: nativeTarget });
+      const secondWindow = await send('Browser.getWindowForTarget', { targetId: backgroundTarget });
       assert.equal(firstWindow.windowId, secondWindow.windowId, 'Visibility requires two tabs in one native window');
       record.sameWindow = true;
-      await activateNativeTab(inspector, nativeTarget);
-      await nativePage.goto(page.url(), { waitUntil: 'domcontentloaded' });
-      await nativePage.waitForFunction(() => document.querySelector('#world-canvas')?.getAttribute('aria-busy') === 'false' && document.querySelector('#loading')?.hidden);
-      assert.equal(await nativePage.locator('#world-canvas').getAttribute('data-renderer'), mode.renderer);
-      assert.equal(await nativePage.locator('#render-notice').evaluate(element => element.hidden), true);
-      await nativePage.locator('#passages-open').click();
-      await nativePage.locator('#panel-body [data-action="passage-start"][data-passage="' + original.id + '"]').click();
-      await nativePage.locator('#passage-player [data-passage-mode="walk"]').click();
-      await nativePage.locator('#passage-player [data-passage-control="next"]').click();
-      const read = () => nativePage.evaluate(() => {
+      await send('Target.activateTarget', { targetId: nativeTarget });
+      const navigation = await command('Page.navigate', { url: page.url() });
+      assert.ok(!navigation.errorText, navigation.errorText);
+      await waitFor(() => document.querySelector('#world-canvas')?.getAttribute('aria-busy') === 'false' && document.querySelector('#loading')?.hidden);
+      assert.equal(await evaluate(() => document.querySelector('#world-canvas').getAttribute('data-renderer')), mode.renderer);
+      assert.equal(await evaluate(() => document.querySelector('#render-notice').hidden), true);
+      assert.deepEqual(await evaluate(() => [innerWidth, innerHeight]), [mode.viewport.width, mode.viewport.height]);
+      assert.equal(await evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches), true);
+      await click('#passages-open');
+      await click('#panel-body [data-action="passage-start"][data-passage="' + original.id + '"]');
+      await click('#passage-player [data-passage-mode="walk"]');
+      await click('#passage-player [data-passage-control="next"]');
+      const read = () => evaluate(() => {
         const player = document.querySelector('#passage-player'), canvas = document.querySelector('#world-canvas');
         return { id: canvas.dataset.passage, mode: canvas.dataset.passageMode, progress: Number(canvas.dataset.passageProgress),
           floor: canvas.dataset.passageFloor.split(',').map(Number), playing: player.dataset.playing, hidden: document.hidden };
       });
-      const play = nativePage.locator('#passage-player [data-passage-control="play"]');
+      const play = () => click('#passage-player [data-passage-control="play"]');
       const runThenPause = async () => {
         const start = await read();
-        await play.click();
-        await nativePage.waitForFunction(progress => Number(document.querySelector('#world-canvas')?.dataset.passageProgress) > progress + .004, start.progress);
-        await play.click();
-        await nativePage.waitForFunction(() => document.querySelector('#passage-player')?.dataset.playing === 'false');
+        await play();
+        await waitFor(progress => Number(document.querySelector('#world-canvas')?.dataset.passageProgress) > progress + .004, start.progress);
+        await play();
+        await waitFor(() => document.querySelector('#passage-player')?.dataset.playing === 'false');
         return read();
       };
       const before = await runThenPause();
       assert.equal(before.hidden, false); assert.equal(before.playing, 'false');
       assert.equal(before.id, original.id); assert.equal(before.mode, 'walk');
       assert.ok(before.progress > 0 && before.progress < 1 && before.floor.every(Number.isFinite));
-      observer = await nativePage.evaluateHandle(() => {
+      await evaluate(() => {
         const events = [];
-        const listen = event => events.push({ trusted: event.isTrusted, hidden: document.hidden,
-          visibilityState: document.visibilityState, progress: Number(document.querySelector('#world-canvas')?.dataset.passageProgress) });
-        document.addEventListener('visibilitychange', listen);
-        return { events, stop: () => document.removeEventListener('visibilitychange', listen) };
+        document.addEventListener('visibilitychange', event => events.push({ trusted: event.isTrusted, hidden: document.hidden,
+          visibilityState: document.visibilityState, progress: Number(document.querySelector('#world-canvas')?.dataset.passageProgress) }));
+        globalThis.__realmNativeVisibilityEvents = events;
       });
+      const visibilityEvents = () => evaluate(() => globalThis.__realmNativeVisibilityEvents);
       const switchTab = async hidden => {
         try {
-          await activateNativeTab(inspector, hidden ? backgroundTarget : nativeTarget);
+          await send('Target.activateTarget', { targetId: hidden ? backgroundTarget : nativeTarget });
           // requestAnimationFrame is intentionally suspended in a real hidden
           // tab, so visibility polling must use a timer rather than rAF.
-          await nativePage.waitForFunction(expected => document.hidden === expected, hidden, { polling: 50, timeout: 10000 });
-          record.events = await observer.evaluate(value => value.events);
+          await waitFor(expected => document.hidden === expected, hidden, 10000);
+          record.events = await visibilityEvents();
         } catch (error) {
           // Retain actual lifecycle evidence even when the gate fails.
           // This is diagnostic only; never substitute an emulated event or pass.
           const detail = await Promise.race([
             Promise.all([
-              nativePage.evaluate(() => ({ hidden: document.hidden, visibilityState: document.visibilityState, focus: document.hasFocus() })),
-              observer.evaluate(value => value.events),
+              evaluate(() => ({ hidden: document.hidden, visibilityState: document.visibilityState, focus: document.hasFocus() })),
+              visibilityEvents(),
             ]).then(([documentState, events]) => ({ documentState, events }), failure => ({ diagnosticError: String(failure) })),
             delay(2000).then(() => ({ diagnosticError: 'Visibility evidence unavailable within two seconds' })),
           ]);
@@ -190,8 +187,8 @@ export async function verifyPassages({ page, mode, ready, evidence = { captures:
 
       // Also prove that hiding stops a running route and returning resumes it,
       // rather than merely observing an already-paused route stay still.
-      await play.click();
-      await nativePage.waitForFunction(progress => Number(document.querySelector('#world-canvas')?.dataset.passageProgress) > progress + .004, after.progress);
+      await play();
+      await waitFor(progress => Number(document.querySelector('#world-canvas')?.dataset.passageProgress) > progress + .004, after.progress);
       await switchTab(true);
       const suspended = await read();
       assert.equal(suspended.hidden, true);
@@ -202,13 +199,13 @@ export async function verifyPassages({ page, mode, ready, evidence = { captures:
       assert.equal(held.progress, suspended.progress, 'A genuinely hidden running passage must hold its progress');
       assert.deepEqual(held.floor, suspended.floor, 'A genuinely hidden running passage must hold its physical floor');
       await switchTab(false);
-      await nativePage.waitForFunction(progress => Number(document.querySelector('#world-canvas')?.dataset.passageProgress) > progress + .004, suspended.progress);
-      await play.click();
-      await nativePage.waitForFunction(() => document.querySelector('#passage-player')?.dataset.playing === 'false');
+      await waitFor(progress => Number(document.querySelector('#world-canvas')?.dataset.passageProgress) > progress + .004, suspended.progress);
+      await play();
+      await waitFor(() => document.querySelector('#passage-player')?.dataset.playing === 'false');
       record.runningProgress = { hidden: suspended.progress, resumed: (await read()).progress };
       assert.ok(record.events.filter(event => event.hidden).length >= 2 && record.events.filter(event => !event.hidden).length >= 2);
       assert.ok(record.events.every(event => event.trusted && event.visibilityState === (event.hidden ? 'hidden' : 'visible')), 'Lifecycle proof must use native visibility events');
-      assert.deepEqual(errors, []);
+      assert.deepEqual(native.errors, []);
       await page.bringToFront();
       await page.waitForFunction(() => !document.hidden, undefined, { polling: 50, timeout: 10000 });
       await settle();
@@ -216,13 +213,7 @@ export async function verifyPassages({ page, mode, ready, evidence = { captures:
       record.native = true; record.passed = true;
       return record;
     } finally {
-      // Disconnect the single automation owner before stopping the raw
-      // browser process, its isolated display and its temporary profile.
-      if (observer && nativePage && !nativePage.isClosed()) {
-        await observer.evaluate(value => value.stop()).catch(() => {}); await observer.dispose().catch(() => {});
-      }
-      try { await inspector?.detach(); }
-      finally { try { await browser?.close(); } finally { await host?.close(); } }
+      try { native?.close(); } finally { await host?.close(); }
       await page.bringToFront();
     }
   };
