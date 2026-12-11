@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PHASE_FIVE_REGIONS } from './phase-five-layout.js';
+import { ascentStairLayout } from './ascent-stair-layout.js';
 import { STORY_EXPANSION_FOOTPRINTS, STORY_EXPANSION_VIEWS } from './story-expansion-cameras.js';
 export { STORY_EXPANSION_VIEWS } from './story-expansion-cameras.js';
 
@@ -124,8 +125,12 @@ export function createStoryExpansionEnvironments({parent,webgl=true}={}) {
     const id='orpheus-ascent',land=region(id);
     for(const side of[-1,1])for(let i=0;i<5;i++){const x=side*(15+i%2*4),z=17-i*9;rock(land,i%2?M.rock:M.cut,x,6+i*1.9,z,[8+i%2,10+i*1.6,7]);box(land,6,.35,4,M.stone,x,4+i*2,z+1);}
     const stairs=mark(land,'Orpheus-continuous-ascent');
-    const treadTop=i=>STORY_EXPANSION_FOOTPRINTS[id].top+.20+i*.32;
-    for(let i=0;i<28;i++){const h=.20+i*.32;box(stairs,8.1,h,1.42,M.stone,0,treadTop(i)-h/2,20-i*1.35);box(stairs,8.2,.06,.13,M.bone,0,treadTop(i),20.61-i*1.35);}
+    const steps=ascentStairLayout(STORY_EXPANSION_FOOTPRINTS[id].top);
+    const treadTop=i=>steps[i].top;
+    for(const {height,depth,z,top,trimZ} of steps){
+      box(stairs,8.1,height,depth,M.stone,0,top-height/2,z);
+      box(stairs,8.2,.06,.13,M.bone,0,top,trimZ);
+    }
     // The original portal piers started above an empty gap. Carry their
     // load down to the regional floor and join the last tread at its rear.
     const landingTop=treadTop(27),landingFront=20-27*1.35-1.42/2,landingBack=-23.4;

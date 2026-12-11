@@ -18,6 +18,18 @@ for(const webgl of [true,false])test(`Orpheus portal: grounded piers and continu
     for(let i=0;i<28;i++){
       assert.ok(has(ray([0,10,20-i*1.35],[0,-1,0]),'8d8774','y',.05+.20+i*.32),'tread '+i);
     }
+    // Each previously overlapping .07-wide strip must now have a single
+    // visible side face. Probe both sides below the lower tread top, away
+    // from the triangle diagonals and the nosing.
+    for(let i=0;i<27;i++){
+      const z=20-(i+1)*1.35+.71-.035;
+      const y=.05+(.20+i*.32)*.37;
+      for(const side of [-1,1]){
+        const sideHits=ray([side*4.1,y,z],[-side,0,0]).filter(h=>
+          h.object.material.color.getHexString()==='8d8774'&&near(h.point.x,origin.x+side*4.05));
+        assert.equal(sideHits.length,1,'single stair side surface at joint '+i+' side '+side);
+      }
+    }
     // Probe either side of the shared stair/landing edge, and the open portal.
     for(const z of [-17.15,-17.17,-19,-21,-23.3]){
       assert.ok(has(ray([0,12,z],[0,-1,0]),'8d8774','y',8.89),'continuous landing at z='+z);
