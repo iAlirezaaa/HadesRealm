@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PHASE_FIVE_REGIONS } from './phase-five-layout.js';
 import { ascentStairLayout } from './ascent-stair-layout.js';
+import { erinyesStairLayout } from './erinyes-stair-layout.js';
 import { STORY_EXPANSION_FOOTPRINTS, STORY_EXPANSION_VIEWS } from './story-expansion-cameras.js';
 export { STORY_EXPANSION_VIEWS } from './story-expansion-cameras.js';
 
@@ -287,7 +288,7 @@ export function createStoryExpansionEnvironments({parent,webgl=true}={}) {
     const motion=moving(id,'Erinyes-three-watchers');
     const names=['Alecto','Megaera','Tisiphone'],colors=[M.red,M.earth,M.night];
     names.forEach((name,i)=>{const actor=person(motion,name+'-at-the-sanctuary',[(i-1)*8,1.7,i===1?-1:2],4+i%2*.35,colors[i],(1-i)*.18,true);for(let s=0;s<5;s++){const a=s/5*Math.PI*2;tube(actor.head,[[Math.cos(a)*.16,.12,Math.sin(a)*.15],[Math.cos(a)*.35,.28,Math.sin(a)*.32],[Math.cos(a+.4)*.37,.15,Math.sin(a+.4)*.36]],.038,M.bronze);}actor.arms[0].rotation.z=.3+i*.2;actor.arms[1].rotation.x=-.25-i*.15;animations.push(t=>{actor.head.rotation.y=(1-i)*.18+Math.sin(t*.11+i)*.055;actor.arms[0].rotation.z=.3+i*.2+Math.sin(t*.17+i)*.035;});});
-    paving(land,[[0,.15,32],[0,.15,22],[0,.15,15]],7,M.stone,STORY_EXPANSION_FOOTPRINTS[id].top);for(let i=0;i<5;i++)box(land,11,.31+i*.30,1.6,M.stone,0,.05+(.31+i*.30)/2,14-i*1.55);
+    paving(land,[[0,.15,32],[0,.15,22],[0,.15,15]],7,M.stone,STORY_EXPANSION_FOOTPRINTS[id].top);for(const {height,depth,z,top} of erinyesStairLayout(STORY_EXPANSION_FOOTPRINTS[id].top))box(land,11,height,depth,M.stone,0,top-height/2,z);
     for(let i=0;i<6;i++)person(land,'Erinyes-approach-shade-'+i,[(i%2?1:-1)*(5+i*.3),STORY_EXPANSION_FOOTPRINTS[id].top,28-Math.floor(i/2)*3],1.62+i%3*.06,M.robe,i%2?.2:-.2);
     batch(land);
   }

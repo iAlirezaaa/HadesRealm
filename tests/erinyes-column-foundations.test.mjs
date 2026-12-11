@@ -27,3 +27,32 @@ for(const webgl of [true,false])test('Erinyes colonnade: all seven bases support
     }
   }finally{env.dispose();}
 });
+
+for(const webgl of [true,false])test('Erinyes approach: exposed stair sides and preserved treads ('+(webgl?'WebGL':'SVG')+')',()=>{
+  const env=createStoryExpansionEnvironments({parent:new THREE.Scene(),webgl});
+  try{
+    const region=env.root.getObjectByName('story-region-'+id);
+    const ray=(x,y,z,dx,dy,dz)=>new THREE.Raycaster(
+      new THREE.Vector3(origin.x+x,origin.y+y,origin.z+z),
+      new THREE.Vector3(dx,dy,dz)).intersectObject(region,true);
+    for(let i=0;i<5;i++){
+      const z=14-i*1.55, top=.05+.31+i*.30;
+      assert.ok(ray(0,4,z,0,-1,0).some(h=>
+        h.object.material.color.getHexString()==='8d8774'&&near(h.point.y,origin.y+top)),'original tread '+i);
+    }
+    for(let i=0;i<4;i++){
+      // Middle of the former .05-wide overlap; below both tread tops,
+      // outside paving, and away from the diagonal of either side face.
+      const z=14-(i+1)*1.55+.8-.025,y=.05+(.31+i*.30)*.37;
+      for(const side of [-1,1]){
+        const hits=ray(side*5.55,y,z,-side,0,0).filter(h=>
+          h.object.material.color.getHexString()==='8d8774'&&near(h.point.x,origin.x+side*5.5));
+        assert.equal(hits.length,1,'single stair side at joint '+i+' side '+side);
+      }
+    }
+    assert.ok(ray(0,4,7.01,0,-1,0).some(h=>
+      h.object.material.color.getHexString()==='8d8774'&&near(h.point.y,origin.y+1.56)),'last tread reaches terrace');
+    assert.ok(ray(0,4,6.99,0,-1,0).some(h=>
+      near(h.point.y,origin.y+1.70)&&h.object.renderOrder===-3.25),'upper terrace starts at original seam');
+  }finally{env.dispose();}
+});
