@@ -268,7 +268,12 @@ export function createStoryExpansionEnvironments({parent,webgl=true}={}) {
   // invention; serpent hair cites the separately identified Roman witness.
   {
     const id='erinyes-sanctuary',land=region(id);
-    for(let i=0;i<3;i++)box(land,50-i*7,.55,32-i*5,i%2?M.rock:M.cut,0,.325+i*.55,-4);
+    // Nested terraces are ordered bottom to top before their furniture.
+    // SVG sorts individual triangles by centroid depth; a lower dark slab
+    // can otherwise cover part of the higher court along its diagonal.
+    // The floor, stairs, materials and physical solid dimensions stay intact.
+    const terraceOrders=[-3.35,-3.3,-3.25];
+    for(let i=0;i<3;i++)box(land,50-i*7,.55,32-i*5,i%2?M.rock:M.cut,0,.325+i*.55,-4,terraceOrders[i]);
     for(let i=0;i<7;i++){const a=Math.PI*(1.07+i*.145),x=Math.cos(a)*24,z=Math.sin(a)*23;// The curved colonnade extends beyond the raised rectangular terraces.
       // Continue the existing base down to the regional floor; preserve its crown.
       cylinder(land,1.65,1.65,M.cut,x,.875,z,-3.2);
