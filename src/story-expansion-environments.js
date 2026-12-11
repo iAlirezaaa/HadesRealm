@@ -310,7 +310,11 @@ export function createStoryExpansionEnvironments({parent,webgl=true}={}) {
     // The standing encounter takes place on the regional floor, not above it.
     const aeneas=person(motion,'Aeneas-among-the-warriors',[3,floorY,5],2.5,M.red,-.45,true);rock(aeneas.body,M.bronze,0,.97,.16,[.3,.36,.15]);
     const veterans=[];
-    for(let i=0;i<3;i++){const v=person(motion,'warrior-veteran-'+i,[-3-i*2,floorY,1+i*3],2.1+i*.06,M.robe,.4+i*.12);const shield=cylinder(v.actor,.39,.08,M.bronze,-.48,.71,.23);shield.rotation.x=Math.PI/2;rock(v.head,M.bronze,0,.1,-.035,[.23,.22,.23]);v.arms[1].rotation.x=-.45;veterans.push(v);}
+    for(let i=0;i<3;i++){const v=person(motion,'warrior-veteran-'+i,[-3-i*2,floorY,1+i*3],2.1+i*.06,M.robe,.4+i*.12);const shield=cylinder(v.actor,.39,.08,M.bronze,-.48,.71,.23);shield.rotation.x=Math.PI/2;
+      // The visible shield stays fixed; its bronze grip bridges the resting
+      // left hand to the rear of the shield with positive overlap at both ends.
+      beam(v.actor,[-.37,.62,.12],[-.37,.62,.21],.035,M.bronze).name='warrior-shield-grip-'+i;
+      rock(v.head,M.bronze,0,.1,-.035,[.23,.22,.23]);v.arms[1].rotation.x=-.45;veterans.push(v);}
     animations.push(t=>{aeneas.head.rotation.y=-.25+Math.sin(t*.14)*.07;veterans.forEach((v,i)=>{v.head.rotation.y=.2+Math.sin(t*.11+i)*.06;v.arms[1].rotation.x=-.45+Math.sin(t*.16+i)*.05;});});
     for(let i=0;i<10;i++){const a=i/10*Math.PI*2;person(land,'warriors-meadow-shade-'+i,[Math.cos(a)*20,floorY,Math.sin(a)*19],1.65+i%3*.06,i%2?M.robe:M.night,-a);}
     paving(land,[[0,.15,36],[0,.15,22],[2,.15,13],[7,.15,6],[12,.15,-8]],4,M.stone,STORY_EXPANSION_FOOTPRINTS[id].top);
