@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { resetMythCaption, handleMythCaptionKey } from '../src/myth-caption-scroll.js';
+import { resetMythCaption, handleMythCaptionKey, captureMythCaption, restoreMythCaption } from '../src/myth-caption-scroll.js';
 
 function fixture(compact) {
   const paragraph = { scrollHeight:240, clientHeight:compact?240:80, scrollTop:0 };
@@ -44,4 +44,41 @@ test('a new moment resets both scroll containers, including after viewport chang
   resetMythCaption(element);
   assert.equal(caption.scrollTop,0); assert.equal(paragraph.scrollTop,0);
   assert.doesNotThrow(()=>resetMythCaption({querySelector:()=>null}));
+});
+
+function readingFixture(compact, beatId='condition', mythId='heracles') {
+  const f = fixture(compact);
+  f.element.dataset = { mythId, beatId };
+  f.caption.ownerDocument = { activeElement:null };
+  f.caption.focus = options => { f.caption.focusOptions=options; f.caption.ownerDocument.activeElement=f.caption; };
+  return f;
+}
+
+test('same moment rebuild preserves reading position and caption focus',()=>{
+  const old = readingFixture(true), next = readingFixture(true);
+  old.caption.scrollTop=109; old.caption.focus({});
+  assert.equal(restoreMythCaption(next.element,captureMythCaption(old.element)),true);
+  assert.equal(next.caption.scrollTop,109);
+  assert.equal(next.caption.ownerDocument.activeElement,next.caption);
+  assert.deepEqual(next.caption.focusOptions,{preventScroll:true});
+});
+
+test('same moment preserves relative reading position when scroll container changes without stealing focus',()=>{
+  const old = readingFixture(true), next = readingFixture(false);
+  old.caption.scrollTop=109;
+  assert.equal(restoreMythCaption(next.element,captureMythCaption(old.element)),true);
+  assert.equal(next.paragraph.scrollTop,80);
+  assert.equal(next.caption.scrollTop,0);
+  assert.equal(next.caption.ownerDocument.activeElement,null);
+});
+
+test('reading state never crosses a beat or episode boundary',()=>{
+  const old = readingFixture(true);
+  old.caption.scrollTop=109; old.caption.focus({});
+  for (const next of [readingFixture(true,'return'),readingFixture(true,'condition','other')]) {
+    assert.equal(restoreMythCaption(next.element,captureMythCaption(old.element)),false);
+    assert.equal(next.caption.scrollTop,0);
+    assert.equal(next.caption.ownerDocument.activeElement,null);
+  }
+  assert.equal(captureMythCaption({dataset:{},querySelector:()=>null}),null);
 });

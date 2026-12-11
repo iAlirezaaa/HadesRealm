@@ -3,7 +3,7 @@ import { MYTH_BRIDGES } from './myth-bridges.js';
 import { sampleMythNarrative } from './myth-narrative.js';
 import { knowledge } from './world-lore.js';
 import { pendingStoryEntries } from './story-atlas.js';
-import { resetMythCaption, handleMythCaptionKey } from './myth-caption-scroll.js';
+import { resetMythCaption, handleMythCaptionKey, captureMythCaption, restoreMythCaption } from './myth-caption-scroll.js';
 
 // This interface owns no timer or progress currency. Camera views and narrative
 // moments are independent; the host sends state from the world's shared clock.
@@ -56,6 +56,7 @@ export function createMythExperience({ element, tr, local, esc, number, icon, he
       for (const key of ['mythId','shotIndex','beatId','beatIndex','storyTime','storyProgress','playing']) delete element.dataset[key];
       return;
     }
+    const reading = captureMythCaption(element);
     const shot = current.shots[chapter];
     const host = getNarrativeState?.(), state = host?.id === current.id ? host : narrativeState?.id === current.id ? narrativeState : { ...sampleMythNarrative(current.id,0), playing: false };
     element.setAttribute('aria-label',local(current.title));
@@ -66,6 +67,7 @@ export function createMythExperience({ element, tr, local, esc, number, icon, he
       <div class="myth-camera-heading"><span>${esc(tr('نمای دوربین','Camera view'))}</span><strong id="myth-shot-title">${esc(local(shot.title))}</strong></div>
       <div class="myth-chapters" role="group" aria-label="${esc(tr('سه زاویهٔ مستقلِ دوربین','Three independent camera views'))}">${current.shots.map((item,index)=>`<button type="button" data-myth-control="chapter" data-chapter="${index}" aria-pressed="${index===chapter}" ${index===chapter?'aria-current="step"':''} aria-label="${esc(tr('نمای ','View ')+number(index+1)+': '+local(item.title))}"><span>${number(index+1)}</span><span class="myth-view-name">${esc(local(item.title))}</span></button>`).join('')}</div>`;
     applyNarrative(state,false);
+    restoreMythCaption(element,reading);
   }
   function start(id, index = 0) {
     const episode = mythEpisode(id);
