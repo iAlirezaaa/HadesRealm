@@ -9,6 +9,7 @@ class Node {
     this.localName = localName; this.namespaceURI = NS;
     this.map = new Map(Object.entries(attrs)); this.childNodes = children;
   }
+  get ownerDocument() { return { createDocumentFragment: () => new Node('#fragment') }; }
   get lastChild() { return this.childNodes.at(-1); }
   get attributes() { return [...this.map].map(([name,value]) => ({name,localName:name,namespaceURI:null,value})); }
   hasChildNodes() { return !!this.childNodes.length; }
@@ -19,8 +20,13 @@ class Node {
   hasAttributeNS(_,name) { return this.map.has(name); }
   setAttributeNS(_,name,value) { this.setAttribute(name,value); }
   removeAttributeNS(_,name) { this.removeAttribute(name); }
-  appendChild(node) { this.childNodes.push(node); }
-  replaceChildren(...nodes) { this.childNodes = nodes; }
+  appendChild(node) {
+    if (node.localName === '#fragment') {
+      for (const child of node.childNodes) this.childNodes.push(child);
+      node.childNodes.length = 0;
+    } else this.childNodes.push(node);
+  }
+  replaceChildren(...nodes) { this.childNodes = []; for (const node of nodes) this.appendChild(node); }
   replaceChild(node,old) { this.childNodes[this.childNodes.indexOf(old)] = node; }
   removeChild(node) { this.childNodes.splice(this.childNodes.indexOf(node),1); }
   cloneNode(deep) { return new Node(this.localName,Object.fromEntries(this.map),deep ? this.childNodes.map(n=>n.cloneNode(true)) : []); }
@@ -90,4 +96,34 @@ test('two attributes are not enough when a path lacks d or style', () => {
   source.replaceChildren(path('',''));
   assert.equal(syncSvgPaths(source,target).attributeWrites,2);
   assert.deepEqual(snapshot(target),snapshot(source));
+});
+
+test('growing a projection batches the new suffix without replacing retained paths', () => {
+  const source = svg(path('A'), path('B')), target = svg();
+  syncSvgPaths(source, target);
+  const retained = target.childNodes.slice();
+  for (let i = 0; i < 8000; i++) source.appendChild(path(String(i)));
+  const append = target.appendChild.bind(target);
+  let calls = 0;
+  target.appendChild = node => { calls++; append(node); };
+  assert.deepEqual(syncSvgPaths(source, target), {reused:2,inserted:8000,removed:0,attributeWrites:0,fallback:false});
+  assert.equal(calls, 1);
+  assert.equal(target.childNodes[0], retained[0]);
+  assert.equal(target.childNodes[1], retained[1]);
+  assert.deepEqual(snapshot(target), snapshot(source));
+});
+
+test('mixed projection clones a large subtree without spreading a variadic node list', () => {
+  const source = svg(new Node('g', {transform:'translate(1)'}, [path('Q')])), target = svg(path('old'));
+  for (let i = 0; i < 140000; i++) source.appendChild(path(String(i)));
+  const replace = target.replaceChildren.bind(target);
+  target.replaceChildren = (...nodes) => { assert.equal(nodes.length, 1); replace(...nodes); };
+  assert.deepEqual(syncSvgPaths(source, target), {reused:0,inserted:140001,removed:1,attributeWrites:0,fallback:true});
+  assert.equal(target.childNodes.length, source.childNodes.length);
+  assert.deepEqual(snapshot(target.childNodes[0]), snapshot(source.childNodes[0]));
+  for (let i = 1; i < source.childNodes.length; i++) {
+    assert.equal(target.childNodes[i].getAttribute('d'), source.childNodes[i].getAttribute('d'));
+    assert.equal(target.childNodes[i].getAttribute('style'), source.childNodes[i].getAttribute('style'));
+  }
+  assert.notEqual(target.childNodes[0], source.childNodes[0]);
 });

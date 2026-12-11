@@ -13,6 +13,14 @@ export function syncSvgViewport(source, target) {
   }
 }
 
+// Clone into a detached fragment: one attached-tree insertion, no variadic
+// argument limit for a large mixed SVGObject/path projection.
+function cloneSuffix(nodes, start, document) {
+  const fragment = document.createDocumentFragment();
+  for (let i = start; i < nodes.length; i++) fragment.appendChild(nodes[i].cloneNode(true));
+  return fragment;
+}
+
 export function syncSvgPaths(source, target) {
   const stats = { reused: 0, inserted: 0, removed: 0, attributeWrites: 0, fallback: false };
   const incoming = source.childNodes;
@@ -23,16 +31,20 @@ export function syncSvgPaths(source, target) {
       stats.fallback = true;
       stats.removed = target.childNodes.length;
       stats.inserted = incoming.length;
-      target.replaceChildren(...Array.from(incoming, node => node.cloneNode(true)));
+      target.replaceChildren(cloneSuffix(incoming, 0, target.ownerDocument));
       return stats;
     }
   }
   for (let i = 0; i < incoming.length; i++) {
     const from = incoming[i], to = target.childNodes[i];
+    if (!to) {
+      target.appendChild(cloneSuffix(incoming, i, target.ownerDocument));
+      stats.inserted += incoming.length - i;
+      break;
+    }
     if (!plainPath(to)) {
-      const copy = from.cloneNode(true);
-      if (to) { target.replaceChild(copy, to); stats.removed++; }
-      else target.appendChild(copy);
+      target.replaceChild(from.cloneNode(true), to);
+      stats.removed++;
       stats.inserted++;
       continue;
     }
