@@ -322,7 +322,13 @@ export function createStoryExpansionEnvironments({parent,webgl=true}={}) {
   {
     const id='psyche-descent',land=region(id);
     const tower=mark(land,'Psyche-advising-tower',[-15,.05,-14]);
-    cylinder(tower,7,1.2,M.cut,0,.6);cylinder(tower,5.5,22,M.rock,0,12.2);cylinder(tower,6.2,1.2,M.stone,0,23.8);for(let i=0;i<8;i++){const a=i*Math.PI/4;box(tower,2.2,2,2.2,M.cut,Math.sin(a)*4.8,25.4,Math.cos(a)*4.8);for(let j=0;j<6;j++){const seam=box(tower,3.8,.1,.07,M.stone,Math.sin(a)*5.12,3+j*3.5,Math.cos(a)*5.12);seam.rotation.y=a;}}
+    cylinder(tower,7,1.2,M.cut,0,.6);cylinder(tower,5.5,22,M.rock,0,12.2);cylinder(tower,6.2,1.2,M.stone,0,23.8);for(let i=0;i<8;i++){const a=i*Math.PI/4;box(tower,2.2,2,2.2,M.cut,Math.sin(a)*4.8,25.4,Math.cos(a)*4.8);// Each band belongs to a flat octagonal face, not a tangent at a vertex.
+      // Its rear is embedded .035 units into the shaft across its full width.
+      const faceAngle=a+Math.PI/8,faceRadius=5.5*Math.cos(Math.PI/8);
+      for(let j=0;j<6;j++){
+        const seam=box(tower,3.8,.1,.07,M.stone,Math.sin(faceAngle)*faceRadius,3+j*3.5,Math.cos(faceAngle)*faceRadius);
+        seam.rotation.y=faceAngle;
+      }}
     // Align the tower's symbolic doorway with the existing upper tread.
     // The masonry surround penetrates the octagonal wall and supports the
     // flat facade; the tower is a landmark, not an enterable interior.
