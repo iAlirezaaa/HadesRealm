@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { WORLD_PASSAGES, WORLD_THRESHOLDS, getPortal } from '../src/world-passages.js';
 import { CHAPTER_BOOKMARK_KEY } from '../src/chapter-bookmarks.js';
 import { connectNativePage } from './native-page-cdp.mjs';
-import { launchNativeBrowser } from './native-browser-host.mjs';
+import { launchNativeBrowser, finishNativeCleanup } from './native-browser-host.mjs';
 
 const PROGRESS_KEYS = ['hadesrealm.world.v1', 'hadesrealm.atlas.v3', CHAPTER_BOOKMARK_KEY];
 const near = (a, b, tolerance = .00006) => a.length === b.length && a.every((value, i) => Math.abs(value - b[i]) <= tolerance);
@@ -87,7 +87,7 @@ export async function verifyPassages({ page, mode, ready, evidence = { captures:
     assert.equal(original.playing, 'false');
     const record = evidence.visibility = { context: 'separate-genuine-visibility', mechanism: 'foreground-tab-switch',
       focusEmulation: false, activation: 'Target.activateTarget', renderer: mode.renderer, events: [], passed: false };
-    let host, native;
+    let host, native, primaryError;
     try {
       // A second Playwright connection still kept the document visible on
       // Chrome 160. Own the isolated native target with raw CDP only.
@@ -212,9 +212,19 @@ export async function verifyPassages({ page, mode, ready, evidence = { captures:
       assert.deepEqual(await state(), original, 'The separate lifecycle check must leave the screenshot context unchanged');
       record.native = true; record.passed = true;
       return record;
+    } catch (error) {
+      primaryError = error;
+      record.error = String(error);
+      console.error('Native passage check failed:', error);
+      throw error;
     } finally {
-      try { native?.close(); } finally { await host?.close(); }
-      await page.bringToFront();
+      await finishNativeCleanup(async () => {
+        try { try { native?.close(); } finally { await host?.close(); } }
+        finally { await page.bringToFront(); }
+      }, primaryError, (...args) => {
+        record.cleanupError = String(args[1]);
+        console.error(...args);
+      });
     }
   };
 

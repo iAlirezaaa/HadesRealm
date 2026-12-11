@@ -28,6 +28,22 @@ async function stop(process) {
   }
 }
 
+// Chromium descendants can briefly finish profile writes after the parent exits.
+// Retry only the transient filesystem errors supported by recursive rm; persistent
+// failures still reject, and no browser assertion or interaction timeout changes.
+export function removeNativeProfile(profile, remove = rm) {
+  return remove(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+}
+
+// A teardown failure must never replace the original browser failure.
+export async function finishNativeCleanup(cleanup, primaryError, report = console.error) {
+  try { await cleanup(); }
+  catch (error) {
+    if (primaryError === undefined) throw error;
+    report('Native browser cleanup also failed:', error);
+  }
+}
+
 // On Linux use an isolated, real window with a virtual display: no headless
 // tab semantics, no Playwright launch defaults or second automation owner.
 export async function launchNativeBrowser(executable, { platform = process.platform, timeout = 10000 } = {}) {
@@ -35,7 +51,7 @@ export async function launchNativeBrowser(executable, { platform = process.platf
   let display, chrome;
   const close = async () => {
     try { await stop(chrome); }
-    finally { try { await stop(display); } finally { await rm(profile, { recursive: true, force: true }); } }
+    finally { try { await stop(display); } finally { await removeNativeProfile(profile); } }
   };
   const wait = async (probe, process, label) => {
     const deadline = Date.now() + timeout;
@@ -68,7 +84,7 @@ export async function launchNativeBrowser(executable, { platform = process.platf
     }, chrome, 'Native Chromium CDP endpoint');
     return { endpoint, close };
   } catch (error) {
-    await close();
+    await finishNativeCleanup(close, error);
     throw error;
   }
 }
