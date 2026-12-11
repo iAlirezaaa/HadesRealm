@@ -251,7 +251,9 @@ export function createStoryExpansionEnvironments({parent,webgl=true}={}) {
     const recessFloor=STORY_EXPANSION_FOOTPRINTS[id].top,recessTop=.17;
     box(court,4.25,recessTop-recessFloor,5.9,M.dark,0,(recessTop+recessFloor)/2,0);for(const side of[-1,1])box(court,.18,.15,6.3,M.bone,side*2.27,1.02,0);
     const motion=moving(id,'Tiresias-and-Odysseus');
-    const prophet=person(motion,'Tiresias-with-golden-staff',[-4.2,.95,-.2],3,M.pale,.3,true);beam(prophet.actor,[-.58,0,.1],[-.58,2,.1],.055,M.gold);rock(prophet.actor,M.gold,-.58,2,.1,[.16,.2,.13]);prophet.arms[0].rotation.z=.35;
+    const prophet=person(motion,'Tiresias-with-golden-staff',[-4.2,.95,-.2],3,M.pale,.3,true);beam(prophet.actor,[-.58,0,.1],[-.58,2,.1],.055,M.gold).name='Tiresias-golden-staff-shaft';rock(prophet.actor,M.gold,-.58,2,.1,[.16,.2,.13]);
+    // Reach outward to the grounded staff; the former inward pose missed it.
+    prophet.arms[0].rotation.z=-.40;
     const traveller=person(motion,'Odysseus-at-the-recess',[4.8,.95,2],2.5,M.earth,-.5,true);beam(traveller.actor,[.5,.1,.25],[.5,1.05,.25],.055,M.bone);beam(traveller.actor,[.32,.94,.25],[.68,.94,.25],.045,M.bronze);traveller.arms[1].rotation.x=-.6;
     animations.push(t=>{prophet.head.rotation.y=.15+Math.sin(t*.14)*.08;prophet.arms[1].rotation.x=-.35+Math.sin(t*.2)*.06;traveller.head.rotation.y=-.2+Math.sin(t*.13)*.04;});
     for(let i=0;i<9;i++){const a=Math.PI*(1.05+i*.11);person(land,'Tiresias-gathered-shade-'+i,[Math.cos(a)*16,STORY_EXPANSION_FOOTPRINTS[id].top,Math.sin(a)*14],1.6+i%3*.07,i%2?M.robe:M.night,-a-Math.PI/2);}
