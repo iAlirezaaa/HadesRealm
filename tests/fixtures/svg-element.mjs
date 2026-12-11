@@ -4,6 +4,7 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 
 export class SvgElement {
   constructor(tagName, namespaceURI = SVG_NS) {
+    this.nodeType = tagName === '#document-fragment' ? 11 : 1;
     this.tagName = tagName;
     this.localName = tagName.split(':').at(-1);
     this.namespaceURI = namespaceURI;
@@ -17,6 +18,7 @@ export class SvgElement {
     } };
     this.parentNode = null;
   }
+  get ownerDocument() { return fixtureDocument; }
   get attributes() { return [...this._attributes.values()]; }
   get firstChild() { return this.childNodes[0] ?? null; }
   get lastChild() { return this.childNodes.at(-1) ?? null; }
@@ -44,6 +46,11 @@ export class SvgElement {
   insertBefore(child, before) {
     if (before !== null && before.parentNode !== this) throw new Error('Reference node is not a child');
     if (child === before) return child;
+    // A fragment transfers its children, in order, without being attached.
+    if (child.nodeType === 11) {
+      for (const node of [...child.childNodes]) this.insertBefore(node, before);
+      return child;
+    }
     child.remove();
     const index = before === null ? this.childNodes.length : this.childNodes.indexOf(before);
     this.childNodes.splice(index, 0, child);
@@ -68,3 +75,7 @@ export class SvgElement {
   }
   remove() { this.parentNode?.removeChild(this); }
 }
+
+const fixtureDocument = {
+  createDocumentFragment: () => new SvgElement('#document-fragment', null),
+};
