@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PHASE_FIVE_REGIONS } from './phase-five-layout.js';
 import { ascentStairLayout } from './ascent-stair-layout.js';
 import { erinyesStairLayout } from './erinyes-stair-layout.js';
+import { danaidVesselWall } from './danaid-vessel-wall.js';
 import { STORY_EXPANSION_FOOTPRINTS, STORY_EXPANSION_VIEWS } from './story-expansion-cameras.js';
 export { STORY_EXPANSION_VIEWS } from './story-expansion-cameras.js';
 
@@ -197,7 +198,8 @@ export function createStoryExpansionEnvironments({parent,webgl=true}={}) {
     box(land,42,1.6,3,M.cut,0,.85,-25);for(let i=0;i<9;i++)box(land,3.7,.45,3.2,i%2?M.bone:M.stone,-18+i*4.5,1.85,-25);
     const cistern=mark(land,'Danaids-perforated-vessel',[0,.05,-3]);
     cylinder(cistern,5.3,.25,M.cut,0,.125);cylinder(cistern,4.6,.1,M.water,0,.31);
-    for(let i=0;i<12;i++){const a=i*Math.PI/6;const panel=box(cistern,2.05,2.7,.38,M.bronze,Math.sin(a)*4.05,1.95,Math.cos(a)*4.05);panel.rotation.y=a;}
+    // Close the unintended full-height corner slits without filling the drains.
+    const shell=own(new THREE.BufferGeometry());shell.setAttribute('position',new THREE.Float32BufferAttribute(danaidVesselWall(),3));shell.computeVertexNormals();mesh(cistern,shell,M.bronze);
     const ring=own(new THREE.TorusGeometry(4.1,.24,4,24));mesh(cistern,ring,M.bone,0,3.4,0).rotation.x=Math.PI/2;
     // Bottom openings remain real gaps between feet; an open top has no cap.
     for(let i=0;i<6;i++){const a=i*Math.PI/3;box(cistern,.65,.65,.65,M.cut,Math.sin(a)*3.65,.55,Math.cos(a)*3.65);}
