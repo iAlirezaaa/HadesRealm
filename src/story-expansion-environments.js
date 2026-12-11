@@ -141,7 +141,7 @@ export function createStoryExpansionEnvironments({parent,webgl=true}={}) {
     rock(lyre,M.bronze,0,0,0,[.32,.22,.12]);for(const s of[-1,1])beam(lyre,[s*.25,.06,0],[s*.34,.72,0],.055,M.gold);beam(lyre,[-.34,.70,0],[.34,.70,0],.05,M.gold);for(let i=0;i<7;i++)beam(lyre,[-.22+i*.073,.12,.02],[-.22+i*.073,.68,.02],.007,M.ivory);
     orpheus.arms[1].rotation.x=-.72;eurydice.arms[0].rotation.x=-.17;
     animations.push(t=>{orpheus.head.rotation.y=.05+Math.sin(t*.13)*.06;orpheus.arms[1].rotation.z=-.1+Math.sin(t*.22)*.035;eurydice.head.rotation.y=.08+Math.sin(t*.15)*.035;});
-    for(let i=0;i<4;i++)person(land,'ascent-distant-shade-'+i,[i%2?9:-9,.1,24-i*1.7],1.65+i*.02,M.robe,i%2?-.5:.4);
+    for(let i=0;i<4;i++)person(land,'ascent-distant-shade-'+i,[i%2?9:-9,STORY_EXPANSION_FOOTPRINTS[id].top,24-i*1.7],1.65+i*.02,M.robe,i%2?-.5:.4);
     batch(land);
   }
 
@@ -269,7 +269,7 @@ export function createStoryExpansionEnvironments({parent,webgl=true}={}) {
     const names=['Alecto','Megaera','Tisiphone'],colors=[M.red,M.earth,M.night];
     names.forEach((name,i)=>{const actor=person(motion,name+'-at-the-sanctuary',[(i-1)*8,1.7,i===1?-1:2],4+i%2*.35,colors[i],(1-i)*.18,true);for(let s=0;s<5;s++){const a=s/5*Math.PI*2;tube(actor.head,[[Math.cos(a)*.16,.12,Math.sin(a)*.15],[Math.cos(a)*.35,.28,Math.sin(a)*.32],[Math.cos(a+.4)*.37,.15,Math.sin(a+.4)*.36]],.038,M.bronze);}actor.arms[0].rotation.z=.3+i*.2;actor.arms[1].rotation.x=-.25-i*.15;animations.push(t=>{actor.head.rotation.y=(1-i)*.18+Math.sin(t*.11+i)*.055;actor.arms[0].rotation.z=.3+i*.2+Math.sin(t*.17+i)*.035;});});
     paving(land,[[0,.15,32],[0,.15,22],[0,.15,15]],7,M.stone,STORY_EXPANSION_FOOTPRINTS[id].top);for(let i=0;i<5;i++)box(land,11,.31+i*.30,1.6,M.stone,0,.05+(.31+i*.30)/2,14-i*1.55);
-    for(let i=0;i<6;i++)person(land,'Erinyes-approach-shade-'+i,[(i%2?1:-1)*(5+i*.3),.1,28-Math.floor(i/2)*3],1.62+i%3*.06,M.robe,i%2?.2:-.2);
+    for(let i=0;i<6;i++)person(land,'Erinyes-approach-shade-'+i,[(i%2?1:-1)*(5+i*.3),STORY_EXPANSION_FOOTPRINTS[id].top,28-Math.floor(i/2)*3],1.62+i%3*.06,M.robe,i%2?.2:-.2);
     batch(land);
   }
 
@@ -343,7 +343,7 @@ export function createStoryExpansionEnvironments({parent,webgl=true}={}) {
     // approach still meets the tower stair foot and leads toward Psyche. Sink
     // the underside just into the real host surface; retain the original top.
     paving(land,[[0,.15,31],[1.6,.15,8]],4.6,M.stone,STORY_EXPANSION_FOOTPRINTS[id].top);torch(land,-5,.1,17,STORY_EXPANSION_FOOTPRINTS[id].top);torch(land,10,.1,21,STORY_EXPANSION_FOOTPRINTS[id].top);
-    for(let i=0;i<5;i++)person(land,'Psyche-path-shade-'+i,[14+i%2*3,.1,26-i*3],1.62+i*.025,M.robe,-.3);
+    for(let i=0;i<5;i++)person(land,'Psyche-path-shade-'+i,[14+i%2*3,STORY_EXPANSION_FOOTPRINTS[id].top,26-i*3],1.62+i*.025,M.robe,-.3);
     batch(land);
   }
 
