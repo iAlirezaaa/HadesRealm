@@ -68,3 +68,26 @@ test('viewport sync leaves display classes and transparency unchanged', () => {
   assert.equal(target.getAttribute('class'),'motion'); assert.equal(target.getAttribute('style'),'background:transparent');
   source.removeAttribute('height'); syncSvgViewport(source,target); assert.equal(target.getAttribute('height'),null);
 });
+
+test('standard d/style paths bypass generic attribute membership scans', () => {
+  const from=path('A','fill:red'), to=path('B','fill:blue');
+  let scans=0;
+  const original=from.hasAttributeNS.bind(from);
+  from.hasAttributeNS=(...args)=>{ scans++; return original(...args); };
+  const source=svg(from), target=svg(to);
+  assert.equal(syncSvgPaths(source,target).attributeWrites,2);
+  assert.equal(scans,0);
+  assert.equal(target.childNodes[0],to);
+  assert.deepEqual(snapshot(target),snapshot(source));
+  assert.equal(syncSvgPaths(source,target).attributeWrites,0);
+  assert.equal(scans,0);
+});
+
+test('two attributes are not enough when a path lacks d or style', () => {
+  const source=svg(new Node('path',{d:'',opacity:'0'})),target=svg(path('A'));
+  assert.equal(syncSvgPaths(source,target).attributeWrites,3);
+  assert.deepEqual(snapshot(target),snapshot(source));
+  source.replaceChildren(path('',''));
+  assert.equal(syncSvgPaths(source,target).attributeWrites,2);
+  assert.deepEqual(snapshot(target),snapshot(source));
+});

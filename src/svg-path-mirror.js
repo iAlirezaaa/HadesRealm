@@ -40,6 +40,19 @@ export function syncSvgPaths(source, target) {
     // NamedNodeMap is live; reverse traversal permits removals without a
     // temporary attribute array per retained SVG path.
     const previousAttributes = to.attributes;
+    const nextAttributes = from.attributes;
+    // SVGRenderer normally emits exactly d and style. Avoid walking both
+    // NamedNodeMaps for that case; unusual or namespaced attributes still use
+    // the full reconciliation below. Empty attribute values are valid.
+    if (previousAttributes.length === 2 && nextAttributes.length === 2) {
+      const d = from.getAttributeNS(null, 'd'), style = from.getAttributeNS(null, 'style');
+      const oldD = to.getAttributeNS(null, 'd'), oldStyle = to.getAttributeNS(null, 'style');
+      if (d !== null && style !== null && oldD !== null && oldStyle !== null) {
+        if (d !== oldD) { to.setAttributeNS(null, 'd', d); stats.attributeWrites++; }
+        if (style !== oldStyle) { to.setAttributeNS(null, 'style', style); stats.attributeWrites++; }
+        continue;
+      }
+    }
     for (let j = previousAttributes.length - 1; j >= 0; j--) {
       const attr = previousAttributes[j];
       if (!from.hasAttributeNS(attr.namespaceURI, attr.localName)) {
@@ -47,7 +60,6 @@ export function syncSvgPaths(source, target) {
         stats.attributeWrites++;
       }
     }
-    const nextAttributes = from.attributes;
     for (let j = 0; j < nextAttributes.length; j++) {
       const attr = nextAttributes[j];
       if (to.getAttributeNS(attr.namespaceURI, attr.localName) !== attr.value) {
