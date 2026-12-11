@@ -62,12 +62,13 @@ export function createStoryExpansionEnvironments({parent,webgl=true}={}) {
     if(edges.length)throw new Error('Disconnected paving corner');
     outline.pop();return outline;
   }
+  const pavingHalfHeight=.045;
   function paving(p,points,width=4,m=M.stone,supportY=null){
     const slabs=[];
     for(let i=1;i<points.length;i++){
       const a=new THREE.Vector3(...points[i-1]),b=new THREE.Vector3(...points[i]),d=b.clone().sub(a),n=Math.ceil(d.length()/2.3),angle=Math.atan2(d.x,d.z),length=d.length()/n*.93;
       for(let j=0;j<n;j++){
-        const v=a.clone().lerp(b,(j+.5)/n),top=v.y+.045,bottom=supportY===null?v.y-.045:Math.min(v.y-.045,supportY-.01);
+        const v=a.clone().lerp(b,(j+.5)/n),top=v.y+pavingHalfHeight,bottom=supportY===null?v.y-pavingHalfHeight:Math.min(v.y-pavingHalfHeight,supportY-.01);
         const outline=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,z])=>[
           v.x+x*width/2*Math.cos(angle)+z*length/2*Math.sin(angle),
           v.z-x*width/2*Math.sin(angle)+z*length/2*Math.cos(angle)
@@ -226,8 +227,14 @@ export function createStoryExpansionEnvironments({parent,webgl=true}={}) {
     const birds=moving(id,'Tityos-two-vultures'),wings=[];
     for(let i=0;i<2;i++){counts.vultures++;const bird=mark(birds,'Tityos-vulture-'+(i+1),[i?5:-4,i?8.5:6,i?-4:1],'animal');bird.rotation.y=i?-.7:.5;rock(bird,M.feather,0,0,0,[1.4,.66,.8]);beam(bird,[0,.2,.45],[0,1.3,.8],.18,M.bone);rock(bird,M.bone,0,1.4,.9,[.32,.31,.38]);rock(bird,M.gold,0,1.3,1.24,[.13,.16,.3]);for(const side of[-1,1]){const wing=group('vulture-wing',bird,[side*.8,.15,0]);rock(wing,M.feather,side*1.15,0,-.16,[1.55,.18,.8]);for(let f=0;f<4;f++)rock(wing,M.dark,side*(1.5+f*.24),-.03,-.7+f*.21,[.75,.09,.2]);wings.push({wing,side,i});}for(const side of[-1,1])beam(bird,[side*.4,-.3,0],[side*.45,-1,.14],.07,M.bronze);}
     animations.push(t=>wings.forEach(({wing,side,i})=>{wing.rotation.z=side*(.10+Math.sin(t*.45+i)*.13);}));
-    paving(land,[[0,.15,30],[0,.15,22],[18,.15,13]],4.2,M.stone,STORY_EXPANSION_FOOTPRINTS[id].top);
-    for(let i=0;i<5;i++)person(land,'Tityos-scale-witness-'+i,[-4+i*2,.1,23+i%2*2],1.65+i*.025,M.robe,i*.12-.3);
+    const pathY=.15,floorY=STORY_EXPANSION_FOOTPRINTS[id].top;
+    paving(land,[[0,pathY,30],[0,pathY,22],[18,pathY,13]],4.2,M.stone,floorY);
+    // The centre witness stands on a stone. Move the two edge witnesses
+    // half a unit outward so neither foot straddles the raised paving.
+    for(let i=0;i<5;i++){
+      const x=(i-2)*(i%2?2.5:2),y=i===2?pathY+pavingHalfHeight:floorY;
+      person(land,'Tityos-scale-witness-'+i,[x,y,23+i%2*2],1.65+i*.025,M.robe,i*.12-.3);
+    }
     batch(land);
   }
 
@@ -247,7 +254,7 @@ export function createStoryExpansionEnvironments({parent,webgl=true}={}) {
     const prophet=person(motion,'Tiresias-with-golden-staff',[-4.2,.95,-.2],3,M.pale,.3,true);beam(prophet.actor,[-.58,0,.1],[-.58,2,.1],.055,M.gold);rock(prophet.actor,M.gold,-.58,2,.1,[.16,.2,.13]);prophet.arms[0].rotation.z=.35;
     const traveller=person(motion,'Odysseus-at-the-recess',[4.8,.95,2],2.5,M.earth,-.5,true);beam(traveller.actor,[.5,.1,.25],[.5,1.05,.25],.055,M.bone);beam(traveller.actor,[.32,.94,.25],[.68,.94,.25],.045,M.bronze);traveller.arms[1].rotation.x=-.6;
     animations.push(t=>{prophet.head.rotation.y=.15+Math.sin(t*.14)*.08;prophet.arms[1].rotation.x=-.35+Math.sin(t*.2)*.06;traveller.head.rotation.y=-.2+Math.sin(t*.13)*.04;});
-    for(let i=0;i<9;i++){const a=Math.PI*(1.05+i*.11);person(land,'Tiresias-gathered-shade-'+i,[Math.cos(a)*16,.1,Math.sin(a)*14],1.6+i%3*.07,i%2?M.robe:M.night,-a-Math.PI/2);}
+    for(let i=0;i<9;i++){const a=Math.PI*(1.05+i*.11);person(land,'Tiresias-gathered-shade-'+i,[Math.cos(a)*16,STORY_EXPANSION_FOOTPRINTS[id].top,Math.sin(a)*14],1.6+i%3*.07,i%2?M.robe:M.night,-a-Math.PI/2);}
     for(const[x,z]of[[-10,7],[11,7],[-11,-4]])urn(land,x,.1,z,1.4,M.bronze,STORY_EXPANSION_FOOTPRINTS[id].top);
     // Preserve each visible tread, front riser and side: only the lower
     // step's buried z=7..7.2 and upper step's buried z=5.2..7 are trimmed.
@@ -305,7 +312,7 @@ export function createStoryExpansionEnvironments({parent,webgl=true}={}) {
     const veterans=[];
     for(let i=0;i<3;i++){const v=person(motion,'warrior-veteran-'+i,[-3-i*2,floorY,1+i*3],2.1+i*.06,M.robe,.4+i*.12);const shield=cylinder(v.actor,.39,.08,M.bronze,-.48,.71,.23);shield.rotation.x=Math.PI/2;rock(v.head,M.bronze,0,.1,-.035,[.23,.22,.23]);v.arms[1].rotation.x=-.45;veterans.push(v);}
     animations.push(t=>{aeneas.head.rotation.y=-.25+Math.sin(t*.14)*.07;veterans.forEach((v,i)=>{v.head.rotation.y=.2+Math.sin(t*.11+i)*.06;v.arms[1].rotation.x=-.45+Math.sin(t*.16+i)*.05;});});
-    for(let i=0;i<10;i++){const a=i/10*Math.PI*2;person(land,'warriors-meadow-shade-'+i,[Math.cos(a)*20,.1,Math.sin(a)*19],1.65+i%3*.06,i%2?M.robe:M.night,-a);}
+    for(let i=0;i<10;i++){const a=i/10*Math.PI*2;person(land,'warriors-meadow-shade-'+i,[Math.cos(a)*20,floorY,Math.sin(a)*19],1.65+i%3*.06,i%2?M.robe:M.night,-a);}
     paving(land,[[0,.15,36],[0,.15,22],[2,.15,13],[7,.15,6],[12,.15,-8]],4,M.stone,STORY_EXPANSION_FOOTPRINTS[id].top);
     batch(land);
   }
