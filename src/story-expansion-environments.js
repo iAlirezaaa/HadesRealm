@@ -4,6 +4,7 @@ import { PHASE_FIVE_REGIONS } from './phase-five-layout.js';
 import { ascentStairLayout } from './ascent-stair-layout.js';
 import { erinyesStairLayout } from './erinyes-stair-layout.js';
 import { danaidVesselWall } from './danaid-vessel-wall.js';
+import { danaidDrainLayout } from './danaid-drain-layout.js';
 import { STORY_EXPANSION_FOOTPRINTS, STORY_EXPANSION_VIEWS } from './story-expansion-cameras.js';
 export { STORY_EXPANSION_VIEWS } from './story-expansion-cameras.js';
 
@@ -216,7 +217,12 @@ export function createStoryExpansionEnvironments({parent,webgl=true}={}) {
       const midway=[x*.53,3.65,-3+(z+3)*.53],to=[x*.49,.39,-3+(z+3)*.49];
       const stream=tube(motion,[from,midway,to].map(p=>p.map((v,j)=>v-from[j])),.043,M.glint);stream.position.set(...from);streams.push({stream,actor,i,curve:true});
     }
-    for(let i=0;i<6;i++){const a=i*Math.PI/3;const flow=beam(motion,[Math.sin(a)*3.6,.8,-3+Math.cos(a)*3.6],[Math.sin(a)*4.7,.36,-3+Math.cos(a)*4.7],.055,M.water);streams.push({stream:flow,i:i+5});}
+    // The outlets pass between the feet beneath the wall and reach the water.
+    const cisternPoint=([x,y,z])=>[x,y+.05,z-3];
+    danaidDrainLayout().forEach(({from,to},i)=>{
+      const flow=beam(motion,cisternPoint(from),cisternPoint(to),.055,M.water);
+      flow.name='Danaid-drain-flow-'+i;streams.push({stream:flow,i:i+5});
+    });
     animations.push(t=>streams.forEach(({stream,actor,i,curve})=>{stream.scale.x=stream.scale.z=curve?.985+.015*(.5+.5*Math.sin(t*.7+i)):.035+.018*(.5+.5*Math.sin(t*.7+i));if(actor){actor.arms[1].rotation.x=-2.2+Math.sin(t*.28+i)*.07;actor.head.rotation.x=.12+Math.sin(t*.22+i)*.04;}}));
     for(const[x,z]of[[-16,16],[-14,-14],[17,15]])urn(land,x,.1,z,1.9,M.cut,STORY_EXPANSION_FOOTPRINTS[id].top);
     paving(land,[[0,.15,28],[0,.15,19],[9,.15,10]],4.5,M.stone,STORY_EXPANSION_FOOTPRINTS[id].top);

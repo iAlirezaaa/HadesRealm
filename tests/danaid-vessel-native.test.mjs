@@ -31,3 +31,30 @@ for(const webgl of [true,false])test('Danaid vessel seals wall joints but keeps 
     assert.ok(water&&Math.abs(water.point.y-(center.y+.36))<.001,'the open mouth must reveal the original water surface');
   }finally{env.dispose();}
 });
+
+for(const webgl of [true,false])test('Danaid drain flows clear masonry and end at water '+(webgl?'WebGL':'SVG'),()=>{
+  const parent=new THREE.Group();
+  const env=createStoryExpansionEnvironments({parent,webgl});
+  try{
+    const p=PHASE_FIVE_REGIONS['danaid-court'];
+    const center=new THREE.Vector3(p.x,p.y+.05,p.z-3);
+    for(const time of [0,3,17]){
+      env.update(time);
+      parent.updateMatrixWorld(true);
+      for(let i=0;i<6;i++){
+        const flow=env.root.getObjectByName('Danaid-drain-flow-'+i);
+        assert.ok(flow?.isMesh);
+        const from=flow.localToWorld(new THREE.Vector3(0,-.5,0));
+        const to=flow.localToWorld(new THREE.Vector3(0,.5,0));
+        assert.ok(Math.abs(from.y-center.y-.52)<.001);
+        assert.ok(Math.abs(to.y-center.y-.36)<.001);
+        const vector=to.clone().sub(from);
+        const length=vector.length();
+        const obstruction=new THREE.Raycaster(from,vector.normalize(),.005,length-.005).intersectObject(env.staticRoot,true);
+        assert.equal(obstruction.length,0,'outlet axis intersects static masonry or water early');
+        const hit=new THREE.Raycaster(to.clone().add(new THREE.Vector3(0,.03,0)),new THREE.Vector3(0,-1,0),0,.06).intersectObject(env.staticRoot,true)[0];
+        assert.ok(hit&&Math.abs(hit.point.y-to.y)<.001,'outlet must reach actual water surface');
+      }
+    }
+  }finally{env.dispose();}
+});
