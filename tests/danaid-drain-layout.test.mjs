@@ -34,3 +34,25 @@ test('all drain endpoints land on exposed octagonal water outside the shell', ()
     assert.ok(maxWallNormal-crossRadius>4.24,'outside wall');
   }
 });
+
+// The five square figure plinths reach into the outer water disk. Test the
+// continuous segment against their expanded footprints, not just endpoints.
+test('all drain axes and their animated radius clear the five bearer plinths', () => {
+  const plinths=Array.from({length:5},(_,i)=>{
+    const a=(-.85+i*.425)*Math.PI;
+    return [6*Math.sin(a),6*Math.cos(a)];
+  });
+  for (const [i,{from,to}] of danaidDrainLayout().entries()) {
+    for (const [j,center] of plinths.entries()) {
+      let enter=0,exit=1;
+      for (const [k,axis] of [0,2].entries()) {
+        const d=to[axis]-from[axis],half=1.5+crossRadius;
+        const low=center[k]-half-from[axis],high=center[k]+half-from[axis];
+        if(Math.abs(d)<1e-12){if(low>0||high<0)enter=Infinity;continue;}
+        enter=Math.max(enter,Math.min(low/d,high/d));
+        exit=Math.min(exit,Math.max(low/d,high/d));
+      }
+      assert.ok(enter>exit,`drain ${i} intersects bearer plinth ${j}`);
+    }
+  }
+});
