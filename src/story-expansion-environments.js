@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PHASE_FIVE_REGIONS } from './phase-five-layout.js';
+import { TITYOS_BODY_LAYOUT } from './tityos-body-layout.mjs';
 import { ascentStairLayout } from './ascent-stair-layout.js';
 import { erinyesStairLayout } from './erinyes-stair-layout.js';
 import { danaidVesselWall } from './danaid-vessel-wall.js';
@@ -249,7 +250,11 @@ export function createStoryExpansionEnvironments({parent,webgl=true}={}) {
     for(let i=0;i<7;i++)rock(land,i%2?M.cut:M.rock,-28+i*9,4+i%3,-23,[8,7+i%3*3,8]);
     const bed=mark(land,'Tityos-rock-bed');rock(bed,M.cut,0,1.4,-2,[25,2.4,14]);rock(bed,M.stone,0,2.1,-2,[21,1.7,11]);
     const giant=mark(land,'Tityos-recumbent',[0,0,0],'named-character');counts.namedCharacters++;anchors['Tityos-recumbent'].height=8;
-    beam(giant,[-8,3.8,-2],[5,3.6,-2],2.25,M.night);rock(giant,M.bone,-12,4.3,-2,[2.3,2.15,2]);rock(giant,M.rock,-12.6,4.8,-2.3,[2.3,1.85,2.05]);box(giant,.8,.4,.9,M.bone,-13.7,4.3,-.3);
+    const {torso,head,neck}=TITYOS_BODY_LAYOUT;
+    beam(giant,torso.from,torso.to,torso.radius,M.night);
+    // Bridge the previously detached head without shifting either solid.
+    beam(giant,neck.from,neck.to,neck.radius,M.bone);
+    rock(giant,M.bone,...head.center,head.scale);rock(giant,M.rock,-12.6,4.8,-2.3,[2.3,1.85,2.05]);box(giant,.8,.4,.9,M.bone,-13.7,4.3,-.3);
     for(const side of[-1,1]){beam(giant,[-7,3.7,-2+side*2],[0,2.9,-2+side*6],.72,M.night);beam(giant,[0,2.9,-2+side*6],[6,2.8,-2+side*6.2],.62,M.bone);rock(giant,M.bone,7,2.8,-2+side*6.2,[1.1,.55,.7]);beam(giant,[5,3.2,-2+side*1.2],[12,2.9,-2+side*2.4],1.05,M.night);beam(giant,[12,2.9,-2+side*2.4],[18,2.4,-2+side*2.8],.74,M.night);rock(giant,M.rock,19,2.5,-1.4+side*2.8,[1.65,.7,1]);}
     const birds=moving(id,'Tityos-two-vultures'),wings=[];
     for(let i=0;i<2;i++){counts.vultures++;const bird=mark(birds,'Tityos-vulture-'+(i+1),[i?5:-4,i?8.5:6,i?-4:1],'animal');bird.rotation.y=i?-.7:.5;rock(bird,M.feather,0,0,0,[1.4,.66,.8]);beam(bird,[0,.2,.45],[0,1.3,.8],.18,M.bone);rock(bird,M.bone,0,1.4,.9,[.32,.31,.38]);rock(bird,M.gold,0,1.3,1.24,[.13,.16,.3]);for(const side of[-1,1]){const wing=group('vulture-wing',bird,[side*.8,.15,0]);rock(wing,M.feather,side*1.15,0,-.16,[1.55,.18,.8]);for(let f=0;f<4;f++)rock(wing,M.dark,side*(1.5+f*.24),-.03,-.7+f*.21,[.75,.09,.2]);wings.push({wing,side,i});}for(const side of[-1,1])beam(bird,[side*.4,-.3,0],[side*.45,-1,.14],.07,M.bronze);}
