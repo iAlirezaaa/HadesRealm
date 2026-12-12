@@ -7,6 +7,7 @@ import { ascentStairLayout } from './ascent-stair-layout.js';
 import { erinyesStairLayout } from './erinyes-stair-layout.js';
 import { danaidVesselWall } from './danaid-vessel-wall.js';
 import { danaidDrainLayout } from './danaid-drain-layout.js';
+import { pouringMouthGeometry, POUR_LIP, POUR_CLEARANCE, POUR_MID_Y } from './danaid-pouring-mouth.mjs';
 import { orpheusLyreGripDirection } from './orpheus-lyre-grip.mjs';
 import { heraclesClubGripDirection } from './heracles-club-grip.mjs';
 import { ODYSSEUS_SWORD, odysseusSwordHandDirection } from './odysseus-sword-grip.js';
@@ -106,7 +107,12 @@ export function createStoryExpansionEnvironments({parent,webgl=true}={}) {
     const rear=Math.min(r*.78-.03,radiusAtUpper-.025);
     box(p,r*1.8,.07,front-rear,M.cut,x,bandY,z+(front+rear)/2);
   }}
-  function urn(p,x,y,z,scale=1,m=M.bronze,supportY=y){const g=group('vessel',p,[x,y,z]);g.scale.setScalar(scale);const baseBottom=(supportY-y)/scale;cylinder(g,.22,.1-baseBottom,M.cut,0,(.1+baseBottom)/2);mesh(g,G.taper,m,0,.4,0,[.36,.68,.36]);cylinder(g,.19,.25,m,0,.84);cylinder(g,.27,.09,M.bone,0,1);for(const s of[-1,1])tube(g,[[s*.23,.76,0],[s*.45,.7,0],[s*.46,.39,0],[s*.27,.34,0]],.045,m);return g;}
+  function urn(p,x,y,z,scale=1,m=M.bronze,supportY=y,pouring=false){const g=group('vessel',p,[x,y,z]);g.scale.setScalar(scale);const baseBottom=(supportY-y)/scale;cylinder(g,.22,.1-baseBottom,M.cut,0,(.1+baseBottom)/2);mesh(g,G.taper,m,0,.4,0,[.36,.68,.36]);if(pouring){
+    const {neck,rim}=pouringMouthGeometry();
+    for(const [vertices,material,name] of [[neck,m,'pouring-neck'],[rim,M.bone,'pouring-rim']]){
+      const geo=own(new THREE.BufferGeometry());geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geo.computeVertexNormals();mesh(g,geo,material).name=name;
+    }
+  }else{cylinder(g,.19,.25,m,0,.84);cylinder(g,.27,.09,M.bone,0,1);}for(const s of[-1,1])tube(g,[[s*.23,.76,0],[s*.45,.7,0],[s*.46,.39,0],[s*.27,.34,0]],.045,m);return g;}
   // A seated thigh reaches the chair's front edge; the lower legs are outside
   // the cushion and the feet can make actual contact with its low plinth.
   function person(p,name,[x,y,z],height=1.7,m=M.robe,facing=0,named=false,seated=false){counts[named?'namedCharacters':'authoredResidents']++;const a=mark(p,name,[x,y,z],named?'named-character':'resident');a.scale.setScalar(height/1.7);a.rotation.y=facing;const body=group(name+'-body',a);mesh(body,G.robe,m,0,seated?.85:.60,0,[.50,seated?.70:1.13,.43]);box(body,.62,.25,.38,m,0,seated?1.17:1.12,0);const head=group(name+'-head',a,[0,seated?1.52:1.46,0]);mesh(head,G.head,M.bone,0,0,0,[.20,.245,.19]);box(head,.055,.10,.08,M.bone,0,-.015,.18);rock(head,m,0,.085,-.055,[.22,.21,.20]);for(const s of[-1,1]){if(seated){beam(a,[s*.18,.62,0],[s*.18,.62,.90],.12,m);beam(a,[s*.18,.62,.90],[s*.18,.08,.90],.10,m);box(a,.18,.13,.31,M.rock,s*.18,.054,.94).name=name+'-foot-'+s;}else{box(a,.16,.12,.29,M.rock,s*.14,.06,.08);}}const arms=[-1,1].map(s=>{const arm=group(name+'-arm-'+s,a,[s*.3,seated?1.14:1.11,0]);beam(arm,[0,0,0],[s*.07,-.45,.07],.075,m);rock(arm,M.bone,s*.07,-.49,.08,[.075,.10,.075]);return arm;});anchors[name].height=height;return{actor:a,body,head,arms};}
@@ -222,15 +228,16 @@ export function createStoryExpansionEnvironments({parent,webgl=true}={}) {
       box(land,3.0,platformTop-floorY,3.0,M.stone,x,(platformTop+floorY)/2,z);
       const actor=person(motion,'Danaid-water-bearer-'+i,[x,1.1,z],2.3,i%2?M.robe:M.pale,a+Math.PI,false);counts.representativeDanaids++;
       const pose=DANAID_VESSEL_POSE;
-      const vessel=urn(actor.actor,...pose.position,pose.scale,M.bronze);vessel.rotation.z=pose.rotationZ;vessel.rotation.x=pose.rotationX;
+      const vessel=urn(actor.actor,...pose.position,pose.scale,M.bronze,pose.position[1],true);vessel.rotation.z=pose.rotationZ;vessel.rotation.x=pose.rotationX;
       actor.arms[0].rotation.x=-2.2;
       // The right palm supports the tilted base; only the free arm idles.
       const supportingArm=actor.arms[1];
       supportingArm.quaternion.setFromUnitVectors(new THREE.Vector3(.07,-.49,.08).normalize(),new THREE.Vector3(...danaidSupportingHandDirection(supportingArm.position.toArray())));
       vessel.updateWorldMatrix(true,true);
-      const from=motion.worldToLocal(vessel.localToWorld(new THREE.Vector3(0,1.05,0))).toArray();
-      const midway=[x*.53,3.65,-3+(z+3)*.53],to=[x*.49,.39,-3+(z+3)*.49];
-      const stream=tube(motion,[from,midway,to].map(p=>p.map((v,j)=>v-from[j])),.043,M.glint);stream.position.set(...from);streams.push({stream,actor,i,curve:true});
+      const atVessel=p=>motion.worldToLocal(vessel.localToWorld(new THREE.Vector3(...p))).toArray();
+      const from=atVessel(POUR_LIP),clearance=POUR_CLEARANCE.map(atVessel);
+      const midway=[x*.53,POUR_MID_Y,-3+(z+3)*.53],to=[x*.49,.39,-3+(z+3)*.49];
+      const stream=tube(motion,[from,...clearance,midway,to].map(p=>p.map((v,j)=>v-from[j])),.043,M.glint);stream.position.set(...from);stream.name='Danaid-pour-flow-'+i;streams.push({stream,actor,i,curve:true});
     }
     // The outlets pass between the feet beneath the wall and reach the water.
     const cisternPoint=([x,y,z])=>[x,y+.05,z-3];
