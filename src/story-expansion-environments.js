@@ -5,6 +5,7 @@ import { ascentStairLayout } from './ascent-stair-layout.js';
 import { erinyesStairLayout } from './erinyes-stair-layout.js';
 import { danaidVesselWall } from './danaid-vessel-wall.js';
 import { danaidDrainLayout } from './danaid-drain-layout.js';
+import { heraclesClubGripDirection } from './heracles-club-grip.mjs';
 import { ODYSSEUS_SWORD, odysseusSwordHandDirection } from './odysseus-sword-grip.js';
 import { DANAID_VESSEL_POSE, danaidSupportingHandDirection } from './danaid-vessel-grip.js';
 import { STORY_EXPANSION_FOOTPRINTS, STORY_EXPANSION_VIEWS } from './story-expansion-cameras.js';
@@ -187,7 +188,9 @@ export function createStoryExpansionEnvironments({parent,webgl=true}={}) {
     const theseus=person(motion,'Theseus-rising-from-the-seat',[-7.8,.4,2.6],2.5,M.robe,-.4,true);
     const heracles=person(motion,'Heracles-helping-Theseus',[-11,.4,4.2],3.3,M.earth,.7,true);
     theseus.arms[0].rotation.z=.72;heracles.arms[1].rotation.z=-.82;heracles.arms[1].rotation.x=-.65;
-    rock(heracles.body,M.gold,0,1.08,-.12,[.4,.38,.28]);beam(heracles.actor,[-.57,.1,-.2],[-.55,1.15,-.2],.16,M.bark);
+    rock(heracles.body,M.gold,0,1.08,-.12,[.4,.38,.28]);beam(heracles.actor,[-.57,.1,-.2],[-.55,1.15,-.2],.16,M.bark).name='Heracles-seat-club';
+    const clubArm=heracles.arms[0];
+    clubArm.quaternion.setFromUnitVectors(new THREE.Vector3(-.07,-.49,.08).normalize(),new THREE.Vector3(...heraclesClubGripDirection(clubArm.position.toArray())));
     animations.push(t=>{bound.head.rotation.x=.18+Math.sin(t*.13)*.025;theseus.head.rotation.y=-.25+Math.sin(t*.17)*.04;heracles.arms[1].rotation.z=-.82+Math.sin(t*.16)*.035;});
     paving(land,[[0,.15,25],[0,.15,16],[0,.47,11]],5,M.stone,STORY_EXPANSION_FOOTPRINTS[id].top);
     batch(land);
