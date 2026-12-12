@@ -5,7 +5,7 @@ import { createOccluderGrid } from './svg-occluder-grid.js';
 import { outsideLateralClip } from './svg-lateral-clip.js';
 import { canSkipRootOcclusion } from './svg-root-clip.js';
 import { anyOccluderHit } from './svg-ray-any-hit.js';
-import { syncMotionRecord } from './svg-motion-sync.js';
+import { syncMotionRecord, syncMotionPair } from './svg-motion-sync.js';
 import { syncSvgPaths, syncSvgViewport } from './svg-path-mirror.js';
 
 // A small, transparent projection of native moving models. The caller owns
@@ -129,18 +129,7 @@ export function createVectorMotionLayer({ scene, camera, canvas, roots = [], occ
   });
 
   function syncPair(pair) {
-    const { source, clone, parentPair } = pair;
-    pair.sourceVisible = source.visible && (parentPair ? parentPair.sourceVisible : ancestorsVisible(source.parent));
-    clone.visible = pair.sourceVisible;
-    clone.position.copy(source.position);
-    clone.quaternion.copy(source.quaternion);
-    clone.scale.copy(source.scale);
-    clone.matrix.copy(parentPair ? source.matrix : source.matrixWorld);
-    clone.matrixWorld.copy(source.matrixWorld);
-    clone.renderOrder = source.renderOrder;
-    clone.frustumCulled = source.frustumCulled;
-    if (source.geometry) clone.geometry = source.geometry;
-    if (source.material) clone.material = source.material;
+    return syncMotionPair(pair, ancestorsVisible);
   }
 
   function syncModels() {

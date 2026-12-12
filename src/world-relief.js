@@ -61,6 +61,44 @@ function splitAtPlane(polygon,plane){
   }
   return {inside,outside};
 }
+// Remove duplicate coplanar paving at a selected junction while preserving
+// the primary deck, authored route centerlines and the union of both widths.
+// Higher/lower roads are never clipped: their elevations are meaningful.
+export function subtractCoplanarRoadOverlap(branch, primary) {
+  const area = polygon => Math.abs(polygon.reduce((sum,p,i) => {
+    const q=polygon[(i+1)%polygon.length]; return sum+p[0]*q[2]-q[0]*p[2];
+  },0))*0.5;
+  const triangles = vertices => Array.from({length:vertices.length/9},(_,i)=>
+    [vertices.slice(i*9,i*9+3),vertices.slice(i*9+3,i*9+6),vertices.slice(i*9+6,i*9+9)]);
+  const bounds = p => [Math.min(...p.map(v=>v[0])),Math.max(...p.map(v=>v[0])),
+    Math.min(...p.map(v=>v[2])),Math.max(...p.map(v=>v[2]))];
+  const masks=triangles(primary).filter(p=>area(p)>1e-10&&p.every(v=>Math.abs(v[1]-p[0][1])<1e-9))
+    .map(p=>({height:p[0][1],planes:cutPlanes({polygon:p.map(v=>[v[0],v[2]])}),bounds:bounds(p)}));
+  const out=[];
+  for(const face of triangles(branch)){
+    if(!face.every(p=>Math.abs(p[1]-face[0][1])<1e-9)){out.push(...face.flat());continue;}
+    let remaining=[face];
+    const [x0,x1,z0,z1]=bounds(face);
+    for(const mask of masks){
+      const [a,b,c,d]=mask.bounds;
+      if(Math.abs(mask.height-face[0][1])>=1e-9||x1<a||x0>b||z1<c||z0>d)continue;
+      remaining=remaining.flatMap(polygon=>{
+        let interior=polygon;const exterior=[];
+        for(const plane of mask.planes){
+          if(interior.length<3)break;
+          const split=splitAtPlane(interior,plane);interior=split.inside;
+          if(split.outside.length>=3&&area(split.outside)>1e-10)exterior.push(split.outside);
+        }
+        // A touching edge or disjoint triangle must not subdivide the deck.
+        return interior.length>=3&&area(interior)>1e-10?exterior:[polygon];
+      });
+    }
+    for(const polygon of remaining)for(let i=1;i+1<polygon.length;i++)
+      addCutTriangle(out,polygon[0],polygon[i],polygon[i+1]);
+  }
+  return out;
+}
+
 export function excavateTerrainCourts(vertices,courts=surfaceCuts){
   let result=vertices;const cuts=courts.map(court=>({...court,planes:cutPlanes(court)})),walls=[];
   for(const court of cuts){
@@ -135,6 +173,38 @@ export function terrainReliefVertices(courts=surfaceCuts){
   }
   return excavateTerrainCourts(slopes,courts);
 }
+export function roadDecksByRoute(){
+  // Keep main roads intact; remove only measured duplicate flat paving.
+  const primaryByBranch=new Map([
+    ['punishment-approach',['judgement-to-east']],
+    ['tityos-rock-approach',['eastern-district-road']],
+    ['danaid-court-approach',['eastern-district-road']],
+    // Remaining measured regional joins; preserve the main bank/district decks.
+    ['avernus-approach',['mourning-approach']],
+    ['warriors-meadow-approach',['northwestern-district-road']],
+    ['taenarum-coast-road',['west-bank-link']],
+    ['acherousia-approach',['south-bank-link']],
+    // Four-way western junction: use a stable ownership order. Raw earlier
+    // masks cover the same union as their trimmed decks, including triple joins.
+    ['asphodel-network-link',['western-network-link']],
+    ['west-to-mourning',['western-network-link','asphodel-network-link']],
+    ['garden-approach',['western-network-link','asphodel-network-link','west-to-mourning']],
+    ['cocytus-approach',['western-network-link']],
+    ['ascalaphus-orchard-approach',['garden-approach']],
+    ['hades-treasury-approach',['northern-district-road']],
+    ['horn-ivory-gates-approach',['northern-district-road','hades-treasury-approach']],
+  ]);
+  const primaryDecks=new Map([...new Set([...primaryByBranch.values()].flat())].map(id=>{
+    const route=WORLD_CONNECTIONS.find(r=>r.id===id);
+    return [id,route?stripVertices(stripSections(route.points,route.width,2.5)):[]];
+  }));
+  return new Map(WORLD_CONNECTIONS.map(route=>{
+    const deck=stripVertices(stripSections(route.points,route.width,2.5));
+    const primaries=primaryByBranch.get(route.id)||[];
+    return [route.id,primaries.reduce((v,id)=>subtractCoplanarRoadOverlap(v,primaryDecks.get(id)),deck)];
+  }));
+}
+
 export function createWorldRelief({world,roads,mesh,box,stone,mat,M,occluders,motionRoots,animations}){
   const material=(color)=>mat(color,{side:THREE.DoubleSide});
   const rock=material('#3b4036'),foot=material('#4b4d3f'),roadMat=material('#8a8773'),bed=material('#43473b');
@@ -151,9 +221,10 @@ export function createWorldRelief({world,roads,mesh,box,stone,mat,M,occluders,mo
   // Continuous ribbon with a continuous shoulder rather than horizontal
   // stepping blocks. The existing bridge retains its individual piers.
   const decks=[],shoulders=[],bridgeRails=[];
+  const deckByRoute=roadDecksByRoute();
   for(const route of WORLD_CONNECTIONS){
     const sections=stripSections(route.points,route.width,2.5);
-    decks.push(...stripVertices(sections));
+    decks.push(...deckByRoute.get(route.id));
     for(const side of ['left','right']){
       const profile=sections.map(s=>{
         const p=s[side],c=s.center,dx=p[0]-c[0],dz=p[2]-c[2],d=Math.hypot(dx,dz)||1;

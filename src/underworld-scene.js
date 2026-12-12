@@ -9,6 +9,8 @@ import { createWorldFlight, sampleWorldFlight } from './world-flight.js';
 
 import { REGIONS, WORLD_BOUNDS, WORLD_METRICS, RIVER, riverCenterZ, PROCESSION_ROUTES, CROWD_DISTRICTS } from './world-layout.js';
 import { createUnderworldPopulation } from './underworld-population.js';
+import { createLivingClock, ambientSeconds, ferryPose, ferryTransferTimeline, ferryTransferSample, ferryFarEgressTimeline, ferryFarEgressSample, ferryNearApproachTimeline, ferryNearApproachSample, ferryPassengerSamples } from './living-clock.js';
+import { createLivingCreatures } from './living-creatures.js';
 import { createSovereignArchitecture } from './underworld-architecture.js';
 import { createMythScenes } from './myth-scenes.js';
 import { fitPersephoneShot, fitAuthoredMythShot, fitOrpheusShot, fitSisyphusShot, largestHudFreeRect, regionHudFrame } from './myth-framing.js';
@@ -33,6 +35,7 @@ import { regionExploration, regionView } from './region-explorations.js';
 import { MYTH_EPISODES, MYTH_LAYOUTS, mythEpisode } from './myth-episodes.js';
 import { WORLD_PLACES } from './world-plan.js';
 import { pickWorldTarget } from './world-picking.js';
+import { regionLandmarkVisible } from './region-landmark-visibility.js';
 
 // An expansive spatial interpretation; phase status remains owned by world-plan.
 const PALETTE = { red: '#EF4B32', dark: '#131211', charcoal: '#292723', bone: '#E6D9C7', ink: '#F2EDE5' };
@@ -49,6 +52,8 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   let width = 1, height = 1, frame = 0, destroyed = false, initialized = false, ready = false, paused = false;
   let dirty = true, updatingFrame = false, lastStaticFrame = -Infinity, lastMovingFrame = -Infinity, lastTick = null, elapsed = 1.5;
   let selected = null, focused = null, hovered = null, framingMode = null, renderMilliseconds = 0, navigationMode = 'pan', cameraView = 'arrival';
+  const livingClock = createLivingClock();
+  let livingStamp = livingClock.read(false);
   let mythView = null, regionViewIndex = null;
   let lastNarrativeNotice = -Infinity, lastNarrativeKey = '';
   const passageState = createPassageState();
@@ -254,16 +259,120 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     const object = stone(staticTerrain, radius, i % 3 ? M.rock : M.shade, x, 0.3, riverZ(x) + side * (16.2 + random() * 1.3), [1.6, 1.1, 1.0]);
     object.rotation.y = random() * Math.PI;
   }
-  function path(points, pathWidth = 4, material = M.stone, dashed = false) {
+  // Replace overlapping entrance paving with continuous, grounded approaches.
+  // The solid stair itself owns the intervening walking surface.
+  function thresholdRoadVertices(entry, dock) {
+    const front = entry.z + (2.6 + .65 / 2) * entry.scale;
+    const rear = entry.z + (2.6 - 4 * .65 - .65 / 2) * entry.scale;
+    const low = entry.y + .15 * entry.scale;
+    const high = entry.y + (.15 + 4 * .09) * entry.scale;
+    const bottom = entry.y - .01, half = 7.4 / 2;
+    // Enter the near landing through the bay between the portico columns.
+    // Use the stone shore threshold's outer face, not the raised timber deck.
+    const dockX = dock.x - 13 - 1.4, dockZ = dock.z + 16 + 3.8 + .6;
+    const dockTop = dock.y + 1.9 - .08 + .15;
+    const runs = [
+      [[entry.x, .68, 117], [entry.x, low, front]],
+      [[entry.x, high, rear], [-128, .73, 91], [-110, .73, dockZ + 5.6], [dockX, .73, dockZ + 5.6], [dockX, dockTop, dockZ]]
+    ];
+    const vertices = [];
+    const tri = (a, b, c) => vertices.push(...a, ...b, ...c);
+    for (const points of runs) {
+      const sections = points.map((p, i) => {
+        const a = points[Math.max(0, i - 1)], b = points[Math.min(points.length - 1, i + 1)];
+        // At the stair seam the cross-section must be parallel to its edge.
+        const stairSeam = p[2] === front || p[2] === rear;
+        const dx = stairSeam ? 0 : b[0] - a[0], dz = b[2] - a[2];
+        const width = i >= 3 ? .9 : half;
+        const length = Math.hypot(dx, dz), ox = dz / length * width, oz = -dx / length * width;
+        const left = [p[0] + ox, p[1], p[2] + oz], right = [p[0] - ox, p[1], p[2] - oz];
+        return {left, right, floorLeft: [left[0], bottom, left[2]], floorRight: [right[0], bottom, right[2]]};
+      });
+      for (let i = 1; i < sections.length; i++) {
+        const a = sections[i - 1], b = sections[i];
+        tri(a.left, a.right, b.left); tri(a.right, b.right, b.left);
+        tri(a.left, b.left, a.floorLeft); tri(b.left, b.floorLeft, a.floorLeft);
+        tri(a.right, a.floorRight, b.right); tri(b.right, a.floorRight, b.floorRight);
+      }
+      // Close exposed ends only: stair and dock threshold faces close the seams.
+      if (points[0][2] !== rear) {
+        const a = sections[0];
+        tri(a.left, a.floorLeft, a.right); tri(a.right, a.floorLeft, a.floorRight);
+      }
+      if (points.at(-1)[2] !== front && points.at(-1)[2] !== dockZ) {
+        const b = sections.at(-1);
+        tri(b.left, b.right, b.floorLeft); tri(b.right, b.floorRight, b.floorLeft);
+      }
+    }
+    return vertices;
+  }
+  // Solid mainland roads use one continuous deck and grounded sides.
+  // Keep the original spline, width and visible top; dashed trail markers
+  // intentionally retain their separate meshes.
+  function groundedMainlandRoadVertices(curve, count, pathWidth) {
+    const half = pathWidth / 2, bottom = 3.39;
+    const sections = Array.from({length: count + 1}, (_, i) => {
+      const p = curve.getPoint(i / count), t = curve.getTangent(i / count);
+      const length = Math.hypot(t.x, t.z);
+      const ox = t.z / length * half, oz = -t.x / length * half;
+      const y = p.y + .05;
+      const left = [p.x + ox, y, p.z + oz], right = [p.x - ox, y, p.z - oz];
+      return {left, right, floorLeft: [left[0], bottom, left[2]], floorRight: [right[0], bottom, right[2]]};
+    });
+    return groundedRoadSectionVertices(sections);
+  }
+  // The far-bank landing has an X-aligned outer edge. Use three authored
+  // sections instead of turning a full-width spline inside that short seam.
+  function northDockRoadVertices(points, pathWidth, shoreWidth) {
+    const sections = points.map((p, i) => {
+      const a = points[Math.max(0, i - 1)], b = points[Math.min(points.length - 1, i + 1)];
+      const dx = i === 0 ? 0 : b[0] - a[0], dz = i === 0 ? -1 : b[2] - a[2];
+      const half = (i === 0 ? shoreWidth : pathWidth) / 2, length = Math.hypot(dx, dz);
+      const ox = dz / length * half, oz = -dx / length * half, y = p[1] + .05;
+      const left = [p[0] + ox, y, p[2] + oz], right = [p[0] - ox, y, p[2] - oz];
+      return {left, right, floorLeft: [left[0], 3.39, left[2]], floorRight: [right[0], 3.39, right[2]]};
+    });
+    return groundedRoadSectionVertices(sections, false);
+  }
+  function groundedRoadSectionVertices(sections, closeStart = true) {
+    const vertices = [], tri = (a, b, c) => vertices.push(...a, ...b, ...c);
+    for (let i = 1; i < sections.length; i++) {
+      const a = sections[i - 1], b = sections[i];
+      tri(a.left, a.right, b.left); tri(a.right, b.right, b.left);
+      tri(a.left, b.left, a.floorLeft); tri(b.left, b.floorLeft, a.floorLeft);
+      tri(a.right, a.floorRight, b.right); tri(b.right, a.floorRight, b.floorRight);
+    }
+    const a = sections[0], b = sections.at(-1);
+    if (closeStart) { tri(a.left, a.floorLeft, a.right); tri(a.right, a.floorLeft, a.floorRight); }
+    tri(b.left, b.right, b.floorLeft); tri(b.right, b.floorRight, b.floorLeft);
+    return vertices;
+  }
+  // Retain the actual first upward triangle of the far-bank road for the
+  // passenger continuation. No second, independently authored road profile.
+  let farDockRoadSurface=null;
+  function path(points, pathWidth = 4, material = M.stone, dashed = false, shoreWidth = null) {
     const curve = new THREE.CatmullRomCurve3(points.map(([x, y, z]) => new THREE.Vector3(x, y, z)));
     const count = Math.max(8, Math.ceil(curve.getLength() / (dashed ? 5.0 : 3.0)));
+    if (!dashed) {
+      const geometry = new THREE.BufferGeometry();
+      const vertices=shoreWidth === null ? groundedMainlandRoadVertices(curve, count, pathWidth) : northDockRoadVertices(points, pathWidth, shoreWidth);
+      if(shoreWidth!==null)farDockRoadSurface=vertices.slice(0,9);
+      geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+      geometry.computeVertexNormals();
+      mesh(staticTerrain, geometry, material);
+      return;
+    }
     for (let i = 0; i < count; i++) {
       const point = curve.getPoint(i / count), tangent = curve.getTangent(i / count);
       box(staticTerrain, pathWidth, 0.10, dashed ? 1.2 : 3.4, material, point.x, point.y, point.z, [0, Math.atan2(tangent.x, tangent.z), 0]);
     }
   }
-  path([[-130, 0.68, 117], [-128, 0.68, 91], [-110, 0.68, 77]], 7.4, M.pale);
-  path([[-76, 3.48, 35], [-63, 3.48, 31], [-38, 3.48, 28]], 8, M.pale);
+  const thresholdRoad = new THREE.BufferGeometry();
+  thresholdRoad.setAttribute('position', new THREE.Float32BufferAttribute(thresholdRoadVertices(REGIONS.threshold, REGIONS.acheron), 3));
+  thresholdRoad.computeVertexNormals();
+  mesh(staticTerrain, thresholdRoad, M.pale);
+  // Meet the far dock's actual stone threshold, rather than approaching its side.
+  path([[REGIONS.acheron.x + 11, REGIONS.acheron.y + 4.7 - .08 + .15 - .05, REGIONS.acheron.z - 16 - 3.8 - .6], [-63, 3.48, 31], [-38, 3.48, 28]], 8, M.pale, false, 5.6);
   path([[-38, 3.48, 18], [-10, 3.48, 5], [24, 3.48, -3]], 9, M.pale);
   path([[10, 3.48, -17], [-30, 3.48, -23], [-92, 3.48, -48]], 5.2, M.stone, true);
   path([[-105, 3.48, -62], [-116, 3.48, -80], [-127, 16.1, -101]], 5, M.stone, true);
@@ -284,10 +393,13 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   // human scale along long processional avenues without inventing new myths.
   for (let i = 0; i < 14; i++) {
     const x = -27 + i * 4.1, z = 16 - i * 1.45;
+    const variation = (i % 3) * 0.25;
+    // Keep the capital silhouette; seat the plinth in the mainland and
+    // extend each taller shaft upwards rather than floating its capital.
     for (const side of [-1, 1]) {
-      box(staticTerrain, 1.4, 0.38, 1.4, M.shade, x, 3.6, z + side * 7);
-      cylinder(staticTerrain, 0.33, 0.48, 3.8 + (i % 3) * 0.25, M.stone, x, 5.6, z + side * 7, 6);
-      box(staticTerrain, 1.1, 0.22, 1.1, M.pale, x, 7.61 + (i % 3) * 0.25, z + side * 7);
+      box(staticTerrain, 1.4, 0.40, 1.4, M.shade, x, 3.59, z + side * 7);
+      cylinder(staticTerrain, 0.33, 0.48, 3.81 + variation, M.stone, x, 5.605 + variation / 2, z + side * 7, 6);
+      box(staticTerrain, 1.1, 0.22, 1.1, M.pale, x, 7.61 + variation, z + side * 7);
     }
   }
   for (let i = 0; i < 24; i++) {
@@ -321,7 +433,16 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     cylinder(statics, 0.12, 0.19, 1.1, M.shade, x, y + 0.55, z, 6);
     cylinder(statics, 0.3, 0.14, 0.2, M.dark, x, y + 1.13, z, 6);
     const flame = cylinder(moving, 0.01, 0.2, 0.72, M.ember, x, y + 1.57, z, 5);
-    animations.push((time) => { flame.scale.y = 0.86 + Math.sin(time * 5.2 + phase) * 0.15; flame.rotation.z = Math.sin(time * 2.8 + phase) * 0.09; });
+    // Anchor the base in the bowl while the flame changes height and leans.
+    // A centered scale previously opened a visible gap at the shorter poses.
+    animations.push((time) => {
+      const scale = 0.86 + Math.sin(time * 5.2 + phase) * 0.15;
+      const lean = Math.sin(time * 2.8 + phase) * 0.09;
+      flame.scale.y = scale; flame.rotation.z = lean;
+      const halfHeight = 0.36 * scale;
+      flame.position.x = x - halfHeight * Math.sin(lean);
+      flame.position.y = y + 1.21 + halfHeight * Math.cos(lean);
+    });
   }
   function poplar(parent, x, z, scale = 1, base = 0) {
     cylinder(parent, 0.12 * scale, 0.22 * scale, 2.1 * scale, M.shade, x, base + 1.05 * scale, z, 5);
@@ -336,7 +457,16 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     }
     stone(s, 2.9, M.pale, 0, 5.35, -1.4, [1.6, 0.7, 0.9]);
     box(s, 3.5, 4.8, 0.15, M.void, 0, 2.4, -1.75);
-    for (let i = 0; i < 5; i++) box(s, 3.3, 0.14, 0.65, i % 2 ? M.stone : M.pale, 0, 0.08 + i * 0.09, 2.6 - i * 0.65);
+    // The five arrival treads are solid masonry, not floating slabs.
+    // Preserve the tread tops, widths, colours and run; bury the base slightly.
+    for (let i = 0; i < 5; i++) {
+      const top = 0.15 + i * 0.09, bottom = -0.01;
+      box(s, 3.3, top - bottom, 0.65, i % 2 ? M.stone : M.pale, 0, (top + bottom) / 2, 2.6 - i * 0.65);
+    }
+    // Ground the existing torch stems without changing their flames or phases.
+    for (const side of [-1, 1]) {
+      box(s, 0.56, 0.13, 0.56, M.stone, side * 2.35, 0.055, 1.1);
+    }
     torch(s, a, -2.35, 0.1, 1.1, 0.4); torch(s, a, 2.35, 0.1, 1.1, 2.1);
   });
 
@@ -344,18 +474,115 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   // broad native ribbon rather than a decorative moat around a single city.
   addRegion('acheron', (s) => {
     for (const [x, z, direction, deck] of [[-13, 16, -1, 1.9], [11, -16, 1, 4.7]]) {
-      for (let i = 0; i < 15; i++) box(s, 5.6, 0.2, 0.72, i % 3 ? M.wood : M.woodEdge, x, deck, z + direction * i * 0.68);
-      for (const side of [-1, 1]) for (const step of [0, 3, 6, 9]) cylinder(s, 0.17, 0.24, deck + 3, M.wood, x + side * 2.9, (deck - 3) / 2, z + direction * step, 6);
+      // Leave a 0.02-unit seam between planks instead of overlapping their coplanar tops.
+      for (let i = 0; i < 15; i++) box(s, 5.6, 0.2, 0.66, i % 3 ? M.wood : M.woodEdge, x, deck, z + direction * i * 0.68);
+      // The same piles support the deck and the handrails; their lower ends
+      // stay fixed while their tops meet the centre of the rail.
+      for (const side of [-1, 1]) for (const step of [0, 3, 6, 9]) {
+        // Move only the far inner end pile along its existing joist/rail,
+        // clearing the deeper low landing without widening the dock corridor.
+        const pileRun = direction === 1 && side === -1 && step === 9 ? 8.35 : step;
+        cylinder(s, 0.17, 0.24, deck + 3 + 0.85, M.wood, x + side * 2.9, (deck - 3 + 0.85) / 2, z + direction * pileRun, 6);
+      }
       for (const side of [-1, 1]) box(s, 0.18, 0.2, 10.4, M.woodEdge, x + side * 2.9, deck + 0.85, z + direction * 4.5);
       box(s, 7.2, 0.45, 4, M.stone, x, deck + 0.02, z - direction * 1.3);
-      for (let i = 0; i < 6; i++) box(s, 5.2, 0.18, 0.6, M.wood, x, deck - 0.16 - i * 0.35, z + direction * (10.1 + i * 0.52));
+      // Split the 0.345-unit rise from each shore into two walking rises.
+      // The stone threshold overlaps the existing landing and embeds in the bank.
+      box(s, 5.6, 0.30, 1.2, M.stone, x, deck - 0.08, z - direction * 3.8);
+      // Eleven treads halve the walking rise (0.35 -> 0.175). Preserve
+      // the old 9.8..13.0 run, end heights, width and stringer envelope.
+      for (let i = 0; i < 11; i++) {
+        const run = 10.1 + i * 0.26;
+        const first = i === 0, last = i === 10;
+        const center = first ? 10.02 : last ? 12.78 : run;
+        const depth = first || last ? 0.44 : 0.28;
+        box(s, 5.2, 0.18, depth, M.wood, x, deck - 0.16 - i * 0.175, z + direction * center);
+      }
+      // Continuous timber joists carry the planks between piles. Two raked
+      // stringers lap into those joists and support all eleven treads.
+      // Keep their X envelope inside the previously cleared dock corridor.
+      const slope = 0.35 / 0.52, angle = Math.atan(slope);
+      const runStart = 9.8, runEnd = 13.0, beamHeight = 0.36;
+      const runMid = (runStart + runEnd) / 2;
+      const topMid = deck - 0.28 - slope * (runMid - 10.1);
+      for (const side of [-1, 1]) {
+        box(s, 0.48, 0.30, 10.18, M.wood, x + side * 2.65, deck - 0.23, z + direction * 4.76);
+        box(s, 0.36, beamHeight, (runEnd - runStart) / Math.cos(angle), M.wood,
+          x + side * 2.35, topMid - beamHeight / 2 * Math.cos(angle),
+          z + direction * (runMid - beamHeight / 2 * Math.sin(angle)), [direction * angle, 0, 0]);
+      }
+      // The far dock is 2.8 units higher than the near dock. Return along
+      // its inner edge rather than bridging directly from the high tread.
+      // This narrow second flight stays inside the old dock's X envelope;
+      // it is a landing only, not a gangway or permission to board.
+      if (direction === -1) {
+        // Side landing at the final near tread. Keep the old cleared X
+        // envelope and a 0.01 drop at the joint instead of coplanar overlap.
+        const top=deck-1.83, laneX=x+3, laneZ=z-12.78;
+        box(s,1.10,.18,.96,M.woodEdge,laneX,top-.09,laneZ);
+        for(const px of [laneX-.30,laneX+.30])for(const dz of [-.27,.27]){
+          // Keep the pile head embedded in the landing, below the moving plank.
+          const upper=top-.13;
+          cylinder(s,.12,.15,upper+3,M.wood,px,(upper-3)/2,laneZ+dz,6);
+        }
+      }
+      if (direction === 1) {
+        const top = deck - 1.82, turnZ = z + 13;
+        const laneX = x - 3.12, laneWidth = .96;
+        const rise = .175, run = .24, count = 14;
+        box(s, 2.2, .18, .8, M.woodEdge, x - 2.5, top - .09, turnZ + .4);
+        const pile = (px, pz, upper) => cylinder(s,.12,.15,upper+3,M.wood,px,(upper-3)/2,pz,6);
+        for (const px of [x-3.3,x-1.7]) pile(px,turnZ+.4,top-.06);
+        for(let i=0;i<count;i++){
+          box(s,laneWidth,.18,.26,M.wood,laneX,top-rise*(i+1)-.09,turnZ-.11-i*run);
+        }
+        const endRun=count*run, lowerTop=top-count*rise;
+        // Two raked stringers, braced by piles at three points each.
+        const returnSlope=rise/run, returnAngle=Math.atan(returnSlope);
+        const beamTopAt=u=>top-rise-.14-returnSlope*(u-.11);
+        for(const px of [laneX-.24,laneX+.24]){
+          box(s,.24,.36,endRun/Math.cos(returnAngle),M.wood,px,
+            beamTopAt(endRun/2)-.18*Math.cos(returnAngle),
+            turnZ-(endRun/2-.18*Math.sin(returnAngle)),[-returnAngle,0,0]);
+          for(const u of [.35,1.8,3.12]) pile(px,turnZ-u,beamTopAt(u)-.10);
+          // Support both ends of the longer landing, not just its middle.
+          // Recess the pile heads below the hinge sweep; .05 remains embedded.
+          pile(px,turnZ-endRun-.18,lowerTop-.13);
+          pile(px,turnZ-endRun-.72,lowerTop-.13);
+        }
+        // A .90-deep working landing provides room for a future hinge.
+        // Preserve the original stair seam and finished elevation.
+        box(s,laneWidth,.18,.90,M.woodEdge,laneX,lowerTop-.09,turnZ-endRun-.45);
+        // Guard the exposed river-facing side of the narrow return flight.
+        // Keep the outer edge within the old cleared X envelope; leave the
+        // turn and lower landing open for the future boarding connection.
+        const railX=laneX-.39, railRise=.82, postEmbed=.06;
+        for(const i of [0,4,8,count-1]){
+          const treadTop=top-rise*(i+1);
+          cylinder(s,.065,.065,railRise+postEmbed,M.wood,railX,
+            treadTop+(railRise-postEmbed)/2,turnZ-.11-i*run,6);
+        }
+        const railSpan=(count-1)*run;
+        box(s,.14,.14,railSpan/Math.cos(returnAngle)+.14,M.woodEdge,railX,
+          top-rise*(count+1)/2+railRise,turnZ-.11-railSpan/2,[-returnAngle,0,0]);
+      }
     }
     // A long Greek portico on the near bank gives the crowd a scale reference.
     for (let i = 0; i < 9; i++) {
-      column(s, -32 + i * 3.2, 21, 1.9, 5.6, 0.38);
-      box(s, 3.25, 0.38, 2.1, M.shade, -32 + i * 3.2, 7.7, 21);
+      // Seat the shaft into the existing plinth, preserving the capital height.
+      column(s, -32 + i * 3.2, 21, 1.83, 5.67, 0.38);
     }
-    box(s, 29, 0.25, 5.6, M.rock, -19.3, 1.72, 21);
+    // One continuous lintel retains the old silhouette without coplanar overlaps.
+    box(s, 28.85, 0.38, 2.1, M.shade, -19.2, 7.7, 21);
+    const porticoPlinth = box(s, 29, 0.25, 5.6, M.rock, -19.3, 1.72, 21);
+    // The road crosses above this low, broad foundation. In SVG the long
+    // foundation triangles can sort in front of the road and hide its deck.
+    // Draw the foundation after the terrain (-4), before the road and shafts
+    // (0); keep its order out of the material batch. WebGL retains depth tests.
+    if (porticoPlinth?.isMesh && !webgl) {
+      porticoPlinth.renderOrder = -1;
+      porticoPlinth.userData.preserveRenderOrder = true;
+    }
   });
 
   // Test the ferry's separate hull/rower meshes against the banks. A single
@@ -366,7 +593,14 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   const hullGeometry = new THREE.ExtrudeGeometry(hull, { depth: 0.38, bevelEnabled: false }); hullGeometry.rotateX(-Math.PI / 2);
   mesh(boat, hullGeometry, M.wood); box(boat, 1.25, 0.12, 3.5, M.dark, 0, 0.43, 0);
   for (const z of [-1.2, 0.75]) box(boat, 1.5, 0.12, 0.23, M.woodEdge, 0, 0.55, z);
-  for (const side of [-1, 1]) box(boat, 0.12, 0.18, 3.5, M.woodEdge, side * 0.8, 0.47, 0);
+  // Both settled dock approaches face the boat's positive local X side.
+  // Keep the opposite gunwale, and leave a boarding opening aft of the oar
+  // between the benches. The sill bears on the hull and laps the main deck;
+  // its top is 0.005 below the deck to avoid duplicate coplanar paving.
+  box(boat, 0.12, 0.18, 3.5, M.woodEdge, -0.8, 0.47, 0);
+  box(boat, 0.12, 0.18, 0.81, M.woodEdge, 0.8, 0.47, -1.345);
+  box(boat, 0.12, 0.18, 1.77, M.woodEdge, 0.8, 0.47, 0.865);
+  box(boat, 0.24, 0.12, 0.90, M.woodEdge, 0.72, 0.425, -0.48);
   // Charon is an elderly human boatman, with a cap, beard and short working
   // tunic. A hooded skeleton would import a different visual tradition.
   cylinder(boat, 0.29, 0.42, 1.05, M.cloth, 0, 1.12, 0.72, 7);
@@ -375,40 +609,347 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   cylinder(boat, 0.26, 0.02, 0.48, M.pale, 0, 1.57, 1.02, 5, [0.15, 0, 0]);
   cylinder(boat, 0.26, 0.36, 0.17, M.dark, 0, 2.16, 0.72, 8);
   box(boat, 0.52, 0.08, 0.2, M.shade, 0, 2.1, 1.0);
-  for (const side of [-1, 1]) cylinder(boat, 0.09, 0.11, 0.65, M.face, side * 0.38, 1.43, 0.95, 5, [0.5, 0, -side * 0.8]);
+  cylinder(boat, 0.09, 0.11, 0.65, M.face, -0.38, 1.43, 0.95, 5, [0.5, 0, 0.8]);
   batch(boat);
+  // Reserve only the two stern-side standing places that clear the oar's
+  // moving inboard shaft. The third narrow-robed shade remains in the queue.
+  // Boat-local walking paths start inside the deck; bridge/shore transfer
+  // is not enabled until the complete route and UTC window are validated.
+  function ferryPassengerPlan() {
+    const entry=[.34,.49,-.50];
+    return {
+      radius:.25,height:1.50,entry,
+      berths:[
+        {candidateIndex:0,path:[entry,[-.34,.49,-.50],[-.34,.49,-.79]]},
+        {candidateIndex:4,path:[entry,[.34,.49,-.79]]},
+      ],
+      reserve:[8],
+    };
+  }
+  boat.userData.ferryPassengerPlan=ferryPassengerPlan();
+  // Hinged working-side rail: close the opening in transit and during
+  // quay turns. Raising it does not authorize crossing the absent gangway.
+  const boardingGate = new THREE.Group(); boardingGate.name = 'charon-boarding-gate';
+  boardingGate.position.set(.8,.47,-.94); boat.add(boardingGate);
+  box(boardingGate,.12,.18,.90,M.woodEdge,0,0,.46);
   const oar = new THREE.Group(); oar.position.set(0.76, 1.35, 0.85); boat.add(oar);
-  box(oar, 0.09, 0.09, 3.5, M.woodEdge, 0.08, -0.25, 0.5, [0.18, -0.6, -0.15]);
-  box(oar, 0.31, 0.08, 0.65, M.stone, 0.94, -0.48, 1.77, [0.18, -0.6, -0.15]);
+  // The blade lies toward positive local X and Z. Match the shaft's yaw
+  // to that direction so the two solids overlap throughout the oar swing.
+  box(oar, 0.09, 0.09, 3.5, M.woodEdge, 0.08, -0.25, 0.5, [0.18, 0.6, -0.15]);
+  box(oar, 0.31, 0.08, 0.65, M.stone, 0.94, -0.48, 1.77, [0.18, 0.6, -0.15]);
   batch(oar);
-  const crossingStart = new THREE.Vector3(-101, waterY + 0.14, riverZ(-101) + 8.5);
-  const crossingEnd = new THREE.Vector3(-77, waterY + 0.14, riverZ(-77) - 8.5);
+  // Keep the working hand on a fixed point of the moving shaft, even at the
+  // neutral dock pose. Solve in boat-local space so hull yaw/roll cannot break
+  // contact. The other arm remains the original free/balancing arm.
+  const gripOnShaft = new THREE.Vector3(0, 0, -0.9)
+    .applyEuler(new THREE.Euler(0.18, 0.6, -0.15)).add(new THREE.Vector3(0.08, -0.25, 0.5));
+  const gripShoulder = new THREE.Vector3(0.22, 1.53, 0.8);
+  const gripLength = 0.29;
+  const gripUpper = cylinder(boat, 0.09, 0.105, 0.31, M.face, 0, 0, 0, 5);
+  const gripLower = cylinder(boat, 0.075, 0.09, 0.31, M.face, 0, 0, 0, 5);
+  const gripHand = stone(boat, 0.095, M.face, 0, 0, 0);
+  gripUpper.name = 'charon-grip-upper'; gripLower.name = 'charon-grip-lower'; gripHand.name = 'charon-grip-hand';
+  const gripTarget = new THREE.Vector3(), gripAxis = new THREE.Vector3();
+  const gripElbow = new THREE.Vector3(), gripBend = new THREE.Vector3(), gripSegment = new THREE.Vector3();
+  const gripUp = new THREE.Vector3(0, 1, 0);
+  function placeGripSegment(mesh, a, b) {
+    mesh.position.copy(a).add(b).multiplyScalar(0.5);
+    mesh.quaternion.setFromUnitVectors(gripUp, gripSegment.subVectors(b, a).normalize());
+  }
+  function updateCharonGrip() {
+    gripTarget.copy(gripOnShaft).applyEuler(oar.rotation).add(oar.position);
+    gripAxis.subVectors(gripTarget, gripShoulder);
+    const reach = gripAxis.length();
+    gripAxis.normalize();
+    // Project an outward elbow hint onto the plane perpendicular to the reach.
+    gripBend.set(1, 0, 0).addScaledVector(gripAxis, -gripAxis.x).normalize();
+    gripElbow.copy(gripShoulder).addScaledVector(gripAxis, reach * 0.5)
+      .addScaledVector(gripBend, Math.sqrt(Math.max(0, gripLength * gripLength - reach * reach * 0.25)));
+    placeGripSegment(gripUpper, gripShoulder, gripElbow);
+    placeGripSegment(gripLower, gripElbow, gripTarget);
+    gripHand.position.copy(gripTarget);
+  }
+  // The extruded hull starts at local y=0. Keep its lower face immersed
+  // throughout the existing bob/roll, with the deck clear of the water.
+  const ferryDraft = 0.10;
+  // Moor beside the inner sides of the opposing docks, not underneath their
+  // raised decks. The swept hull/rower/oar radius fits between the complete
+  // dock assemblies (including stone landings) for every rotation.
+  const crossingStart = new THREE.Vector3(-92.9, waterY - ferryDraft, riverZ(-92.9) + 8.5);
+  const crossingEnd = new THREE.Vector3(-85.1, waterY - ferryDraft, riverZ(-85.1) - 8.5);
   const crossingYaw = Math.atan2(crossingEnd.x - crossingStart.x, crossingEnd.z - crossingStart.z);
-  animations.push((time) => {
-    const phase = (time + 10) * Math.PI * 2 / 44, travel = 0.5 - Math.cos(phase) * 0.5;
-    boat.position.lerpVectors(crossingStart, crossingEnd, travel); boat.position.y += Math.sin(time * 1.15) * 0.055;
-    boat.rotation.set(Math.sin(time * 0.8) * 0.02, crossingYaw, Math.sin(time * 0.93) * 0.035);
-    oar.rotation.y = Math.sin(time * 1.7) * 0.35; oar.rotation.x = Math.sin(time * 1.7 + 0.4) * 0.15;
-  });
+  // Fixed hinge on the supported far return landing. The deployed rigid
+  // plank reaches the actual working-side sill, not the hull centre or water.
+  function farGangwayLayout(endX,endY,endZ,yaw,waterY,regionZ) {
+    const width=.62, thickness=.10;
+    const landingX=-88+11-3.12, landingZ=regionZ-16+13-14*.24-.45;
+    const landingTop=waterY+4.7-1.82-14*.175;
+    const hinge=[landingX-.30,landingTop+.01-thickness/2,landingZ];
+    const a=yaw+Math.PI, x=.76, z=-.48;
+    const target=[endX+x*Math.cos(a)+z*Math.sin(a),endY+.485+.01-thickness/2,
+      endZ-x*Math.sin(a)+z*Math.cos(a)];
+    const dx=target[0]-hinge[0],dy=target[1]-hinge[1],dz=target[2]-hinge[2];
+    const run=Math.hypot(dx,dz);
+    return {hinge,target,landing:[landingX,landingTop,landingZ],width,thickness,length:Math.hypot(run,dy),
+      yaw:Math.atan2(dx,dz),pitch:Math.atan2(dy,run)};
+  }
+  const gangwayLayout=farGangwayLayout(crossingEnd.x,crossingEnd.y,crossingEnd.z,crossingYaw,waterY,riverZ(-88));
+  const farGangwayRoot=new THREE.Group(); farGangwayRoot.name='acheron-far-gangway';
+  farGangwayRoot.position.set(...gangwayLayout.hinge); farGangwayRoot.rotation.y=gangwayLayout.yaw;
+  scene.add(farGangwayRoot); motionRoots.push(farGangwayRoot);
+  const farGangwayPivot=new THREE.Group(); farGangwayRoot.add(farGangwayPivot);
+  const farGangwayDeck=box(farGangwayPivot,gangwayLayout.width,gangwayLayout.thickness,
+    gangwayLayout.length,M.woodEdge,0,0,gangwayLayout.length/2);
+  farGangwayDeck.name='acheron-far-gangway-deck';
+  cylinder(farGangwayRoot,.05,.05,.76,M.wood,0,0,0,8,[0,0,Math.PI/2]);
+  const farGangwayStowed=Math.PI/2;
+  farGangwayPivot.rotation.x=-farGangwayStowed;
+  // The near bridge starts on the supported side landing, not on the
+  // rising stair. Its oblique tip lies deeper on the deck than the far
+  // tip so both walking edges reach the sill/deck rather than open water.
+  function nearGangwayLayout(startX,startY,startZ,yaw,waterY,regionZ) {
+    const width=.62, thickness=.10;
+    const hinge=[-88-13+3.05,waterY+1.9-1.83+.01-thickness/2,regionZ+16-12.78];
+    // Centre the oblique sweep between the raised hinge and forward rail.
+    // The previous -.48 target left only ~.017 units during deployment.
+    const x=.69,z=-.52;
+    const target=[startX+x*Math.cos(yaw)+z*Math.sin(yaw),startY+.485+.01-thickness/2,
+      startZ-x*Math.sin(yaw)+z*Math.cos(yaw)];
+    const dx=target[0]-hinge[0],dy=target[1]-hinge[1],dz=target[2]-hinge[2],run=Math.hypot(dx,dz);
+    return {hinge,target,landing:[-88-13+3,waterY+1.9-1.83,regionZ+16-12.78],width,thickness,length:Math.hypot(run,dy),yaw:Math.atan2(dx,dz),pitch:Math.atan2(dy,run)};
+  }
+  const nearLayout=nearGangwayLayout(crossingStart.x,crossingStart.y,crossingStart.z,crossingYaw,waterY,riverZ(-88));
+  // A settled transfer uses the upper face of the actual rigid plank, not
+  // its pivot axis. The route joins the supported landing, plank, sill and
+  // deck, then the already checked berth paths. No actor follows it yet:
+  // bank/stair approaches, body clearance and UTC crossing timing remain gates.
+  function ferryTransferRoutes(layout, origin, yaw, plan) {
+    const c=Math.cos(yaw),s=Math.sin(yaw);
+    const toWorld=([x,y,z])=>[origin.x+x*c+z*s,origin.y+y,origin.z-x*s+z*c];
+    const localZ=p=>(p[0]-origin.x)*s+(p[2]-origin.z)*c;
+    const normal=[-Math.sin(layout.yaw)*Math.sin(layout.pitch),
+      Math.cos(layout.pitch),-Math.cos(layout.yaw)*Math.sin(layout.pitch)];
+    const top=p=>p.map((v,i)=>v+normal[i]*layout.thickness/2);
+    const hingeTop=top(layout.hinge),tipTop=top(layout.target);
+    // x=.60 is the intentional overlap of the sill and main deck.
+    const deckEdge=toWorld([.60,.49,localZ(tipTop)]);
+    const prefix=[layout.landing,hingeTop,tipTop,deckEdge];
+    return plan.berths.map(({candidateIndex,path})=>({
+      candidateIndex,path:[...prefix,...path.map(toWorld)].map(p=>p.slice()),
+    }));
+  }
+  const transferPlan=boat.userData.ferryPassengerPlan;
+  const nearTransfer=ferryTransferRoutes(nearLayout,crossingStart,crossingYaw,transferPlan);
+  const farTransfer=ferryTransferRoutes(gangwayLayout,crossingEnd,crossingYaw+Math.PI,transferPlan);
+  boat.userData.ferryTransferRoutes={
+    boarding:nearTransfer,
+    disembarking:farTransfer.reverse().map(r=>({candidateIndex:r.candidateIndex,path:r.path.reverse()})),
+    reserve:transferPlan.reserve.slice(),
+  };
+  const nearGangwayRoot=new THREE.Group(); nearGangwayRoot.name='acheron-near-gangway';
+  nearGangwayRoot.position.set(...nearLayout.hinge); nearGangwayRoot.rotation.y=nearLayout.yaw;
+  scene.add(nearGangwayRoot); motionRoots.push(nearGangwayRoot);
+  const nearGangwayPivot=new THREE.Group(); nearGangwayRoot.add(nearGangwayPivot);
+  const nearGangwayDeck=box(nearGangwayPivot,nearLayout.width,nearLayout.thickness,nearLayout.length,M.woodEdge,0,0,nearLayout.length/2);
+  nearGangwayDeck.name='acheron-near-gangway-deck';
+  cylinder(nearGangwayRoot,.05,.05,.76,M.wood,0,0,0,8,[0,0,Math.PI/2]);
+  nearGangwayPivot.rotation.x=-farGangwayStowed;
+  // Far-bank egress is separate from the timed gangway crossing. It starts
+  // at the shared low landing, follows the two actual stair flights, then
+  // splits on the high stone landing. The continuous height guide anticipates
+  // each riser by a conservative robe radius; it is NOT an actor transform.
+  function ferryFarShoreRoutes(layout, plan) {
+    const radius=.25, lead=.08;
+    const origin=[layout.landing[0]-7.88,layout.landing[1]-.43,layout.landing[2]+6.81];
+    let x=7.88,y=.43,z=-6.81;
+    const path=[];
+    const push=()=>path.push([origin[0]+x,origin[1]+y,origin[2]+z]);
+    push();
+    function rise(edge,next,direction) {
+      z=edge-direction*(radius+lead); push();
+      z=edge-direction*radius; y=next; push();
+    }
+    // Ascend the narrow return flight in the direction of increasing Z.
+    for(let i=12;i>=0;i--)rise(-3.11-i*.24-.13,2.88-.175*(i+1),1);
+    rise(-3,2.88,1);
+    z=-2.6;push(); x=9.1;push();
+    // Turn onto the main eleven-tread flight and ascend toward the bank.
+    for(let i=9;i>=0;i--){
+      const edge=i===0?-5.76:-16+10.1+i*.26+.14;
+      rise(edge,4.63-i*.175,-1);
+    }
+    rise(-6.15,4.8,-1);
+    rise(-15.3,4.945,-1);
+    z=-16.5;push();
+    // First passenger crosses the wide platform before the second arrives.
+    // Both endpoints are separate, supported holding positions, not the
+    // final onward road; the lower landing must not become a waiting spot.
+    return plan.berths.slice().reverse().map(({candidateIndex},i)=>{
+      const endX=i===0?12.4:9.1;
+      const points=path.map(p=>p.slice());
+      if(endX!==x)points.push([origin[0]+endX,origin[1]+y,origin[2]+z]);
+      points.push([origin[0]+endX,origin[1]+y,origin[2]-18.3]);
+      return {candidateIndex,path:points};
+    });
+  }
+  boat.userData.ferryFarShoreRoutes=ferryFarShoreRoutes(gangwayLayout,transferPlan);
+  // Continue from the separate upper holding positions across the actual
+  // stone threshold and into the first triangle of the authored road.
+  // Keep the conservative robe guide high until the footprint clears the
+  // upper landing edge; the road slopes down slightly, so its seam height
+  // is a conservative support guide for this short continuation.
+  function ferryFarRoadRoutes(shoreRoutes, surface) {
+    if(!Array.isArray(surface)||surface.length!==9||!surface.every(Number.isFinite))return [];
+    const a=surface.slice(0,3),b=surface.slice(3,6),c=surface.slice(6,9);
+    if(a[1]!==b[1]||a[2]!==b[2]||c[1]>a[1]||c[2]>=a[2])return [];
+    const radius=.25,lead=.08,platformEdge=a[2]+1.1;
+    const release=platformEdge-radius;
+    return shoreRoutes.map(({candidateIndex,path})=>{
+      const start=path.at(-1).slice(),x=start[0];
+      const seam=[x,a[1],a[2]];
+      // Move a quarter of the way into the actual upward triangle, keeping
+      // the two lanes apart. This is an onward waypoint, not a final exit.
+      const road=[x+(c[0]-x)*.25,a[1],a[2]+(c[2]-a[2])*.25];
+      return {candidateIndex,path:[start,[x,start[1],release],
+        [x,a[1],release-lead],seam,road]};
+    });
+  }
+  boat.userData.ferryFarRoadRoutes=ferryFarRoadRoutes(boat.userData.ferryFarShoreRoutes,farDockRoadSurface);
+  // Near-bank approaches end exactly at the supported side landing, where
+  // the timed gangway route starts. Build uphill first so each riser can be
+  // anticipated by the robe footprint, then reverse for the actual boarding.
+  // Holding positions on the stone platform are not yet the moving queue.
+  function ferryNearShoreRoutes(layout, plan) {
+    const radius=.25, lead=.08;
+    const origin=[layout.landing[0]+10,layout.landing[1]-.07,layout.landing[2]-3.22];
+    let x=-10,y=.07,z=3.22;
+    const path=[layout.landing.slice()];
+    const push=()=>path.push([origin[0]+x,origin[1]+y,origin[2]+z]);
+    // Turn on the lowest tread before moving toward the next higher riser.
+    // At z=3.22 a .25 radius robe would already overlap the higher tread.
+    z=3.06;push();
+    x=-10.4+radius+lead;push();
+    x=-10.4+radius;y=.08;push();
+    x=-13;push();
+    function rise(edge,next) {
+      z=edge-radius-lead;push();
+      z=edge-radius;y=next;push();
+    }
+    for(let i=9;i>=0;i--){
+      const edge=i===0?5.76:16-10.1-i*.26-.14;
+      rise(edge,1.83-i*.175);
+    }
+    rise(6.15,2);
+    rise(15.3,2.145);
+    z=16.5;push();
+    return plan.berths.map(({candidateIndex},i)=>{
+      const endX=i===0?-14.6:-11.4;
+      const points=path.map(p=>p.slice());
+      points.push([origin[0]+endX,origin[1]+y,origin[2]+z]);
+      points.push([origin[0]+endX,origin[1]+y,origin[2]+18.3]);
+      // Lead from two distinct lanes on the existing threshold road through
+      // its stone sill to the high landing. The .25 robe envelope anticipates
+      // the .175 riser at z=19.3. The road guide stays at its highest top
+      // (1.97 local), at most .035 above the supported sloping road footprint.
+      // Continue to the approach road where it overlaps the authored waiting-shore
+      // corridor. The two stationary staging points are distinct; the crowd's
+      // actual identity handoff is a separate step.
+      const laneX=i===0?-14.72:-14.08;
+      points.push([origin[0]+laneX,origin[1]+y,origin[2]+18.3]);
+      points.push([origin[0]+laneX,origin[1]+y,origin[2]+19.3+radius]);
+      points.push([origin[0]+laneX,origin[1]+1.97,origin[2]+19.3+radius+lead]);
+      points.push([origin[0]+laneX,origin[1]+1.97,origin[2]+20.4]);
+      points.push([origin[0]+laneX,origin[1]+1.97,origin[2]+24.2]);
+      // Follow the existing corner of Threshold road, outside the portico.
+      // Keep the prior lane/sill coordinates and boarding arrival unchanged.
+      // The 1.97 guide is at most .04 above the flat road top here.
+      points.push([origin[0]+(i===0?-14.65:-14.50),origin[1]+1.97,origin[2]+26]);
+      points.push([origin[0]+(i===0?-18.6:-17.8),origin[1]+1.97,origin[2]+(i===0?27.2:26.2)]);
+      return {candidateIndex,path:points.reverse()};
+    });
+  }
+  boat.userData.ferryNearShoreRoutes=ferryNearShoreRoutes(nearLayout,transferPlan);
+  let ferryTransferSlot=null;
+  function updateFerry(stamp) {
+    const pose=ferryPose(stamp),time=ambientSeconds(stamp);
+    if(ferryTransferSlot!==pose.slot){
+      boat.userData.ferryTransferTiming=ferryTransferTimeline(stamp,boat.userData.ferryTransferRoutes);
+      boat.userData.ferryFarEgressTiming=ferryFarEgressTimeline(stamp,boat.userData.ferryTransferTiming,boat.userData.ferryTransferRoutes,boat.userData.ferryFarShoreRoutes,boat.userData.ferryFarRoadRoutes);
+      boat.userData.ferryNearApproachTiming=ferryNearApproachTimeline(stamp,boat.userData.ferryTransferTiming,boat.userData.ferryTransferRoutes,boat.userData.ferryNearShoreRoutes);
+      // The next trip can approach before the current UTC slot ends. Keep
+      // its role samples separately identified by their target slot.
+      const nextStamp=stamp+180000;
+      const nextTransfer=ferryTransferTimeline(nextStamp,boat.userData.ferryTransferRoutes);
+      boat.userData.ferryNextApproachTiming=ferryNearApproachTimeline(nextStamp,nextTransfer,boat.userData.ferryTransferRoutes,boat.userData.ferryNearShoreRoutes);
+      ferryTransferSlot=pose.slot;
+    }
+    // Publish the active contact point before applying the bounded actor pool.
+    // Native contact and visual acceptance remain independent gates.
+    boat.userData.ferryTransferSample=ferryTransferSample(stamp,boat.userData.ferryTransferTiming,boat.userData.ferryTransferRoutes);
+    boat.userData.ferryFarEgressSamples=ferryFarEgressSample(stamp,boat.userData.ferryFarEgressTiming);
+    boat.userData.ferryNearApproachSamples=[
+      ...ferryNearApproachSample(stamp,boat.userData.ferryNearApproachTiming),
+      ...ferryNearApproachSample(stamp,boat.userData.ferryNextApproachTiming),
+    ];
+    boat.userData.ferryPassengerSamples=ferryPassengerSamples(stamp,boat.userData.ferryTransferTiming,transferPlan,
+      boat.userData.ferryNearApproachSamples,boat.userData.ferryTransferSample,boat.userData.ferryFarEgressSamples);
+    boat.position.lerpVectors(crossingStart, crossingEnd, pose.travel);
+    boat.position.y += Math.sin(time * 1.15) * 0.055 * pose.hullMotion;
+    boat.rotation.set(Math.sin(time * 0.8) * 0.02 * pose.hullMotion, crossingYaw+pose.turn, Math.sin(time * 0.93) * 0.035 * pose.hullMotion);
+    // Dip the blade during the positive yaw sweep; lift it on recovery.
+    // The UTC travel envelope returns both rotations to zero at the docks.
+    const strokePhase = time * 1.7;
+    oar.rotation.y = Math.sin(strokePhase) * 0.35 * pose.stroke;
+    oar.rotation.x = (0.28 + 0.32 * Math.cos(strokePhase)) * pose.stroke;
+    boardingGate.rotation.x = -Math.PI/2 * pose.gateOpen;
+    farGangwayPivot.rotation.x=-(farGangwayStowed+(gangwayLayout.pitch-farGangwayStowed)*pose.farGangway);
+    nearGangwayPivot.rotation.x=-(farGangwayStowed+(nearLayout.pitch-farGangwayStowed)*pose.nearGangway);
+    updateCharonGrip();
+  }
 
   const shadeMaterial = mat('#d2c5b2', { transparent: true, opacity: 0.79, side: THREE.DoubleSide });
   const shadeFold = mat('#a89b88', { transparent: true, opacity: 0.6, side: THREE.DoubleSide });
+  // Create the original near-bank models. The bounded ferry pool below
+  // reuses two boarding roles; the other ten retain their queue positions.
+  function queueShadePose(index, time) {
+    const scale = 0.78 + index % 4 * 0.085;
+    // Three narrow-robed shades are the prospective single-file passengers.
+    // Preserve their height and hem, and leave the other nine silhouettes
+    // unchanged. Eligibility is not permission to cross a moving gangway.
+    const boardingCandidate = index % 4 === 0;
+    const horizontalScale = scale * (boardingCandidate ? 0.60 : 1);
+    const x = -89 + index * 1.25 + Math.sin(time / 13) * 0.25;
+    return {
+      x, y: 0.6 - 0.195 * scale,
+      z: riverZ(x) + 24 + Math.sin(time * 0.18 + index * 1.63) * 0.12,
+      yaw: -Math.PI / 2 + Math.sin(time * 0.13 + index * 1.63) * 0.08,
+      scale, horizontalScale, boardingCandidate,
+    };
+  }
   const shadePose = [];
   for (let i = 0; i < 12; i++) {
     const shade = new THREE.Group(); shade.name = 'acheron-shade-' + (i + 1); shade.userData.motionRadius = 0.75; scene.add(shade); motionRoots.push(shade);
     cylinder(shade, 0.28, 0.52, 1.25, shadeMaterial, 0, 0.82, 0, 6);
     stone(shade, 0.38, shadeMaterial, 0, 1.65, 0, [0.9, 1.2, 0.85]);
     const face = mesh(shade, new THREE.CircleGeometry(0.15, 6), M.void, 0, 1.64, 0.31); face.scale.y = 1.3;
-    cylinder(shade, 0.3, 0, 0.7, shadeFold, 0, 0.05, -0.15, 5, [0.28, 0, 0]);
-    batch(shade); shade.scale.setScalar(0.78 + i % 4 * 0.085); shadePose.push({ shade, x: -137 + i * 9.4, lane: (i % 3 - 1) * 5.1, phase: i * 1.63 });
+    // Raise the trailing fold to the robe hem so grounding does not bury it.
+    cylinder(shade, 0.3, 0, 0.7, shadeFold, 0, 0.53, -0.15, 5, [0.28, 0, 0]);
+    batch(shade);
+    const initial = queueShadePose(i, 0);
+    shade.scale.set(initial.horizontalScale, initial.scale, initial.horizontalScale);
+    shade.userData.boardingCandidate = initial.boardingCandidate;
+    shadePose.push({ shade, index: i });
   }
-  animations.push((time) => {
-    for (const entry of shadePose) {
-      const x = -145 + ((entry.x + 145 + time * (0.25 + entry.phase % 0.12)) % 126);
-      entry.shade.position.set(x, waterY + 0.25 + Math.sin(time * 1.4 + entry.phase) * 0.14, riverZ(x) + entry.lane + Math.sin(time * 0.3 + entry.phase) * 0.28);
-      entry.shade.rotation.set(0, 0.55 + Math.sin(time * 0.32 + entry.phase) * 0.25, Math.sin(time * 0.7 + entry.phase) * 0.04);
+  function updateShadeQueue(time) {
+    for (const {shade,index} of shadePose) {
+      const p = queueShadePose(index, time);
+      shade.position.set(p.x, p.y, p.z);
+      shade.rotation.set(0, p.yaw, 0);
     }
-  });
+  }
+  // Position the queue even before the first ambient tick (paused/reduced motion).
+  updateShadeQueue(0);
+  animations.push(updateShadeQueue);
   const currents = [];
   for (let i = 0; i < 27; i++) {
     const root = new THREE.Group(); root.name = 'acheron-current-' + i; root.userData.motionRadius = 0.8; scene.add(root); motionRoots.push(root);
@@ -422,28 +963,210 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     stripe.scale.x=Math.max(.015,Math.min(1,d/12,(span-d)/12,acheronHalfWidth(x)/15.3));
   }));
 
+  // Reuse the two eligible queue models and one additional pair for the
+  // overlapping next UTC trip. Slot parity preserves identity across UTC.
+  // The reserve and nine non-boarding shades remain in the original queue.
+  function createFerryPassengerActors() {
+    const pool=new Map();
+    for(const {shade,index} of shadePose) {
+      if(!transferPlan.berths.some(b=>b.candidateIndex===index))continue;
+      for(let parity=0;parity<2;parity++){
+        const actor=parity===0?shade:shade.clone(true);
+        if(parity===1){
+          actor.name=shade.name+'-next-trip';
+          scene.add(actor); motionRoots.push(actor);
+        }
+        const parts=[];
+        actor.traverse(part=>{
+          if(!part.isMesh)return;
+          part.material=part.material.clone(); materials.add(part.material);
+          parts.push({part,opacity:part.material.opacity,transparent:part.material.transparent,
+            depthWrite:part.material.depthWrite,castShadow:part.castShadow});
+        });
+        pool.set(parity+':'+index,{actor,parts});
+      }
+    }
+    return pool;
+  }
+  const ferryPassengerActors=createFerryPassengerActors();
+  function ferryPassengerYaw(position,path,previousPath,nextPath) {
+    // Fixed arc window, independent of frame history and UTC seeks.
+    if(!path?.length)return 0;
+    // Only connected neighbours extend the heading window. Projection
+    // remains on the active phase, even near a parallel return flight.
+    const same=(a,b)=>a?.length===3&&b?.length===3&&a.every((v,i)=>v===b[i]);
+    const prefix=previousPath?.length>1&&same(previousPath.at(-1),path[0])?previousPath.slice(0,-1):[];
+    const suffix=nextPath?.length>1&&same(path.at(-1),nextPath[0])?nextPath.slice(1):[];
+    const first=prefix.length+1,last=prefix.length+path.length-1;
+    if(prefix.length||suffix.length)path=[...prefix,...path,...suffix];
+    let best=Infinity,arc=0,total=0,fallback=0,horizontalBest=Infinity;
+    for(let i=1;i<(path?.length||0);i++){
+      const a=path[i-1],b=path[i],dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2];
+      const length=Math.hypot(dx,dy,dz);
+      if(length<1e-8)continue;
+      const u=Math.max(0,Math.min(1,((position[0]-a[0])*dx+(position[1]-a[1])*dy+(position[2]-a[2])*dz)/(length*length)));
+      const d=Math.hypot(position[0]-a[0]-u*dx,position[1]-a[1]-u*dy,position[2]-a[2]-u*dz);
+      if(i>=first&&i<=last){
+        if(d<best){best=d;arc=total+u*length;}
+        if(Math.hypot(dx,dz)>=1e-8&&d<horizontalBest){horizontalBest=d;fallback=Math.atan2(dx,dz);}
+      }
+      total+=length;
+    }
+    if(!Number.isFinite(horizontalBest))return 0;
+    // Sample the existing 3D polyline; do not round or move the contact.
+    const pointAt=distance=>{
+      let travelled=0;
+      for(let i=1;i<path.length;i++){
+        const a=path[i-1],b=path[i],dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2];
+        const length=Math.hypot(dx,dy,dz);
+        if(length<1e-8)continue;
+        if(distance<=travelled+length){
+          const u=Math.max(0,Math.min(1,(distance-travelled)/length));
+          return [a[0]+dx*u,a[2]+dz*u];
+        }
+        travelled+=length;
+      }
+      return [path.at(-1)[0],path.at(-1)[2]];
+    };
+    const radius=.5;
+    const before=pointAt(Math.max(0,arc-radius)),after=pointAt(Math.min(total,arc+radius));
+    const dx=after[0]-before[0],dz=after[1]-before[1];
+    return Math.hypot(dx,dz)>=1e-8?Math.atan2(dx,dz):fallback;
+  }
+  function ferryPassengerWalkingYaw(p,data) {
+    const role=j=>j.candidateIndex===p.candidateIndex;
+    const near=data.ferryNearShoreRoutes?.find(role)?.path;
+    const board=data.ferryTransferRoutes?.boarding?.find(role)?.path;
+    const exit=data.ferryTransferRoutes?.disembarking?.find(role)?.path;
+    const far=data.ferryFarEgressTiming?.jobs?.find(role)?.path;
+    if(p.phase==='boarding')return ferryPassengerYaw(p.position,board,near);
+    if(p.phase==='disembarking')return ferryPassengerYaw(p.position,exit,undefined,far);
+    if(p.phase==='approach'||p.phase==='waiting')return ferryPassengerYaw(p.position,near,undefined,board);
+    return ferryPassengerYaw(p.position,far,exit);
+  }
+  function ferryPassengerDeckYaw(p,data,boatYaw,nearYaw) {
+    const role=r=>r.candidateIndex===p.candidateIndex;
+    const board=data.ferryTransferRoutes?.boarding?.find(role)?.path;
+    const exit=data.ferryTransferRoutes?.disembarking?.find(role)?.path;
+    if(!board?.length||!exit?.length)return boatYaw;
+    // Use the exact walking headings at the two supported berth contacts.
+    // The hull makes its eased half-turn at the far quay; turn relative to
+    // the deck during that same interval, without advancing a frame clock.
+    const u=Math.max(0,Math.min(1,(boatYaw-nearYaw)/Math.PI));
+    if(u===0)return boatYaw-nearYaw+ferryPassengerWalkingYaw({...p,phase:'boarding',position:board.at(-1)},data);
+    if(u===1)return boatYaw-nearYaw-Math.PI+ferryPassengerWalkingYaw({...p,phase:'disembarking',position:exit[0]},data);
+    const from=ferryPassengerWalkingYaw({...p,phase:'boarding',position:board.at(-1)},data)-nearYaw;
+    const to=ferryPassengerWalkingYaw({...p,phase:'disembarking',position:exit[0]},data)-nearYaw-Math.PI;
+    const delta=Math.atan2(Math.sin(to-from),Math.cos(to-from));
+    // Choose the same side for an exact half-turn despite rounding noise.
+    return boatYaw+from+(Math.abs(Math.abs(delta)-Math.PI)<1e-8?-Math.PI:delta)*u;
+  }
+  function updateFerryPassengers() {
+    const samples=boat.userData.ferryPassengerSamples||[];
+    const byActor=new Map();
+    for(const p of samples) {
+      const key=((p.slot%2+2)%2)+':'+p.candidateIndex;
+      if(byActor.has(key)){byActor.clear();break;}
+      if(ferryPassengerActors.has(key))byActor.set(key,p);
+    }
+    for(const [key,{actor,parts}] of ferryPassengerActors) {
+      const p=byActor.get(key),gain=p?.gain||0;
+      // Do not change root.visible: the passage/cutaway controller owns it.
+      // Only the mesh visibility and private materials belong to the actor.
+      for(const {part,opacity,transparent,depthWrite,castShadow} of parts){
+        part.visible=gain>0;
+        part.material.opacity=opacity*gain;
+        const alpha=transparent||gain<1;
+        if(part.material.transparent!==alpha){part.material.transparent=alpha;part.material.needsUpdate=true;}
+        part.material.depthWrite=gain===1?depthWrite:false;
+        part.castShadow=gain===1&&castShadow;
+      }
+      actor.userData.ferryTripId=p?.id||null;
+      actor.userData.ferryPhase=p?.phase||null;
+      // The SVG whole-root test rejects a model if any far-side bounds probe
+      // hits a surface. On the stairs and quay that can be the supporting
+      // floor itself, hiding the entire otherwise exposed shade. Use the
+      // existing per-mesh occlusion path on both shores, including the near
+      // road and waiting area. Retain whole-root occlusion on the boat and
+      // moving gangways; an idle pool still uses the original default.
+      actor.userData.motionRadius=['approach','waiting','egress','arrived'].includes(p?.phase)?0:.75;
+      if(!p||gain<=0)continue;
+      const point=new THREE.Vector3(...p.position);
+      let yaw=0;
+      if(p.frame==='boat'){
+        boat.localToWorld(point);
+        yaw=ferryPassengerDeckYaw(p,boat.userData,boat.rotation.y,crossingYaw);
+      }else{
+        yaw=ferryPassengerWalkingYaw(p,boat.userData);
+      }
+      actor.position.set(point.x,point.y-.195*actor.scale.y,point.z);
+      actor.rotation.set(0,yaw,0);
+    }
+  }
+
+  // Read-only on-demand evidence of the actual actor roots and private
+  // mesh materials. Keep this off the per-frame UI info path.
+  function getFerryPassengerInfo() {
+    const samples=boat.userData.ferryPassengerSamples||[];
+    const actors=[];
+    for(const [key,{actor,parts}] of ferryPassengerActors) {
+      const p=samples.find(q=>q.id===actor.userData.ferryTripId);
+      const expected=p?new THREE.Vector3(...p.position):null;
+      if(expected&&p.frame==='boat')boat.localToWorld(expected);
+      actors.push({key,id:actor.userData.ferryTripId,phase:actor.userData.ferryPhase,
+        candidateIndex:p?.candidateIndex??null,slot:p?.slot??null,gain:p?.gain??0,
+        expectedContact:expected?.toArray()??null,
+        contact:[actor.position.x,actor.position.y+.195*actor.scale.y,actor.position.z],
+        yaw:actor.rotation.y,rootVisible:actor.visible,
+        parts:parts.map(({part,opacity})=>({visible:part.visible,gain:opacity>0?part.material.opacity/opacity:null}))});
+    }
+    const reserve=shadePose.filter(({index})=>transferPlan.reserve.includes(index)).map(({shade,index})=>({
+      index,position:shade.position.toArray(),visible:shade.visible&&shade.children.every(c=>c.visible),
+      expected:queueShadePose(index,ambientSeconds(livingStamp))}));
+    const timing=boat.userData.ferryTransferTiming;
+    return {slot:timing?.slot??null,actors,reserve,gate:boardingGate.rotation.x,
+      near:nearGangwayPivot.rotation.x,far:farGangwayPivot.rotation.x,
+      disembarking:(timing?.disembarking||[]).map(({candidateIndex,start,end})=>({candidateIndex,start,end})),
+      nearApproach:(boat.userData.ferryNearApproachTiming?.jobs||[]).map(({candidateIndex,start,end,length,speed,ramp,path,lengths})=>({candidateIndex,start,end,length,speed,ramp,path:path.map(p=>p.slice()),lengths:lengths.slice()}))};
+  }
+
   addRegion('cerberus-gate', (s, a) => {
     const floor = steps(s, 10.1, 5.3, 3);
     for (const side of [-1, 1]) {
       for (let i = 0; i < 5; i++) {
-        const x = side * (6.2 + i * 1.8);
+        const x = side * (6.2 + i * 1.65);
         column(s, x, -2.1, 0.2, 4.2, 0.31);
-        box(s, 1.85, 0.36, 2.6, M.stone, x, 4.55, -2.1);
-        box(s, 1.85, 0.23, 3.5, M.rock, x, 0.12, -2.1);
       }
-      box(s, 1.8, 6.3, 3.1, M.rock, side * 14.3, 3.15, -2.1);
+      // Butt both continuous bands against the inner face of the end pier.
+      // Preserve five evenly spaced columns per side and their headroom.
+      const inner = 5.275, outer = 13.4;
+      const span = outer - inner, center = side * (inner + outer) / 2;
+      box(s, span, 0.36, 2.6, M.stone, center, 4.55, -2.1);
+      box(s, span, 0.245, 3.5, M.rock, center, 0.1125, -2.1);
+      box(s, 1.8, 6.31, 3.1, M.rock, side * 14.3, 3.145, -2.1);
       box(s, 2.2, 0.3, 3.5, M.bone, side * 14.3, 6.45, -2.1);
     }
     for (const x of [-3.5, 3.5]) for (const z of [-1.5, 1.2]) column(s, x, z, floor, 4.65, 0.48);
     box(s, 8.4, 0.65, 3.8, M.bone, 0, floor + 4.8, -0.15);
     box(s, 8.8, 0.19, 4.1, M.light, 0, floor + 5.22, -0.15);
-    for (let x = -3.6; x <= 3.6; x += 0.8) box(s, 0.15, 0.39, 0.08, M.shade, x, floor + 4.83, 1.8);
+    // Seat the dentils in the architrave face (z=1.75); use integer indices
+    // so floating-point accumulation cannot omit the symmetric final dentil.
+    for (let i = 0; i < 10; i++) box(s, 0.15, 0.39, 0.08, M.shade, -3.6 + i * 0.8, floor + 4.83, 1.78);
     for (const side of [-1, 1]) {
-      box(s, 2.4, 2.4, 1.25, M.dark, side * 5.2, 1.4, -0.7);
+      // Ground the flanking pedestals without moving their caps or narrowing the gate.
+      box(s, 2.4, 2.61, 1.25, M.dark, side * 5.2, 1.295, -0.7);
       box(s, 2.65, 0.2, 1.5, M.stone, side * 5.2, 2.69, -0.7);
-      box(s, 0.34, 4.0, 2.7, M.wood, side * 2.55, floor + 2.0, -1.7, [0, side * 0.38, 0]);
-      box(s, 0.08, 3.5, 0.14, M.redDark, side * 2.74, floor + 2.0, -0.4);
-      torch(s, a, side * 4.2, floor, 2.2, side * 1.9);
+      const doorYaw = side * 0.38, doorX = side * 2.55, doorZ = -1.7;
+      box(s, 0.34, 4.0, 2.7, M.wood, doorX, floor + 2.0, doorZ, [0, doorYaw, 0]);
+      // Seat the red vertical trim on the inner face of the rotated leaf.
+      // A world-axis offset left it detached; use the door's own local frame.
+      const trimX = -side * 0.20, trimZ = 1.23;
+      const c = Math.cos(doorYaw), sn = Math.sin(doorYaw);
+      box(s, 0.08, 3.5, 0.14, M.redDark,
+        doorX + c * trimX + sn * trimZ, floor + 2.0,
+        doorZ - sn * trimX + c * trimZ, [0, doorYaw, 0]);
+      // Keep the full torch foot inside the upper landing's front edge.
+      torch(s, a, side * 4.2, floor, 2.1, side * 1.9);
     }
     // Keep all four paws on the upper landing, not beyond its front edge.
     const dog = new THREE.Group(); dog.position.set(0.35, floor, 1.2); a.add(dog); dog.name = 'three-headed-cerberus';
@@ -461,15 +1184,33 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     dog.position.y = floor - pawBottom - 0.005;
     const heads = [];
     for (const side of [-1, 0, 1]) {
-      const head = new THREE.Group(); dog.add(head); head.position.set(side * 0.95, 1.95 + (side ? 0 : 0.28), 0.7 - Math.abs(side) * 0.15); head.rotation.y = side * 0.24;
+      const head = new THREE.Group(); head.name = 'cerberus-head-' + (side + 1); dog.add(head); head.position.set(side * 0.95, 1.95 + (side ? 0 : 0.28), 0.7 - Math.abs(side) * 0.15); head.rotation.y = side * 0.24;
       cylinder(head, 0.39, 0.5, 0.85, M.blackDog, 0, -0.3, -0.15, 6, [0.35, 0, 0]);
-      stone(head, 0.6, M.blackDog, 0, 0.23, 0.11, [0.83, 1.0, 1.12]);
+      const skull = stone(head, 0.6, M.blackDog, 0, 0.23, 0.11, [0.83, 1.0, 1.12]);
       box(head, 0.57, 0.36, 0.65, M.dogEdge, 0, 0.01, 0.7);
       box(head, 0.44, 0.14, 0.08, M.night, 0, 0.12, 1.04);
       box(head, 0.46, 0.055, 0.47, M.night, 0, -0.14, 0.72);
       for (const x of [-0.34, 0.34]) {
         cylinder(head, 0.015, 0.22, 0.56, M.blackDog, x, 0.85, -0.05, 4, [0.05, 0, -x * 0.5]);
-        mesh(head, new THREE.CircleGeometry(0.065, 5), M.eyes, x * 0.8, 0.37, 0.61);
+        // Attach the eye to the actual faceted skull, not a fixed Z plane.
+        // The slightly wider anchor leaves the full five-sided eye inside
+        // one facet; the tiny normal offset avoids coplanar z-fighting.
+        head.updateWorldMatrix(true, true);
+        const eyeRay = new THREE.Raycaster(
+          head.localToWorld(new THREE.Vector3(Math.sign(x) * 0.31, 0.37, 1.5)),
+          new THREE.Vector3(0, 0, -1).transformDirection(head.matrixWorld));
+        const eyeHit = eyeRay.intersectObject(skull, false)[0];
+        const eye = mesh(head, new THREE.CircleGeometry(0.065, 5), M.eyes);
+        if (eyeHit?.face) {
+          const normal = eyeHit.face.normal.clone()
+            .applyMatrix3(new THREE.Matrix3().getNormalMatrix(skull.matrix)).normalize();
+          eye.position.copy(head.worldToLocal(eyeHit.point)).addScaledVector(normal, 0.003);
+          eye.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), normal);
+        } else {
+          // Keep the landmark usable if a future skull model changes shape.
+          // The geometry regression requires that this fallback is never used.
+          eye.position.set(x * 0.8, 0.37, 0.61);
+        }
       }
       batch(head); heads.push({ head, side });
     }
@@ -491,23 +1232,34 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     for (const side of [-1, 1]) {
       for (let i = 0; i < 5; i++) {
         column(s, side * 8.6, -5.7 + i * 2.2, 0, 4.6, 0.28);
-        box(s, 0.9, 0.4, 2.3, M.bone, side * 8.6, 4.8, -5.7 + i * 2.2);
       }
-      for (let row = 0; row < 3; row++) box(s, 2.3, 0.25 + row * 0.23, 8.4, M.shade, side * (6.2 + row * 0.7), (0.25 + row * 0.23) / 2, -0.6);
+      // Continuous side lintel, butted against the rear beam at z = -6.35.
+      box(s, 0.9, 0.4, 10.6, M.bone, side * 8.6, 4.8, -1.05);
+      // Partition the old stepped solid into disjoint strips; preserve its
+      // outside silhouette and all tread heights without coplanar end faces.
+      for (const [inner, outer, height] of [[5.05, 5.75, 0.25], [5.75, 6.45, 0.48], [6.45, 8.75, 0.71]]) {
+        box(s, outer - inner, height, 8.4, M.shade, side * (inner + outer) / 2, height / 2, -0.6);
+      }
     }
     for (let i = -3; i <= 3; i++) {
       column(s, i * 2.4, -6.8, 0, 4.6, 0.28);
-      box(s, 2.45, 0.4, 0.9, M.bone, i * 2.4, 4.8, -6.8);
     }
+    // Preserve the original outer span, without overlapping coplanar blocks.
+    box(s, 16.85, 0.4, 0.9, M.bone, 0, 4.8, -6.8);
     for (const x of [-5.0, -2.5, 2.5, 5.0]) column(s, x, -2.65, floor, 4.05, 0.29);
     box(s, 11.1, 0.4, 0.72, M.bone, 0, floor + 4.16, -2.65);
     box(s, 11.3, 0.14, 0.9, M.light, 0, floor + 4.43, -2.65);
     for (const [index, x] of [-3.6, 0, 3.6].entries()) {
       const rise = index === 1 ? 0.33 : 0;
       box(s, 2.35, 0.32 + rise, 2.7, M.stone, x, floor + (0.32 + rise) / 2, -0.25);
+      // Each throne bears on its plinth: inset masonry supports the seat
+      // and footrest, and the back and arms extend into the same base.
+      // Keep the original walking floor, seat height and judge poses.
+      box(s, 1.45, 0.40, 0.90, M.stone, x, floor + 0.51 + rise, -0.65);
+      box(s, 0.90, 0.275, 0.50, M.stone, x, floor + 0.4475 + rise, 0.42);
       box(s, 1.7, 0.24, 1.6, M.shade, x, floor + 0.82 + rise, -0.45);
-      box(s, 1.7, 2.6, 0.28, M.dark, x, floor + 1.7 + rise, -1.18);
-      for (const side of [-1, 1]) { box(s, 0.18, 1.38, 1.55, M.stone, x + side * 0.86, floor + 1.05 + rise, -0.45); box(s, 0.27, 0.16, 1.75, M.bone, x + side * 0.86, floor + 1.75 + rise, -0.45); }
+      box(s, 1.7, 2.69, 0.28, M.dark, x, floor + 1.655 + rise, -1.18);
+      for (const side of [-1, 1]) { box(s, 0.18, 1.43, 1.55, M.stone, x + side * 0.86, floor + 1.025 + rise, -0.45); box(s, 0.27, 0.16, 1.75, M.bone, x + side * 0.86, floor + 1.75 + rise, -0.45); }
       cylinder(s, 0.39, 0.72, 1.55, index === 1 ? M.bone : M.stone, x, floor + 1.58 + rise, -0.33, 7);
       box(s, 1.05, 0.35, 0.98, M.bone, x, floor + 0.75 + rise, 0.22);
       stone(s, 0.33, M.face, x, floor + 2.55 + rise, -0.22, [0.9, 1.15, 0.92]);
@@ -524,7 +1276,9 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     torch(s, a, -5.2, floor, 2.65, 1.3); torch(s, a, 5.2, floor, 2.65, 3.6);
     // The branching paths belong to the designed navigation; no visitor is
     // assigned a moral score or sent to a destination as a punishment.
-    for (const x of [-2.3, 0, 2.3]) box(s, 0.55, 0.07, 1.1, M.pale, x, 0.08, 4.2);
+    // Ground these inlaid route markers in the mainland; keep their top
+    // height and footprint, with a small buried footing below local y = 0.
+    for (const x of [-2.3, 0, 2.3]) box(s, 0.55, 0.125, 1.1, M.pale, x, 0.0525, 4.2);
   });
 
   function flower(parent, x, z, base, scale = 1) {
@@ -552,9 +1306,14 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   const horizon = new THREE.Group(); world.add(horizon);
   // Broken porticoes sit at the distant edges, remaining environmental art.
   for (const [cx, cz, base] of [[-179, -60, 3.4], [91, -157, 3.4]]) {
+    // Two surviving lintel runs rest on three columns each. The isolated
+    // broken column stays short; the other capitals meet the lintel soffit.
     for (let i = 0; i < 7; i++) {
-      column(horizon, cx + i * 3.7, cz, base, 5.1 + i % 2 * 1.1, 0.5);
-      if (i % 3) box(horizon, 3.8, 0.5, 1.7, M.shade, cx + i * 3.7 + 1.8, base + 6.4, cz);
+      column(horizon, cx + i * 3.7, cz, base, i === 0 ? 5.1 : 6.2, 0.5);
+    }
+    // Merge each coplanar pair without changing its exterior ends or the gap.
+    for (const first of [1, 4]) {
+      box(horizon, 7.5, 0.5, 1.7, M.shade, cx + first * 3.7 + 3.65, base + 6.4, cz);
     }
   }
   batch(horizon); occluders.push(horizon);
@@ -579,7 +1338,7 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   occluders.push(...regionalDetails.occluders);
   const myths = createMythScenes({ parent: world, webgl });
   motionRoots.push(...myths.motionRoots); occluders.push(...myths.occluders);
-  animations.push(time => myths.update(time));
+  // Authored scenes keep their existing seekable timeline.
   for (const episode of MYTH_EPISODES) {
     const layout = MYTH_LAYOUTS[episode.id];
     const hit = mesh(world,new THREE.CylinderGeometry(5.5,5.5,10,8),mat('#ffffff',{transparent:true,opacity:0,depthWrite:false,colorWrite:false},true),layout.position[0],layout.position[1]+5,layout.position[2]);
@@ -589,13 +1348,32 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   const population = createUnderworldPopulation({ parent: world, webgl, districts: CROWD_DISTRICTS, routes: PROCESSION_ROUTES, total: 4800 });
   motionRoots.push(...population.motionRoots);
   animations.push((time) => population.update(time));
+  const livingCreatures=createLivingCreatures({parent:world,region:REGIONS['dream-gates'],webgl});
+  motionRoots.push(...livingCreatures.motionRoots);
+  livingCreatures.update(livingStamp); updateFerry(livingStamp); updateFerryPassengers();
+  function updateAmbientWorld(stamp) {
+    const ambient=ambientSeconds(stamp);
+    animations.forEach(update=>update(ambient));
+    updateFerry(stamp); updateFerryPassengers(); livingCreatures.update(stamp);
+  }
   const legacyWorldRoots=scene.children.filter(object=>!object.isLight);
   let legacyVisibility=null;
   // A true cutaway has no retained land sheet or black cave closure crossing
   // its interior. Legacy world and authored route sections are separate roots.
   const passages = createPassageEnvironments({ parent: scene, webgl });
   motionRoots.push(...passages.motionRoots); occluders.push(...passages.occluders);
-  animations.push(time=>passages.update(time));
+  // Passage playback remains independent of the world clock.
+  // Camera-only redraws and narrative seeks can share a frozen UTC stamp.
+  // Apply the full ambient pose once per distinct stamp, including the first
+  // frame and backward clock corrections; never skip the narrative updates.
+  let lastAmbientFrameStamp = null;
+  function updateWorldFrame(stamp, narrativeElapsed) {
+    if (stamp !== lastAmbientFrameStamp) {
+      updateAmbientWorld(stamp);
+      lastAmbientFrameStamp = stamp;
+    }
+    myths.update(narrativeElapsed); passages.update(narrativeElapsed);
+  }
 
   const selectMaterial = mat(PALETTE.red, { transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide }, true);
   const hoverMaterial = mat(PALETTE.bone, { transparent: true, opacity: 0.38, depthWrite: false, side: THREE.DoubleSide }, true);
@@ -619,7 +1397,7 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     const labels = Object.entries(REGIONS).map(([id, region]) => {
       projection.set(region.x, region.height, region.z).project(camera);
       const localVisible = !LOCAL_PLACE_IDS.has(id) || focused === id || (cameraView !== 'overview' && camera.position.distanceTo(controls.target) < 340);
-      return { id, x: (projection.x * 0.5 + 0.5) * width, y: (-projection.y * 0.5 + 0.5) * height, visible: localVisible && cameraView !== 'passage' && cameraView !== 'myth' && (!focused || id === focused) && projection.z > -1 && projection.z < 1 && Math.abs(projection.x) < 1.02 && Math.abs(projection.y) < 1.02 };
+      return { id, x: (projection.x * 0.5 + 0.5) * width, y: (-projection.y * 0.5 + 0.5) * height, visible: regionLandmarkVisible({ id, focused, cameraView, regionViewIndex, localVisible }) && projection.z > -1 && projection.z < 1 && Math.abs(projection.x) < 1.02 && Math.abs(projection.y) < 1.02 };
     });
     if (!focused) {
       const placed = [], offsets = [[0, 0]], compact = compactLabels.matches;
@@ -1088,7 +1866,7 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   canvas.style.touchAction = 'none'; canvas.style.cursor = 'grab';
 
   function getInfo() {
-    return { renderer: webgl ? 'webgl' : 'svg', webgl, revision: THREE.REVISION, regions: WORLD_PLACES.length, detailedRegions: WORLD_PLACES.filter(place=>place.status==='ready').length, souls: population.getInfo().total + 12, population: population.getInfo(), architecture:architecture.getInfo(),myths:myths.getInfo(),shadesLandscape:shadesLandscape.getInfo(),shadesWaters:shadesWaters.getInfo(),depths:depthsEnvironments.getInfo(),blessed:blessedEnvironments.getInfo(),punishmentLandscapes:punishmentLandscapes.getInfo(),memory:memoryEnvironments.getInfo(),boundaries:boundaryEnvironments.getInfo(), regionalDetails:regionalDetails.getInfo(), royalExpansion:royalExpansion.getInfo(), storyExpansion:storyExpansion.getInfo(),passages:passages.getInfo(), worldWidth: WORLD_METRICS.width, worldDepth: WORLD_METRICS.depth, humanHeight: WORLD_METRICS.ordinarySoulHeight, tartarusDepth: WORLD_METRICS.tartarusDepth, focused, view: cameraView,regionViewIndex,mythId:mythView?.id||null,shotIndex:mythView?.shotIndex??null, navigationMode, cameraDistance: Math.round(camera.position.distanceTo(controls.target)), motion: motionActive(), reducedMotion: reducedMotion.matches, staticPose: !motionActive(), renderMilliseconds: Math.round(renderMilliseconds), triangles: webgl ? renderer.info.render.triangles : renderer.info.render.faces, vectorMotion: vectorMotion?.getInfo() };
+    return { renderer: webgl ? 'webgl' : 'svg', webgl, revision: THREE.REVISION, regions: WORLD_PLACES.length, detailedRegions: WORLD_PLACES.filter(place=>place.status==='ready').length, souls: population.getInfo().total + 12, population: population.getInfo(), architecture:architecture.getInfo(),myths:myths.getInfo(),shadesLandscape:shadesLandscape.getInfo(),shadesWaters:shadesWaters.getInfo(),depths:depthsEnvironments.getInfo(),blessed:blessedEnvironments.getInfo(),punishmentLandscapes:punishmentLandscapes.getInfo(),memory:memoryEnvironments.getInfo(),boundaries:boundaryEnvironments.getInfo(), regionalDetails:regionalDetails.getInfo(), royalExpansion:royalExpansion.getInfo(), storyExpansion:storyExpansion.getInfo(),passages:passages.getInfo(), worldWidth: WORLD_METRICS.width, worldDepth: WORLD_METRICS.depth, humanHeight: WORLD_METRICS.ordinarySoulHeight, tartarusDepth: WORLD_METRICS.tartarusDepth, focused, view: cameraView,regionViewIndex,mythId:mythView?.id||null,shotIndex:mythView?.shotIndex??null, navigationMode, cameraDistance: Math.round(camera.position.distanceTo(controls.target)), motion: motionActive(), reducedMotion: reducedMotion.matches, staticPose: !motionActive(), renderMilliseconds: Math.round(renderMilliseconds), triangles: webgl ? renderer.info.render.triangles : renderer.info.render.faces, vectorMotion: vectorMotion?.getInfo(), livingWorld:{utc:new Date(livingStamp).toISOString(),ferry:ferryPose(livingStamp).state,ferryTransform:{position:boat.position.toArray(),rotation:[boat.rotation.x,boat.rotation.y,boat.rotation.z],oar:[oar.rotation.x,oar.rotation.y]},creatures:livingCreatures.getInfo()} };
   }
   function animate(now) {
     frame = 0; if (destroyed || paused || document.hidden) return;
@@ -1112,7 +1890,9 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     if (!staticDue && !moving) { updatingFrame = false; lastTick = null; return; }
     const delta=moving&&lastTick!==null?Math.min(0.15,Math.max(0,(now-lastTick)/1000)):0;
     elapsed+=delta;
-    lastTick = moving ? now : null; animations.forEach((update) => update(elapsed));
+    lastTick = moving ? now : null;
+    livingStamp=livingClock.read(moving);
+    updateWorldFrame(livingStamp, elapsed);
     if(passageState.advance(delta,moving)){applyPassagePose();staticDue=true;emitPassage();}
     emitMythNarrative();
     const started = performance.now();
@@ -1132,9 +1912,11 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
       }
     } catch (error) { updatingFrame = false; paused = true; onError?.(error); return; }
     renderMilliseconds = performance.now() - started; lastMovingFrame = now; dirty = false;
-    if (!cameraFlight) canvas.setAttribute('aria-busy', 'false');
     if (staticDue || !ready) emitLabels();
-    if (cameraChangePending) emitCameraState();
+    // A paused scene may never schedule another frame. Flush the final camera
+    // notification before marking the render settled, even inside the throttle.
+    if (cameraChangePending) emitCameraState(!moving && !cameraFlight);
+    if (!cameraFlight) canvas.setAttribute('aria-busy', 'false');
     if (!ready) { ready = true; onReady?.(getInfo()); }
     updatingFrame = false; if (moving || dirty || cameraFlight) frame = requestAnimationFrame(animate);
   }
@@ -1155,7 +1937,7 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     reducedMotion.removeEventListener('change', refreshMotion); document.removeEventListener('visibilitychange', visibilityChange);
     canvas.removeEventListener('webglcontextlost', contextLost);
     Object.entries(pointerHandlers).forEach(([event, handler]) => canvas.removeEventListener(event, handler)); vectorMotion?.destroy();
-    population.dispose();myths.dispose();passages.dispose();regionalEnvironments.forEach(environment=>environment.dispose());regionalDetails.dispose();
+    population.dispose();myths.dispose();passages.dispose();livingCreatures.dispose();regionalEnvironments.forEach(environment=>environment.dispose());regionalDetails.dispose();
     const disposedGeometries = new Set(), disposedMaterials = new Set();
     scene.traverse((object) => {
       if (object.geometry && !disposedGeometries.has(object.geometry)) { object.geometry.dispose(); disposedGeometries.add(object.geometry); }
@@ -1164,5 +1946,5 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     materials.forEach((material) => { if (!disposedMaterials.has(material)) material.dispose(); }); renderer.dispose?.(); fallbackElement?.remove();
     delete canvas.dataset.renderer; delete canvas.dataset.motion; delete canvas.dataset.navigation;delete canvas.dataset.passage;delete canvas.dataset.passageMode;delete canvas.dataset.passageProgress;delete canvas.dataset.passageFloor;
   }
-  return { select, focus, focusMyth, refitMyth, getMythNarrativeState, seekMythBeat, replayMyth, focusPassage, getPassageState, setPassageMode, seekPassage, reversePassage, playPassage, refitPassage, exitPassage, focusRegionView, resetCamera, zoom, pan, setNavigationMode, setMotion, setPaused, destroy, getInfo };
+  return { select, focus, focusMyth, refitMyth, getMythNarrativeState, seekMythBeat, replayMyth, focusPassage, getPassageState, setPassageMode, seekPassage, reversePassage, playPassage, refitPassage, exitPassage, focusRegionView, resetCamera, zoom, pan, setNavigationMode, setMotion, setPaused, destroy, getInfo, getFerryPassengerInfo };
 }

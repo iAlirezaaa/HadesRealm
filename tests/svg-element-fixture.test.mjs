@@ -50,3 +50,29 @@ test('real path mirror can reuse, mutate and detach paths in the Ixion fixture',
   assert.equal(syncSvgPaths(source, target).inserted, 1);
   assert.equal(target.firstChild.localName, 'path');
 });
+
+test('document fragments transfer children in order and remain detached and reusable', () => {
+  const target = new SvgElement('svg'), tail = path('tail');
+  target.appendChild(tail);
+  const fragment = target.ownerDocument.createDocumentFragment();
+  const a = path('A'), b = path('B'), c = path('C');
+  assert.equal(fragment.nodeType, 11);
+  assert.equal(fragment.ownerDocument, target.ownerDocument);
+  fragment.appendChild(a); fragment.appendChild(b);
+  assert.equal(a.parentNode, fragment);
+  assert.equal(target.insertBefore(fragment, tail), fragment);
+  assert.deepEqual(target.childNodes, [a, b, tail]);
+  assert.equal(fragment.childNodes.length, 0);
+  assert.equal(fragment.parentNode, null);
+  assert.equal(a.parentNode, target); assert.equal(b.parentNode, target);
+  fragment.appendChild(c);
+  target.replaceChildren(fragment);
+  assert.deepEqual(target.childNodes, [c]);
+  assert.equal(c.parentNode, target);
+  assert.equal(a.parentNode, null); assert.equal(b.parentNode, null); assert.equal(tail.parentNode, null);
+  assert.equal(fragment.childNodes.length, 0);
+  assert.equal(fragment.parentNode, null);
+  assert.equal(target.appendChild(fragment), fragment);
+  assert.deepEqual(target.childNodes, [c]);
+  assert.equal(c.cloneNode(true).ownerDocument, target.ownerDocument);
+});

@@ -34,15 +34,15 @@ async function actualWorld(webgl){
     const module=await import(match[2].startsWith('.')?new URL(match[2],url):pathToFileURL(require.resolve(match[2])));
     for(const name of match[1].split(',').map(name=>name.trim()))scope[name]=module[name];
   }
-  const scene=new THREE.Scene();Object.assign(scope,{scene,webgl,materials:new Set(),motionRoots:[],occluders:[],hitTargets:[],animations:[]});
+  const scene=new THREE.Scene();Object.assign(scope,{livingStamp:Date.UTC(2026,11,3,0,1,40),scene,webgl,materials:new Set(),motionRoots:[],occluders:[],hitTargets:[],animations:[]});
   const start=source.indexOf('  function mat('),end=source.indexOf('  const selectMaterial =');
   assert.ok(start>0&&end>start,'the native scene construction boundary must remain explicit');
   const palette=source.match(/const PALETTE = [^\n]+;/)?.[0];assert.ok(palette);
-  const build=new Function('scope',`const {${Object.keys(scope).join(',')}}=scope;\n${palette}\n${source.slice(start,end)}\nreturn {myths,regionalEnvironments,population};`);
+  const build=new Function('scope',`const {${Object.keys(scope).join(',')}}=scope;\n${palette}\n${source.slice(start,end)}\nreturn {myths,regionalEnvironments,population,updateWorldFrame};`);
   const native=build(scope);assert.equal(native.regionalEnvironments.length,9);assert.equal(native.population.getInfo().total,4800);
   const meshes=[];scene.traverse(object=>{if(object.isMesh)meshes.push(object);});
   assert.ok(meshes.length>2300,'retain all regional, land, relief, roof, gate, population and depth meshes');
-  return {scene,...native,meshes,update(time){scope.animations.forEach(fn=>fn(time));scene.updateMatrixWorld(true);},dispose(){
+  return {scene,...native,meshes,update(time,stamp=scope.livingStamp+time*1000){native.updateWorldFrame(stamp,time);scene.updateMatrixWorld(true);},dispose(){
     const resources=new Set();scene.traverse(object=>{if(object.geometry)resources.add(object.geometry);for(const material of[].concat(object.material||[]))resources.add(material);});
     resources.forEach(resource=>resource.dispose());scene.clear();
   }};
@@ -73,6 +73,24 @@ function screenRect(actor,camera,width,height){
   return {left:Math.min(...points.map(p=>(p.x+1)*width/2)),right:Math.max(...points.map(p=>(p.x+1)*width/2)),
     top:Math.min(...points.map(p=>(1-p.y)*height/2)),bottom:Math.max(...points.map(p=>(1-p.y)*height/2)),depth:points.map(p=>p.z)};
 }
+
+// Use the production frame dispatcher, not just its ambient callback array.
+// A wall-clock jump must not advance the authored story; relative time must.
+test('the native world advances Psyche on its own timeline even when UTC jumps',async()=>{
+  const env=await actualWorld(true),id='psyche-descent',stamp=Date.UTC(2026,11,3,0,1,40);
+  try{
+    env.update(0,stamp);assert.equal(env.myths.replay(id),true);
+    env.update(15,stamp+15000);assert.equal(env.myths.getNarrativeState(id).time,15);
+    const traveller=env.scene.getObjectByName('Psyche-narrative-traveller');
+    const held=traveller.matrixWorld.elements.slice();
+    env.update(15,stamp+86400000);assert.equal(env.myths.getNarrativeState(id).time,15);
+    assert.deepEqual(traveller.matrixWorld.elements,held);
+    env.update(26,stamp+86411000);assert.equal(env.myths.getNarrativeState(id).time,26);
+    assert.notDeepEqual(traveller.matrixWorld.elements,held);
+    assert.equal(env.myths.replay(id),true);env.update(26,stamp+86411000);
+    assert.equal(env.myths.getNarrativeState(id).time,0);
+  }finally{env.dispose();}
+});
 
 test('all twelve cosmic shots retain physical actor heads and bodies in the complete native world',async()=>{
   const env=await actualWorld(true),failures=[];let probes=0;

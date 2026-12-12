@@ -122,4 +122,15 @@
   .myth-card-emblem { width:42px; }
   .myth-card-play { display:none; }
 }
+/* On short, narrow phones keep the playback row in the initial visible
+   panel. Scroll the complete caption instead of hiding story text. */
+@media(max-width:360px) and (max-height:650px) and (min-height:500px) {
+  .myth-player { padding:8px 10px; }
+  .myth-player-heading { gap:6px; padding-bottom:5px; }
+  .myth-player-heading .myth-emblem { display:none; }
+  .myth-player-heading strong { font-size:14px; line-height:1.35; }
+  .myth-beat-copy { max-height:82px; overflow:auto; }
+  .myth-beat-copy p { min-height:0; max-height:none; overflow:visible; }
+}
+.myth-beat-copy:focus-visible { outline:2px solid var(--old-gold); outline-offset:-2px; }
 @media(prefers-reduced-motion:reduce) { .myth-card { transition:none; } }
