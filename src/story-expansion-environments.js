@@ -315,7 +315,8 @@ export function createStoryExpansionEnvironments({parent,webgl=true}={}) {
     box(court,5.8,.9,14,M.cut,-5.1,.5,0,-3.2);box(court,5.8,.9,14,M.cut,5.1,.5,0,-3.2);box(court,4.4,.9,4,M.cut,0,.5,-5,-3.2);box(court,4.4,.9,4,M.cut,0,.5,5,-3.2);
     // Keep the ritual recess's visible surface, but carry its slab to ground.
     const recessFloor=STORY_EXPANSION_FOOTPRINTS[id].top,recessTop=.17;
-    box(court,4.25,recessTop-recessFloor,5.9,M.dark,0,(recessTop+recessFloor)/2,0);for(const side of[-1,1])box(court,.18,.15,6.3,M.bone,side*2.27,1.02,0);
+    // Extend the dark floor into all four retaining walls; no exposed earth slivers.
+    box(court,4.44,recessTop-recessFloor,6.04,M.dark,0,(recessTop+recessFloor)/2,0);for(const side of[-1,1])box(court,.18,.15,6.3,M.bone,side*2.27,1.02,0);
     const motion=moving(id,'Tiresias-and-Odysseus');
     const prophet=person(motion,'Tiresias-with-golden-staff',[-4.2,.95,-.2],3,M.pale,.3,true);beam(prophet.actor,[-.58,0,.1],[-.58,2,.1],.055,M.gold).name='Tiresias-golden-staff-shaft';rock(prophet.actor,M.gold,-.58,2,.1,[.16,.2,.13]);
     // Reach outward to the grounded staff; the former inward pose missed it.

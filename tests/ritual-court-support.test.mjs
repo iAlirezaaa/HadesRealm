@@ -44,6 +44,18 @@ for(const webgl of [true,false]){
   test('Tiresias recess slab contacts the regional floor '+mode,()=>check(webgl,'tiresias-precinct',(_env,_origin,hit,floor)=>{
     for(const x of [-1.9,0,1.9])for(const z of [-2.7,0,2.7])hit(x,z,floor-.02,1,floor,'191b1b');
   }));
+  test('Tiresias recess has continuous dark flooring to all four retaining walls '+mode,()=>check(webgl,'tiresias-precinct',(env,origin,hit,floor)=>{
+    const region=env.root.getObjectByName('story-region-tiresias-precinct');
+    env.root.updateMatrixWorld(true);
+    // Probe within the opening, .02 from the wall, where the old slab left earth exposed.
+    for(const x of [-2.18,0,2.18])for(const z of [-2.98,0,2.98]){
+      const ray=new THREE.Raycaster(new THREE.Vector3(origin.x+x,origin.y+.5,origin.z+z),new THREE.Vector3(0,-1,0));
+      const first=ray.intersectObject(region,true)[0];
+      assert.ok(first&&first.object.material.color.getHexString()==='191b1b'&&near(first.point.y-origin.y,.17),'unbroken recess floor at '+[x,z]);
+      hit(x,z,floor-.02,1,floor,'191b1b');
+    }
+    for(const [x,z] of [[-2.21,0],[2.21,0],[0,-3.01],[0,3.01]])hit(x,z,1.2,-1,.95,'5d5b50');
+  }));
   test('Tiresias recess top and raised ritual court remain at their original elevations '+mode,()=>check(webgl,'tiresias-precinct',(_env,_origin,hit)=>{
     for(const x of [-1.9,0,1.9])for(const z of [-2.7,0,2.7])hit(x,z,.5,-1,.17,'191b1b');
     for(const x of [-5.1,5.1])for(const z of [-5,0,5])hit(x,z,1.2,-1,.95,'5d5b50');
