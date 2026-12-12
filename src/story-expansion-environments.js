@@ -9,6 +9,7 @@ import { ascentStairLayout } from './ascent-stair-layout.js';
 import { erinyesStairLayout } from './erinyes-stair-layout.js';
 import { danaidVesselWall } from './danaid-vessel-wall.js';
 import { danaidDrainLayout } from './danaid-drain-layout.js';
+import { CISTERN_PLINTH, CISTERN_WATER } from './danaid-cistern-layout.mjs';
 import { pouringMouthGeometry, POUR_LIP, POUR_CLEARANCE, POUR_MID_Y } from './danaid-pouring-mouth.mjs';
 import { ascentLyreStrings } from './orpheus-lyre-strings.mjs';
 import { orpheusLyreGripDirection } from './orpheus-lyre-grip.mjs';
@@ -217,7 +218,7 @@ export function createStoryExpansionEnvironments({parent,webgl=true}={}) {
     for(const side of[-1,1])for(let i=0;i<4;i++)pillar(land,side*22,-18+i*9,10+i%2*2,.65);
     box(land,42,1.6,3,M.cut,0,.85,-25);for(let i=0;i<9;i++)box(land,3.7,.45,3.2,i%2?M.bone:M.stone,-18+i*4.5,1.85,-25);
     const cistern=mark(land,'Danaids-perforated-vessel',[0,.05,-3]);
-    cylinder(cistern,5.3,.25,M.cut,0,.125);cylinder(cistern,4.6,.1,M.water,0,.31);
+    cylinder(cistern,CISTERN_PLINTH.radius,CISTERN_PLINTH.height,M.cut,0,CISTERN_PLINTH.y);cylinder(cistern,CISTERN_WATER.radius,CISTERN_WATER.height,M.water,0,CISTERN_WATER.y);
     // Close the unintended full-height corner slits without filling the drains.
     const shell=own(new THREE.BufferGeometry());shell.setAttribute('position',new THREE.Float32BufferAttribute(danaidVesselWall(),3));shell.computeVertexNormals();mesh(cistern,shell,M.bronze);
     const ring=own(new THREE.TorusGeometry(4.1,.24,4,24));mesh(cistern,ring,M.bone,0,3.4,0).rotation.x=Math.PI/2;
