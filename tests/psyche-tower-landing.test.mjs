@@ -41,3 +41,47 @@ for(const webgl of [true,false])test(`Psyche tower: grounded upper landing, supp
     }
   }finally{env.dispose();}
 });
+
+// The earlier landing test covered all tread centres but only the first
+ // seam and the upper landing foundations. Cover the remaining full run.
+for(const webgl of [true,false])test(`Psyche tower: all 17 stair seams and 18 foundations are connected (${webgl?'WebGL':'SVG'})`,()=>{
+  const env=createStoryExpansionEnvironments({parent:new THREE.Scene(),webgl});
+  try{
+    const region=env.root.getObjectByName('story-region-'+id);
+    env.root.updateMatrixWorld(true);
+    const floor=region.children.filter(o=>o.isMesh&&o.renderOrder===-3.4);
+    assert.equal(floor.length,1);
+    const ray=(x,y,z,dy,objects=[region])=>new THREE.Raycaster(
+      new THREE.Vector3(origin.x+x,origin.y+y,origin.z+z),new THREE.Vector3(0,dy,0)
+    ).intersectObjects(objects,true);
+    // Independent authored dimensions: preserve the existing visible profile.
+    const steps=Array.from({length:18},(_,i)=>{
+      const x=i===0?-15:-14+i*.68;
+      const z=i===0?-7.3125:-6.8+i*1.23;
+      const depth=i===0?2.375:1.35;
+      return {x,z,left:x-2.55,right:x+2.55,back:z-depth/2,front:z+depth/2,top:6.15-i*.33};
+    });
+    for(const [i,step] of steps.entries()){
+      const inset=.2;
+      const points=[[step.x,step.z],[step.left+inset,step.back+inset],
+        [step.right-inset,step.back+inset],[step.left+inset,step.front-inset],
+        [step.right-inset,step.front-inset]];
+      for(const [x,z] of points){
+        assert.ok(has(ray(x,.04,z,1),'8d8774','y',.05),'stone base '+i+' at '+[x,z]);
+        assert.ok(ray(x,.055,z,-1,floor).some(h=>near(h.point.y,origin.y+.05)),
+          'terrain support '+i+' at '+[x,z]);
+      }
+      if(i===0)continue;
+      const upper=steps[i-1],left=Math.max(upper.left,step.left),right=Math.min(upper.right,step.right);
+      assert.ok(right-left>3.4&&upper.front-step.back>.1,'positive seam footprint '+i);
+      // Test the actual stone faces across the shared width. The overlap
+      // is intentionally buried; the next visible tread remains outside it.
+      for(const x of [left+.15,(left+right)/2,right-.15]){
+        const z=(upper.front+step.back)/2;
+        assert.ok(has(ray(x,upper.top+.1,z,-1),'8d8774','y',upper.top),'upper seam '+i+' at '+x);
+        assert.ok(has(ray(x,(upper.top+step.top)/2,z,-1),'8d8774','y',step.top),'lower seam '+i+' at '+x);
+        assert.ok(has(ray(x,upper.top+.1,upper.front+.04,-1),'8d8774','y',step.top),'exposed next tread '+i+' at '+x);
+      }
+    }
+  }finally{env.dispose();}
+});
