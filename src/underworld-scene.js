@@ -36,6 +36,7 @@ import { MYTH_EPISODES, MYTH_LAYOUTS, mythEpisode } from './myth-episodes.js';
 import { WORLD_PLACES } from './world-plan.js';
 import { pickWorldTarget } from './world-picking.js';
 import { regionLandmarkVisible } from './region-landmark-visibility.js';
+import { desktopRegionHudEnabled, fitDesktopRegionEnvelope } from './desktop-region-hud.mjs';
 
 // An expansive spatial interpretation; phase status remains owned by world-plan.
 const PALETTE = { red: '#EF4B32', dark: '#131211', charcoal: '#292723', bone: '#E6D9C7', ink: '#F2EDE5' };
@@ -1568,6 +1569,18 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
       regionHudKey=measured?.key||'';
       return fitPortraitMyth(bounds,offset,true,measured?.occluders||[]);
     }
+    if(desktopRegionHudEnabled(id,index,width/height)&&view.bounds) {
+      const measured=hud||measureRegionHud();
+      regionHudKey=measured?.key||'';
+      if(measured){
+        const fit=fitDesktopRegionEnvelope({bounds:view.bounds,target:view.camera.target,position:view.camera.position,width,height,fov:camera.fov,
+          occluders:measured.occluders,frame:largestHudFreeRect({width,height,occluders:measured.occluders})});
+        if(fit){
+          camera.setViewOffset(width,height,fit.offsetX,fit.offsetY,width,height);
+          return {target,position:new THREE.Vector3(...fit.position)};
+        }
+      }
+    }
     camera.clearViewOffset();return {target,position};
   }
   function focusRegionView(id,index=0) {
@@ -1737,7 +1750,7 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
   // Layout changes are bounded by ResizeObserver and a geometry signature;
   // nothing measures regional HUD rectangles on the animation clock.
   function refitRegion() {
-    if(destroyed||cameraView!=='region'||!focused||regionViewIndex===null||width/height>=.85||!regionView(focused,regionViewIndex)?.bounds)return false;
+    if(destroyed||cameraView!=='region'||!focused||regionViewIndex===null||(width/height>=.85&&!desktopRegionHudEnabled(focused,regionViewIndex,width/height))||!regionView(focused,regionViewIndex)?.bounds)return false;
     const measured=measureRegionHud();
     if(!measured||measured.key===regionHudKey)return false;
     const next=regionPose(focused,regionViewIndex,measured);if(!next)return false;
