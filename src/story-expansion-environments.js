@@ -9,6 +9,7 @@ import { erinyesStairLayout } from './erinyes-stair-layout.js';
 import { danaidVesselWall } from './danaid-vessel-wall.js';
 import { danaidDrainLayout } from './danaid-drain-layout.js';
 import { pouringMouthGeometry, POUR_LIP, POUR_CLEARANCE, POUR_MID_Y } from './danaid-pouring-mouth.mjs';
+import { ascentLyreStrings } from './orpheus-lyre-strings.mjs';
 import { orpheusLyreGripDirection } from './orpheus-lyre-grip.mjs';
 import { heraclesClubGripDirection } from './heracles-club-grip.mjs';
 import { ODYSSEUS_SWORD, odysseusSwordHandDirection } from './odysseus-sword-grip.js';
@@ -160,7 +161,7 @@ export function createStoryExpansionEnvironments({parent,webgl=true}={}) {
     const orpheus=person(motion,'Orpheus-on-the-ascent',[0,treadTop(16),-1.6],2.7,M.red,.05,true);
     const eurydice=person(motion,'Eurydice-following-the-ascent',[1.8,treadTop(9),7.85],2.5,M.pale,Math.PI,true);
     const lyre=group('ascent-lyre',orpheus.actor,[.65,.68,.16]);
-    rock(lyre,M.bronze,0,0,0,[.32,.22,.12]).name='ascent-lyre-soundbox';for(const s of[-1,1])beam(lyre,[s*.25,.06,0],[s*.34,.72,0],.055,M.gold);beam(lyre,[-.34,.70,0],[.34,.70,0],.05,M.gold);for(let i=0;i<7;i++)beam(lyre,[-.22+i*.073,.12,.02],[-.22+i*.073,.68,.02],.007,M.ivory);
+    rock(lyre,M.bronze,0,0,0,[.32,.22,.12]).name='ascent-lyre-soundbox';for(const s of[-1,1])beam(lyre,[s*.25,.06,0],[s*.34,.72,0],.055,M.gold);beam(lyre,[-.34,.70,0],[.34,.70,0],.05,M.gold);ascentLyreStrings().forEach(({from,to,radius},i)=>{beam(lyre,from,to,radius,M.ivory).name='ascent-lyre-string-'+i;});
     const lyreArm=orpheus.arms[1];
     lyreArm.quaternion.setFromUnitVectors(new THREE.Vector3(.07,-.49,.08).normalize(),new THREE.Vector3(...orpheusLyreGripDirection(lyreArm.position.toArray())));
     eurydice.arms[0].rotation.x=-.17;
