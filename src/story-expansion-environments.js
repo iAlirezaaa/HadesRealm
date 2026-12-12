@@ -5,6 +5,7 @@ import { PSYCHE_COFFER_LOCK } from './psyche-coffer-lock.mjs';
 import { PHASE_FIVE_REGIONS } from './phase-five-layout.js';
 import { TITYOS_BODY_LAYOUT } from './tityos-body-layout.mjs';
 import { tityosThighLayout } from './tityos-thigh-layout.mjs';
+import { tityosShinLayout } from './tityos-shin-layout.mjs';
 import { tityosWristLayout } from './tityos-wrist-layout.mjs';
 import { ascentStairLayout } from './ascent-stair-layout.js';
 import { erinyesStairLayout } from './erinyes-stair-layout.js';
@@ -290,7 +291,7 @@ export function createStoryExpansionEnvironments({parent,webgl=true}={}) {
     // Bridge the previously detached head without shifting either solid.
     beam(giant,neck.from,neck.to,neck.radius,M.bone);
     rock(giant,M.bone,...head.center,head.scale);rock(giant,M.rock,-12.6,4.8,-2.3,[2.3,1.85,2.05]);box(giant,.8,.4,.9,M.bone,-13.7,4.3,-.3);
-    for(const side of[-1,1]){beam(giant,[-7,3.7,-2+side*2],[0,2.9,-2+side*6],.72,M.night);const {forearm,hand}=tityosWristLayout(side);beam(giant,forearm.from,forearm.to,forearm.radius,M.bone);rock(giant,M.bone,...hand.center,hand.scale);const thigh=tityosThighLayout(side);beam(giant,thigh.from,thigh.to,thigh.radius,M.night);beam(giant,[12,2.9,-2+side*2.4],[18,2.4,-2+side*2.8],.74,M.night);rock(giant,M.rock,19,2.5,-1.4+side*2.8,[1.65,.7,1]);}
+    for(const side of[-1,1]){beam(giant,[-7,3.7,-2+side*2],[0,2.9,-2+side*6],.72,M.night);const {forearm,hand}=tityosWristLayout(side);beam(giant,forearm.from,forearm.to,forearm.radius,M.bone);rock(giant,M.bone,...hand.center,hand.scale);const thigh=tityosThighLayout(side);beam(giant,thigh.from,thigh.to,thigh.radius,M.night);const shin=tityosShinLayout(side);beam(giant,shin.from,shin.to,shin.radius,M.night);rock(giant,M.rock,19,2.5,-1.4+side*2.8,[1.65,.7,1]);}
     const birds=moving(id,'Tityos-two-vultures'),wings=[];
     for(let i=0;i<2;i++){counts.vultures++;const bird=mark(birds,'Tityos-vulture-'+(i+1),[i?5:-4,i?8.5:6,i?-4:1],'animal');bird.rotation.y=i?-.7:.5;rock(bird,M.feather,0,0,0,[1.4,.66,.8]);beam(bird,[0,.2,.45],[0,1.3,.8],.18,M.bone);rock(bird,M.bone,0,1.4,.9,[.32,.31,.38]);rock(bird,M.gold,0,1.3,1.24,[.13,.16,.3]);for(const side of[-1,1]){const wing=group('vulture-wing',bird,[side*.8,.15,0]);rock(wing,M.feather,side*1.15,0,-.16,[1.55,.18,.8]);for(let f=0;f<4;f++)rock(wing,M.dark,side*(1.5+f*.24),-.03,-.7+f*.21,[.75,.09,.2]);wings.push({wing,side,i});}for(const side of[-1,1])beam(bird,[side*.4,-.3,0],[side*.45,-1,.14],.07,M.bronze);}
     animations.push(t=>wings.forEach(({wing,side,i})=>{wing.rotation.z=side*(.10+Math.sin(t*.45+i)*.13);}));
