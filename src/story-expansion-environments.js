@@ -5,6 +5,7 @@ import { ascentStairLayout } from './ascent-stair-layout.js';
 import { erinyesStairLayout } from './erinyes-stair-layout.js';
 import { danaidVesselWall } from './danaid-vessel-wall.js';
 import { danaidDrainLayout } from './danaid-drain-layout.js';
+import { DANAID_VESSEL_POSE, danaidSupportingHandDirection } from './danaid-vessel-grip.js';
 import { STORY_EXPANSION_FOOTPRINTS, STORY_EXPANSION_VIEWS } from './story-expansion-cameras.js';
 export { STORY_EXPANSION_VIEWS } from './story-expansion-cameras.js';
 
@@ -211,7 +212,12 @@ export function createStoryExpansionEnvironments({parent,webgl=true}={}) {
       const floorY=STORY_EXPANSION_FOOTPRINTS[id].top,platformTop=1.1;
       box(land,3.0,platformTop-floorY,3.0,M.stone,x,(platformTop+floorY)/2,z);
       const actor=person(motion,'Danaid-water-bearer-'+i,[x,1.1,z],2.3,i%2?M.robe:M.pale,a+Math.PI,false);counts.representativeDanaids++;
-      const vessel=urn(actor.actor,.32,1.7,.28,.72,M.bronze);vessel.rotation.z=-.46;vessel.rotation.x=-.8;actor.arms.forEach(arm=>arm.rotation.x=-2.2);
+      const pose=DANAID_VESSEL_POSE;
+      const vessel=urn(actor.actor,...pose.position,pose.scale,M.bronze);vessel.rotation.z=pose.rotationZ;vessel.rotation.x=pose.rotationX;
+      actor.arms[0].rotation.x=-2.2;
+      // The right palm supports the tilted base; only the free arm idles.
+      const supportingArm=actor.arms[1];
+      supportingArm.quaternion.setFromUnitVectors(new THREE.Vector3(.07,-.49,.08).normalize(),new THREE.Vector3(...danaidSupportingHandDirection(supportingArm.position.toArray())));
       vessel.updateWorldMatrix(true,true);
       const from=motion.worldToLocal(vessel.localToWorld(new THREE.Vector3(0,1.05,0))).toArray();
       const midway=[x*.53,3.65,-3+(z+3)*.53],to=[x*.49,.39,-3+(z+3)*.49];
@@ -223,7 +229,7 @@ export function createStoryExpansionEnvironments({parent,webgl=true}={}) {
       const flow=beam(motion,cisternPoint(from),cisternPoint(to),.055,M.water);
       flow.name='Danaid-drain-flow-'+i;streams.push({stream:flow,i:i+5});
     });
-    animations.push(t=>streams.forEach(({stream,actor,i,curve})=>{stream.scale.x=stream.scale.z=curve?.985+.015*(.5+.5*Math.sin(t*.7+i)):.035+.018*(.5+.5*Math.sin(t*.7+i));if(actor){actor.arms[1].rotation.x=-2.2+Math.sin(t*.28+i)*.07;actor.head.rotation.x=.12+Math.sin(t*.22+i)*.04;}}));
+    animations.push(t=>streams.forEach(({stream,actor,i,curve})=>{stream.scale.x=stream.scale.z=curve?.985+.015*(.5+.5*Math.sin(t*.7+i)):.035+.018*(.5+.5*Math.sin(t*.7+i));if(actor){actor.arms[0].rotation.x=-2.2+Math.sin(t*.28+i)*.07;actor.head.rotation.x=.12+Math.sin(t*.22+i)*.04;}}));
     for(const[x,z]of[[-16,16],[-14,-14],[17,15]])urn(land,x,.1,z,1.9,M.cut,STORY_EXPANSION_FOOTPRINTS[id].top);
     paving(land,[[0,.15,28],[0,.15,19],[9,.15,10]],4.5,M.stone,STORY_EXPANSION_FOOTPRINTS[id].top);
     batch(land);

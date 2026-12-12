@@ -58,3 +58,39 @@ for(const webgl of [true,false])test('Danaid drain flows clear masonry and end a
     }
   }finally{env.dispose();}
 });
+
+for(const webgl of [true,false])test('Danaid supporting palms contact the tilted vessel throughout idle '+(webgl?'WebGL':'SVG'),()=>{
+  const parent=new THREE.Group();
+  const env=createStoryExpansionEnvironments({parent,webgl});
+  try{
+    const verify=()=>{
+      parent.updateMatrixWorld(true);
+      for(let i=0;i<5;i++){
+        const actor=env.root.getObjectByName('Danaid-water-bearer-'+i);
+        const arm=actor.getObjectByName(actor.name+'-arm-1');
+        const hand=arm.children.find(o=>o.isMesh&&o.material.color.getHexString()==='c8bda5');
+        const vessel=actor.getObjectByName('vessel');
+        const base=vessel.children.find(o=>o.isMesh&&Math.abs(o.scale.x-.22)<1e-8&&Math.abs(o.scale.y-.1)<1e-8);
+        const label=actor.name;
+        assert.ok(hand&&base,label+' supporting palm and original base');
+        assert.ok(vessel.position.distanceTo(new THREE.Vector3(.32,1.7,.28))<1e-8,label+' unchanged pouring position');
+        assert.ok(Math.abs(vessel.scale.x-.72)<1e-8&&Math.abs(vessel.rotation.x+.8)<1e-8&&Math.abs(vessel.rotation.z+.46)<1e-8,label+' unchanged pouring scale and tilt');
+        assert.ok(Math.abs(arm.scale.x-1)<1e-8&&Math.abs(arm.scale.y-1)<1e-8&&Math.abs(arm.scale.z-1)<1e-8,label+' no arm stretch');
+        const center=vessel.worldToLocal(hand.getWorldPosition(new THREE.Vector3()));
+        assert.ok(center.y<0,label+' palm below base');
+        const hitY=(mesh,y,sign)=>{
+          const origin=vessel.localToWorld(new THREE.Vector3(center.x,y,center.z));
+          const direction=new THREE.Vector3(0,sign,0).transformDirection(vessel.matrixWorld);
+          const hit=new THREE.Raycaster(origin,direction,0,10).intersectObject(mesh,false)[0];
+          assert.ok(hit,label+' actual surface hit');
+          return vessel.worldToLocal(hit.point.clone()).y;
+        };
+        const baseBottom=hitY(base,-1,1),palmTop=hitY(hand,1,-1);
+        assert.ok(Math.abs(baseBottom)<1e-5,label+' original base plane');
+        assert.ok(palmTop-baseBottom>.005,label+' palm must physically overlap the base');
+      }
+    };
+    for(const time of [0,3,17,42,81]){env.update(time);verify();}
+    env.update(120,0,false);verify();
+  }finally{env.dispose();}
+});
