@@ -11,6 +11,7 @@ import { danaidVesselWall } from './danaid-vessel-wall.js';
 import { danaidDrainLayout } from './danaid-drain-layout.js';
 import { CISTERN_PLINTH, CISTERN_WATER } from './danaid-cistern-layout.mjs';
 import { pouringMouthGeometry, POUR_LIP, POUR_CLEARANCE, POUR_MID_Y } from './danaid-pouring-mouth.mjs';
+import { pulseTubePositions } from './danaid-flow-pulse.mjs';
 import { ascentLyreStrings } from './orpheus-lyre-strings.mjs';
 import { orpheusLyreGripDirection } from './orpheus-lyre-grip.mjs';
 import { heraclesClubGripDirection } from './heracles-club-grip.mjs';
@@ -241,7 +242,15 @@ export function createStoryExpansionEnvironments({parent,webgl=true}={}) {
       const atVessel=p=>motion.worldToLocal(vessel.localToWorld(new THREE.Vector3(...p))).toArray();
       const from=atVessel(POUR_LIP),clearance=POUR_CLEARANCE.map(atVessel);
       const midway=[x*.53,POUR_MID_Y,-3+(z+3)*.53],to=[x*.49,.39,-3+(z+3)*.49];
-      const stream=tube(motion,[from,...clearance,midway,to].map(p=>p.map((v,j)=>v-from[j])),.043,M.glint);stream.position.set(...from);stream.name='Danaid-pour-flow-'+i;streams.push({stream,actor,i,curve:true});
+      const stream=tube(motion,[from,...clearance,midway,to].map(p=>p.map((v,j)=>v-from[j])),.043,M.glint);stream.position.set(...from);stream.name='Danaid-pour-flow-'+i;
+      // Preserve both endpoints and the curved centerline during the pulse.
+      const geometry=stream.geometry,position=geometry.getAttribute('position');
+      const {path,tubularSegments,radialSegments}=geometry.parameters;
+      const rest=position.array.slice(),centers=[];
+      for(let ring=0;ring<=tubularSegments;ring++)centers.push(...path.getPointAt(ring/tubularSegments).toArray());
+      geometry.computeBoundingBox();geometry.computeBoundingSphere();
+      position.setUsage(THREE.DynamicDrawUsage);
+      streams.push({stream,actor,i,curve:true,position,rest,centers,verticesPerRing:radialSegments+1,lastFactor:null});
     }
     // The outlets pass between the feet beneath the wall and reach the water.
     const cisternPoint=([x,y,z])=>[x,y+.05,z-3];
@@ -249,7 +258,17 @@ export function createStoryExpansionEnvironments({parent,webgl=true}={}) {
       const flow=beam(motion,cisternPoint(from),cisternPoint(to),.055,M.water);
       flow.name='Danaid-drain-flow-'+i;streams.push({stream:flow,i:i+5});
     });
-    animations.push(t=>streams.forEach(({stream,actor,i,curve})=>{stream.scale.x=stream.scale.z=curve?.985+.015*(.5+.5*Math.sin(t*.7+i)):.035+.018*(.5+.5*Math.sin(t*.7+i));if(actor){actor.arms[0].rotation.x=-2.2+Math.sin(t*.28+i)*.07;actor.head.rotation.x=.12+Math.sin(t*.22+i)*.04;}}));
+    animations.push(t=>streams.forEach(entry=>{
+      const {stream,actor,i,curve}=entry,pulse=.5+.5*Math.sin(t*.7+i);
+      if(curve){
+        const factor=.985+.015*pulse;
+        if(factor!==entry.lastFactor){
+          pulseTubePositions(entry.position.array,entry.rest,entry.centers,entry.verticesPerRing,factor);
+          entry.position.needsUpdate=true;entry.lastFactor=factor;
+        }
+      }else stream.scale.x=stream.scale.z=.035+.018*pulse;
+      if(actor){actor.arms[0].rotation.x=-2.2+Math.sin(t*.28+i)*.07;actor.head.rotation.x=.12+Math.sin(t*.22+i)*.04;}
+    }));
     for(const[x,z]of[[-16,16],[-14,-14],[17,15]])urn(land,x,.1,z,1.9,M.cut,STORY_EXPANSION_FOOTPRINTS[id].top);
     paving(land,[[0,.15,28],[0,.15,19],[9,.15,10]],4.5,M.stone,STORY_EXPANSION_FOOTPRINTS[id].top);
     batch(land);
