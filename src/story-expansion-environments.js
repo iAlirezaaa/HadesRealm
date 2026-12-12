@@ -194,7 +194,10 @@ export function createStoryExpansionEnvironments({parent,webgl=true}={}) {
     // preserves the chair's exterior and prevents SVG from painting through it.
     for(const x of[-7,7]){const throne=mark(land,x<0?'Theseus-vacated-seat':'Pirithous-bound-seat',[x,.4,-4]);// Extend only the occupied plinth's front to support the seated feet.
       const footrestExtension=x>0?.36:0;
-      box(throne,3.5,.45,3.4+footrestExtension,M.cut,0,.225,footrestExtension/2);box(throne,2.8,.6,2.125,M.stone,0,1.05,.2875);box(throne,2.9,4,.65,M.rock,0,2.3,-1.1);box(throne,2.5,.22,.75,M.bone,0,4.3,-1.1);for(const s of[-1,1]){box(throne,.35,1.6,2.7,M.bronze,s*1.45,1.4,0);rock(throne,M.gold,s*1.45,2.3,.9,[.3,.22,.35]);}}
+      box(throne,3.5,.45,3.4+footrestExtension,M.cut,0,.225,footrestExtension/2);box(throne,2.8,.6,2.125,M.stone,0,1.05,.2875);
+      // A recessed stone pedestal carries the seat to its plinth without moving the seated figure.
+      box(throne,1.8,.34,1.4,M.cut,0,.60,.2875);
+      box(throne,2.9,4,.65,M.rock,0,2.3,-1.1);box(throne,2.5,.22,.75,M.bone,0,4.3,-1.1);for(const s of[-1,1]){box(throne,.35,1.6,2.7,M.bronze,s*1.45,1.4,0);rock(throne,M.gold,s*1.45,2.3,.9,[.3,.22,.35]);}}
     const motion=moving(id,'seats-separate-fates');
     const bound=person(motion,'Pirithous-still-bound',[7,.85+(.13/2-.054)*3/1.7,-4],3,M.night,0,true,true);
     // Share the actor's SVG pass so the bindings remain in front of his body.
