@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { PSYCHE_COFFER_LOCK } from './psyche-coffer-lock.mjs';
 import { PHASE_FIVE_REGIONS } from './phase-five-layout.js';
 import { TITYOS_BODY_LAYOUT } from './tityos-body-layout.mjs';
 import { tityosWristLayout } from './tityos-wrist-layout.mjs';
@@ -400,7 +401,7 @@ export function createStoryExpansionEnvironments({parent,webgl=true}={}) {
     const motion=moving(id,'Psyche-entrusted-box');
     // Keep her stance on the actual floor; the box follows its existing parent.
     const psyche=person(motion,'Psyche-carrying-the-closed-box',[3,STORY_EXPANSION_FOOTPRINTS[id].top,5],2.6,M.pale,.05,true);
-    psyche.arms.forEach(a=>a.rotation.x=-1.05);const coffer=group('Psyche-closed-coffer',psyche.actor,[0,.80,.44]);box(coffer,.7,.35,.44,M.bronze,0,.175);box(coffer,.76,.09,.49,M.gold,0,.395);for(const s of[-1,1])box(coffer,.06,.39,.46,M.gold,s*.22,.20);box(coffer,.1,.12,.05,M.dark,0,.29,.25);
+    psyche.arms.forEach(a=>a.rotation.x=-1.05);const coffer=group('Psyche-closed-coffer',psyche.actor,[0,.80,.44]);box(coffer,.7,.35,.44,M.bronze,0,.175).name='Psyche-coffer-case';box(coffer,.76,.09,.49,M.gold,0,.395);for(const s of[-1,1])box(coffer,.06,.39,.46,M.gold,s*.22,.20);const lock=PSYCHE_COFFER_LOCK;box(coffer,lock.width,lock.height,lock.depth,M.dark,0,lock.y,lock.z).name='Psyche-coffer-lock';
     animations.push(t=>{psyche.head.rotation.y=Math.sin(t*.14)*.055;psyche.arms[0].rotation.x=-1.05+Math.sin(t*.2)*.025;});
     const provision=mark(land,'Psyche-two-barley-cakes',[10,.1,11]);
     // Keep the prop tops and anchor; extend the plinth to the actual floor
