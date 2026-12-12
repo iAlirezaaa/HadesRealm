@@ -133,6 +133,9 @@ try{
         if(place.phase>=4)for(let index=1;index<regionExploration(id).views.length;index++){
           await page.locator('[data-place-view="'+index+'"]').click();await ready();
           assert.equal(await page.locator('[data-place-view="'+index+'"]').getAttribute('aria-current'),'step');
+          // The detail guide replaces the redundant map pin over the subject.
+          await page.waitForFunction(id=>document.querySelector('#landmark-labels [data-landmark="'+id+'"]')?.hidden===true,id);
+          assert.equal(await page.locator('#place-explorer .place-source[data-id="'+id+'"]').count(),1,'Detail view retains its source entry');
           await page.screenshot({path:'browser-qa/'+mode.id+'-'+id+'-'+index+'.png',timeout:90000});views++;
         }
         console.log(mode.id,id,'rendered');

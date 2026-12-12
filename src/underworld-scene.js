@@ -35,6 +35,7 @@ import { regionExploration, regionView } from './region-explorations.js';
 import { MYTH_EPISODES, MYTH_LAYOUTS, mythEpisode } from './myth-episodes.js';
 import { WORLD_PLACES } from './world-plan.js';
 import { pickWorldTarget } from './world-picking.js';
+import { regionLandmarkVisible } from './region-landmark-visibility.js';
 
 // An expansive spatial interpretation; phase status remains owned by world-plan.
 const PALETTE = { red: '#EF4B32', dark: '#131211', charcoal: '#292723', bone: '#E6D9C7', ink: '#F2EDE5' };
@@ -1396,7 +1397,7 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     const labels = Object.entries(REGIONS).map(([id, region]) => {
       projection.set(region.x, region.height, region.z).project(camera);
       const localVisible = !LOCAL_PLACE_IDS.has(id) || focused === id || (cameraView !== 'overview' && camera.position.distanceTo(controls.target) < 340);
-      return { id, x: (projection.x * 0.5 + 0.5) * width, y: (-projection.y * 0.5 + 0.5) * height, visible: localVisible && cameraView !== 'passage' && cameraView !== 'myth' && (!focused || id === focused) && projection.z > -1 && projection.z < 1 && Math.abs(projection.x) < 1.02 && Math.abs(projection.y) < 1.02 };
+      return { id, x: (projection.x * 0.5 + 0.5) * width, y: (-projection.y * 0.5 + 0.5) * height, visible: regionLandmarkVisible({ id, focused, cameraView, regionViewIndex, localVisible }) && projection.z > -1 && projection.z < 1 && Math.abs(projection.x) < 1.02 && Math.abs(projection.y) < 1.02 };
     });
     if (!focused) {
       const placed = [], offsets = [[0, 0]], compact = compactLabels.matches;
