@@ -5,6 +5,7 @@ import { ascentStairLayout } from './ascent-stair-layout.js';
 import { erinyesStairLayout } from './erinyes-stair-layout.js';
 import { danaidVesselWall } from './danaid-vessel-wall.js';
 import { danaidDrainLayout } from './danaid-drain-layout.js';
+import { ODYSSEUS_SWORD, odysseusSwordHandDirection } from './odysseus-sword-grip.js';
 import { DANAID_VESSEL_POSE, danaidSupportingHandDirection } from './danaid-vessel-grip.js';
 import { STORY_EXPANSION_FOOTPRINTS, STORY_EXPANSION_VIEWS } from './story-expansion-cameras.js';
 export { STORY_EXPANSION_VIEWS } from './story-expansion-cameras.js';
@@ -274,7 +275,12 @@ export function createStoryExpansionEnvironments({parent,webgl=true}={}) {
     const prophet=person(motion,'Tiresias-with-golden-staff',[-4.2,.95,-.2],3,M.pale,.3,true);beam(prophet.actor,[-.58,0,.1],[-.58,2,.1],.055,M.gold).name='Tiresias-golden-staff-shaft';rock(prophet.actor,M.gold,-.58,2,.1,[.16,.2,.13]);
     // Reach outward to the grounded staff; the former inward pose missed it.
     prophet.arms[0].rotation.z=-.40;
-    const traveller=person(motion,'Odysseus-at-the-recess',[4.8,.95,2],2.5,M.earth,-.5,true);beam(traveller.actor,[.5,.1,.25],[.5,1.05,.25],.055,M.bone);beam(traveller.actor,[.32,.94,.25],[.68,.94,.25],.045,M.bronze);traveller.arms[1].rotation.x=-.6;
+    const traveller=person(motion,'Odysseus-at-the-recess',[4.8,.95,2],2.5,M.earth,-.5,true);// Keep the blade proportions and place its grip within the existing arm's reach.
+    const sword=ODYSSEUS_SWORD;
+    beam(traveller.actor,[sword.x,sword.bottom,sword.z],[sword.x,sword.top,sword.z],.055,M.bone).name='Odysseus-recess-sword-shaft';
+    beam(traveller.actor,[sword.x-.18,sword.guardY,sword.z],[sword.x+.18,sword.guardY,sword.z],.045,M.bronze).name='Odysseus-recess-sword-guard';
+    const swordArm=traveller.arms[1];
+    swordArm.quaternion.setFromUnitVectors(new THREE.Vector3(.07,-.49,.08).normalize(),new THREE.Vector3(...odysseusSwordHandDirection(swordArm.position.toArray())));
     animations.push(t=>{prophet.head.rotation.y=.15+Math.sin(t*.14)*.08;prophet.arms[1].rotation.x=-.35+Math.sin(t*.2)*.06;traveller.head.rotation.y=-.2+Math.sin(t*.13)*.04;});
     for(let i=0;i<9;i++){const a=Math.PI*(1.05+i*.11);person(land,'Tiresias-gathered-shade-'+i,[Math.cos(a)*16,STORY_EXPANSION_FOOTPRINTS[id].top,Math.sin(a)*14],1.6+i%3*.07,i%2?M.robe:M.night,-a-Math.PI/2);}
     for(const[x,z]of[[-10,7],[11,7],[-11,-4]])urn(land,x,.1,z,1.4,M.bronze,STORY_EXPANSION_FOOTPRINTS[id].top);
