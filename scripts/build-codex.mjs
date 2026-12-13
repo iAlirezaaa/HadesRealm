@@ -150,7 +150,7 @@ const CLIENT_SCRIPT = [
   '(function(){',
   '  var input=document.getElementById("codex-query"),select=document.getElementById("codex-category"),message=document.getElementById("search-message");',
   '  var entries=Array.from(document.querySelectorAll("[data-entry]")),sections=Array.from(document.querySelectorAll("[data-catalog-section]"));',
-  '  var normalize=function(value){return String(value||"").normalize("NFKC").replace(/ي/g,"ی").replace(/ك/g,"ک").replace(/\\u200c/g," ").toLowerCase();};',
+  "  var normalize=function(value){return String(value ?? '').normalize('NFKC').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\\u064b-\\u065f\\u0670\\u0640]/g,'').replace(/\\p{Script=Latin}\\p{M}*/gu,letter=>letter.normalize('NFD').replace(/\\p{M}/gu,'')).replace(/[۰-۹٠-٩]/g,digit=>String(digit.charCodeAt(0)-(digit.charCodeAt(0)<0x6f0?0x660:0x6f0))).replace(/\\u200c/g,' ').toLowerCase().replace(/\\s+/g,' ').trim();};",
   '  var indexed=entries.map(function(node){return {node:node,text:normalize(node.textContent+" "+(node.dataset.aliases||""))};});',
   '  function apply(){var terms=normalize(input.value).trim().split(/\\s+/).filter(Boolean),category=select.value,total=0;',
   '    indexed.forEach(function(entry){var show=(category==="all"||entry.node.dataset.category===category)&&terms.every(function(term){return entry.text.indexOf(term)!==-1;});entry.node.hidden=!show;if(show)total++;});',

@@ -1,7 +1,7 @@
 // Search the visible bilingual research fields, not hidden IDs or URLs.
 // A query can combine words across the title, role, tradition and article.
 function normalizeCodexText(value) {
-  return String(value ?? '').normalize('NFKC').replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/\u200c/g,' ').toLowerCase().replace(/\s+/g,' ').trim();
+  return String(value ?? '').normalize('NFKC').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u064b-\u065f\u0670\u0640]/g,'').replace(/\p{Script=Latin}\p{M}*/gu,letter=>letter.normalize('NFD').replace(/\p{M}/gu,'')).replace(/[۰-۹٠-٩]/g,digit=>String(digit.charCodeAt(0)-(digit.charCodeAt(0)<0x6f0?0x660:0x6f0))).replace(/\u200c/g,' ').toLowerCase().replace(/\s+/g,' ').trim();
 }
 
 function codexText(value) {
