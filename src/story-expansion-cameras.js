@@ -62,7 +62,9 @@ export const STORY_EXPANSION_VIEWS=freeze({
   },
   'psyche-descent':{
     overview:view('psyche-descent',[0,9,-2],[59,56,84],[[-34,0,-33],[33,29,34]],[.35,1.2,1]),
-    action:view('psyche-descent',[3,1.9,5],[13,11,26],[[-1,.1,1],[7,4.1,9]],[.1,.75,1]),
+    // Read the entrusted box at character scale. Keep the original bearing;
+    // portrait fitting now frames the carrier rather than an eight-unit patch of empty floor.
+    action:view('psyche-descent',[3,1.45,5],[10,7.82,19.7],[[1.6,.05,3.6],[4.4,2.85,6.4]],[.1,.75,1]),
     detail:view('psyche-descent',[-14,12,-14],[13,30,28],[[-24,.1,-25],[-5,28,-4]],[.25,.95,1]),
   },
 });
