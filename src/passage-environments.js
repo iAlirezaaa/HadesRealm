@@ -103,6 +103,16 @@ export function createPassageEnvironments({parent,webgl=true}={}) {
     if(first)orientedQuad(out,offset(a.left,a.normal,.50),offset(a.right,a.normal,-.50),A,E,a.center.map((v,k)=>v-a.direction[k]));
     if(last)orientedQuad(out,offset(b.left,b.normal,.50),offset(b.right,b.normal,-.50),B,F,b.center.map((v,k)=>v+b.direction[k]));
   }
+  // Close the exposed side-foundation cross-section at each portal.
+  // The existing deck soffit already owns the .45..50 upper overlap.
+  function foundationEnd(out,section,side,sign){
+    const edge=side>0?section.left:section.right,n=section.normal.map(v=>v*side);
+    const towards=section.center.map((v,k)=>v+section.direction[k]*sign);
+    for(const [inner,low,high] of [[.45,-2.8,-.35],[.50,-.35,0]]){
+      orientedQuad(out,offset(edge,n,inner,low),offset(edge,n,1.15,low),
+        offset(edge,n,inner,high),offset(edge,n,1.15,high),towards);
+    }
+  }
   function arch(p,name,center,normal,width=5.6,spring=3.25,rise=2.55,m=M.cut){
     // The rib centreline follows the inner vault profile, not the outer shell.
     // At width/2+.45 the .64-wide pier is almost completely buried behind
@@ -326,6 +336,9 @@ export function createPassageEnvironments({parent,webgl=true}={}) {
         wallEnd(fullWall,section,-1,.85,3.25,sign);
         for(const side of [-1,1])wallSpringEnd(fullWall,section,side,passage.width,sign);
       }
+      // Append after the existing soffit to retain its segment/end ranges.
+      for(const [section,sign] of [[path.sections[0],-1],[path.sections.at(-1),1]])
+        for(const side of [-1,1])foundationEnd(soffit,section,side,sign);
       geometry(floorRoot,'continuous-passage-floor',floors,M.stone,'floor',-3.4);
       geometry(wallRoot,'sectioned-passage-walls',walls,M.rock,'wall');
       geometry(wallRoot,'section-only-parapet-caps',parapetCaps,M.rock,'parapet-cap');

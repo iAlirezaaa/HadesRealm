@@ -269,7 +269,7 @@ for(const webgl of [true,false])test(`${webgl?'WebGL':'SVG'}: all covered tunnel
       // The combined support buffer has the unchanged foundation prefix,
       // followed by the underside (12 vertices/segment and two end quads).
       const foundationVertices=segments*36;
-      assert.equal(support.count,foundationVertices+segments*12+12,route.id+' combined support vertex count');
+      assert.equal(support.count,foundationVertices+segments*12+12+48,route.id+' combined support vertex count including foundation ends');
       const soffitStart=segment=>foundationVertices+segment*12+(segment===0?0:6);
       const lower=(p,n,d)=>p.map((v,k)=>v+n[k]*d-(k===1?.35:0));
       for(let segment=0;segment<segments;segment++){
@@ -279,7 +279,7 @@ for(const webgl of [true,false])test(`${webgl?'WebGL':'SVG'}: all covered tunnel
           }
         }
       }
-      for(const [s,start] of [[sections[0],foundationVertices+12],[sections[segments],support.count-6]]){
+      for(const [s,start] of [[sections[0],foundationVertices+12],[sections[segments],support.count-48-6]]){
         for(const [edge,d] of [[s.left,.50],[s.right,-.50]]){
           const top=edge.map((v,k)=>v+s.normal[k]*d);
           for(const point of [top,lower(edge,s.normal,d)])assert.ok(hasVertex(support,start,6,point),route.id+' underside end cap');
@@ -726,13 +726,13 @@ for(const webgl of [true,false])test(`${webgl?'WebGL':'SVG'}: covered passage de
         // Two foundations (six triangles per side/segment), four
         // underside triangles per segment and four end-cap triangles.
         const foundationTriangles=12*(path.sections.length-1);
-        assert.equal(attr.count,(16*(path.sections.length-1)+4)*3);
+        assert.equal(attr.count,(16*(path.sections.length-1)+4+16)*3);
         for(let i=0;i<path.sections.length-1;i+=Math.max(1,Math.floor(path.sections.length/24))){
           const a=path.sections[i],b=path.sections[i+1];
           const mid=a.center.map((v,k)=>(v+b.center[k])/2);
           const hit=ray([mid[0],mid[1]-.7,mid[2]],[0,1,0],supports,.6);
           assert.ok(hit,route.id+' missing underside '+i);
-          assert.ok(hit.faceIndex>=foundationTriangles,route.id+' ray must hit the underside, not the side foundations');
+          assert.ok(hit.faceIndex>=foundationTriangles&&hit.faceIndex<foundationTriangles+4*(path.sections.length-1)+4,route.id+' ray must hit the underside, not the side foundations or portal caps');
           close(hit.point.y,mid[1]-.35,2e-4);
           assert.ok(hit.face.normal.clone().transformDirection(hit.object.matrixWorld).y<-.5);
           const deck=ray([mid[0],mid[1]+.25,mid[2]],[0,-1,0],meshes.filter(m=>m.userData.passageRole==='floor'),.4);
@@ -812,5 +812,43 @@ for(const webgl of [true,false])test(`${webgl?'WebGL':'SVG'}: portal wall ends f
       }
     }
     assert.equal(probes,56);
+  }finally{env.dispose();}
+});
+
+// GEO-04-TUNNEL-FOUNDATION-ENDS: one outward face per exposed support
+// point; the deck retains the upper overlap and the central opening.
+for(const webgl of [true,false])test(`${webgl?'WebGL':'SVG'}: tunnel foundation ends close without duplicate deck faces or a filled central opening`,()=>{
+  const scene=new THREE.Scene(),env=createPassageEnvironments({parent:scene,webgl});
+  let probes=0;
+  try{
+    for(const route of WORLD_PASSAGES.filter(p=>p.floorKind!=='retained-treads')){
+      const {sections}=getPassagePath(route.id);
+      for(const mode of ['section','interior']){
+        env.setLayer(mode,route.id);scene.updateMatrixWorld(true);
+        const supports=visibleMeshes(env.root.getObjectByName(route.id+'-cutaway')).filter(o=>o.userData.passageRole==='support');
+        assert.equal(supports.length,1);
+        for(const [s,sign] of [[sections[0],-1],[sections.at(-1),1]]){
+          const outward=new THREE.Vector3(...s.direction).multiplyScalar(sign),inward=outward.clone().negate();
+          const normal=new THREE.Vector3(...s.normal);
+          const check=(point,expected)=>{
+            const origin=point.clone().addScaledVector(outward,.2);
+            const hits=new THREE.Raycaster(origin,inward,0,.25).intersectObjects(supports,false);
+            const endHits=hits.filter(h=>Math.abs(h.distance-.2)<1e-4);
+            assert.equal(endHits.length,expected,route.id+' '+mode+' portal support coverage');
+            if(expected)assert.ok(endHits[0].face.normal.clone().transformDirection(endHits[0].object.matrixWorld).dot(outward)>.999);
+            probes++;
+          };
+          for(const side of [-1,1]){
+            const edge=new THREE.Vector3(...(side>0?s.left:s.right));
+            for(const [d,y] of [[.72,-.19],[.48,-1.1],[1.02,-2.1],[.475,-.17]]){
+              check(edge.clone().addScaledVector(normal,side*d).add(new THREE.Vector3(0,y,0)),1);
+            }
+          }
+          check(new THREE.Vector3(...s.center).add(new THREE.Vector3(0,-.17,0)),1);
+          check(new THREE.Vector3(...s.center).add(new THREE.Vector3(0,-1.2,0)),0);
+        }
+      }
+    }
+    assert.equal(probes,160);
   }finally{env.dispose();}
 });
