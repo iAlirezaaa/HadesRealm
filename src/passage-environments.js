@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { WORLD_PASSAGES, SURFACE_PRECINCTS, TARTARUS_PASSAGE_STEPS, getPortal, getPassage, getPassagePath, samplePassage } from './world-passages.js';
+import { WORLD_PASSAGES, SURFACE_PRECINCTS, TARTARUS_PASSAGE_STEPS, getPortal, getPassage, getPassagePath, samplePassage, tartarusCheckpointLocation } from './world-passages.js';
 
 // Two surface precincts and five inspectable routes. These section models are
 // deliberately separate from the retained exterior tableaux: the host hides
@@ -291,7 +291,7 @@ export function createPassageEnvironments({parent,webgl=true}={}) {
     }
     for(const checkpoint of passage.checkpoints){
       const pose=samplePassage(passage.id,checkpoint.progress),horizontal=Math.hypot(pose.direction[0],pose.direction[2])||1,n=[pose.direction[2]/horizontal,0,-pose.direction[0]/horizontal];
-      const location=offset(pose.floor,n,passage.width/2+.85);
+      const location=passage.floorKind==='retained-treads'?tartarusCheckpointLocation(checkpoint.progress):offset(pose.floor,n,passage.width/2+.85);
       box(wallRoot,'checkpoint-'+checkpoint.id,[location[0],location[1]+.6,location[2]],[.30,1.2,.30],M.bone,'waymark');
       box(wallRoot,'checkpoint-red-cap',[location[0],location[1]+1.25,location[2]],[.42,.12,.42],M.red,'waymark');
     }

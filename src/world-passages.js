@@ -186,6 +186,18 @@ export function samplePassage(id,progress=0,{reverse=false,eyeHeight=1.7}={}){
   return {floor:sample.floor,position,target,direction,levelId,progress:p,distance:d,length:path.length};
 }
 
+// Keep the intermediate Tartarus waymarks on the inner edge of a real tread.
+// The generic corridor offset exceeds the width of the exposed spiral stair.
+export function tartarusCheckpointLocation(progress){
+  const pose=samplePassage('tartarus-descent',progress);
+  const horizontal=Math.hypot(pose.direction[0],pose.direction[2])||1;
+  if(progress===0||progress===1)return [pose.floor[0]+pose.direction[2]/horizontal*2.6,pose.floor[1],pose.floor[2]-pose.direction[0]/horizontal*2.6];
+  const distanceTo=s=>Math.hypot(...s.position.map((v,k)=>v-pose.floor[k]));
+  const tread=TARTARUS_PASSAGE_STEPS.reduce((best,s)=>distanceTo(s)<distanceTo(best)?s:best);
+  // Rotation's local +X is outward. Leave the outer bronze posts untouched.
+  return [tread.position[0]-1.3*Math.cos(tread.rotationY),tread.position[1],tread.position[2]+1.3*Math.sin(tread.rotationY)];
+}
+
 export function passageOverview(id,aspect=1.6){
   const p=getPassage(id),path=paths.get(id);if(!p)return null;
   const bounds=[[-Infinity,-Infinity,-Infinity],[Infinity,Infinity,Infinity]];

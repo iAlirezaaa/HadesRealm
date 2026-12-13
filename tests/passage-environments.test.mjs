@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { Projector } from 'three/addons/renderers/Projector.js';
 import { WORLD_BOUNDS, REGIONS } from '../src/world-layout.js';
 import { WORLD_LEVELS, WORLD_PORTALS, WORLD_PASSAGES, WORLD_THRESHOLDS, TARTARUS_PASSAGE_STEPS,
-  getPortal, getPassagePath, samplePassage, passageOverview, passageSurfaceView } from '../src/world-passages.js';
+  getPortal, getPassagePath, samplePassage, passageOverview, passageSurfaceView, tartarusCheckpointLocation, tartarusTreadHeight } from '../src/world-passages.js';
 import { createPassageEnvironments } from '../src/passage-environments.js';
 import { createDepthsEnvironments } from '../src/depths-environments.js';
 
@@ -504,4 +504,36 @@ for(const webgl of [true,false])test(`${webgl?'WebGL':'SVG'}: Tartarus rim piers
       close(cap.point.y,19.4,1e-4);
     }
   }finally{env.dispose();exterior.dispose();}
+});
+
+
+// GEO-04-TARTARUS-WAYMARK-SUPPORT: the generic offset was wider than
+// the exposed stair, unlike the supported side of the enclosed tunnels.
+test('Tartarus waymark feet sit on the authored tread or landing at all four corners',()=>{
+  const passage=WORLD_PASSAGES.find(p=>p.id==='tartarus-descent');
+  for(const cp of passage.checkpoints){
+    const [x,y,z]=tartarusCheckpointLocation(cp.progress);
+    for(const dx of [-.15,.15])for(const dz of [-.15,.15])
+      close(tartarusTreadHeight(x+dx,z+dz),y,1e-5);
+    const pose=samplePassage(passage.id,cp.progress);
+    assert.ok(Math.hypot(x-pose.floor[0],z-pose.floor[2])>=1,'leave the centreline free');
+  }
+});
+for(const webgl of [true,false])test(`${webgl?'WebGL':'SVG'}: actual Tartarus waymarks are supported in section and interior`,()=>{
+  const scene=new THREE.Scene(),env=createPassageEnvironments({parent:scene,webgl});
+  try{
+    for(const mode of ['section','interior']){
+      env.setLayer(mode,'tartarus-descent');scene.updateMatrixWorld(true);
+      const meshes=visibleMeshes(env.root),floor=meshes.filter(o=>o.userData.passageRole==='floor'),marks=meshes.filter(o=>o.userData.passageRole==='waymark');
+      for(const cp of WORLD_PASSAGES.find(p=>p.id==='tartarus-descent').checkpoints){
+        const [x,y,z]=tartarusCheckpointLocation(cp.progress);
+        for(const dx of [-.14,.14])for(const dz of [-.14,.14]){
+          const hit=ray([x+dx,y+.1,z+dz],[0,-1,0],floor,.2);
+          assert.ok(hit,mode+' unsupported '+cp.id);close(hit.point.y,y,1e-4);
+        }
+        const top=ray([x,y+1.4,z],[0,-1,0],marks,.2);
+        assert.ok(top,mode+' missing actual marker '+cp.id);close(top.point.y,y+1.31,1e-4);
+      }
+    }
+  }finally{env.dispose();}
 });
