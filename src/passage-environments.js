@@ -69,6 +69,22 @@ export function createPassageEnvironments({parent,webgl=true}={}) {
     const direction=new THREE.Vector3(...towards).sub(new THREE.Vector3(...a));
     if(cross.dot(direction)>=0)quad(out,a,b,c,d);else quad(out,a,c,b,d);
   }
+  // The deck used to be a zero-thickness face between two side foundations.
+  // Give it a downward-facing soffit, embedded .05 into each existing side
+  // foundation. The original walking surface stays the only upward face.
+  function deckSoffit(out,a,b,first,last){
+    const lower=(p,n,d)=>offset(p,n,d,-.35);
+    const A=lower(a.left,a.normal,.50),B=lower(b.left,b.normal,.50);
+    const C=lower(a.center,a.normal,0),D=lower(b.center,b.normal,0);
+    const E=lower(a.right,a.normal,-.50),F=lower(b.right,b.normal,-.50);
+    const down=(p,q,s,t)=>{
+      const ny=(q[2]-p[2])*(s[0]-p[0])-(q[0]-p[0])*(s[2]-p[2]);
+      if(ny>=0)quad(out,p,s,q,t);else quad(out,p,q,s,t);
+    };
+    down(A,C,B,D);down(C,E,D,F);
+    if(first)orientedQuad(out,offset(a.left,a.normal,.50),offset(a.right,a.normal,-.50),A,E,a.center.map((v,k)=>v-a.direction[k]));
+    if(last)orientedQuad(out,offset(b.left,b.normal,.50),offset(b.right,b.normal,-.50),B,F,b.center.map((v,k)=>v+b.direction[k]));
+  }
   function arch(p,name,center,normal,width=5.6,spring=3.25,rise=2.55,m=M.cut){
     // The rib centreline follows the inner vault profile, not the outer shell.
     // At width/2+.45 the .64-wide pier is almost completely buried behind
@@ -244,13 +260,14 @@ export function createPassageEnvironments({parent,webgl=true}={}) {
       geometry(wallRoot,'tartarus-rear-section-wall',wall,M.rock,'support',-5);
       polygon(wallRoot,'tartarus-final-depth',Array.from({length:32},(_,i)=>[139+Math.cos(i*Math.PI/16)*39,5+Math.sin(i*Math.PI/16)*39*.79]),-68.6,M.dark,[],'pit-floor',-6);
     }else{
-      const floors=[],walls=[],caps=[],parapetCaps=[],foundation=[],fullWall=[],vault=[];
+      const floors=[],walls=[],caps=[],parapetCaps=[],foundation=[],fullWall=[],vault=[],soffit=[];
       for(let i=1;i<path.sections.length;i++){
         const a=path.sections[i-1],b=path.sections[i];
         // A centre seam makes the sampled centreline lie on the real floor
         // even where a sloping curved quad is not coplanar.
         upQuad(floors,a.left,a.center,b.left,b.center);
         upQuad(floors,a.center,a.right,b.center,b.right);
+        deckSoffit(soffit,a,b,i===1,i===path.sections.length-1);
         // Only the far side retains its high wall; the near side is sectioned
         // to a low parapet. Both protect an unobstructed 5.6-unit interior.
         for(const side of[-1,1]){
@@ -287,6 +304,7 @@ export function createPassageEnvironments({parent,webgl=true}={}) {
       geometry(wallRoot,'section-only-parapet-caps',parapetCaps,M.rock,'parapet-cap');
       geometry(wallRoot,'visible-cut-stone-edges',caps,M.red,'cut-edge');
       geometry(wallRoot,'supported-passage-floor',foundation,M.dark,'support',-5);
+      geometry(wallRoot,'continuous-deck-soffit',soffit,M.dark,'deck-soffit',-5);
       geometry(interiorShellRoot,'continuous-near-tunnel-wall',fullWall,M.rock,'wall');
       geometry(interiorShellRoot,'continuous-hollow-vault',vault,M.cut,'vault');
       for(let d=0;d<path.length;d+=11){

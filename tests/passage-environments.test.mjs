@@ -690,3 +690,41 @@ for(const webgl of [true,false])test(`${webgl?'WebGL':'SVG'}: all covered tunnel
     }
   }finally{env.dispose();}
 });
+
+// GEO-04-TUNNEL-DECK-SOFFIT: the walking surface is still the original
+// upward-facing mesh. The underside must face down and overlap both supports.
+for(const webgl of [true,false])test(`${webgl?'WebGL':'SVG'}: covered passage decks have a continuous physical underside`,()=>{
+  const scene=new THREE.Scene(),env=createPassageEnvironments({parent:scene,webgl});
+  try{
+    for(const route of WORLD_PASSAGES.filter(p=>p.floorKind!=='retained-treads')){
+      const path=getPassagePath(route.id);
+      for(const mode of ['section','interior']){
+        env.setLayer(mode,route.id);env.setProgress(route.id,0,{visible:false});scene.updateMatrixWorld(true);
+        const meshes=visibleMeshes(env.root);
+        const soffits=meshes.filter(m=>m.userData.passageRole==='deck-soffit');
+        assert.equal(soffits.length,1,route.id+' underside batch');
+        const attr=soffits[0].geometry.getAttribute('position');
+        assert.equal(attr.count,(4*(path.sections.length-1)+4)*3);
+        for(let i=0;i<path.sections.length-1;i+=Math.max(1,Math.floor(path.sections.length/24))){
+          const a=path.sections[i],b=path.sections[i+1];
+          const mid=a.center.map((v,k)=>(v+b.center[k])/2);
+          const hit=ray([mid[0],mid[1]-.7,mid[2]],[0,1,0],soffits,.6);
+          assert.ok(hit,route.id+' missing underside '+i);
+          close(hit.point.y,mid[1]-.35,2e-4);
+          assert.ok(hit.face.normal.clone().transformDirection(hit.object.matrixWorld).y<-.5);
+          const deck=ray([mid[0],mid[1]+.25,mid[2]],[0,-1,0],meshes.filter(m=>m.userData.passageRole==='floor'),.4);
+          assert.ok(deck,route.id+' missing original floor '+i);
+          close(deck.point.y,mid[1],2e-4);
+          for(const section of [a,b])for(const side of [-1,1]){
+            const edge=side>0?section.left:section.right;
+            const expected=edge.map((v,k)=>v+section.normal[k]*side*.50-(k===1?.35:0));
+            // The soffit enters the side foundation's .45..1.15 band.
+            let found=false;
+            for(let j=0;j<attr.count&&!found;j++)found=Math.hypot(attr.getX(j)-expected[0],attr.getY(j)-expected[1],attr.getZ(j)-expected[2])<8e-5;
+            assert.ok(found,route.id+' disconnected underside edge '+i);
+          }
+        }
+      }
+    }
+  }finally{env.dispose();}
+});
