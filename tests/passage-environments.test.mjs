@@ -265,7 +265,7 @@ for(const webgl of [true,false])test(`${webgl?'WebGL':'SVG'}: all covered tunnel
       // GEO-04-CUT splits the near wall's six top vertices into a
       // section-only mesh. Retain the old combined 36-vertex contract
       // and check the exact count of each new partition independently.
-      for(const [attr,stride,ends] of [[wall,30,24],[parapet,6,0],[cap,12,0],[near,18,12]])assert.equal(attr.count,segments*stride+ends,route.id+' retained triangle count plus portal ends');
+      for(const [attr,stride,ends] of [[wall,30,24],[parapet,6,12],[cap,12,0],[near,18,24]])assert.equal(attr.count,segments*stride+ends,route.id+' retained triangle count plus portal ends');
       // The combined support buffer has the unchanged foundation prefix,
       // followed by the underside (12 vertices/segment and two end quads).
       const foundationVertices=segments*36;
@@ -285,7 +285,7 @@ for(const webgl of [true,false])test(`${webgl?'WebGL':'SVG'}: all covered tunnel
           for(const point of [top,lower(edge,s.normal,d)])assert.ok(hasVertex(support,start,6,point),route.id+' underside end cap');
         }
       }
-      assert.equal(wall.count+parapet.count-24,segments*36,route.id+' combined original longitudinal wall vertex count');
+      assert.equal(wall.count+parapet.count-36,segments*36,route.id+' combined original longitudinal wall vertex count');
       for(let i=1;i<sections.length-1;i++){
         const s=sections[i],previous=sections[i-1];
         if(Math.hypot(...s.normal.map((v,k)=>v-previous.normal[k]))*.45>.001)curved++;
@@ -330,7 +330,7 @@ for(const webgl of[true,false])test(`${webgl?'WebGL':'SVG'}: exposed cutaway mas
       assert.deepEqual(sectionOnly.map(o=>o.userData.passageRole).sort(),['cut-edge','parapet-cap'],route.id);
       const cap=sectionOnly.find(o=>o.userData.passageRole==='parapet-cap');
       const geometry=cap.geometry,vertices=geometry.attributes.position.array;
-      assert.equal(vertices.length/9,2*(getPassagePath(route.id).sections.length-1),'exactly one top quad for each lower near-wall segment');
+      assert.equal(vertices.length/9,2*(getPassagePath(route.id).sections.length-1)+4,'one top quad per lower near-wall segment and two section-only spring end quads');
       env.setLayer('section',route.id);
       assert.ok(sectionOnly.every(o=>visibleMeshes(env.root).includes(o)),route.id+' section exposes both cut surfaces');
       assert.equal(shell.visible,false);
@@ -778,6 +778,29 @@ for(const webgl of [true,false])test(`${webgl?'WebGL':'SVG'}: portal wall ends f
             close(hit.distance,.2,1e-4);
             assert.ok(hit.face.normal.clone().transformDirection(hit.object.matrixWorld).dot(outward)>.999,route.id+' outward wall face');
             probes++;
+          }
+          // At the spring the wall end and vault end are coplanar. At
+          // .225 outward only the vault (interior) or the section-only
+          // strip (cutaway) may own that face. Test mesh multiplicity.
+          const springMeshes=[
+            ...walls,
+            ...visibleMeshes(env.root.getObjectByName(route.id+'-cutaway')).filter(o=>o.userData.passageRole==='parapet-cap'),
+            ...visibleMeshes(env.root.getObjectByName(route.id+'-covered-interior')).filter(o=>o.userData.passageRole==='vault')
+          ];
+          for(const side of mode==='section'?[1]:[-1,1]){
+            const edge=new THREE.Vector3(...(side>0?s.left:s.right));
+            const point=edge.addScaledVector(new THREE.Vector3(...s.normal),side*.225).add(new THREE.Vector3(0,3.30,0));
+            const hits=new THREE.Raycaster(point.addScaledVector(outward,.2),inward,0,.25).intersectObjects(springMeshes,false).filter(h=>Math.abs(h.distance-.2)<1e-4);
+            assert.equal(new Set(hits.map(h=>h.object)).size,1,route.id+' coplanar spring face ownership');
+            assert.equal(hits[0].object.userData.passageRole,mode==='section'?'parapet-cap':'vault');
+            if(mode==='interior'){
+              const inset=(route.width/2+.45)*(1-Math.cos(Math.PI/6))*(.05/(3*Math.sin(Math.PI/6)));
+              const wedge=new THREE.Vector3(...(side>0?s.left:s.right)).addScaledVector(new THREE.Vector3(...s.normal),side*(.45-inset/2)).add(new THREE.Vector3(0,3.30,0));
+              const hit=ray(wedge.addScaledVector(outward,.2).toArray(),inward.toArray(),springMeshes,.25);
+              assert.ok(hit,route.id+' exterior spring wedge');
+              close(hit.distance,.2,1e-4);
+              assert.equal(hit.object.userData.passageRole,'wall');
+            }
           }
           const middle=new THREE.Vector3(...s.center).add(new THREE.Vector3(0,1.7,0));
           assert.ok(!ray(middle.clone().addScaledVector(outward,.2).toArray(),inward.toArray(),walls,.4),route.id+' open portal');

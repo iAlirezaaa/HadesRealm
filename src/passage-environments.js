@@ -77,6 +77,16 @@ export function createPassageEnvironments({parent,webgl=true}={}) {
     const c=offset(edge,n,0,high),d=offset(edge,n,.45,high);
     orientedQuad(out,a,b,c,d,section.center.map((v,k)=>v+section.direction[k]*sign));
   }
+  // The upper .10 of each wall overlaps the vault spring. Its end face
+  // must not duplicate the coplanar vault end cap. In a covered interior
+  // close just the tiny exterior wedge outside the first vault segment.
+  function wallSpringEnd(out,section,side,width,sign){
+    const edge=side>0?section.left:section.right,n=section.normal.map(v=>v*side);
+    const inset=(width/2+.45)*(1-Math.cos(Math.PI/6))*(.10/(3*Math.sin(Math.PI/6)));
+    const a=offset(edge,n,.45,3.25),b=offset(edge,n,.45,3.35),c=offset(edge,n,.45-inset,3.35);
+    const cross=new THREE.Vector3().crossVectors(new THREE.Vector3(...b).sub(new THREE.Vector3(...a)),new THREE.Vector3(...c).sub(new THREE.Vector3(...a)));
+    if(cross.dot(new THREE.Vector3(...section.direction))*sign>=0)triangle(out,a,b,c);else triangle(out,a,c,b);
+  }
   // The deck used to be a zero-thickness face between two side foundations.
   // Give it a downward-facing soffit, embedded .05 into each existing side
   // foundation. The original walking surface stays the only upward face.
@@ -311,8 +321,10 @@ export function createPassageEnvironments({parent,webgl=true}={}) {
       // after the segment buffers, preserving the existing joint layout.
       for(const [section,sign] of [[path.sections[0],-1],[path.sections.at(-1),1]]){
         wallEnd(walls,section,-1,0,.85,sign);
-        wallEnd(walls,section,1,0,3.35,sign);
-        wallEnd(fullWall,section,-1,.85,3.35,sign);
+        wallEnd(walls,section,1,0,3.25,sign);
+        wallEnd(parapetCaps,section,1,3.25,3.35,sign);
+        wallEnd(fullWall,section,-1,.85,3.25,sign);
+        for(const side of [-1,1])wallSpringEnd(fullWall,section,side,passage.width,sign);
       }
       geometry(floorRoot,'continuous-passage-floor',floors,M.stone,'floor',-3.4);
       geometry(wallRoot,'sectioned-passage-walls',walls,M.rock,'wall');
