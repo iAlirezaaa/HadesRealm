@@ -400,3 +400,32 @@ for(const webgl of [true,false])test(`${webgl?'WebGL':'SVG'}: passage lamp brack
     assert.ok(checked>100,'check real mounting stations across all four tunnels and both modes');
   }finally{env.dispose();}
 });
+
+// GEO-04-PSYCHE-LANDING-PROPS: inspect the actual batched box feet,
+// not the nominal centreline or a source-string match.
+for(const webgl of [true,false])test(`${webgl?'WebGL':'SVG'}: both Psyche arrival waymarks and resting bench stand on the native deck`,()=>{
+  const scene=new THREE.Scene(),env=createPassageEnvironments({parent:scene,webgl});
+  try{
+    for(const mode of ['section','interior']){
+      env.setLayer(mode,'psyche-katabasis');scene.updateMatrixWorld(true);
+      const context=env.root.getObjectByName('psyche-katabasis-landing-context');
+      const meshes=visibleMeshes(context),floor=meshes.filter(o=>o.userData.passageRole==='floor');
+      const props=meshes.filter(o=>o.userData.passageRole==='landmark');
+      assert.equal(floor.length,1);assert.equal(props.length,2);
+      let checked=0;
+      for(const mesh of props){
+        const attr=mesh.geometry.getAttribute('position');
+        const vertices=Array.from({length:attr.count},(_,i)=>new THREE.Vector3().fromBufferAttribute(attr,i).applyMatrix4(mesh.matrixWorld));
+        const bottom=Math.min(...vertices.map(v=>v.y)),corners=new Map();
+        for(const v of vertices)if(Math.abs(v.y-bottom)<1e-4)corners.set(v.toArray().map(n=>n.toFixed(4)).join(','),v);
+        for(const v of corners.values()){
+          const hit=ray([v.x,v.y+.25,v.z],[0,-1,0],floor,.5);
+          assert.ok(hit,`${mode}: unsupported arrival prop foot at ${v.toArray()}`);
+          close(hit.point.y,v.y,1e-4);
+          checked++;
+        }
+      }
+      assert.equal(checked,12,'both four-corner waymarks and four bench corners');
+    }
+  }finally{env.dispose();}
+});

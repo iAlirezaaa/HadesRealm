@@ -170,8 +170,10 @@ export function createPassageEnvironments({parent,webgl=true}={}) {
       for(const x of[-312,-298])box(container,'avernus-lower-cheek',[x,11,-321],[2.5,8,5],M.rock,'landmark');
     }else if(id==='psyche-katabasis'){
       box(container,'psyche-arrival-platform',[-322,5.05,290],[15,.20,12],M.cut,'floor',-3.4);
-      for(const x of[-330,-314])box(container,'psyche-landing-waymark',[x,7.3,294],[.7,4.3,.7],M.bone,'landmark');
-      box(container,'psyche-empty-resting-bench',[-328,5.8,289],[2.7,1.1,1.1],M.stone,'landmark');
+      // All three props stand on the arrival deck (top y=5.15). The
+      // former markers missed its lateral edges by .15; the bench floated .10 above it.
+      for(const x of[-329,-315])box(container,'psyche-landing-waymark',[x,7.3,294],[.7,4.3,.7],M.bone,'landmark');
+      box(container,'psyche-empty-resting-bench',[-328,5.7,289],[2.7,1.1,1.1],M.stone,'landmark');
     }else if(id==='orpheus-return'){
       for(let i=22;i<28;i++){
         const h=.20+i*.32;
