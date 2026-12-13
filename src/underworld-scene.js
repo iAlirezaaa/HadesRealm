@@ -1573,7 +1573,7 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
       const measured=hud||measureRegionHud();
       regionHudKey=measured?.key||'';
       if(measured){
-        const fit=fitDesktopRegionEnvelope({bounds:view.bounds,target:view.camera.target,position:view.camera.position,width,height,fov:camera.fov,
+        const fit=fitDesktopRegionEnvelope({bounds:view.desktopBounds??view.bounds,target:view.camera.target,position:view.camera.position,width,height,fov:camera.fov,
           occluders:measured.occluders,frame:largestHudFreeRect({width,height,occluders:measured.occluders})});
         if(fit){
           camera.setViewOffset(width,height,fit.offsetX,fit.offsetY,width,height);

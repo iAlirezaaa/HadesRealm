@@ -2,6 +2,8 @@ import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { STORY_EXPANSION_VIEWS } from '../src/story-expansion-cameras.js';
+import { PHASE_FIVE_REGIONS } from '../src/phase-five-layout.js';
+import { STORY_EXPANSION_EXPLORATIONS } from '../src/story-expansion-explorations.js';
 import {desktopRegionHudEnabled,projectRegionalEnvelope,fitDesktopRegionEnvelope} from '../src/desktop-region-hud.mjs';
 
 // Persian HUD rounded from webgl-tityos.png, exact-head 84f2b5a. English is a mirrored stress fixture, not a capture.
@@ -99,4 +101,47 @@ test('Psyche tower detail clears the desktop breadcrumb and dock without changin
   }
   for(const i of [0,1])assert.ok(!desktopRegionHudEnabled('psyche-descent',i,1.6),'overview and coffer stay unchanged');
   assert.ok(!desktopRegionHudEnabled('psyche-descent',2,390/844),'existing portrait path stays unchanged');
+});
+
+test('Psyche desktop detail includes all eighteen grounded treads without changing portrait framing',()=>{
+  const view=STORY_EXPANSION_VIEWS['psyche-descent'].detail;
+  const region=PHASE_FIVE_REGIONS['psyche-descent'];
+  const runtime=STORY_EXPANSION_EXPLORATIONS['psyche-descent'].views[2];
+  assert.deepEqual(runtime.desktopBounds,view.desktopBounds,'desktop envelope reaches runtime region view');
+  assert.deepEqual(runtime.bounds,[[-24,.1,-25],[-5,28,-4]].map(([x,y,z])=>[x+region.x,y+region.y,z+region.z]));
+  assert.deepEqual(runtime.portraitOffset,[.25,.95,1]);
+  const scene=readFileSync(new URL('../src/underworld-scene.js',import.meta.url),'utf8');
+  assert.ok(scene.includes('fitDesktopRegionEnvelope({bounds:view.desktopBounds??view.bounds,'),'desktop-only runtime consumption');
+  const treadBoxes=Array.from({length:18},(_,i)=>{
+    const x=i===0?-15:-14+i*.68,z=i===0?-7.3125:-6.8+i*1.23,depth=i===0?2.375:1.35;
+    return [[x-2.55,.05,z-depth/2],[x+2.55,6.15-i*.33,z+depth/2]].map(([x,y,z])=>[x+region.x,y+region.y,z+region.z]);
+  });
+  for(const [i,box] of treadBoxes.entries()){
+    assert.ok(box[0].every((v,k)=>v>=view.desktopBounds[0][k])&&box[1].every((v,k)=>v<=view.desktopBounds[1][k]),'desktop envelope contains full tread '+i);
+  }
+  const fa=[{left:31,right:257,top:123,bottom:683},{left:900,right:1249,top:171,bottom:683},
+    {left:455,right:825,top:110,bottom:158},{left:31,right:1249,top:701,bottom:779},
+    {left:31,right:1249,top:22,bottom:87},{left:988,right:1249,top:111,bottom:156}];
+  for(const language of ['fa','en']){
+    const occluders=language==='fa'?fa:fa.map(r=>({...r,left:1280-r.right,right:1280-r.left}));
+    const frame=language==='fa'?{left:269,right:888,top:170,bottom:689}:{left:392,right:1011,top:170,bottom:689};
+    const input={...view,width:1280,height:800,fov:43,occluders,frame};
+    const previous=fitDesktopRegionEnvelope(input);
+    assert.ok(previous);
+    const oldFoot=projectRegionalEnvelope({...input,bounds:treadBoxes[17],position:previous.position});
+    assert.ok(oldFoot.bottom-previous.offsetY>frame.bottom,'old stair foot cut off '+language);
+    const fit=fitDesktopRegionEnvelope({...input,bounds:runtime.desktopBounds});
+    assert.ok(fit);
+    for(const box of [view.bounds,...treadBoxes]){
+      const p=projectRegionalEnvelope({...input,bounds:box,position:fit.position});
+      assert.ok(p.left-fit.offsetX>=frame.left&&p.right-fit.offsetX<=frame.right&&p.top-fit.offsetY>=frame.top&&p.bottom-fit.offsetY<=frame.bottom,'tower and every tread in safe rectangle '+language);
+    }
+    const tower=projectRegionalEnvelope({...input,position:fit.position});
+    assert.ok(tower.bottom-tower.top>340,'tower still legible');
+    assert.deepEqual(fit.target,view.target);
+    const d0=view.position.map((v,i)=>v-view.target[i]),d1=fit.position.map((v,i)=>v-fit.target[i]);
+    assert.ok(d1.every((v,i)=>Math.abs(v/d0[i]-d1[0]/d0[0])<1e-10),'same bearing');
+  }
+  for(const [id,views] of Object.entries(STORY_EXPANSION_VIEWS))for(const [name,other] of Object.entries(views))
+    if(id!=='psyche-descent'||name!=='detail')assert.equal(other.desktopBounds,undefined,'other view unchanged '+id+'/'+name);
 });

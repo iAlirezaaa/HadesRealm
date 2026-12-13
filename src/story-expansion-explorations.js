@@ -1,7 +1,7 @@
 import { STORY_EXPANSION_VIEWS } from './story-expansion-cameras.js';
 const view=(place,id,fa,en,faCaption,enCaption)=>{
-  const {target,position,bounds,portraitOffset}=STORY_EXPANSION_VIEWS[place][id];
-  return {id,title:{fa,en},caption:{fa:faCaption,en:enCaption},camera:{target,position},bounds,portraitOffset};
+  const {target,position,bounds,portraitOffset,desktopBounds}=STORY_EXPANSION_VIEWS[place][id];
+  return {id,title:{fa,en},caption:{fa:faCaption,en:enCaption},camera:{target,position},bounds,portraitOffset,...(desktopBounds?{desktopBounds}:{})};
 };
 
 export const STORY_EXPANSION_EXPLORATIONS={

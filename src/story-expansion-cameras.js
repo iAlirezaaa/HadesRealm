@@ -18,9 +18,9 @@ export const STORY_EXPANSION_FOOTPRINTS = freeze({
   'psyche-descent': { outline:[[-33,25],[-34,-21],[-18,-33],[18,-32],[33,-17],[32,26],[0,34]],top:.05,approach:[0,.15,31],base:.6 },
 });
 
-const view = (id,target,position,bounds,portraitOffset) => {
+const view = (id,target,position,bounds,portraitOffset,desktopBounds=null) => {
   const p=PHASE_FIVE_REGIONS[id],world=([x,y,z])=>[p.x+x,p.y+y,p.z+z];
-  return {target:world(target),position:world(position),bounds:bounds.map(world),portraitOffset};
+  return {target:world(target),position:world(position),bounds:bounds.map(world),portraitOffset,...(desktopBounds?{desktopBounds:desktopBounds.map(world)}:{})};
 };
 export const STORY_EXPANSION_VIEWS=freeze({
   'orpheus-ascent':{
@@ -65,6 +65,8 @@ export const STORY_EXPANSION_VIEWS=freeze({
     // Read the entrusted box at character scale. Keep the original bearing;
     // portrait fitting now frames the carrier rather than an eight-unit patch of empty floor.
     action:view('psyche-descent',[3,1.45,5],[10,7.82,19.7],[[1.6,.05,3.6],[4.4,2.85,6.4]],[.1,.75,1]),
-    detail:view('psyche-descent',[-14,12,-14],[13,30,28],[[-24,.1,-25],[-5,28,-4]],[.25,.95,1]),
+    // Desktop detail must include the entire descending stair, not just the shaft.
+    // Tread 17 reaches x=.11, z=14.785; preserve the existing close portrait bounds.
+    detail:view('psyche-descent',[-14,12,-14],[13,30,28],[[-24,.1,-25],[-5,28,-4]],[.25,.95,1],[[-24,.05,-25],[.2,28,15]]),
   },
 });
