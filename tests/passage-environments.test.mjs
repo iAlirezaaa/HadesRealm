@@ -265,7 +265,26 @@ for(const webgl of [true,false])test(`${webgl?'WebGL':'SVG'}: all covered tunnel
       // GEO-04-CUT splits the near wall's six top vertices into a
       // section-only mesh. Retain the old combined 36-vertex contract
       // and check the exact count of each new partition independently.
-      for(const [attr,stride] of [[wall,30],[parapet,6],[support,36],[cap,12],[near,18]])assert.equal(attr.count,segments*stride,route.id+' retained triangle count');
+      for(const [attr,stride] of [[wall,30],[parapet,6],[cap,12],[near,18]])assert.equal(attr.count,segments*stride,route.id+' retained triangle count');
+      // The combined support buffer has the unchanged foundation prefix,
+      // followed by the underside (12 vertices/segment and two end quads).
+      const foundationVertices=segments*36;
+      assert.equal(support.count,foundationVertices+segments*12+12,route.id+' combined support vertex count');
+      const soffitStart=segment=>foundationVertices+segment*12+(segment===0?0:6);
+      const lower=(p,n,d)=>p.map((v,k)=>v+n[k]*d-(k===1?.35:0));
+      for(let segment=0;segment<segments;segment++){
+        for(const s of [sections[segment],sections[segment+1]]){
+          for(const point of [lower(s.left,s.normal,.50),lower(s.center,s.normal,0),lower(s.right,s.normal,-.50)]){
+            assert.ok(hasVertex(support,soffitStart(segment),12,point),route.id+' underside endpoint '+segment);
+          }
+        }
+      }
+      for(const [s,start] of [[sections[0],foundationVertices+12],[sections[segments],support.count-6]]){
+        for(const [edge,d] of [[s.left,.50],[s.right,-.50]]){
+          const top=edge.map((v,k)=>v+s.normal[k]*d);
+          for(const point of [top,lower(edge,s.normal,d)])assert.ok(hasVertex(support,start,6,point),route.id+' underside end cap');
+        }
+      }
       assert.equal(wall.count+parapet.count,segments*36,route.id+' combined original wall vertex count');
       for(let i=1;i<sections.length-1;i++){
         const s=sections[i],previous=sections[i-1];
