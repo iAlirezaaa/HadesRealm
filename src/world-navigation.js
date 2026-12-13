@@ -16,7 +16,7 @@ export function createWorldNavigation({ element, tr, local, esc, number, icon, o
   const layers={water:true,roads:true,relief:true};
   const width=240,height=210,margin=12;
   const {x,y,scale}=atlasProjection(WORLD_BOUNDS,width,height,margin);
-  const explorer = createAtlasExplorer({ tr, local, esc, number, icon, onTravel, onRead, onPassage, onOverview, getBookmark, getVisited, onOpenChange:onAtlasOpenChange });
+  const explorer = createAtlasExplorer({ tr, local, esc, number, icon, onTravel, onRead, onPassage, onOverview, getBookmark, getVisited, onOpenChange:onAtlasOpenChange, onClearFilters:clearCompactSearch });
   const layerButton=(key,label)=>`<button type="button" class="atlas-layer" data-atlas-layer="${key}" aria-pressed="${layers[key]}">${esc(label)}</button>`;
   function elevationText(){const r=REGIONS[focused];return r?tr('تراز مرجع: ','Reference elevation: ')+number(r.y)+' '+tr('واحد','units'):tr('شمال بالا · مقیاس افقی یکسان','North up · equal horizontal scale');}
 
@@ -37,6 +37,12 @@ export function createWorldNavigation({ element, tr, local, esc, number, icon, o
     const matches=searchAtlasPlaces(WORLD_PLACES,query);
     list.innerHTML=`<p role="status">${matches.length?number(matches.length)+' '+esc(tr('مکان پیدا شد','places found')):esc(tr('مکانی پیدا نشد. نام دیگری بنویس.','No places found. Try another name.'))}</p>`+
       matches.map(place=>`<button type="button" data-atlas-result="${place.id}">${icon(place.icon)}<span>${esc(local(place.title))}</span></button>`).join('');
+  }
+  function clearCompactSearch() {
+    query='';
+    const search=element.querySelector('#atlas-search');
+    if(search)search.value='';
+    searchResults();
   }
   function travel(id) {
     onTravel(id);query='';
@@ -77,7 +83,13 @@ export function createWorldNavigation({ element, tr, local, esc, number, icon, o
   }
 
   function click(event) {
-    if(event.target.closest('[data-open-atlas]')) { explorer.open(element.querySelector('#atlas-open'),query); return; }
+    if(event.target.closest('[data-open-atlas]')) {
+      // Native search controls can clear their value without a matching input
+      // event; use the current visible field rather than a stale cached query.
+      const search=element.querySelector('#atlas-search');
+      if(search && search.value!==query){query=search.value;searchResults();}
+      explorer.open(element.querySelector('#atlas-open'),query); return;
+    }
     const result=event.target.closest('[data-atlas-result]');
     if(result&&REGIONS[result.dataset.atlasResult]){travel(result.dataset.atlasResult);return;}
     const layer=event.target.closest('[data-atlas-layer]');

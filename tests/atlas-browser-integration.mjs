@@ -253,12 +253,20 @@ export async function verifyAtlasExplorer({ page, mode, ready }) {
     assert.equal(await page.locator('.atlas-passage-profile').count(), 0, 'A fresh compact query must clear the old passage preview');
     assert.equal(await page.locator('[data-atlas-marker="psyche-descent"]').isVisible(), true);
     await assertUnchanged(before, 'Recovering a fresh search from a stale level must not travel or record progress');
-    await page.locator('#atlas-clear-filters').click(); await closeWithEscape();
+    await page.locator('#atlas-clear-filters').click();
+    assert.equal(await search.inputValue(), '', 'Show all clears the full atlas query');
+    assert.deepEqual(await ids(), WORLD_PLACES.map(place => place.id));
+    await closeWithEscape();
+    assert.equal(await page.locator('#atlas-search').inputValue(), '', 'Show all must also clear the compact query that seeded the atlas');
+    assert.equal(await page.locator('#atlas-search-results').isVisible(), false);
     await page.locator('#atlas-search').fill('');
-    await open();
+    await open(); await settleUi();
+    assert.equal(await search.inputValue(), '', 'Reopening after Show all must not resurrect the compact query');
+    assert.deepEqual(await ids(), WORLD_PLACES.map(place => place.id));
     // Exercise the two explicit entry actions without adding another image:
     // surface-place Travel opens its upper precinct; a profile opens a section.
-    await level.selectOption('surface');
+    await level.selectOption('surface'); await settleUi();
+    assert.deepEqual(await ids(), ['taenarum', 'avernus'], 'Surface entry must stay reachable after clearing a transferred search');
     await page.locator('[data-atlas-place="taenarum"]').click();
     await page.locator('#atlas-travel').click();
     await page.waitForFunction(() => !document.querySelector('#atlas-dialog')?.open && document.querySelector('#world-canvas')?.dataset.passage === 'taenarum-descent' && document.querySelector('#world-canvas')?.dataset.passageMode === 'surface');

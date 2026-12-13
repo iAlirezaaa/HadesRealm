@@ -16,7 +16,7 @@ const researchById = new Map(knowledge.regions.map(region => [region.id, region]
 const routes = { first: FIRST_JOURNEY, ...CHAPTER_ROUTES };
 
 // An independent chart viewport: browsing it never changes the 3D camera or records a visit.
-export function createAtlasExplorer({ tr, local, esc, number, icon, onTravel, onRead, onPassage, onOverview, onOpenChange = () => {}, getBookmark = () => null, getVisited = () => new Set() }) {
+export function createAtlasExplorer({ tr, local, esc, number, icon, onTravel, onRead, onPassage, onOverview, onOpenChange = () => {}, onClearFilters = () => {}, getBookmark = () => null, getVisited = () => new Set() }) {
   const dialog = document.createElement('dialog');
   dialog.id = 'atlas-dialog';
   dialog.className = 'atlas-dialog';
@@ -212,6 +212,8 @@ export function createAtlasExplorer({ tr, local, esc, number, icon, onTravel, on
     find('#atlas-explorer-search').value = '';
     find('#atlas-category').value = 'all'; find('#atlas-route').value = 'none';
     find('#atlas-world-level').value='all';
+    // Explicit Show all also clears the compact query that can seed this dialog.
+    onClearFilters();
     filterPlaces(); view = clampAtlasView({ zoom: 1 }, WORLD_BOUNDS); scheduleMap();
   }
   function selectAt(point) {
