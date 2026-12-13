@@ -143,7 +143,8 @@ export function createDepthsEnvironments({ parent, webgl=true } = {}) {
     box(s,12,.55,6.5,M.stone,-41.6,3.14,0,0);
     for(const z of [-4.2,4.2]){
       box(s,2.2,15,2.2,M.cut,-38.4,10.9,z,0);
-      box(s,2.7,1.0,2.7,M.bronze,-38.4,18.7,z,0);
+      // Seat the original bronze capital into the lintel, as in the isolated passage.
+      box(s,2.7,1.2,2.7,M.bronze,-38.4,18.8,z,0);
       box(s,.2,12.2,.24,M.bronze,-37.15,10,z,0);
     }
     box(s,3.5,1.8,12.3,M.stone,-38.4,20.2,0,0);

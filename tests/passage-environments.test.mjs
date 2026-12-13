@@ -465,3 +465,43 @@ for(const webgl of [true,false])test(`${webgl?'WebGL':'SVG'}: prison lintel rest
     }
   }finally{env.dispose();}
 });
+
+// GEO-04-TARTARUS-RIM-SUPPORT: the isolated rim has no mainland to
+// support the outer corners of its piers. Check physical native faces,
+// including the capital/lintel join in the retained exterior model.
+for(const webgl of [true,false])test(`${webgl?'WebGL':'SVG'}: Tartarus rim piers have supported feet and seated capitals`,()=>{
+  const scene=new THREE.Scene(),env=createPassageEnvironments({parent:scene,webgl});
+  const exteriorScene=new THREE.Scene(),exterior=createDepthsEnvironments({parent:exteriorScene,webgl});
+  try{
+    for(const mode of ['surface','section','interior']){
+      env.setLayer(mode,'tartarus-descent');scene.updateMatrixWorld(true);
+      const rim=env.root.getObjectByName('tartarus-descent-rim-context');
+      const meshes=visibleMeshes(rim),floor=meshes.filter(o=>o.userData.passageRole==='floor');
+      const masonry=meshes.filter(o=>o.userData.passageRole==='landmark');
+      assert.ok(floor.length&&masonry.length);
+      for(const z of [.8,9.2])for(const dx of [-1.05,1.05])for(const dz of [-1.05,1.05]){
+        const x=100.6+dx,pz=z+dz;
+        const base=ray([x,3.5,pz],[0,-1,0],floor,.2);
+        assert.ok(base,mode+' unsupported rim pier at '+x+','+pz);
+        close(base.point.y,pz>=1.75&&pz<=8.25?3.415:3.4,1e-4);
+        const cap=ray([x,19.5,pz],[0,-1,0],masonry,.2);
+        assert.ok(cap,mode+' missing capital under lintel');
+        close(cap.point.y,19.4,1e-4);
+        const pier=ray([x,18.5,pz],[0,-1,0],masonry,.2);
+        assert.ok(pier,mode+' missing pier under capital');
+        close(pier.point.y,18.4,1e-4);
+      }
+      const path=ray([97.4,3.6,5],[0,-1,0],floor,.4);
+      assert.ok(path);close(path.point.y,3.415,1e-4);
+      assert.equal(ray([97.4,5.115,5],[1,0,0],masonry,6),undefined,
+        mode+' preserves the central gate opening');
+    }
+    exteriorScene.updateMatrixWorld(true);
+    const original=visibleMeshes(exterior.root.getObjectByName('tartarus-descent'));
+    for(const z of [.8,9.2])for(const dx of [-1.05,1.05])for(const dz of [-1.05,1.05]){
+      const cap=ray([100.6+dx,19.5,z+dz],[0,-1,0],original,.2);
+      assert.ok(cap,'retained exterior capital must reach the lintel');
+      close(cap.point.y,19.4,1e-4);
+    }
+  }finally{env.dispose();exterior.dispose();}
+});

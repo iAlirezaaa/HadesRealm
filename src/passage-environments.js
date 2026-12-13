@@ -193,8 +193,12 @@ export function createPassageEnvironments({parent,webgl=true}={}) {
     if(passage.floorKind==='retained-treads'){
       box(rimRoot,'retained-tartarus-threshold',[97.4,3.14,5],[12,.55,6.5],M.stone,'floor');
       for(const z of[.8,9.2]){
+        // The isolated rim omits the mainland: give each pier its own stone
+        // plinth. Its top is 0.015 below the threshold to avoid coplanar faces.
+        box(rimRoot,'tartarus-rim-pier-plinth',[100.6,3.125,z],[2.7,.55,2.7],M.stone,'floor');
         box(rimRoot,'retained-tartarus-rim-pier',[100.6,10.9,z],[2.2,15,2.2],M.cut,'landmark');
-        box(rimRoot,'retained-tartarus-rim-capital',[100.6,18.7,z],[2.7,1,2.7],M.bronze,'landmark');
+        // Keep the capital's lower face at 18.2 and seat it into the lintel.
+        box(rimRoot,'retained-tartarus-rim-capital',[100.6,18.8,z],[2.7,1.2,2.7],M.bronze,'landmark');
       }
       box(rimRoot,'retained-tartarus-rim-lintel',[100.6,20.2,5],[3.5,1.8,12.3],M.stone,'landmark');
       for(const step of TARTARUS_PASSAGE_STEPS){
