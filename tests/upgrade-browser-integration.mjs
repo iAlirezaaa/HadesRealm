@@ -163,6 +163,22 @@ async function verifyRegionalLanguage({page,mode,ready}) {
       });
       assert.equal(measured.language,phase.language);assert.equal(measured.direction,phase.direction);
       assert.deepEqual(measured.viewport,mode.viewport);
+      const camera=measured.hud.find(r=>r.selector==='.camera-tools');
+      assert.ok(camera,'Missing regional camera controls');
+      for(const selector of ['#world-navigation','#place-explorer']){
+        const panel=measured.hud.find(r=>r.selector===selector);
+        assert.ok(panel,'Missing regional panel '+selector);
+        const overlapX=Math.min(camera.right,panel.right)-Math.max(camera.left,panel.left);
+        const overlapY=Math.min(camera.bottom,panel.bottom)-Math.max(camera.top,panel.top);
+        assert.ok(overlapX<=0||overlapY<=0,`Camera controls covered by ${selector} (${phase.id}, ${mode.id}): ${overlapX} × ${overlapY}`);
+      }
+      const cameraButtons=await page.locator('.camera-tools button:visible').evaluateAll(buttons=>buttons.map(button=>{
+        const r=button.getBoundingClientRect();
+        const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+        return {id:button.id||button.getAttribute('aria-label'),reachable:!!hit&&button.contains(hit)};
+      }));
+      assert.ok(cameraButtons.length>=3,'Missing visible camera actions');
+      for(const button of cameraButtons)assert.ok(button.reachable,`Camera action is covered: ${button.id} (${phase.id}, ${mode.id})`);
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Regional language switch creates horizontal overflow');
       const file=regionalLanguageFile(mode.id,phase.id);
       const png=await page.screenshot({path:'browser-qa/'+file,timeout:90000});
