@@ -303,8 +303,9 @@ export function createPassageEnvironments({parent,webgl=true}={}) {
       geometry(wallRoot,'sectioned-passage-walls',walls,M.rock,'wall');
       geometry(wallRoot,'section-only-parapet-caps',parapetCaps,M.rock,'parapet-cap');
       geometry(wallRoot,'visible-cut-stone-edges',caps,M.red,'cut-edge');
-      geometry(wallRoot,'supported-passage-floor',foundation,M.dark,'support',-5);
-      geometry(wallRoot,'continuous-deck-soffit',soffit,M.dark,'deck-soffit',-5);
+      // Same material, layer and visibility: batch the deck underside with
+      // the side foundations, retaining every triangle and its winding.
+      geometry(wallRoot,'supported-passage-floor',foundation.concat(soffit),M.dark,'support',-5);
       geometry(interiorShellRoot,'continuous-near-tunnel-wall',fullWall,M.rock,'wall');
       geometry(interiorShellRoot,'continuous-hollow-vault',vault,M.cut,'vault');
       for(let d=0;d<path.length;d+=11){

@@ -119,7 +119,7 @@ test('interior mode has a continuous native vaulted ceiling while section mode e
 test('new geometry stays hidden by default, switches complete contexts, pauses and disposes without a second clock',()=>{
   const parent=new THREE.Group(),environment=createPassageEnvironments({parent,webgl:false});
   const info=environment.getInfo();assert.equal(environment.root.visible,false);assert.equal(info.passages,5);assert.equal(info.surfacePrecincts,2);
-  assert.ok(info.staticMeshes<115&&info.staticTriangles<85000,'bounded batched geometry');assert.ok(info.movingTriangles<150);
+  assert.ok(info.staticMeshes<115&&info.staticTriangles<85000,`bounded batched geometry: ${info.staticMeshes} meshes, ${info.staticTriangles} triangles`);assert.ok(info.movingTriangles<150);
   environment.root.traverse(o=>{if(o.isMesh){assert.ok([...o.geometry.attributes.position.array].every(Number.isFinite));assert.equal(o.material.side,THREE.FrontSide);}});
   environment.setLayer('surface','avernus-descent');
   assert.ok(environment.root.getObjectByName('avernus-surface-precinct').visible);
@@ -701,15 +701,19 @@ for(const webgl of [true,false])test(`${webgl?'WebGL':'SVG'}: covered passage de
       for(const mode of ['section','interior']){
         env.setLayer(mode,route.id);env.setProgress(route.id,0,{visible:false});scene.updateMatrixWorld(true);
         const meshes=visibleMeshes(env.root);
-        const soffits=meshes.filter(m=>m.userData.passageRole==='deck-soffit');
-        assert.equal(soffits.length,1,route.id+' underside batch');
-        const attr=soffits[0].geometry.getAttribute('position');
-        assert.equal(attr.count,(4*(path.sections.length-1)+4)*3);
+        const supports=visibleMeshes(env.root.getObjectByName(route.id+'-cutaway')).filter(m=>m.userData.passageRole==='support');
+        assert.equal(supports.length,1,route.id+' single foundation and underside batch');
+        const attr=supports[0].geometry.getAttribute('position');
+        // Two foundations (six triangles per side/segment), four
+        // underside triangles per segment and four end-cap triangles.
+        const foundationTriangles=12*(path.sections.length-1);
+        assert.equal(attr.count,(16*(path.sections.length-1)+4)*3);
         for(let i=0;i<path.sections.length-1;i+=Math.max(1,Math.floor(path.sections.length/24))){
           const a=path.sections[i],b=path.sections[i+1];
           const mid=a.center.map((v,k)=>(v+b.center[k])/2);
-          const hit=ray([mid[0],mid[1]-.7,mid[2]],[0,1,0],soffits,.6);
+          const hit=ray([mid[0],mid[1]-.7,mid[2]],[0,1,0],supports,.6);
           assert.ok(hit,route.id+' missing underside '+i);
+          assert.ok(hit.faceIndex>=foundationTriangles,route.id+' ray must hit the underside, not the side foundations');
           close(hit.point.y,mid[1]-.35,2e-4);
           assert.ok(hit.face.normal.clone().transformDirection(hit.object.matrixWorld).y<-.5);
           const deck=ray([mid[0],mid[1]+.25,mid[2]],[0,-1,0],meshes.filter(m=>m.userData.passageRole==='floor'),.4);
@@ -720,7 +724,7 @@ for(const webgl of [true,false])test(`${webgl?'WebGL':'SVG'}: covered passage de
             const expected=edge.map((v,k)=>v+section.normal[k]*side*.50-(k===1?.35:0));
             // The soffit enters the side foundation's .45..1.15 band.
             let found=false;
-            for(let j=0;j<attr.count&&!found;j++)found=Math.hypot(attr.getX(j)-expected[0],attr.getY(j)-expected[1],attr.getZ(j)-expected[2])<8e-5;
+            for(let j=foundationTriangles*3;j<attr.count&&!found;j++)found=Math.hypot(attr.getX(j)-expected[0],attr.getY(j)-expected[1],attr.getZ(j)-expected[2])<8e-5;
             assert.ok(found,route.id+' disconnected underside edge '+i);
           }
         }
