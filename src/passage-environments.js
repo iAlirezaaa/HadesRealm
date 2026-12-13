@@ -69,6 +69,14 @@ export function createPassageEnvironments({parent,webgl=true}={}) {
     const direction=new THREE.Vector3(...towards).sub(new THREE.Vector3(...a));
     if(cross.dot(direction)>=0)quad(out,a,b,c,d);else quad(out,a,c,b,d);
   }
+  // Close only the exposed masonry cross-section at a portal. Keep the
+  // end faces in the existing wall batches and the central opening clear.
+  function wallEnd(out,section,side,low,high,sign){
+    const edge=side>0?section.left:section.right,n=section.normal.map(v=>v*side);
+    const a=offset(edge,n,0,low),b=offset(edge,n,.45,low);
+    const c=offset(edge,n,0,high),d=offset(edge,n,.45,high);
+    orientedQuad(out,a,b,c,d,section.center.map((v,k)=>v+section.direction[k]*sign));
+  }
   // The deck used to be a zero-thickness face between two side foundations.
   // Give it a downward-facing soffit, embedded .05 into each existing side
   // foundation. The original walking surface stays the only upward face.
@@ -298,6 +306,13 @@ export function createPassageEnvironments({parent,webgl=true}={}) {
           if(i===1)orientedQuad(vault,A,B,outerA,outerB,a.center.map((v,k)=>v-a.direction[k]));
           if(i===path.sections.length-1)orientedQuad(vault,C,D,outerC,outerD,b.center.map((v,k)=>v+b.direction[k]));
         }
+      }
+      // The longitudinal wall strips have no end face. Append portal caps
+      // after the segment buffers, preserving the existing joint layout.
+      for(const [section,sign] of [[path.sections[0],-1],[path.sections.at(-1),1]]){
+        wallEnd(walls,section,-1,0,.85,sign);
+        wallEnd(walls,section,1,0,3.35,sign);
+        wallEnd(fullWall,section,-1,.85,3.35,sign);
       }
       geometry(floorRoot,'continuous-passage-floor',floors,M.stone,'floor',-3.4);
       geometry(wallRoot,'sectioned-passage-walls',walls,M.rock,'wall');
