@@ -13,6 +13,23 @@ export function regionalLanguageFile(mode,id){
   assert.ok(REGIONAL_LANGUAGE_PHASES.some(p=>p.id===id));
   return `regional-language/${mode}-tityos-rock-1-${id}.png`;
 }
+export function assertRegionalCameraClearance(hud,context=''){
+  assert.ok(Array.isArray(hud),'Missing regional HUD');
+  const required=['.camera-tools','#world-navigation','#place-explorer'];
+  const rects=new Map();
+  for(const selector of required){
+    const matches=hud.filter(r=>r.selector===selector);
+    assert.equal(matches.length,1,`Expected one regional HUD rectangle for ${selector} (${context})`);
+    rects.set(selector,matches[0]);
+  }
+  const camera=rects.get(required[0]);
+  for(const selector of required.slice(1)){
+    const panel=rects.get(selector);
+    const overlapX=Math.min(camera.right,panel.right)-Math.max(camera.left,panel.left);
+    const overlapY=Math.min(camera.bottom,panel.bottom)-Math.max(camera.top,panel.top);
+    assert.ok(overlapX<=0||overlapY<=0,`Camera controls covered by ${selector} (${context}): ${overlapX} × ${overlapY}`);
+  }
+}
 export async function verifyRegionalLanguageEvidence(directory,mode,rows){
   assert.ok(Array.isArray(rows)&&rows.length===REGIONAL_LANGUAGE_PHASES.length,'Incomplete regional language evidence');
   const viewport=mode==='webgl-desktop'?{width:1280,height:800}:{width:390,height:844};
@@ -24,6 +41,7 @@ export async function verifyRegionalLanguageEvidence(directory,mode,rows){
     assert.ok(typeof row.marker==='string'&&row.marker===rows[0].marker,'Regional bearing and target must persist');
     assert.ok(Array.isArray(row.hud)&&row.hud.some(r=>r.selector==='#place-explorer'),'Missing regional HUD');
     for(const r of row.hud)assert.ok([r.left,r.top,r.right,r.bottom].every(Number.isFinite)&&r.right>r.left&&r.bottom>r.top,'Invalid HUD rectangle');
+    assertRegionalCameraClearance(row.hud,`${mode}/${phase.id}`);
     const file=regionalLanguageFile(mode,phase.id);assert.equal(row.file,file);
     const bytes=await readFile(join(directory,file));
     assert.equal(row.bytes,bytes.length);assert.equal(row.sha256,createHash('sha256').update(bytes).digest('hex'),'Regional capture digest mismatch');
