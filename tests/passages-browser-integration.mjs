@@ -2,10 +2,10 @@
 // rendered controls and the scene's public evidence attributes, never an
 // injected passage state or a mocked visibility flag.
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import { WORLD_PASSAGES, WORLD_THRESHOLDS, getPortal } from '../src/world-passages.js';
 import { CHAPTER_BOOKMARK_KEY } from '../src/chapter-bookmarks.js';
+import { connectNativePage } from './native-page-cdp.mjs';
+import { launchNativeBrowser, finishNativeCleanup } from './native-browser-host.mjs';
 
 const PROGRESS_KEYS = ['hadesrealm.world.v1', 'hadesrealm.atlas.v3', CHAPTER_BOOKMARK_KEY];
 const near = (a, b, tolerance = .00006) => a.length === b.length && a.every((value, i) => Math.abs(value - b[i]) <= tolerance);
@@ -86,94 +86,92 @@ export async function verifyPassages({ page, mode, ready, evidence = { captures:
     const original = await state(), browserType = page.context().browser().browserType();
     assert.equal(original.playing, 'false');
     const record = evidence.visibility = { context: 'separate-genuine-visibility', mechanism: 'foreground-tab-switch',
-      focusEmulation: false, renderer: mode.renderer, events: [], passed: false };
-    let host, browser, inspector, observer, nativePage;
+      focusEmulation: false, activation: 'Target.activateTarget', renderer: mode.renderer, events: [], passed: false };
+    let host, native, primaryError;
     try {
-      // Ordinary Playwright pages enable focus emulation on their own CDP
-      // session. Chromium retains a visible capture handle for that session;
-      // freezing the page, or changing a second session, cannot test hiding.
-      // Use the official noDefaults/default-context pattern from Playwright's
-      // CD-034 test. Full headless Chrome supplies real foreground/background
-      // tabs. Playwright owns this temporary browser and profile for cleanup.
-      // https://playwright.dev/docs/api/class-browsertype#browser-type-connect-over-cdp
-      // https://github.com/microsoft/playwright/blob/main/tests/library/chromium/connect-over-cdp.spec.ts
-      // Browser.getBrowserCommandLine requires this explicit automation flag;
-      // it does not enable the page focus emulation excluded by noDefaults.
-      host = await browserType.launch({ ...(process.env.REALM_QA_BROWSER ? { executablePath: process.env.REALM_QA_BROWSER } : { channel: 'chromium' }), headless: true, timeout: 30000,
-        args: ['--enable-automation', '--remote-debugging-port=0', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-dev-shm-usage'] });
-      inspector = await host.newBrowserCDPSession();
-      const { arguments: args } = await inspector.send('Browser.getBrowserCommandLine');
-      const profile = args.find(argument => argument.startsWith('--user-data-dir='))?.slice('--user-data-dir='.length);
-      assert.ok(profile, 'The dedicated browser must expose its temporary profile through the public CDP command');
-      let endpoint;
-      const deadline = Date.now() + 10000;
-      while (!endpoint && Date.now() < deadline) {
-        try {
-          const [port, socket] = (await readFile(join(profile, 'DevToolsActivePort'), 'utf8')).trim().split(/\r?\n/);
-          if (/^\d+$/.test(port) && socket?.startsWith('/devtools/browser/')) endpoint = 'http://127.0.0.1:' + port;
-        } catch (error) { if (error.code !== 'ENOENT') throw error; }
-        if (!endpoint) await delay(100);
-      }
-      assert.ok(endpoint, 'The genuine-visibility browser must start its CDP endpoint within ten seconds');
-      await inspector.detach(); inspector = null;
-      browser = await browserType.connectOverCDP(endpoint, { noDefaults: true, timeout: 30000 });
-      record.browser = browser.version();
-      const context = browser.contexts()[0];
-      assert.ok(context, 'noDefaults must operate on the existing default context');
-      // Do not create a new context: those receive Playwright focus overrides.
-      nativePage = context.pages()[0] || await context.newPage();
-      const background = await context.newPage(), errors = [];
-      nativePage.on('pageerror', error => errors.push(String(error)));
-      nativePage.setDefaultTimeout(90000);
-      await nativePage.setViewportSize(mode.viewport);
-      await nativePage.emulateMedia({ reducedMotion: 'reduce' });
-      if (mode.fallback) await nativePage.addInitScript(() => {
-        const original = HTMLCanvasElement.prototype.getContext;
-        HTMLCanvasElement.prototype.getContext = function (type, ...args) {
-          if (['webgl', 'webgl2', 'experimental-webgl'].includes(type)) return null;
-          return original.call(this, type, ...args);
+      // A second Playwright connection still kept the document visible on
+      // Chrome 160. Own the isolated native target with raw CDP only.
+      host = await launchNativeBrowser(process.env.REALM_QA_BROWSER || browserType.executablePath());
+      record.host = process.platform === 'linux' ? 'isolated-xvfb-native' : 'native-window';
+      native = await connectNativePage(host.endpoint);
+      const { targetId: nativeTarget, send, command, evaluate, waitFor, click } = native;
+      record.browser = native.browser;
+      record.driver = 'raw-cdp';
+      await command('Emulation.setDeviceMetricsOverride', { ...mode.viewport, deviceScaleFactor: 1, mobile: false });
+      await command('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+      if (mode.fallback) {
+        const forceSVG = () => {
+          const original = HTMLCanvasElement.prototype.getContext;
+          HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+            if (['webgl', 'webgl2', 'experimental-webgl'].includes(type)) return null;
+            return original.call(this, type, ...args);
+          };
         };
-      });
-      await nativePage.bringToFront();
-      await nativePage.goto(page.url(), { waitUntil: 'domcontentloaded' });
-      await nativePage.waitForFunction(() => document.querySelector('#world-canvas')?.getAttribute('aria-busy') === 'false' && document.querySelector('#loading')?.hidden);
-      assert.equal(await nativePage.locator('#world-canvas').getAttribute('data-renderer'), mode.renderer);
-      assert.equal(await nativePage.locator('#render-notice').evaluate(element => element.hidden), true);
-      await nativePage.locator('#passages-open').click();
-      await nativePage.locator('#panel-body [data-action="passage-start"][data-passage="' + original.id + '"]').click();
-      await nativePage.locator('#passage-player [data-passage-mode="walk"]').click();
-      await nativePage.locator('#passage-player [data-passage-control="next"]').click();
-      const read = () => nativePage.evaluate(() => {
+        await command('Page.addScriptToEvaluateOnNewDocument', { source: '(' + forceSVG.toString() + ')()' });
+      }
+      const { targetId: backgroundTarget } = await send('Target.createTarget', { url: 'about:blank' });
+      assert.notEqual(nativeTarget, backgroundTarget, 'Visibility requires two distinct native tabs');
+      const firstWindow = await send('Browser.getWindowForTarget', { targetId: nativeTarget });
+      const secondWindow = await send('Browser.getWindowForTarget', { targetId: backgroundTarget });
+      assert.equal(firstWindow.windowId, secondWindow.windowId, 'Visibility requires two tabs in one native window');
+      record.sameWindow = true;
+      await send('Target.activateTarget', { targetId: nativeTarget });
+      const navigation = await command('Page.navigate', { url: page.url() });
+      assert.ok(!navigation.errorText, navigation.errorText);
+      await waitFor(() => document.querySelector('#world-canvas')?.getAttribute('aria-busy') === 'false' && document.querySelector('#loading')?.hidden);
+      assert.equal(await evaluate(() => document.querySelector('#world-canvas').getAttribute('data-renderer')), mode.renderer);
+      assert.equal(await evaluate(() => document.querySelector('#render-notice').hidden), true);
+      assert.deepEqual(await evaluate(() => [innerWidth, innerHeight]), [mode.viewport.width, mode.viewport.height]);
+      assert.equal(await evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches), true);
+      await click('#passages-open');
+      await click('#panel-body [data-action="passage-start"][data-passage="' + original.id + '"]');
+      await click('#passage-player [data-passage-mode="walk"]');
+      await click('#passage-player [data-passage-control="next"]');
+      const read = () => evaluate(() => {
         const player = document.querySelector('#passage-player'), canvas = document.querySelector('#world-canvas');
         return { id: canvas.dataset.passage, mode: canvas.dataset.passageMode, progress: Number(canvas.dataset.passageProgress),
           floor: canvas.dataset.passageFloor.split(',').map(Number), playing: player.dataset.playing, hidden: document.hidden };
       });
-      const play = nativePage.locator('#passage-player [data-passage-control="play"]');
+      const play = () => click('#passage-player [data-passage-control="play"]');
       const runThenPause = async () => {
         const start = await read();
-        await play.click();
-        await nativePage.waitForFunction(progress => Number(document.querySelector('#world-canvas')?.dataset.passageProgress) > progress + .004, start.progress);
-        await play.click();
-        await nativePage.waitForFunction(() => document.querySelector('#passage-player')?.dataset.playing === 'false');
+        await play();
+        await waitFor(progress => Number(document.querySelector('#world-canvas')?.dataset.passageProgress) > progress + .004, start.progress);
+        await play();
+        await waitFor(() => document.querySelector('#passage-player')?.dataset.playing === 'false');
         return read();
       };
       const before = await runThenPause();
       assert.equal(before.hidden, false); assert.equal(before.playing, 'false');
       assert.equal(before.id, original.id); assert.equal(before.mode, 'walk');
       assert.ok(before.progress > 0 && before.progress < 1 && before.floor.every(Number.isFinite));
-      observer = await nativePage.evaluateHandle(() => {
+      await evaluate(() => {
         const events = [];
-        const listen = event => events.push({ trusted: event.isTrusted, hidden: document.hidden,
-          visibilityState: document.visibilityState, progress: Number(document.querySelector('#world-canvas')?.dataset.passageProgress) });
-        document.addEventListener('visibilitychange', listen);
-        return { events, stop: () => document.removeEventListener('visibilitychange', listen) };
+        document.addEventListener('visibilitychange', event => events.push({ trusted: event.isTrusted, hidden: document.hidden,
+          visibilityState: document.visibilityState, progress: Number(document.querySelector('#world-canvas')?.dataset.passageProgress) }));
+        globalThis.__realmNativeVisibilityEvents = events;
       });
+      const visibilityEvents = () => evaluate(() => globalThis.__realmNativeVisibilityEvents);
       const switchTab = async hidden => {
-        await (hidden ? background : nativePage).bringToFront();
-        // requestAnimationFrame is intentionally suspended in a real hidden
-        // tab, so visibility polling must use a timer rather than rAF.
-        await nativePage.waitForFunction(expected => document.hidden === expected, hidden, { polling: 50, timeout: 10000 });
-        record.events = await observer.evaluate(value => value.events);
+        try {
+          await send('Target.activateTarget', { targetId: hidden ? backgroundTarget : nativeTarget });
+          // requestAnimationFrame is intentionally suspended in a real hidden
+          // tab, so visibility polling must use a timer rather than rAF.
+          await waitFor(expected => document.hidden === expected, hidden, 10000);
+          record.events = await visibilityEvents();
+        } catch (error) {
+          // Retain actual lifecycle evidence even when the gate fails.
+          // This is diagnostic only; never substitute an emulated event or pass.
+          const detail = await Promise.race([
+            Promise.all([
+              evaluate(() => ({ hidden: document.hidden, visibilityState: document.visibilityState, focus: document.hasFocus() })),
+              visibilityEvents(),
+            ]).then(([documentState, events]) => ({ documentState, events }), failure => ({ diagnosticError: String(failure) })),
+            delay(2000).then(() => ({ diagnosticError: 'Visibility evidence unavailable within two seconds' })),
+          ]);
+          console.error('native passage visibility failure', JSON.stringify({ browser: record.browser, renderer: mode.renderer, expectedHidden: hidden, ...detail }));
+          throw error;
+        }
       };
       await switchTab(true);
       assert.equal((await read()).hidden, true, 'The browser must actually enter its hidden lifecycle');
@@ -189,8 +187,8 @@ export async function verifyPassages({ page, mode, ready, evidence = { captures:
 
       // Also prove that hiding stops a running route and returning resumes it,
       // rather than merely observing an already-paused route stay still.
-      await play.click();
-      await nativePage.waitForFunction(progress => Number(document.querySelector('#world-canvas')?.dataset.passageProgress) > progress + .004, after.progress);
+      await play();
+      await waitFor(progress => Number(document.querySelector('#world-canvas')?.dataset.passageProgress) > progress + .004, after.progress);
       await switchTab(true);
       const suspended = await read();
       assert.equal(suspended.hidden, true);
@@ -201,28 +199,32 @@ export async function verifyPassages({ page, mode, ready, evidence = { captures:
       assert.equal(held.progress, suspended.progress, 'A genuinely hidden running passage must hold its progress');
       assert.deepEqual(held.floor, suspended.floor, 'A genuinely hidden running passage must hold its physical floor');
       await switchTab(false);
-      await nativePage.waitForFunction(progress => Number(document.querySelector('#world-canvas')?.dataset.passageProgress) > progress + .004, suspended.progress);
-      await play.click();
-      await nativePage.waitForFunction(() => document.querySelector('#passage-player')?.dataset.playing === 'false');
+      await waitFor(progress => Number(document.querySelector('#world-canvas')?.dataset.passageProgress) > progress + .004, suspended.progress);
+      await play();
+      await waitFor(() => document.querySelector('#passage-player')?.dataset.playing === 'false');
       record.runningProgress = { hidden: suspended.progress, resumed: (await read()).progress };
       assert.ok(record.events.filter(event => event.hidden).length >= 2 && record.events.filter(event => !event.hidden).length >= 2);
       assert.ok(record.events.every(event => event.trusted && event.visibilityState === (event.hidden ? 'hidden' : 'visible')), 'Lifecycle proof must use native visibility events');
-      assert.deepEqual(errors, []);
+      assert.deepEqual(native.errors, []);
       await page.bringToFront();
       await page.waitForFunction(() => !document.hidden, undefined, { polling: 50, timeout: 10000 });
       await settle();
       assert.deepEqual(await state(), original, 'The separate lifecycle check must leave the screenshot context unchanged');
       record.native = true; record.passed = true;
       return record;
+    } catch (error) {
+      primaryError = error;
+      record.error = String(error);
+      console.error('Native passage check failed:', error);
+      throw error;
     } finally {
-      // The CDP connection does not own Chrome; close it, then close the
-      // launching Playwright Browser so its process and temporary profile go.
-      if (observer && nativePage && !nativePage.isClosed()) {
-        await observer.evaluate(value => value.stop()).catch(() => {}); await observer.dispose().catch(() => {});
-      }
-      try { await browser?.close(); }
-      finally { try { await inspector?.detach(); } finally { await host?.close(); } }
-      await page.bringToFront();
+      await finishNativeCleanup(async () => {
+        try { try { native?.close(); } finally { await host?.close(); } }
+        finally { await page.bringToFront(); }
+      }, primaryError, (...args) => {
+        record.cleanupError = String(args[1]);
+        console.error(...args);
+      });
     }
   };
 
