@@ -198,6 +198,39 @@ export function tartarusCheckpointLocation(progress){
   return [tread.position[0]-1.3*Math.cos(tread.rotationY),tread.position[1],tread.position[2]+1.3*Math.sin(tread.rotationY)];
 }
 
+// The section waymarks stand on the top of the actual outer foundation,
+// not on the corridor centreline. Keep the four corners inside the support
+// even at portal ends, and seat the vertical stone into the sloping surface.
+export function tunnelCheckpointLocation(id,progress){
+  const path=getPassagePath(id);
+  if(!path||getPassage(id).floorKind==='retained-treads')return null;
+  const d=Math.max(.65,Math.min(path.length-.65,clamp(progress)*path.length));
+  const i=path.distances.findIndex(v=>v>=d);
+  const t=(d-path.distances[i-1])/(path.distances[i]-path.distances[i-1]);
+  const edge=(s,offset)=>s.left.map((v,k)=>v+s.normal[k]*offset);
+  const loc=lerp(edge(path.sections[i-1],.8),edge(path.sections[i],.8),t);
+  // Same diagonal as closedWall/upQuad in passage-environments. An
+  // interpolated centre height alone misses the downhill corners.
+  const height=(x,z,a,b,c)=>{
+    const det=(b[2]-c[2])*(a[0]-c[0])+(c[0]-b[0])*(a[2]-c[2]);
+    if(Math.abs(det)<1e-10)return -Infinity;
+    const u=((b[2]-c[2])*(x-c[0])+(c[0]-b[0])*(z-c[2]))/det;
+    const v=((c[2]-a[2])*(x-c[0])+(a[0]-c[0])*(z-c[2]))/det,w=1-u-v;
+    return Math.min(u,v,w)>=-1e-8?u*a[1]+v*b[1]+w*c[1]:-Infinity;
+  };
+  const heights=[];
+  for(const dx of [-.15,.15])for(const dz of [-.15,.15]){
+    let y=-Infinity;
+    for(let j=1;j<path.sections.length;j++){
+      const a=path.sections[j-1],b=path.sections[j],A=edge(a,.45),B=edge(b,.45),C=edge(a,1.15),D=edge(b,1.15);
+      y=Math.max(y,height(loc[0]+dx,loc[2]+dz,A,B,C),height(loc[0]+dx,loc[2]+dz,B,D,C));
+    }
+    heights.push(y);
+  }
+  if(!heights.every(Number.isFinite))throw new RangeError('Unsupported tunnel waymark: '+id);
+  return [loc[0],Math.min(...heights)-.015,loc[2]];
+}
+
 export function passageOverview(id,aspect=1.6){
   const p=getPassage(id),path=paths.get(id);if(!p)return null;
   const bounds=[[-Infinity,-Infinity,-Infinity],[Infinity,Infinity,Infinity]];

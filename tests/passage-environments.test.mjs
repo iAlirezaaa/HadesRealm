@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { Projector } from 'three/addons/renderers/Projector.js';
 import { WORLD_BOUNDS, REGIONS } from '../src/world-layout.js';
 import { WORLD_LEVELS, WORLD_PORTALS, WORLD_PASSAGES, WORLD_THRESHOLDS, TARTARUS_PASSAGE_STEPS,
-  getPortal, getPassagePath, samplePassage, passageOverview, passageSurfaceView, tartarusCheckpointLocation, tartarusTreadHeight } from '../src/world-passages.js';
+  getPortal, getPassagePath, samplePassage, passageOverview, passageSurfaceView, tartarusCheckpointLocation, tunnelCheckpointLocation, tartarusTreadHeight } from '../src/world-passages.js';
 import { createPassageEnvironments } from '../src/passage-environments.js';
 import { createDepthsEnvironments } from '../src/depths-environments.js';
 
@@ -653,6 +653,40 @@ for(const webgl of [true,false])test(`${webgl?'WebGL':'SVG'}: Avernus retained s
           assert.ok(!hit||hit.point.y<=y+1e-4,mode+' stair intrudes into exit '+i);
         }
       }
+    }
+  }finally{env.dispose();}
+});
+
+
+// GEO-04-TUNNEL-WAYMARK-SUPPORT: verify actual foundation faces and stones,
+// including endpoints. The marker's visual setback must not move the portal.
+for(const webgl of [true,false])test(`${webgl?'WebGL':'SVG'}: all covered tunnel waymarks are seated on the native sloping foundation`,()=>{
+  const scene=new THREE.Scene(),env=createPassageEnvironments({parent:scene,webgl});
+  try{
+    for(const mode of ['section','interior']){
+      let checked=0;
+      for(const route of WORLD_PASSAGES.filter(p=>p.floorKind!=='retained-treads')){
+        env.setLayer(mode,route.id);scene.updateMatrixWorld(true);
+        const meshes=visibleMeshes(env.root.getObjectByName(route.id+'-cutaway'));
+        const supports=meshes.filter(o=>o.userData.passageRole==='support');
+        const marks=meshes.filter(o=>o.userData.passageRole==='waymark'&&o.material.color.getHexString()==='d0c2a7');
+        assert.ok(supports.length&&marks.length);
+        for(const cp of route.checkpoints){
+          const [x,y,z]=tunnelCheckpointLocation(route.id,cp.progress);
+          const pose=samplePassage(route.id,cp.progress);
+          assert.ok(Math.hypot(x-pose.floor[0],z-pose.floor[2])>route.width/2+.5);
+          for(const dx of [-.145,.145])for(const dz of [-.145,.145]){
+            const top=ray([x+dx,y+1.25,z+dz],[0,-1,0],marks,.12);
+            assert.ok(top,route.id+' '+cp.id+' missing stone');
+            close(top.point.y,y+1.2,1e-4);
+            const foot=ray([x+dx,y+.5,z+dz],[0,-1,0],supports,.55);
+            assert.ok(foot,route.id+' '+cp.id+' unsupported corner');
+            assert.ok(foot.point.y>=y+.009&&foot.point.y<y+.3,route.id+' '+cp.id+' base contact '+foot.point.y+' '+y);
+            checked++;
+          }
+        }
+      }
+      assert.equal(checked,64,mode+' four corners of all sixteen waymarks');
     }
   }finally{env.dispose();}
 });
