@@ -204,7 +204,12 @@ export function createPassageEnvironments({parent,webgl=true}={}) {
           box(wallRoot,'retained-tartarus-rail-post',[139+Math.cos(a)*r,y+.75,5+Math.sin(a)*r*.79],[.32,1.5,.32],M.bronze,'rail');}
       }
       box(contextRoot,'retained-titan-prison-court',[139,-64.2,-2],[61,2.8,33],M.cut,'floor',-3.4);
-      for(const x of[123.5,154.5])box(contextRoot,'prison-landing-gate-pier',[x,-47.3,-7],[4.5,31,5.5],M.rock,'landmark');
+      // Retain the original prison gate capitals from depths-environments:
+      // each bridges the 1.6-unit gap between its pier and the lintel.
+      for(const x of[123.5,154.5]){
+        box(contextRoot,'prison-landing-gate-pier',[x,-47.3,-7],[4.5,31,5.5],M.rock,'landmark');
+        box(contextRoot,'prison-landing-gate-capital',[x,-31.1,-7],[5.4,1.8,6],M.stone,'landmark');
+      }
       box(contextRoot,'prison-landing-gate-lintel',[139,-28.7,-7],[37,3,6],M.cut,'landmark');
       const wall=[];
       for(let i=0;i<28;i++){

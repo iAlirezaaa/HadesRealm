@@ -429,3 +429,39 @@ for(const webgl of [true,false])test(`${webgl?'WebGL':'SVG'}: both Psyche arriva
     }
   }finally{env.dispose();}
 });
+
+
+// GEO-04-TITAN-PRISON-CAPITALS: retain the physical support from the
+// original prison court in the isolated section/interior passage model.
+for(const webgl of [true,false])test(`${webgl?'WebGL':'SVG'}: prison lintel rests on both retained capitals and piers`,()=>{
+  const scene=new THREE.Scene(),env=createPassageEnvironments({parent:scene,webgl});
+  try{
+    for(const mode of ['section','interior']){
+      env.setLayer(mode,'tartarus-descent');scene.updateMatrixWorld(true);
+      const context=env.root.getObjectByName('tartarus-descent-landing-context');
+      const meshes=visibleMeshes(context);
+      const masonry=meshes.filter(o=>o.userData.passageRole==='landmark');
+      const floor=meshes.filter(o=>o.userData.passageRole==='floor');
+      assert.ok(masonry.length&&floor.length);
+      for(const x of [123.5,154.5]){
+        // Probe inside all four corners of the original pier footprint.
+        // Starting within the lintel below its top, a downwards ray can
+        // only hit the upward face of the capital at the contact plane.
+        for(const dx of [-2.15,2.15])for(const dz of [-2.65,2.65]){
+          const px=x+dx,pz=-7+dz;
+          const capital=ray([px,-30.1,pz],[0,-1,0],masonry,.2);
+          assert.ok(capital,mode+' unsupported lintel at '+px+','+pz);
+          close(capital.point.y,-30.2,1e-4);
+          const pier=ray([px,-31.7,pz],[0,-1,0],masonry,.2);
+          assert.ok(pier,mode+' missing pier under capital');
+          close(pier.point.y,-31.8,1e-4);
+          const deck=ray([px,-62.7,pz],[0,-1,0],floor,.2);
+          assert.ok(deck,mode+' missing court below pier');
+          close(deck.point.y,-62.8,1e-4);
+        }
+      }
+      assert.equal(ray([139,-45,0],[0,0,-1],masonry,14),undefined,
+        mode+' must preserve the open central gate');
+    }
+  }finally{env.dispose();}
+});
