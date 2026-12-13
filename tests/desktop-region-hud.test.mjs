@@ -1,6 +1,7 @@
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { STORY_EXPANSION_VIEWS } from '../src/story-expansion-cameras.js';
 import {desktopRegionHudEnabled,projectRegionalEnvelope,fitDesktopRegionEnvelope} from '../src/desktop-region-hud.mjs';
 
 // Persian HUD rounded from webgl-tityos.png, exact-head 84f2b5a. English is a mirrored stress fixture, not a capture.
@@ -70,4 +71,32 @@ test('language rendering explicitly refits a position-only regional HUD change w
   const app=readFileSync(new URL('../src/app.js',import.meta.url),'utf8');
   const scene=readFileSync(new URL('../src/underworld-scene.js',import.meta.url),'utf8');
   checkRegionalLanguageRefit(app,scene,assert);
+});
+
+test('Psyche tower detail clears the desktop breadcrumb and dock without changing its authored bearing',()=>{
+  // Rounded from the actual 50c3c55 Persian 1280x800 tower capture.
+  // English is a mirrored layout stress case, not a separate screenshot.
+  const view=STORY_EXPANSION_VIEWS['psyche-descent'].detail;
+  const fa=[{left:31,right:257,top:123,bottom:683},{left:900,right:1249,top:171,bottom:683},
+    {left:455,right:825,top:110,bottom:158},{left:31,right:1249,top:701,bottom:779},
+    {left:31,right:1249,top:22,bottom:87},{left:988,right:1249,top:111,bottom:156}];
+  for(const language of ['fa','en']){
+    const occluders=language==='fa'?fa:fa.map(r=>({...r,left:1280-r.right,right:1280-r.left}));
+    const frame=language==='fa'?{left:269,right:888,top:170,bottom:689}:{left:392,right:1011,top:170,bottom:689};
+    const input={...view,width:1280,height:800,fov:43,occluders,frame};
+    assert.ok(desktopRegionHudEnabled('psyche-descent',2,1.6),'tower must use measured desktop HUD fit');
+    const before=projectRegionalEnvelope(input);
+    assert.ok(before.top<158&&before.bottom>701,'authored envelope intersects breadcrumb and dock');
+    const fit=fitDesktopRegionEnvelope(input);
+    assert.ok(fit,'fit available');
+    const after=projectRegionalEnvelope({...input,position:fit.position});
+    const visible={left:after.left-fit.offsetX,right:after.right-fit.offsetX,top:after.top-fit.offsetY,bottom:after.bottom-fit.offsetY};
+    assert.ok(visible.left>=frame.left&&visible.right<=frame.right&&visible.top>=frame.top&&visible.bottom<=frame.bottom,'entire tower envelope within HUD free rectangle');
+    assert.ok(visible.bottom-visible.top>400,'tower remains legible');
+    assert.deepEqual(fit.target,view.target);
+    const d0=view.position.map((v,i)=>v-view.target[i]),d1=fit.position.map((v,i)=>v-fit.target[i]);
+    assert.ok(d1.every((v,i)=>Math.abs(v/d0[i]-d1[0]/d0[0])<1e-10),'same bearing');
+  }
+  for(const i of [0,1])assert.ok(!desktopRegionHudEnabled('psyche-descent',i,1.6),'overview and coffer stay unchanged');
+  assert.ok(!desktopRegionHudEnabled('psyche-descent',2,390/844),'existing portrait path stays unchanged');
 });

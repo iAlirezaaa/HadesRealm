@@ -1,6 +1,7 @@
 // Bounded desktop regional fit. No renderer, DOM reads or frame-clock work.
 export function desktopRegionHudEnabled(id,index,aspect) {
-  return id==='tityos-rock'&&index===1&&aspect>=.85;
+  // The tower crown is hidden by the breadcrumb in the authored desktop detail shot.
+  return aspect>=.85&&((id==='tityos-rock'&&index===1)||(id==='psyche-descent'&&index===2));
 }
 
 export function projectRegionalEnvelope({bounds,target,position,width,height,fov}) {
