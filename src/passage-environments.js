@@ -179,7 +179,13 @@ export function createPassageEnvironments({parent,webgl=true}={}) {
         const h=.20+i*.32;
         box(container,'retained-orpheus-tread-'+i,[-136,8+.05+h/2,236+20-i*1.35],[8.1,h,1.42],M.stone,'floor');
       }
-      for(const side of[-1,1])box(container,'orpheus-open-gate-pier',[-136+side*7.4,24.1,215],[3.4,15,4.8],M.rock,'landmark');
+      // Match the retained regional landing: its front touches tread 27
+      // at z=218.84; the isolated passage has no regional terrain beneath it.
+      const landingTop=8.05+.20+27*.32,landingFront=256-27*1.35-1.42/2,landingBack=212.6;
+      box(container,'orpheus-open-gate-landing',[-136,(8.05+landingTop)/2,(landingBack+landingFront)/2],[18.2,landingTop-8.05,landingFront-landingBack],M.stone,'floor',-3.2);
+      // Keep the lintel overlap and upper silhouette; seat both piers on the deck.
+      const pierTop=31.6;
+      for(const side of[-1,1])box(container,'orpheus-open-gate-pier',[-136+side*7.4,(pierTop+landingTop)/2,215],[3.4,pierTop-landingTop,4.8],M.rock,'landmark');
       box(container,'orpheus-open-gate-lintel',[-136,32.75,215],[18.5,2.5,5],M.cut,'landmark');
     }
   }

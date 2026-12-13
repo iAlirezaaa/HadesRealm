@@ -537,3 +537,43 @@ for(const webgl of [true,false])test(`${webgl?'WebGL':'SVG'}: actual Tartarus wa
     }
   }finally{env.dispose();}
 });
+
+
+// GEO-04-ORPHEUS-LANDING-SUPPORT: the isolated route must retain the
+// regional gate's deck, not leave the side piers hanging beside the stair.
+for(const webgl of [true,false])test(`${webgl?'WebGL':'SVG'}: Orpheus gate rests on the retained upper landing with a continuous stair join`,()=>{
+  const scene=new THREE.Scene(),env=createPassageEnvironments({parent:scene,webgl});
+  try{
+    for(const mode of ['section','interior']){
+      env.setLayer(mode,'orpheus-return');scene.updateMatrixWorld(true);
+      const context=env.root.getObjectByName('orpheus-return-landing-context');
+      const meshes=visibleMeshes(context),floor=meshes.filter(o=>o.userData.passageRole==='floor');
+      const masonry=meshes.filter(o=>o.userData.passageRole==='landmark');
+      const piers=masonry.filter(o=>o.material.color.getHexString()==='343630');
+      assert.equal(piers.length,1,'both piers are batched together');
+      const vertices=piers[0].geometry.getAttribute('position');
+      let low=Infinity,high=-Infinity;
+      for(let i=0;i<vertices.count;i++){
+        const y=new THREE.Vector3().fromBufferAttribute(vertices,i).applyMatrix4(piers[0].matrixWorld).y;
+        low=Math.min(low,y);high=Math.max(high,y);
+      }
+      close(low,16.89,1e-4);close(high,31.6,1e-4);
+      for(const x of [-143.4,-128.6])for(const dx of [-1.65,1.65])for(const dz of [-2.35,2.35]){
+        const px=x+dx,pz=215+dz;
+        const support=ray([px,17.1,pz],[0,-1,0],floor,.4);
+        assert.ok(support,mode+' missing pier support at '+px+','+pz);
+        close(support.point.y,low,1e-4);
+        const crown=ray([px,31.7,pz],[0,-1,0],piers,.3);
+        assert.ok(crown,mode+' missing pier beneath lintel');close(crown.point.y,31.6,1e-4);
+      }
+      // Sample either side of the rear edge of the last tread, not the
+      // continuous passage floor which can hide a missing landing in a ray.
+      for(const x of [-139.9,-136,-132.1])for(const z of [218.82,218.86]){
+        const seam=ray([x,17.1,z],[0,-1,0],floor,.4);
+        assert.ok(seam,mode+' broken stair/landing seam');close(seam.point.y,16.89,1e-4);
+      }
+      assert.equal(ray([-136,19.5,220],[0,0,-1],masonry,10),undefined,
+        mode+' preserves the gate opening');
+    }
+  }finally{env.dispose();}
+});
