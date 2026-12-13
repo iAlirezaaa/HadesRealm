@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { MYTH_EPISODES } from '../src/myth-episodes.js';
+import {mkdir} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import {regionView} from '../src/region-explorations.js';
+import {REGIONAL_LANGUAGE_PHASES,regionalLanguageFile,verifyRegionalLanguageEvidence} from '../scripts/regional-language-evidence.mjs';
 
 const knowledge=JSON.parse(readFileSync(new URL('../src/mythology/knowledge.json',import.meta.url)));
 
@@ -41,6 +45,7 @@ export async function verifyUpgrade({page,mode,ready}) {
   }finally{await reader.close();await page.bringToFront();}
   await setLanguage(originalLanguage);
   result.cameraLock=await verifyCameraLock({page,mode,ready});
+  result.regionalLanguage=await verifyRegionalLanguage({page,mode,ready});
   return result;
 }
 
@@ -117,4 +122,56 @@ export async function verifyCameraLock({page,mode,ready,checkpoint=async phase=>
   await page.locator('#reset-camera').click();await settle();
   await checkpoint('camera-reset-passed');
   return cameraLock;
+}
+
+async function verifyRegionalLanguage({page,mode,ready}) {
+  const id='tityos-rock',index=1,originalLanguage=await page.locator('html').getAttribute('lang'),rows=[];
+  const settle=async()=>{
+    await page.evaluate(async()=>{await document.fonts.ready;await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));});
+    await ready();
+  };
+  const setLanguage=async language=>{
+    if(await page.locator('html').getAttribute('lang')!==language)await page.locator('#language').click();
+    await settle();
+  };
+  await mkdir('browser-qa/regional-language',{recursive:true});
+  try{
+    await setLanguage('fa');
+    if(await page.locator('.navigator-toggle').getAttribute('aria-expanded')==='false')await page.locator('.navigator-toggle').click();
+    await page.locator('#realm-travel').selectOption(id);await settle();
+    await page.locator('[data-place-view="1"]').click();await settle();
+    for(const phase of REGIONAL_LANGUAGE_PHASES){
+      await setLanguage(phase.language);
+      assert.equal(await page.locator('[data-place-view="1"]').getAttribute('aria-current'),'step');
+      assert.equal(await page.locator('[data-place-view][aria-current="step"]').count(),1);
+      assert.equal(await page.locator('#place-view-title').textContent(),regionView(id,index).title[phase.language]);
+      assert.ok(await page.locator('[data-map-region="'+id+'"]').evaluate(el=>el.classList.contains('is-current')));
+      assert.equal(await page.locator('#place-explorer .place-source[data-id="'+id+'"]').count(),1);
+      assert.equal(await page.locator('#world-canvas').getAttribute('data-renderer'),mode.renderer);
+      assert.equal(await page.locator('#world-canvas').getAttribute('data-motion'),'paused');
+      assert.equal(await page.locator('#world-canvas').getAttribute('data-navigation'),'pan');
+      const measured=await page.evaluate(()=>{
+        const canvas=document.getElementById('world-canvas').getBoundingClientRect(),hud=[];
+        for(const selector of ['.hud-header','.camera-tools','#view-breadcrumb','#world-navigation','#place-explorer','.game-dock']){
+          const el=document.querySelector(selector),style=el&&getComputedStyle(el);
+          if(!el||el.hidden||style.display==='none'||style.visibility==='hidden'||Number(style.opacity)===0)continue;
+          const r=el.getBoundingClientRect();
+          if(r.width&&r.height)hud.push({selector,left:r.left-canvas.left,right:r.right-canvas.left,top:r.top-canvas.top,bottom:r.bottom-canvas.top});
+        }
+        return {language:document.documentElement.lang,direction:document.documentElement.dir,viewport:{width:innerWidth,height:innerHeight},hud,
+          title:document.querySelector('#place-view-title')?.textContent,marker:document.querySelector('#minimap-camera')?.getAttribute('transform')};
+      });
+      assert.equal(measured.language,phase.language);assert.equal(measured.direction,phase.direction);
+      assert.deepEqual(measured.viewport,mode.viewport);
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Regional language switch creates horizontal overflow');
+      const file=regionalLanguageFile(mode.id,phase.id);
+      const png=await page.screenshot({path:'browser-qa/'+file,timeout:90000});
+      rows.push({...measured,id:phase.id,region:id,view:index,file,bytes:png.length,sha256:createHash('sha256').update(png).digest('hex')});
+    }
+    await verifyRegionalLanguageEvidence('browser-qa',mode.id,rows);
+    return rows;
+  }finally{
+    await setLanguage(originalLanguage);
+    await page.locator('#reset-camera').click();await settle();
+  }
 }

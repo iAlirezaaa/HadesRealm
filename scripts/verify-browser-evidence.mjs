@@ -4,6 +4,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
+import {verifyRegionalLanguageEvidence} from './regional-language-evidence.mjs';
 
 const MODES = {'webgl-desktop':'webgl', 'svg-mobile':'svg'};
 const STORIES = ['persephone-return','odysseus-nekyia','hermes-procession','heracles-cerberus','orpheus-eurydice','chair-forgetfulness','alcestis-return','psyche-descent','titan-war','plato-judgment'];
@@ -49,7 +50,10 @@ export async function verifyDirectory(directory,mode) {
     const bytes=await readFile(join(directory,entry.name));
     assert.ok(bytes.length>24&&bytes.subarray(0,8).equals(PNG_SIGNATURE)&&bytes.toString('ascii',12,16)==='IHDR'&&bytes.readUInt32BE(16)>0&&bytes.readUInt32BE(20)>0,`${mode}: invalid PNG header ${entry.name}`);
   }
-  return {mode:r.mode,captures:r.captures,stories:r.upgrade.stories.length,cameraChecks:CAMERA_CHECKS.length};
+  // Historical reports predate this supplementary matrix. New smoke runs
+  // always validate it before success. Report provenance binds the image hashes.
+  const regionalLanguage=r.upgrade.regionalLanguage===undefined?0:await verifyRegionalLanguageEvidence(directory,mode,r.upgrade.regionalLanguage);
+  return {mode:r.mode,captures:r.captures,stories:r.upgrade.stories.length,cameraChecks:CAMERA_CHECKS.length,...(regionalLanguage?{regionalLanguage}:{})};
 }
 
 if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href){
