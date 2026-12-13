@@ -168,9 +168,18 @@ export function createPassageEnvironments({parent,webgl=true}={}) {
       // Extend beneath both cheeks, including their rear metre beyond the deck.
       box(container,'avernus-landing-footing',[-305,6.52,-321.5],[17.2,1,7],M.rock,'support',-5);
       box(container,'retained-avernus-cave-floor',[-305,7.04,-322],[11.6,.16,5],M.dark,'floor',-3.4);
+      // The isolated stair loses the regional ground and its solid risers.
+      // Keep its eight heights and spacing; move the whole flight .6 along
+      // its uphill heading so tread 6 no longer intrudes on the tunnel exit.
+      const stairAngle=.59,shift=.6,dx=Math.sin(stairAngle)*shift,dz=Math.cos(stairAngle)*shift;
+      box(container,'avernus-stair-foundation',[-302+dx,5.97,-318.5+dz],[4.4,.7,12.8],M.rock,'stair-support',-5).rotation.y=stairAngle;
       for(let i=0;i<8;i++){
-        const t=i/7,x=-299-t*6,z=-314-t*9,y=10.2-t*3.1;
-        box(container,'retained-avernus-tread-'+i,[x,y-.21,z],[4.2,.42,1.7],M.stone,'floor').rotation.y=.59;
+        const t=i/7,x=-299-t*6+dx,z=-314-t*9+dz,y=10.2-t*3.1;
+        box(container,'retained-avernus-tread-'+i,[x,y-.21,z],[4.2,.42,1.7],M.stone,'floor').rotation.y=stairAngle;
+        // Seat the tread .10 into a solid riser and the riser .02 into
+        // the common plinth. Its top stays below the walking surface.
+        const base=6.3,top=y-.32;
+        box(container,'avernus-tread-riser-'+i,[x,(base+top)/2,z],[4.3,top-base,1.8],M.rock,'stair-support',-5).rotation.y=stairAngle;
       }
       for(const x of[-312,-298])box(container,'avernus-lower-cheek',[x,11,-321],[2.5,8,5],M.rock,'landmark');
     }else if(id==='psyche-katabasis'){

@@ -617,3 +617,42 @@ for(const webgl of [true,false])test(`${webgl?'WebGL':'SVG'}: both isolated cave
     }
   }finally{env.dispose();}
 });
+
+
+// GEO-04-AVERNUS-STAIR-SUPPORT: the detached flight must not float or
+// cover the exit floor with its penultimate tread.
+for(const webgl of [true,false])test(`${webgl?'WebGL':'SVG'}: Avernus retained stairs have a continuous base and a clear tunnel exit`,()=>{
+  const scene=new THREE.Scene(),env=createPassageEnvironments({parent:scene,webgl});
+  try{
+    const angle=.59,c=Math.cos(angle),s=Math.sin(angle),dx=s*.6,dz=c*.6;
+    for(const mode of ['section','interior']){
+      env.setLayer(mode,'avernus-descent');scene.updateMatrixWorld(true);
+      const meshes=visibleMeshes(env.root.getObjectByName('avernus-descent-landing-context'));
+      const stairs=meshes.filter(o=>o.userData.passageRole==='floor'&&o.material.color.getHexString()==='99927c');
+      const supports=meshes.filter(o=>o.userData.passageRole==='stair-support');
+      assert.ok(stairs.length&&supports.length,mode+' stair masonry');
+      for(let i=0;i<8;i++){
+        const t=i/7,x=-299-t*6+dx,z=-314-t*9+dz,y=10.2-t*3.1;
+        for(const u of [-1.88,1.88])for(const v of [-.63,.63]){
+          const px=x+c*u+s*v,pz=z-s*u+c*v;
+          const tread=ray([px,y+.04,pz],[0,-1,0],stairs,.10);
+          assert.ok(tread,mode+' missing tread '+i);close(tread.point.y,y,1e-4);
+          const riser=ray([px,y-.05,pz],[0,-1,0],supports,.4);
+          assert.ok(riser,mode+' unsupported tread '+i);close(riser.point.y,y-.32,1e-4);
+          const base=ray([px,6.34,pz],[0,-1,0],supports,.08);
+          assert.ok(base,mode+' unsupported riser '+i);close(base.point.y,6.32,1e-4);
+        }
+      }
+      // Cast from ABOVE the former protruding tread, rather than starting
+      // inside it where a front-face ray could miss the obstruction.
+      for(let i=7900;i<=8000;i++){
+        const pose=samplePassage('avernus-descent',i/8000),h=Math.hypot(pose.direction[0],pose.direction[2]);
+        for(const offset of [-.25,0,.25]){
+          const [x,y,z]=pose.floor,px=x+pose.direction[2]/h*offset,pz=z-pose.direction[0]/h*offset;
+          const hit=ray([px,y+.65,pz],[0,-1,0],[...stairs,...supports],.65);
+          assert.ok(!hit||hit.point.y<=y+1e-4,mode+' stair intrudes into exit '+i);
+        }
+      }
+    }
+  }finally{env.dispose();}
+});
