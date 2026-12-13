@@ -1959,5 +1959,5 @@ export function createUnderworldScene({ canvas, onSelect, onHover, onReady, onEr
     materials.forEach((material) => { if (!disposedMaterials.has(material)) material.dispose(); }); renderer.dispose?.(); fallbackElement?.remove();
     delete canvas.dataset.renderer; delete canvas.dataset.motion; delete canvas.dataset.navigation;delete canvas.dataset.passage;delete canvas.dataset.passageMode;delete canvas.dataset.passageProgress;delete canvas.dataset.passageFloor;
   }
-  return { select, focus, focusMyth, refitMyth, getMythNarrativeState, seekMythBeat, replayMyth, focusPassage, getPassageState, setPassageMode, seekPassage, reversePassage, playPassage, refitPassage, exitPassage, focusRegionView, resetCamera, zoom, pan, setNavigationMode, setMotion, setPaused, destroy, getInfo, getFerryPassengerInfo };
+  return { select, focus, focusMyth, refitMyth, getMythNarrativeState, seekMythBeat, replayMyth, focusPassage, getPassageState, setPassageMode, seekPassage, reversePassage, playPassage, refitPassage, exitPassage, focusRegionView, refitRegion, resetCamera, zoom, pan, setNavigationMode, setMotion, setPaused, destroy, getInfo, getFerryPassengerInfo };
 }
