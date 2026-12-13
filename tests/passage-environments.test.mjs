@@ -577,3 +577,43 @@ for(const webgl of [true,false])test(`${webgl?'WebGL':'SVG'}: Orpheus gate rests
     }
   }finally{env.dispose();}
 });
+
+// GEO-04-CAVE-LANDING-FOOTINGS: exterior terrain is hidden in the
+// isolated passage. The actual cave cheeks need a continuous foundation.
+for(const webgl of [true,false])test(`${webgl?'WebGL':'SVG'}: both isolated cave landings support their cheeks without raising the walkable floor`,()=>{
+  const scene=new THREE.Scene(),env=createPassageEnvironments({parent:scene,webgl});
+  const cases=[
+    {id:'taenarum-descent',xs:[-328,-314],z:109,base:.2,crown:8.2,footTop:.57,deckBottom:.545,deckTop:.795,deckX:-325,deckZ:109},
+    {id:'avernus-descent',xs:[-312,-298],z:-321,base:7,crown:15,footTop:7.02,deckBottom:6.96,deckTop:7.12,deckX:-309,deckZ:-322}
+  ];
+  try{
+    for(const mode of ['section','interior'])for(const c of cases){
+      env.setLayer(mode,c.id);scene.updateMatrixWorld(true);
+      const context=env.root.getObjectByName(c.id+'-landing-context');
+      const meshes=visibleMeshes(context),supports=meshes.filter(o=>o.userData.passageRole==='support');
+      const cheeks=meshes.filter(o=>o.userData.passageRole==='landmark');
+      const floors=meshes.filter(o=>o.userData.passageRole==='floor');
+      assert.equal(supports.length,1,mode+' shared footing '+c.id);
+      const bounds=new THREE.Box3().setFromObject(supports[0]);
+      close(bounds.max.y,c.footTop,1e-4);
+      assert.ok(bounds.max.y>c.deckBottom&&bounds.max.y<c.deckTop,'join the deck without covering it');
+      assert.ok(bounds.min.y<c.base&&bounds.max.y>=c.base,'footing overlaps the cheek base');
+      for(const x of c.xs)for(const dx of [-1.24,1.24])for(const dz of [-2.49,2.49]){
+        const p=[x+dx,c.footTop+.2,c.z+dz];
+        const hit=ray(p,[0,-1,0],supports,.3);
+        assert.ok(hit,mode+' missing cheek support '+c.id);close(hit.point.y,c.footTop,1e-4);
+        const top=ray([p[0],c.crown+.2,p[2]],[0,-1,0],cheeks,.3);
+        assert.ok(top,mode+' missing cheek above footing '+c.id);close(top.point.y,c.crown,1e-4);
+      }
+      const deck=ray([c.deckX,c.deckTop+.02,c.deckZ],[0,-1,0],floors,.1);
+      assert.ok(deck,mode+' missing retained deck '+c.id);close(deck.point.y,c.deckTop,1e-4);
+      let count=0;
+      for(let i=0;i<=4000;i++){
+        const [x,y,z]=samplePassage(c.id,i/4000).floor;
+        if(x<bounds.min.x||x>bounds.max.x||z<bounds.min.z||z>bounds.max.z)continue;
+        count++;assert.ok(y-bounds.max.y>.05,mode+' footing intrudes into centreline '+c.id);
+      }
+      assert.ok(count>0,'sampled path intersects the footing footprint');
+    }
+  }finally{env.dispose();}
+});

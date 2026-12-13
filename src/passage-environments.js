@@ -156,12 +156,17 @@ export function createPassageEnvironments({parent,webgl=true}={}) {
   function landingContext(passage,container){
     const id=passage.id;
     if(id==='taenarum-descent'){
+      // The detached landing omits regional terrain. Give both cheeks a shared
+      // footing overlapping the underside of the retained deck, below its top.
+      box(container,'taenarum-landing-footing',[-321,.07,109],[17.2,1,9.2],M.rock,'support',-5);
       box(container,'retained-taenarum-cave-floor',[-321,.67,109],[11.8,.25,9],M.dark,'floor',-3.4);
       // The continued foreground paving gives the exit a legible direction.
       const a=new THREE.Vector3(-321,.795,113),b=new THREE.Vector3(-315,.795,130),d=b.clone().sub(a);
       const stone=box(container,'taenarum-exit-walk',a.clone().add(b).multiplyScalar(.5).add(new THREE.Vector3(0,-.08,0)).toArray(),[4.1,.16,d.length()],M.stone,'floor',-3.3);stone.rotation.y=Math.atan2(d.x,d.z);
       for(const x of[-328,-314])box(container,'taenarum-lower-cheek',[x,4.2,109],[2.5,8,5],M.rock,'landmark');
     }else if(id==='avernus-descent'){
+      // Extend beneath both cheeks, including their rear metre beyond the deck.
+      box(container,'avernus-landing-footing',[-305,6.52,-321.5],[17.2,1,7],M.rock,'support',-5);
       box(container,'retained-avernus-cave-floor',[-305,7.04,-322],[11.6,.16,5],M.dark,'floor',-3.4);
       for(let i=0;i<8;i++){
         const t=i/7,x=-299-t*6,z=-314-t*9,y=10.2-t*3.1;
