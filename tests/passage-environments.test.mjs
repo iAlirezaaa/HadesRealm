@@ -1240,3 +1240,41 @@ for(const webgl of [true,false])test(`${webgl?'WebGL':'SVG'}: isolated Titan cou
     }
   }finally{env.dispose();}
 });
+
+// GEO-04-TARTARUS-PIT-WALL-SEAM: keep the exposed front cutaway, but
+// the retained rear wall must actually meet the final pit floor.
+for(const webgl of [true,false])test(`${webgl?'WebGL':'SVG'}: isolated Tartarus pit floor meets every rear wall segment without extending the front cutaway`,()=>{
+  const scene=new THREE.Scene(),env=createPassageEnvironments({parent:scene,webgl});
+  try{
+    for(const mode of ['section','interior']){
+      env.setLayer(mode,'tartarus-descent');scene.updateMatrixWorld(true);
+      const cutaway=env.root.getObjectByName('tartarus-descent-cutaway');
+      const meshes=visibleMeshes(cutaway);
+      const pit=meshes.filter(o=>o.userData.passageRole==='pit-floor');
+      const wall=meshes.filter(o=>o.userData.passageRole==='support');
+      assert.equal(pit.length,1);assert.equal(wall.length,1);
+      const ellipse=(a,r)=>[139+Math.cos(a)*r,5+Math.sin(a)*r*.79];
+      const midpoint=(a,b,r)=>ellipse(a,r).map((v,k)=>(v+ellipse(b,r)[k])/2);
+      const scale=(p,r,base)=>[139+(p[0]-139)*r/base,5+(p[1]-5)*r/base];
+      for(let i=0;i<28;i++){
+        const edge=midpoint(Math.PI+i*Math.PI/28,Math.PI+(i+1)*Math.PI/28,40.5);
+        const [x,z]=scale(edge,40.2,40.5),outside=scale(edge,40.8,40.5);
+        const contact=ray([x,-68.3,z],[0,-1,0],pit,.6);
+        assert.ok(contact,mode+' missing rear pit floor at wall segment '+i);
+        close(contact.point.y,-68.6,1e-4);
+        assert.ok(contact.face.normal.clone().transformDirection(contact.object.matrixWorld).y>.99);
+        assert.ok(!ray([outside[0],-68.3,outside[1]],[0,-1,0],pit,.6),'floor must not extend behind the wall');
+        const side=ray([x,-68.4,z],[edge[0]-x,0,edge[1]-z],wall,.7);
+        assert.ok(side,mode+' missing wall just above its foot '+i);
+        close(side.point.x,edge[0],1e-4);close(side.point.z,edge[1],1e-4);
+      }
+      for(let i=0;i<16;i++){
+        const edge=midpoint(i*Math.PI/16,(i+1)*Math.PI/16,39);
+        const inside=scale(edge,38.8,39),outside=scale(edge,39.2,39);
+        const floor=ray([inside[0],-68.3,inside[1]],[0,-1,0],pit,.6);
+        assert.ok(floor,mode+' old front floor lost '+i);close(floor.point.y,-68.6,1e-4);
+        assert.ok(!ray([outside[0],-68.3,outside[1]],[0,-1,0],pit,.6),'front cutaway expanded');
+      }
+    }
+  }finally{env.dispose();}
+});

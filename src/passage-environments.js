@@ -345,7 +345,13 @@ export function createPassageEnvironments({parent,webgl=true}={}) {
         quad(wall,A,[A[0],-68.6,A[2]],B,[B[0],-68.6,B[2]]);
       }
       geometry(wallRoot,'tartarus-rear-section-wall',wall,M.rock,'support',-5);
-      polygon(wallRoot,'tartarus-final-depth',Array.from({length:32},(_,i)=>[139+Math.cos(i*Math.PI/16)*39,5+Math.sin(i*Math.PI/16)*39*.79]),-68.6,M.dark,[],'pit-floor',-6);
+      // Preserve the open front cutaway; close the rear gap against the
+      // exact 28 wall segments instead of the smaller 32-sided ellipse.
+      const pitOutline=[
+        ...Array.from({length:17},(_,i)=>[139+Math.cos(i*Math.PI/16)*39,5+Math.sin(i*Math.PI/16)*39*.79]),
+        ...Array.from({length:29},(_,i)=>[139+Math.cos(Math.PI+i*Math.PI/28)*40.5,5+Math.sin(Math.PI+i*Math.PI/28)*40.5*.79]),
+      ];
+      polygon(wallRoot,'tartarus-final-depth',pitOutline,-68.6,M.dark,[],'pit-floor',-6);
     }else{
       const floors=[],walls=[],caps=[],parapetCaps=[],foundation=[],fullWall=[],vault=[],soffit=[];
       for(let i=1;i<path.sections.length;i++){
