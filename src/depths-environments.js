@@ -215,7 +215,11 @@ export function createDepthsEnvironments({ parent, webgl=true } = {}) {
     const strands=[];
     for(const side of [-1,1]){
       const g=group(chains,'hanging-bronze-bond-'+side,[side*11,-35.2,-8.8]);
-      for(let i=0;i<9;i++)mesh(g,G.link,M.bronzeDark,0,-i*.7,0,[.8,.8,.8],-8.02).rotation.y=i%2*Math.PI/2;
+      // The alternating rings must pass through each other's aperture, not
+      // through the solid tube. The inner diameter is 2*(.45-.105)*.8=.552.
+      // A .55 pitch leaves .002 clearance at the closest point; retain the
+      // original first link, count, pivot and painter layer.
+      for(let i=0;i<9;i++)mesh(g,G.link,M.bronzeDark,0,-i*.55,0,[.8,.8,.8],-8.02).rotation.y=i%2*Math.PI/2;
       strands.push(g);
     }
     updates.push(t=>strands.forEach((g,i)=>{g.rotation.z=Math.sin(t*.24+i*1.7)*.023;g.rotation.x=Math.sin(t*.17+i)*.015;}));

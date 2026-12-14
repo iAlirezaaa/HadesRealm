@@ -194,6 +194,47 @@ test('the two suspended prison bonds attach to the upper cross-band throughout t
   }
 });
 
+test('adjacent suspended prison links interlock through their apertures without solid overlap during sway',()=>{
+  for(const webgl of [true,false]){
+    const env=createDepthsEnvironments({parent:new THREE.Group(),webgl});
+    try{
+      for(const time of [0,6,19,100000]){
+        env.update(time);
+        env.root.updateMatrixWorld(true);
+        for(const side of [-1,1]){
+          const strand=env.root.getObjectByName('hanging-bronze-bond-'+side);
+          assert.equal(strand.children.length,9);
+          assert.equal(strand.children[0].position.y,0,'anchor link stays fixed at pivot');
+          const ray=(link,x,y,z,dy)=>{
+            const from=strand.localToWorld(new THREE.Vector3(x,y,z));
+            const dir=new THREE.Vector3(0,dy,0).transformDirection(strand.matrixWorld);
+            const hit=new THREE.Raycaster(from,dir,0,.6).intersectObject(link,false)[0];
+            return hit&&strand.worldToLocal(hit.point.clone()).y;
+          };
+          for(let i=0;i<8;i++){
+            const upper=strand.children[i],lower=strand.children[i+1];
+            const u=upper.position.y,l=lower.position.y;
+            assert.ok(Math.abs(u-l-.55)<1e-8,'interlocking pitch is retained');
+            for(const x of [-.06,-.03,0,.03,.06])for(const z of [-.06,-.03,0,.03,.06]){
+              // From each aperture toward the adjacent link: the first hit
+              // is the inner face of the solid tube, in strand coordinates.
+              const upperInner=ray(upper,x,u,z,-1);
+              const lowerInner=ray(lower,x,l,z,1);
+              assert.ok(Number.isFinite(upperInner)&&Number.isFinite(lowerInner),'both inner faces must exist');
+              assert.ok(lowerInner-upperInner>=.001,'adjacent tubes must not interpenetrate');
+              if(x===0&&z===0)assert.ok(Math.abs(lowerInner-upperInner-.002)<.0001,'closest contact retains only the designed clearance');
+            }
+            const upperOuter=ray(upper,0,u-.6,0,1);
+            const lowerOuter=ray(lower,0,l+.6,0,-1);
+            assert.ok(Number.isFinite(upperOuter)&&Number.isFinite(lowerOuter)&&lowerOuter>upperOuter&&upperOuter>l&&lowerOuter<u,'adjacent links retain overlapping vertical reach');
+            if(i<7)assert.ok(u-strand.children[i+2].position.y>2*.555*.8,'nonadjacent links are vertically separate');
+          }
+        }
+      }
+    }finally{env.dispose();}
+  }
+});
+
 test('curated depth views and original myths remain clear of the new environment and legacy eastern facades',()=>{
   const parent=new THREE.Group(),env=createDepthsEnvironments({parent,webgl:false});
   const legacy=createSovereignArchitecture({parent,webgl:false});parent.updateMatrixWorld(true);
