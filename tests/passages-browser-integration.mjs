@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { WORLD_PASSAGES, WORLD_THRESHOLDS, getPortal } from '../src/world-passages.js';
 import { CHAPTER_BOOKMARK_KEY } from '../src/chapter-bookmarks.js';
 import { connectNativePage } from './native-page-cdp.mjs';
+import { capturePassageEndpoint } from '../scripts/passage-endpoint-evidence.mjs';
 import { launchNativeBrowser, finishNativeCleanup } from './native-browser-host.mjs';
 
 const PROGRESS_KEYS = ['hadesrealm.world.v1', 'hadesrealm.atlas.v3', CHAPTER_BOOKMARK_KEY];
@@ -264,9 +265,13 @@ export async function verifyPassages({ page, mode, ready, evidence = { captures:
     await slider.focus(); await slider.press('Home'); await waitState(route.id, 'walk');
     assert.equal((await state()).progress, 0);
     assert.ok(near((await state()).floor, getPortal(route.from).position), route.id + ': first sample must meet its entrance landing');
+    if (process.env.REALM_QA_PASSAGE_ENDPOINTS === '1') await capturePassageEndpoint({ page, readState: state,
+      renderer: mode.id, routeId: route.id, endpoint: 0, expectedFloor: getPortal(route.from).position });
     await slider.press('End'); await waitState(route.id, 'walk');
     assert.equal((await state()).progress, 1);
     assert.ok(near((await state()).floor, getPortal(route.to).position), route.id + ': last sample must meet its destination landing');
+    if (process.env.REALM_QA_PASSAGE_ENDPOINTS === '1') await capturePassageEndpoint({ page, readState: state,
+      renderer: mode.id, routeId: route.id, endpoint: 1, expectedFloor: getPortal(route.to).position });
     assert.equal(await control('next').isDisabled(), true);
     await slider.press('Home'); await control('next').click(); await waitState(route.id, 'walk');
     await capture(route, 'walk', record);
