@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createTartarusCourtGeometry } from './tartarus-court-geometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 // An authored descent, not a single ancient map. The cosmic prison is separate
@@ -158,7 +159,7 @@ export function createDepthsEnvironments({ parent, webgl=true } = {}) {
   // bronze bars hold a pair of intentionally only partly visible divine forms.
   {
     const s=group(staticRoot,'titan-prison-court',[139,0,5]);
-    box(s,61,2.8,33,M.cut,0,-64.2,-7,-8.14);
+    mesh(s,own(createTartarusCourtGeometry()),M.cut,0,-64.2,-7,[1,1,1],-8.14);
     for(const x of [-15.5,15.5]){
       box(s,4.5,31,5.5,M.basalt,x,-47.3,-12,-8.08);
       box(s,5.4,1.8,6.0,M.stone,x,-31.1,-12,-8.07);

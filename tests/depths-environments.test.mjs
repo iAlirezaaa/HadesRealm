@@ -57,9 +57,12 @@ test('the spiral descent has continuous treads and arrives at the prison floor',
     assert.ok(ray.intersectObject(stairs,true).length,`missing tread along the descent at ${i}/257`);
   }
   const last=sample(1),ray=new THREE.Raycaster(last.clone().add(new THREE.Vector3(0,1,0)),new THREE.Vector3(0,-1,0),0,3);
-  const tread=ray.intersectObject(stairs,true)[0],floor=ray.intersectObject(court,true)[0];
-  assert.ok(tread&&floor);
-  assert.ok(Math.abs(tread.point.y-floor.point.y)<.01,'the final tread must meet the court without a drop');
+  const tread=ray.intersectObject(stairs,true)[0];
+  // The court no longer duplicates the tread's own coplanar top.
+  assert.ok(tread);assert.equal(ray.intersectObject(court,true).length,0);
+  const adjacent=new THREE.Raycaster(new THREE.Vector3(113,-61.8,last.z),new THREE.Vector3(0,-1,0),0,1.5);
+  const floor=adjacent.intersectObject(court,true)[0];
+  assert.ok(floor);assert.ok(Math.abs(tread.point.y-floor.point.y)<.01,'the final tread must meet the court without a drop');
   env.dispose();
 });
 

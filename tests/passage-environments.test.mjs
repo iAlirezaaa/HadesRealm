@@ -1278,3 +1278,40 @@ for(const webgl of [true,false])test(`${webgl?'WebGL':'SVG'}: isolated Tartarus 
     }
   }finally{env.dispose();}
 });
+
+
+// GEO-04-TARTARUS-COURT-TREAD-SEAM: the last tread owns the overlapping
+// surface in both regional and isolated models; no change in walking height.
+for(const webgl of [true,false])test(`${webgl?'WebGL':'SVG'}: Tartarus final tread and court have exactly one upward surface at their seam`,()=>{
+  const scene=new THREE.Scene(),env=createPassageEnvironments({parent:scene,webgl});
+  const exteriorScene=new THREE.Scene(),exterior=createDepthsEnvironments({parent:exteriorScene,webgl});
+  try{
+    exteriorScene.updateMatrixWorld(true);
+    const step=TARTARUS_PASSAGE_STEPS.at(-1),c=Math.cos(step.rotationY),s=Math.sin(step.rotationY);
+    const regionalStairs=visibleMeshes(exterior.root.getObjectByName('tartarus-descent')).filter(o=>o.renderOrder===-8.08);
+    const regionalCourt=visibleMeshes(exterior.root.getObjectByName('titan-prison-court')).filter(o=>o.renderOrder===-8.14);
+    for(const mode of ['section','interior']){
+      env.setLayer(mode,'tartarus-descent');scene.updateMatrixWorld(true);
+      const stairs=visibleMeshes(env.root.getObjectByName('tartarus-descent-floor')).filter(o=>o.userData.passageRole==='floor');
+      const court=visibleMeshes(env.root.getObjectByName('tartarus-descent-landing-context')).filter(o=>o.userData.passageRole==='floor');
+      for(const [treads,deck] of [[stairs,court],[regionalStairs,regionalCourt]]){
+        // Well inside the overlap, not on tessellation edges.
+        for(const u of [-1.1,-.41,.37,1.1])for(const v of [-.63,-.19,.27,.68]){
+          const x=step.position[0]+c*u+s*v,z=step.position[2]-s*u+c*v;
+          assert.ok(x>108.5&&z>-18.5&&z<14.5);
+          const from=[x,-62.65,z];
+          const hit=ray(from,[0,-1,0],treads,.3);
+          assert.ok(hit,mode+' lost final tread');close(hit.point.y,-62.8,1e-4);
+          assert.ok(!ray(from,[0,-1,0],deck,.3),mode+' duplicate coplanar court top');
+        }
+        // Both sides of the actual tread boundary remain walkable at -62.8.
+        for(const v of [-.55,.22,.64])for(const u of [-1.74,-1.76]){
+          const x=step.position[0]+c*u+s*v,z=step.position[2]-s*u+c*v;
+          const a=ray([x,-62.65,z],[0,-1,0],treads,.3),b=ray([x,-62.65,z],[0,-1,0],deck,.3);
+          assert.equal(Number(!!a)+Number(!!b),1,mode+' gap or overlap at tread edge');
+          close((a||b).point.y,-62.8,1e-4);
+        }
+      }
+    }
+  }finally{env.dispose();exterior.dispose();}
+});

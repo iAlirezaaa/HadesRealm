@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { createTartarusCourtGeometry } from './tartarus-court-geometry.js';
 import { ascentStairLayout } from './ascent-stair-layout.js';
 import { WORLD_PASSAGES, SURFACE_PRECINCTS, TARTARUS_PASSAGE_STEPS, getPortal, getPassage, getPassagePath, samplePassage, tartarusCheckpointLocation, tunnelCheckpointLocation } from './world-passages.js';
 
@@ -326,7 +327,7 @@ export function createPassageEnvironments({parent,webgl=true}={}) {
         if(step.index%7===0){const t=step.index/129,a=Math.PI-t*Math.PI*2.08,r=37.3-t*7.6+1.55;
           box(wallRoot,'retained-tartarus-rail-post',[139+Math.cos(a)*r,y+.75,5+Math.sin(a)*r*.79],[.32,1.5,.32],M.bronze,'rail');}
       }
-      box(contextRoot,'retained-titan-prison-court',[139,-64.2,-2],[61,2.8,33],M.cut,'floor',-3.4);
+      mesh(contextRoot,'retained-titan-prison-court',own(createTartarusCourtGeometry()),M.cut,[139,-64.2,-2],[1,1,1],'floor',-3.4);
       // The isolated court has no regional ground: seat a recessed plinth
       // on the final pit floor (-68.6), inside its elliptical footprint.
       // Preserve the walking deck, and share its existing material/order batch.
