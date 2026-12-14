@@ -1106,3 +1106,43 @@ for(const webgl of [true,false])test(`${webgl?'WebGL':'SVG'}: coastal trident is
     assert.equal(probes,21);
   }finally{env.dispose();}
 });
+
+
+// VIS-10: a small reflected-light floor only for covered tunnel masonry.
+for(const webgl of [true,false])test(`${webgl?'WebGL':'SVG'}: covered tunnel lighting is scoped and restored on every layer switch`,()=>{
+  const scene=new THREE.Scene(),env=createPassageEnvironments({parent:scene,webgl});
+  const byRole=(root,role)=>{const a=[];root.traverse(o=>{if(o.isMesh&&o.userData.passageRole===role)a.push(o);});return a;};
+  try{
+    const precinct=env.root.getObjectByName('taenarum-surface-precinct');
+    const tartarus=env.root.getObjectByName('passage-tartarus-descent');
+    const unchanged=[];for(const root of [precinct,tartarus])root.traverse(o=>{
+      if(o.isMesh&&o.material.emissive)unchanged.push([o.material,o.material.emissive.getHex(),o.material.color.getHex()]);
+    });
+    assert.ok(unchanged.length>0);
+    const materials=new Set();
+    for(const p of WORLD_PASSAGES.filter(p=>p.floorKind!=='retained-treads')){
+      const cut=env.root.getObjectByName(p.id+'-cutaway'),shell=env.root.getObjectByName(p.id+'-covered-interior');
+      const walls=[...byRole(cut,'wall'),...byRole(shell,'wall')],vaults=byRole(shell,'vault');
+      assert.ok(walls.length>=2&&vaults.length>=1,p.id);
+      walls.forEach(o=>materials.add(o.material));vaults.forEach(o=>materials.add(o.material));
+      env.setLayer('interior',p.id);
+      for(const o of walls){assert.equal(o.material.color.getHex(),0x343630);assert.equal(o.material.emissive.getHex(),0x353629);}
+      for(const o of vaults){assert.equal(o.material.color.getHex(),0x68685b);assert.equal(o.material.emissive.getHex(),0x26271e);}
+      for(const role of ['floor','rib','light']){
+        for(const root of [env.root.getObjectByName(p.id+'-floor'),cut])
+          for(const o of byRole(root,role))if(o.material.emissive)assert.equal(o.material.emissive.getHex(),0,role);
+      }
+      env.setProgress(p.id,.63);env.update(12,1,true);env.update(60,1,false);
+      for(const o of walls)assert.equal(o.material.emissive.getHex(),0x353629);
+      for(const mode of ['section','surface','underworld']){
+        env.setLayer(mode,p.id);
+        for(const m of materials)assert.equal(m.emissive.getHex(),0,mode);
+        env.setLayer('interior',p.id);
+      }
+      env.setLayer('interior','tartarus-descent');
+      for(const m of materials)assert.equal(m.emissive.getHex(),0);
+      for(const [m,e,c] of unchanged){assert.equal(m.emissive.getHex(),e);assert.equal(m.color.getHex(),c);}
+    }
+    assert.equal(materials.size,2);
+  }finally{env.dispose();}
+});
