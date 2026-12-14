@@ -204,7 +204,9 @@ test('adjacent suspended prison links interlock through their apertures without 
         for(const side of [-1,1]){
           const strand=env.root.getObjectByName('hanging-bronze-bond-'+side);
           assert.equal(strand.children.length,9);
-          assert.equal(strand.children[0].position.y,0,'anchor link stays fixed at pivot');
+          // The first offset is -0 from -i * .55; it is exactly at the pivot.
+          // Normalize its sign only, not its magnitude or any clearance tolerance.
+          assert.equal(Math.abs(strand.children[0].position.y),0,'anchor link stays fixed at pivot');
           const ray=(link,x,y,z,dy)=>{
             const from=strand.localToWorld(new THREE.Vector3(x,y,z));
             const dir=new THREE.Vector3(0,dy,0).transformDirection(strand.matrixWorld);
