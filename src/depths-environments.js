@@ -194,6 +194,9 @@ export function createDepthsEnvironments({ parent, webgl=true } = {}) {
       box(s,w,2.2,d,M.cut,x,y-1.1,z,-8.10);
       box(s,w+.5,.4,d+.5,M.stone,x,y+.03,z,-8.09);
     }
+    // The two lower guardian plinths stop at -60.2, above the court at
+    // -62.8. Recessed solid piers seat them without entering the spiral.
+    for(const [x,z] of [[-23,-6],[21,-5]])box(s,8,2.65,8,M.cut,x,-61.5,z,-8.10);
     batch(s);
     createGuardian('Briareos',[-23,-57.75,-6],1.0,0);
     createGuardian('Kottos',[21,-57.75,-5],1.08,1);

@@ -89,6 +89,31 @@ test('the regional Titan court has a recessed solid footing connected to its own
   }
 });
 
+test('the two lower Hundred-Hander plinths seat on the Titan court without intruding on the spiral',()=>{
+  for(const webgl of [true,false]){
+    const env=createDepthsEnvironments({parent:new THREE.Group(),webgl});
+    env.root.updateMatrixWorld(true);
+    try{
+      const court=env.root.getObjectByName('titan-prison-court');
+      const stairs=env.root.getObjectByName('tartarus-descent');
+      const plinths=court.children.filter(o=>o.isMesh&&o.renderOrder===-8.10);
+      const deck=court.children.filter(o=>o.isMesh&&o.renderOrder===-8.14);
+      assert.equal(plinths.length,1,'new piers share the plinth batch');
+      assert.equal(deck.length,1);
+      const hit=(objects,x,y,z,dir,far=.12)=>new THREE.Raycaster(new THREE.Vector3(x,y,z),new THREE.Vector3(0,dir,0),0,far).intersectObjects(objects,true);
+      const at=(hits,y,label)=>assert.ok(hits[0]&&Math.abs(hits[0].point.y-y)<.001,label);
+      for(const [cx,cz] of [[116,-1],[160,0]])for(const dx of [-3.9,0,3.9])for(const dz of [-3.9,0,3.9]){
+        const x=cx+dx,z=cz+dz;
+        at(hit(plinths,x,-60.16,z,-1),-60.175,'pier reaches underside of plinth');
+        at(hit(plinths,x,-60.225,z,1),-60.2,'original plinth underside is retained');
+        at(hit(plinths,x,-62.85,z,1),-62.825,'pier extends into the deck');
+        at(hit(deck,x,-62.7,z,-1,.25),-62.8,'court surface remains present beneath pier');
+        assert.equal(hit([stairs],x,-60.15,z,-1,2.7).length,0,'pier footprint is clear of staircase geometry');
+      }
+    }finally{env.dispose();}
+  }
+});
+
 test('curated depth views and original myths remain clear of the new environment and legacy eastern facades',()=>{
   const parent=new THREE.Group(),env=createDepthsEnvironments({parent,webgl:false});
   const legacy=createSovereignArchitecture({parent,webgl:false});parent.updateMatrixWorld(true);
