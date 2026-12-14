@@ -852,3 +852,35 @@ for(const webgl of [true,false])test(`${webgl?'WebGL':'SVG'}: tunnel foundation 
     assert.equal(probes,160);
   }finally{env.dispose();}
 });
+
+// GEO-04-SURFACE-MOUTH-PIER-SUPPORT: a portal's two piers must stand
+// entirely on the actual precinct ground, even when its tunnel is hidden.
+for(const webgl of [true,false])test(`${webgl?'WebGL':'SVG'}: both surface mouth arches have eight supported base corners and an open approach`,()=>{
+  const scene=new THREE.Scene(),env=createPassageEnvironments({parent:scene,webgl});
+  try{
+    for(const [id,route] of [['taenarum-surface','taenarum-descent'],['avernus-surface','avernus-descent']]){
+      const origin=getPortal(id).position;
+      for(const mode of ['surface','section','interior']){
+        env.setLayer(mode,route);scene.updateMatrixWorld(true);
+        const precinct=env.root.getObjectByName(id+'-precinct'),meshes=visibleMeshes(precinct);
+        const ribs=meshes.filter(o=>o.userData.passageRole==='rib'),floors=meshes.filter(o=>o.userData.passageRole==='floor');
+        const corners=new Map();
+        for(const rib of ribs){
+          const pos=rib.geometry.getAttribute('position');
+          for(let i=0;i<pos.count;i++){
+            const v=new THREE.Vector3().fromBufferAttribute(pos,i).applyMatrix4(rib.matrixWorld);
+            if(Math.abs(v.y-origin[1])<1e-4)corners.set([v.x,v.z].map(x=>x.toFixed(4)).join(','),v);
+          }
+        }
+        assert.equal(corners.size,8,id+' '+mode+' actual pier-base corners');
+        for(const v of corners.values()){
+          const ground=ray([v.x,v.y+.08,v.z],[0,-1,0],floors,.16);
+          assert.ok(ground,id+' '+mode+' unsupported pier corner '+v.toArray());
+          close(ground.point.y,v.y,1e-4);
+        }
+        assert.equal(ray([origin[0],origin[1]+1.7,origin[2]+2],[0,0,-1],ribs,3),undefined,
+          id+' '+mode+' central approach must remain open');
+      }
+    }
+  }finally{env.dispose();}
+});

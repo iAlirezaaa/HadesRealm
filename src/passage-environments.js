@@ -168,7 +168,9 @@ export function createPassageEnvironments({parent,webgl=true}={}) {
     // section side without relying on hidden underside faces of closed boxes.
     geometry(p,'surface-exposed-cliff',skirt,M.rock,'support',-5);
     polygon(p,lake?'avernus-upper-lake':'taenarum-upper-sea',plan.water,plan.waterY-plan.origin[1],M.water,[],'water',-4.5);
-    arch(p,'surface-mouth',[0,0,0],[1,0,0],7.4,5.5,2.7,lake?M.rock:M.cut);
+    // Set the .65-deep piers fully onto the upper precinct. At z=0
+    // half of each base overhangs the open cliff in surface-only mode.
+    arch(p,'surface-mouth',[0,0,.35],[1,0,0],7.4,5.5,2.7,lake?M.rock:M.cut);
     // Twin rock cheeks have a true seven-unit-wide interval between them.
     for(const side of[-1,1])for(let i=0;i<3;i++)mesh(p,'mouth-rock-cheek',G.rock,i%2?M.cut:M.rock,[side*(8+i*5),4+i%2*2,1+i*.9],[3.7,5+i%2,3.2],'landmark');
     for(const side of[-1,1]){box(p,'entrance-brazier',[side*5.1,.7,3],[.5,1.4,.5],M.bronze);mesh(p,'entrance-flame',G.rock,M.ember,[side*5.1,1.7,3],[.2,.42,.2],'light');}
