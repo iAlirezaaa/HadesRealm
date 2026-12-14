@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { Projector } from 'three/addons/renderers/Projector.js';
 import { WORLD_BOUNDS, REGIONS } from '../src/world-layout.js';
-import { WORLD_LEVELS, WORLD_PORTALS, WORLD_PASSAGES, WORLD_THRESHOLDS, TARTARUS_PASSAGE_STEPS,
+import { WORLD_LEVELS, WORLD_PORTALS, WORLD_PASSAGES, WORLD_THRESHOLDS, SURFACE_PRECINCTS, TARTARUS_PASSAGE_STEPS,
   getPortal, getPassagePath, samplePassage, passageOverview, passageSurfaceView, tartarusCheckpointLocation, tunnelCheckpointLocation, tartarusTreadHeight } from '../src/world-passages.js';
 import { createPassageEnvironments } from '../src/passage-environments.js';
 import { createDepthsEnvironments } from '../src/depths-environments.js';
@@ -964,5 +964,46 @@ for(const webgl of [true,false])test(`${webgl?'WebGL':'SVG'}: surface mouth rock
       }
     }
     assert.equal(probes,144);
+  }finally{env.dispose();}
+});
+
+
+// GEO-04-AVERNUS-LAKE-BANK: the lake hole has an inward-facing stone bank
+// spanning the land/water height difference, not a transparent open slit.
+for(const webgl of [true,false])test(`${webgl?'WebGL':'SVG'}: Avernus lake has a continuous bank and retains dry land and water`,()=>{
+  const scene=new THREE.Scene(),env=createPassageEnvironments({parent:scene,webgl});
+  const plan=SURFACE_PRECINCTS.find(p=>p.id==='avernus-surface');
+  const [ox,oy,oz]=plan.origin;
+  let probes=0;
+  try{
+    for(const mode of ['surface','section','interior']){
+      env.setLayer(mode,'avernus-descent');scene.updateMatrixWorld(true);
+      const meshes=visibleMeshes(env.root.getObjectByName('avernus-surface-precinct'));
+      const support=meshes.filter(o=>o.userData.passageRole==='support');
+      const ground=meshes.filter(o=>o.userData.passageRole==='floor'&&o.material.color.getHex()===0x696c55);
+      const water=meshes.filter(o=>o.userData.passageRole==='water'&&o.material.color.getHex()===0x2f4640);
+      assert.equal(support.length,1,mode+' bank shares the cliff batch');
+      for(let i=0;i<plan.water.length;i++){
+        const a=plan.water[i],b=plan.water[(i+1)%plan.water.length];
+        const outward=new THREE.Vector3(b[1]-a[1],0,a[0]-b[0]).normalize();
+        const edge=new THREE.Vector3(ox+a[0]+.37*(b[0]-a[0]),oy,oz+a[1]+.37*(b[1]-a[1]));
+        for(const y of [(oy+plan.waterY)/2,plan.waterY-.1]){
+          const point=edge.clone();point.y=y;
+          const hit=ray(point.addScaledVector(outward,-.1).toArray(),outward.toArray(),support,.2);
+          assert.ok(hit,mode+' open bank at edge '+i+' y='+y);
+          close(hit.distance,.1,1e-4);
+          assert.ok(hit.face.normal.clone().transformDirection(hit.object.matrixWorld).dot(outward)<-.999);
+          probes++;
+        }
+        const dry=edge.clone().addScaledVector(outward,.4),wet=edge.clone().addScaledVector(outward,-.4);
+        const dryHit=ray([dry.x,oy+.5,dry.z],[0,-1,0],ground,1);
+        const wetHit=ray([wet.x,oy+.5,wet.z],[0,-1,0],water,1);
+        assert.ok(dryHit&&wetHit,mode+' missing dry or wet surface at edge '+i);
+        close(dryHit.point.y,oy,1e-4);close(wetHit.point.y,plan.waterY,1e-4);
+        assert.equal(ray([wet.x,oy+.5,wet.z],[0,-1,0],ground,1),undefined,mode+' lake hole filled');
+        assert.equal(ray([dry.x,oy+.5,dry.z],[0,-1,0],water,1),undefined,mode+' water extends onto land');
+      }
+    }
+    assert.equal(probes,192);
   }finally{env.dispose();}
 });

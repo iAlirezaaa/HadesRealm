@@ -164,6 +164,18 @@ export function createPassageEnvironments({parent,webgl=true}={}) {
       const a=plan.outline[i],b=plan.outline[(i+1)%plan.outline.length];
       quad(skirt,[a[0],0,a[1]],[b[0],0,b[1]],[a[0],-7,a[1]],[b[0],-7,b[1]]);
     }
+    // The lake is a hole in the ground polygon, not a solid terrain mesh.
+    // Close its exposed inner bank down past the waterline, facing the lake.
+    // Keep the same cliff batch and leave both horizontal surfaces unchanged.
+    if(lake){
+      const bankBottom=plan.waterY-plan.origin[1]-.25;
+      const centre=plan.water.reduce((sum,[x,z])=>[sum[0]+x/plan.water.length,sum[1]+z/plan.water.length],[0,0]);
+      for(let i=0;i<plan.water.length;i++){
+        const a=plan.water[i],b=plan.water[(i+1)%plan.water.length];
+        orientedQuad(skirt,[a[0],0,a[1]],[b[0],0,b[1]],
+          [a[0],bankBottom,a[1]],[b[0],bankBottom,b[1]],[centre[0],bankBottom/2,centre[1]]);
+      }
+    }
     // Explicit opposing normals make the outside cliff visible from either
     // section side without relying on hidden underside faces of closed boxes.
     geometry(p,'surface-exposed-cliff',skirt,M.rock,'support',-5);
