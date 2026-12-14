@@ -197,7 +197,8 @@ export function createPassageEnvironments({parent,webgl=true}={}) {
       // Seat the two front pediment rafters inside the lintel, including their
     // full circular end caps. The previous eaves ended outside its footprint.
     for(const side of[-1,1])beam(p,'shrine-roof',[18,7.3,13.3],[18+side*4.7,5.60,13.3],.22,M.bone);
-      beam(p,'coastal-trident',[18,.4,17],[18,3.8,17],.06,M.bronze);
+      // Seat the bronze shaft .02 into the .36-high shrine step.
+      beam(p,'coastal-trident',[18,.34,17],[18,3.8,17],.06,M.bronze);
       for(const x of[-.3,0,.3]){beam(p,'trident-branch',[18,3,17],[18+x,3.4,17],.04,M.bronze);beam(p,'trident-tip',[18+x,3.4,17],[18+x,4.1,17],.04,M.bronze);}
       for(let i=0;i<6;i++)box(p,'coastal-wave',[i*10-26,-1.17,44+i%2*7],[7,.025,.10],M.glint,'water',-4.4);
     }else{

@@ -1071,3 +1071,38 @@ for(const webgl of [true,false])test(`${webgl?'WebGL':'SVG'}: retained Orpheus s
     assert.equal(probes,80);
   }finally{env.dispose();}
 });
+
+
+// GEO-04-TAENARUM-TRIDENT-SEAT: the bronze shaft must actually enter
+// the shrine step; preserving its upper prongs prevents a silhouette shift.
+for(const webgl of [true,false])test(`${webgl?'WebGL':'SVG'}: coastal trident is seated in the shrine step and retains its tips`,()=>{
+  const scene=new THREE.Scene(),env=createPassageEnvironments({parent:scene,webgl});
+  const [ox,oy,oz]=SURFACE_PRECINCTS.find(p=>p.id==='taenarum-surface').origin;
+  let probes=0;
+  try{
+    for(const mode of ['surface','section','interior']){
+      env.setLayer(mode,'taenarum-descent');scene.updateMatrixWorld(true);
+      const meshes=visibleMeshes(env.root.getObjectByName('taenarum-surface-precinct'));
+      const bronze=meshes.filter(o=>o.material.color.getHex()===0x8c7651);
+      const stone=meshes.filter(o=>o.userData.passageRole==='floor'&&o.material.color.getHex()===0x99927c);
+      for(const [dx,dz] of [[.019,.013],[-.019,.013],[.019,-.013],[-.019,-.013]]){
+        const x=ox+18+dx,z=oz+17+dz;
+        const deck=ray([x,oy+.5,z],[0,-1,0],stone,.3);
+        const base=ray([x,oy+.29,z],[0,1,0],bronze,.18);
+        assert.ok(deck&&base,mode+' missing shrine deck or bronze base');
+        close(deck.point.y,oy+.36,1e-4);
+        close(base.point.y,oy+.34,1e-4);
+        close(deck.point.y-base.point.y,.02,1e-4);
+        assert.ok(base.face.normal.clone().transformDirection(base.object.matrixWorld).y<-.999);
+        probes++;
+      }
+      for(const dx of [-.3,0,.3]){
+        const tip=ray([ox+18+dx+.012,oy+4.25,oz+17+.009],[0,-1,0],bronze,.3);
+        assert.ok(tip,mode+' missing trident prong '+dx);
+        close(tip.point.y,oy+4.1,1e-4);
+        probes++;
+      }
+    }
+    assert.equal(probes,21);
+  }finally{env.dispose();}
+});
