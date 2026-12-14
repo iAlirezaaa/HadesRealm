@@ -327,6 +327,10 @@ export function createPassageEnvironments({parent,webgl=true}={}) {
           box(wallRoot,'retained-tartarus-rail-post',[139+Math.cos(a)*r,y+.75,5+Math.sin(a)*r*.79],[.32,1.5,.32],M.bronze,'rail');}
       }
       box(contextRoot,'retained-titan-prison-court',[139,-64.2,-2],[61,2.8,33],M.cut,'floor',-3.4);
+      // The isolated court has no regional ground: seat a recessed plinth
+      // on the final pit floor (-68.6), inside its elliptical footprint.
+      // Preserve the walking deck, and share its existing material/order batch.
+      box(contextRoot,'titan-prison-court-footing',[139,-67.1,-2],[54,3.05,26],M.cut,'floor',-3.4);
       // Retain the original prison gate capitals from depths-environments:
       // each bridges the 1.6-unit gap between its pier and the lintel.
       for(const x of[123.5,154.5]){

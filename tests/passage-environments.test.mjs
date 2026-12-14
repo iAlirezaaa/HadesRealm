@@ -1206,3 +1206,37 @@ for(const webgl of [true,false])test(`${webgl?'WebGL':'SVG'}: Psyche arrival dec
     }
   }finally{env.dispose();}
 });
+
+ 
+// GEO-04-TARTARUS-COURT-FOOTING: the isolated court must reach the final
+// pit floor without moving the authored court surface or covering the pit rim.
+for(const webgl of [true,false])test(`${webgl?'WebGL':'SVG'}: isolated Titan court has a seated, recessed footing on the final pit floor`,()=>{
+  const scene=new THREE.Scene(),env=createPassageEnvironments({parent:scene,webgl});
+  try{
+    for(const mode of ['section','interior']){
+      env.setLayer(mode,'tartarus-descent');scene.updateMatrixWorld(true);
+      const context=env.root.getObjectByName('tartarus-descent-landing-context');
+      const floor=visibleMeshes(context).filter(o=>o.userData.passageRole==='floor');
+      const wall=env.root.getObjectByName('tartarus-descent-cutaway');
+      const pit=visibleMeshes(wall).filter(o=>o.userData.passageRole==='pit-floor');
+      assert.equal(floor.length,1,mode+' court and footing must share their batch');
+      assert.equal(pit.length,1);
+      for(const dx of [-26.9,0,26.9])for(const dz of [-12.9,0,12.9]){
+        const x=139+dx,z=-2+dz;
+        const top=ray([x,-62.5,z],[0,-1,0],floor,.5);
+        const seat=ray([x,-65.55,z],[0,-1,0],floor,.1);
+        const bottom=ray([x,-68.8,z],[0,1,0],floor,.4);
+        const datum=ray([x,-68.4,z],[0,-1,0],pit,.4);
+        assert.ok(top&&seat&&bottom&&datum,mode+' missing court footing or pit datum '+x+','+z);
+        close(top.point.y,-62.8,1e-4);close(seat.point.y,-65.575,1e-4);
+        close(bottom.point.y,-68.625,1e-4);close(datum.point.y,-68.6,1e-4);
+        assert.ok(bottom.face.normal.clone().transformDirection(bottom.object.matrixWorld).y<-.99);
+      }
+      // The original underside still overhangs the narrower plinth.
+      for(const dx of [-29,29])for(const dz of [-15,15]){
+        const underside=ray([139+dx,-68.8,-2+dz],[0,1,0],floor,4);
+        assert.ok(underside);close(underside.point.y,-65.6,1e-4);
+      }
+    }
+  }finally{env.dispose();}
+});
