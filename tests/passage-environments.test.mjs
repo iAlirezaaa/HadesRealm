@@ -1007,3 +1007,32 @@ for(const webgl of [true,false])test(`${webgl?'WebGL':'SVG'}: Avernus lake has a
     assert.equal(probes,192);
   }finally{env.dispose();}
 });
+
+
+// GEO-04-TAENARUM-EXIT-WALK: the continuation is flush with the landing,
+// has just one walking surface at the seam, and a real stone footing.
+for(const webgl of [true,false])test(`${webgl?'WebGL':'SVG'}: Taenarum exit walk has a continuous single deck and foundation`,()=>{
+  const scene=new THREE.Scene(),env=createPassageEnvironments({parent:scene,webgl});
+  let probes=0;
+  try{
+    for(const mode of ['section','interior']){
+      env.setLayer(mode,'taenarum-descent');scene.updateMatrixWorld(true);
+      const meshes=visibleMeshes(env.root.getObjectByName('taenarum-descent-landing-context'));
+      const floors=meshes.filter(o=>o.userData.passageRole==='floor');
+      const supports=meshes.filter(o=>o.userData.passageRole==='support');
+      assert.equal(supports.length,1,mode+' existing support batch');
+      for(const z of [113.25,113.49,113.51,114,118,125,129])for(const offset of [-1.5,0,1.5]){
+        const x=-321+(z-113)*6/17+offset;
+        const hits=new THREE.Raycaster(new THREE.Vector3(x,.9,z),new THREE.Vector3(0,-1,0),0,.2).intersectObjects(floors,false);
+        const deckHits=hits.filter(h=>Math.abs(h.point.y-.795)<1e-4);
+        assert.equal(new Set(deckHits.map(h=>h.object)).size,1,mode+' duplicate or missing walk '+x+','+z);
+        close(hits[0].point.y,.795,1e-4);
+        const footing=ray([x,.62,z],[0,-1,0],supports,.12);
+        assert.ok(footing,mode+' missing exit footing '+x+','+z);
+        close(footing.point.y,.57,1e-4);
+        probes+=2;
+      }
+    }
+    assert.equal(probes,84);
+  }finally{env.dispose();}
+});

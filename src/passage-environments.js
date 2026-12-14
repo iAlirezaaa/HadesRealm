@@ -222,9 +222,33 @@ export function createPassageEnvironments({parent,webgl=true}={}) {
       // footing overlapping the underside of the retained deck, below its top.
       box(container,'taenarum-landing-footing',[-321,.07,109],[17.2,1,9.2],M.rock,'support',-5);
       box(container,'retained-taenarum-cave-floor',[-321,.67,109],[11.8,.25,9],M.dark,'floor',-3.4);
-      // The continued foreground paving gives the exit a legible direction.
-      const a=new THREE.Vector3(-321,.795,113),b=new THREE.Vector3(-315,.795,130),d=b.clone().sub(a);
-      const stone=box(container,'taenarum-exit-walk',a.clone().add(b).multiplyScalar(.5).add(new THREE.Vector3(0,-.08,0)).toArray(),[4.1,.16,d.length()],M.stone,'floor',-3.3);stone.rotation.y=Math.atan2(d.x,d.z);
+      // Continue the deck without coplanar overlap at its rear edge.
+      // Clip the diagonal walk to z=113.5, the actual end of the landing.
+      // Its separate stone foundation meets the existing footing at 113.6.
+      const ax=-321,az=113,bx=-315,bz=130,half=4.1/2;
+      const dx=bx-ax,dz=bz-az,length=Math.hypot(dx,dz),nx=dz/length,nz=-dx/length;
+      function walkPrism(start,low,high,inset=0){
+        const w=half-inset;
+        const at=(z,side)=>[ax+(z-az)*dx/dz+side*w/nx,z];
+        const end=side=>[bx-inset*dx/length+side*w*nx,bz-inset*dz/length+side*w*nz];
+        const loop=[at(start,-1),at(start,1),end(1),end(-1)];
+        const mid=loop.reduce((sum,[x,z])=>[sum[0]+x/4,sum[1]+z/4],[0,0]);
+        const point=([x,z],y)=>[x,y,z],out=[];
+        const [a,b,c,d]=loop;
+        upQuad(out,point(a,high),point(b,high),point(d,high),point(c,high));
+        orientedQuad(out,point(a,low),point(b,low),point(d,low),point(c,low),[mid[0],low-1,mid[1]]);
+        // The leading face is internal to the existing landing/footing.
+        for(let i=1;i<4;i++){
+          const q=loop[i],v=loop[(i+1)%4];
+          orientedQuad(out,point(q,low),point(v,low),point(q,high),point(v,high),
+            [q[0]+v[0]-mid[0],(low+high)/2,q[1]+v[1]-mid[1]]);
+        }
+        return out;
+      }
+      geometry(container,'taenarum-exit-walk',walkPrism(113.5,.545,.795),M.stone,'floor',-3.3);
+      // Recess the footing slightly to avoid coplanar side faces where it
+      // embeds .025 into the deck. Same material/order/role as the old footing.
+      geometry(container,'taenarum-exit-footing',walkPrism(113.6,-.43,.57,.08),M.rock,'support',-5);
       for(const x of[-328,-314])box(container,'taenarum-lower-cheek',[x,4.2,109],[2.5,8,5],M.rock,'landmark');
     }else if(id==='avernus-descent'){
       // Extend beneath both cheeks, including their rear metre beyond the deck.
