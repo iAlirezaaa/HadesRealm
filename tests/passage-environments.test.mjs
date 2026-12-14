@@ -1123,17 +1123,25 @@ for(const webgl of [true,false])test(`${webgl?'WebGL':'SVG'}: covered tunnel lig
     for(const p of WORLD_PASSAGES.filter(p=>p.floorKind!=='retained-treads')){
       const cut=env.root.getObjectByName(p.id+'-cutaway'),shell=env.root.getObjectByName(p.id+'-covered-interior');
       const walls=[...byRole(cut,'wall'),...byRole(shell,'wall')],vaults=byRole(shell,'vault');
+      const ribs=byRole(cut,'rib');
+      const ordinary=ribs.filter(o=>o.material.color.getHex()===0x68685b);
+      const landmarks=ribs.filter(o=>o.material.color.getHex()===0xd0c2a7);
+      assert.ok(ordinary.length&&landmarks.length,p.id+' arch cadence');
+      assert.equal(ribs.length,ordinary.length+landmarks.length);
       assert.ok(walls.length>=2&&vaults.length>=1,p.id);
-      walls.forEach(o=>materials.add(o.material));vaults.forEach(o=>materials.add(o.material));
+      walls.forEach(o=>materials.add(o.material));vaults.forEach(o=>materials.add(o.material));ordinary.forEach(o=>materials.add(o.material));
       env.setLayer('interior',p.id);
       for(const o of walls){assert.equal(o.material.color.getHex(),0x343630);assert.equal(o.material.emissive.getHex(),0x353629);}
       for(const o of vaults){assert.equal(o.material.color.getHex(),0x68685b);assert.equal(o.material.emissive.getHex(),0x26271e);}
-      for(const role of ['floor','rib','light']){
+      for(const o of ordinary){assert.equal(o.material.emissive.getHex(),0x494437);assert.notEqual(o.material,vaults[0].material);}
+      for(const o of landmarks)assert.equal(o.material.emissive.getHex(),0);
+      for(const role of ['floor','light']){
         for(const root of [env.root.getObjectByName(p.id+'-floor'),cut])
           for(const o of byRole(root,role))if(o.material.emissive)assert.equal(o.material.emissive.getHex(),0,role);
       }
       env.setProgress(p.id,.63);env.update(12,1,true);env.update(60,1,false);
       for(const o of walls)assert.equal(o.material.emissive.getHex(),0x353629);
+      for(const o of ordinary)assert.equal(o.material.emissive.getHex(),0x494437);
       for(const mode of ['section','surface','underworld']){
         env.setLayer(mode,p.id);
         for(const m of materials)assert.equal(m.emissive.getHex(),0,mode);
@@ -1143,6 +1151,6 @@ for(const webgl of [true,false])test(`${webgl?'WebGL':'SVG'}: covered tunnel lig
       for(const m of materials)assert.equal(m.emissive.getHex(),0);
       for(const [m,e,c] of unchanged){assert.equal(m.emissive.getHex(),e);assert.equal(m.color.getHex(),c);}
     }
-    assert.equal(materials.size,2);
+    assert.equal(materials.size,3);
   }finally{env.dispose();}
 });

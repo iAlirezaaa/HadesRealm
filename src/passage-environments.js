@@ -22,7 +22,7 @@ export function createPassageEnvironments({parent,webgl=true}={}) {
   const mat=(color,basic=false)=>{const options={color,side:THREE.FrontSide};const m=basic?new THREE.MeshBasicMaterial(options):webgl?new THREE.MeshStandardMaterial({...options,roughness:.96,flatShading:true}):new THREE.MeshLambertMaterial({...options,flatShading:true});materials.add(m);return m;};
   const M={rock:mat('#343630'),cut:mat('#68685b'),stone:mat('#99927c'),bone:mat('#d0c2a7'),dark:mat('#222621'),
     // Separate covered masonry from surface and Tartarus materials.
-    tunnelWall:mat('#343630'),tunnelVault:mat('#68685b'),
+    tunnelWall:mat('#343630'),tunnelVault:mat('#68685b'),tunnelRib:mat('#68685b'),
     soil:mat('#696c55'),wood:mat('#4b4738'),bronze:mat('#8c7651'),red:mat('#a74d39'),water:mat('#2f4640',true),
     glint:mat('#7c9481',true),ember:mat('#ed7050',true),robe:mat('#bcb39a')};
   const G={box:own(new THREE.BoxGeometry()),column:own(new THREE.CylinderGeometry(1,1,1,8)),
@@ -399,7 +399,7 @@ export function createPassageEnvironments({parent,webgl=true}={}) {
       geometry(interiorShellRoot,'continuous-hollow-vault',vault,M.tunnelVault,'vault');
       for(let d=0;d<path.length;d+=11){
         const sample=samplePassage(passage.id,d/path.length),direction=sample.direction,norm=Math.hypot(direction[0],direction[2])||1,n=[direction[2]/norm,0,-direction[0]/norm];
-        arch(wallRoot,'tunnel-rib-'+Math.round(d),sample.floor,n,passage.width,3.25,2.55,d%33<1?M.bone:M.cut);
+        arch(wallRoot,'tunnel-rib-'+Math.round(d),sample.floor,n,passage.width,3.25,2.55,d%33<1?M.bone:M.tunnelRib);
         if(d>3){
           // Anchor to the actual interpolated high-wall edge rather than a
           // world-axis box floating short of the masonry on straight runs.
@@ -444,6 +444,9 @@ export function createPassageEnvironments({parent,webgl=true}={}) {
     // tint in the colour itself rather than a renderer-dependent intensity.
     M.tunnelWall.emissive.set(coveredWalk?'#353629':'#000000');
     M.tunnelVault.emissive.set(coveredWalk?'#26271e':'#000000');
+    // Keep ordinary arches readable against the newly lit walls.
+    // Pale third arches retain their existing landmark material.
+    M.tunnelRib.emissive.set(coveredWalk?'#494437':'#000000');
     for(const [key,g]of surfaces)g.visible=!!surfacePort&&key===surfacePort.id;
     for(const [key,r]of routes){
       r.root.visible=key===activeId&&(mode==='section'||mode==='interior'||(mode==='surface'&&!surfacePort));
