@@ -180,6 +180,9 @@ export function createDepthsEnvironments({ parent, webgl=true } = {}) {
     // The shutter is porous: bars, cross-bands and open dark intervals.
     for(let i=-5;i<=5;i++)if(i!==0)box(s,.55,31.0,.65,M.bronze,i*2.55,-47.0,-10.3,-8.04);
     for(const y of [-58,-34.5])box(s,27.5,.58,.8,M.bronzeDark,0,y,-10.0,-8.03);
+    // Seat the two decorative suspended bonds on the upper cross-band.
+    // The recessed bronze lugs meet the first link throughout its small sway.
+    for(const side of [-1,1])box(s,.28,.30,1.4,M.bronzeDark,side*11,-34.73,-9.35,-8.03);
     for(const x of [-9,9]){
       rock(s,M.basalt,x,-47,-25,7.0,17.0,3.7,-8.17);
       box(s,3.2,21,2.2,M.cut,x,-51,-22.5,-8.13);

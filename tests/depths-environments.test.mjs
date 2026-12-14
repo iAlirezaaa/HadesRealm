@@ -157,6 +157,43 @@ test('the rear Tartarus terraces and bronze rims have solid undersides and close
   }
 });
 
+
+test('the two suspended prison bonds attach to the upper cross-band throughout their sway in both render paths',()=>{
+  for(const webgl of [true,false]){
+    const env=createDepthsEnvironments({parent:new THREE.Group(),webgl});
+    try{
+      const court=env.root.getObjectByName('titan-prison-court');
+      const bronze=court.children.filter(o=>o.isMesh&&o.renderOrder===-8.03&&o.material.color.getHexString()==='66523a');
+      assert.equal(bronze.length,1,'lugs and cross-bands retain one existing batch');
+      const hit=(from,dir,far)=>new THREE.Raycaster(new THREE.Vector3(...from),new THREE.Vector3(...dir),0,far).intersectObjects(bronze,true)[0];
+      for(const side of [-1,1]){
+        const x=139+side*11;
+        for(const dx of [-.10,0,.10]){
+          const front=hit([x+dx,-34.70,-3.60],[0,0,-1],.2);
+          const underside=hit([x+dx,-34.93,-4.10],[0,1,0],.15);
+          const backing=hit([x+dx,-34.16,-4.90],[0,-1,0],.15);
+          assert.ok(front&&Math.abs(front.point.z+3.65)<.001,'bronze lug extends to the suspended link');
+          assert.ok(underside&&Math.abs(underside.point.y+34.88)<.001,'lug underside seats the link');
+          assert.ok(backing&&Math.abs(backing.point.y+34.21)<.001,'upper cross-band remains in place');
+        }
+        const strand=env.root.getObjectByName('hanging-bronze-bond-'+side);
+        assert.equal(strand.children.length,9,'original links retained');
+        for(const time of [0,3,6,12,19,30,60,100000]){
+          env.update(time);
+          const link=strand.children[0],vertices=link.geometry.getAttribute('position');
+          let seated=false;
+          for(let i=0;i<vertices.count;i++){
+            const v=link.localToWorld(new THREE.Vector3().fromBufferAttribute(vertices,i));
+            if(Math.abs(v.x-x)<.13&&v.y>-34.87&&v.y<-34.59&&v.z>-5.04&&v.z<-3.66){seated=true;break;}
+          }
+          assert.ok(seated,'first link intersects the fixed lug at time '+time);
+          assert.ok(new THREE.Box3().setFromObject(strand.children[1]).max.y<-34.88,'second link is not buried in the mount');
+        }
+      }
+    }finally{env.dispose();}
+  }
+});
+
 test('curated depth views and original myths remain clear of the new environment and legacy eastern facades',()=>{
   const parent=new THREE.Group(),env=createDepthsEnvironments({parent,webgl:false});
   const legacy=createSovereignArchitecture({parent,webgl:false});parent.updateMatrixWorld(true);
