@@ -392,8 +392,11 @@ for(const webgl of [true,false])test(`${webgl?'WebGL':'SVG'}: passage lamp brack
         const cutaway=env.root.getObjectByName(route.id+'-cutaway');
         const walls=visibleMeshes(cutaway).filter(o=>o.userData.passageRole==='wall');
         const brackets=visibleMeshes(cutaway).filter(o=>o.userData.passageRole==='light'&&o.material.color.getHexString()==='8c7651');
-        assert.ok(walls.length&&brackets.length,route.id+' retains wall and bronze mounts');
-        for(let d=11;d<path.length;d+=11){
+        const ribs=visibleMeshes(cutaway).filter(o=>o.userData.passageRole==='rib');
+        const flames=visibleMeshes(cutaway).filter(o=>o.userData.passageRole==='light'&&o.material.isMeshBasicMaterial);
+        assert.ok(walls.length&&brackets.length&&ribs.length&&flames.length,route.id+' retains wall, ribs, mounts and flames');
+        for(let station=11;station<path.length;station+=11){
+          const d=station-2.8;
           const sample=samplePassage(route.id,d/path.length);
           const i=path.distances.findIndex(value=>value>=d);
           const f=(d-path.distances[i-1])/(path.distances[i]-path.distances[i-1]);
@@ -412,6 +415,19 @@ for(const webgl of [true,false])test(`${webgl?'WebGL':'SVG'}: passage lamp brack
           assert.ok(back,route.id+' floating bracket at '+d+' '+mode);
           const penetration=.4-back.distance;
           assert.ok(penetration>.08&&penetration<.18,route.id+' bracket wall penetration '+penetration);
+          // The old co-located sconce buried its flame behind the rib.
+          // Probe actual batched faces at the flame centre height, then
+          // verify a physical seat on its unchanged bronze mounting.
+          const eye=origin.clone();eye.y+=.22;
+          const fire=ray(eye.toArray(),axis.toArray(),flames,route.width);
+          const obstruction=ray(eye.toArray(),axis.toArray(),ribs,route.width);
+          assert.ok(fire,route.id+' missing flame at '+station+' '+mode);
+          assert.ok(!obstruction||obstruction.distance>fire.distance+.1,route.id+' rib occludes flame at '+station+' '+mode);
+          const lamp=edge.clone().addScaledVector(axis,-.2);
+          const top=ray([lamp.x,lamp.y+.5,lamp.z],[0,-1,0],brackets,.7);
+          const base=ray([lamp.x,lamp.y-.25,lamp.z],[0,1,0],flames,.7);
+          assert.ok(top&&base,route.id+' missing flame seat at '+station);
+          assert.ok(top.point.y-base.point.y>.01&&top.point.y-base.point.y<.09,route.id+' floating or buried flame at '+station);
           checked++;
         }
       }

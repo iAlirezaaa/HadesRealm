@@ -401,12 +401,15 @@ export function createPassageEnvironments({parent,webgl=true}={}) {
         const sample=samplePassage(passage.id,d/path.length),direction=sample.direction,norm=Math.hypot(direction[0],direction[2])||1,n=[direction[2]/norm,0,-direction[0]/norm];
         arch(wallRoot,'tunnel-rib-'+Math.round(d),sample.floor,n,passage.width,3.25,2.55,d%33<1?M.bone:M.tunnelRib);
         if(d>3){
-          // Anchor to the actual interpolated high-wall edge rather than a
-          // world-axis box floating short of the masonry on straight runs.
-          const i=path.distances.findIndex(value=>value>=d);
-          const t=(d-path.distances[i-1])/(path.distances[i]-path.distances[i-1]);
+          // Place the sconce between the ribs, not inside the pier at d.
+          // A 2.8-unit lead also clears the tight Avernus bend at station 275.
+          // Retain the wall-edge interpolation and embedded bronze mounting.
+          const lampDistance=d-2.8;
+          const lampSample=samplePassage(passage.id,lampDistance/path.length);
+          const i=path.distances.findIndex(value=>value>=lampDistance);
+          const t=(lampDistance-path.distances[i-1])/(path.distances[i]-path.distances[i-1]);
           const edge=path.sections[i-1].left.map((v,k)=>v+(path.sections[i].left[k]-v)*t);
-          const radial=new THREE.Vector3(edge[0]-sample.floor[0],0,edge[2]-sample.floor[2]).normalize();
+          const radial=new THREE.Vector3(edge[0]-lampSample.floor[0],0,edge[2]-lampSample.floor[2]).normalize();
           const lamp=offset(edge,radial.toArray(),-.2,1.75);
           // Local X follows the wall normal. The .66-unit bracket reaches
           // .13 units into the solid wall, supporting the existing flame.
