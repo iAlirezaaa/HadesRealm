@@ -377,3 +377,34 @@ test('the close captive view keeps both heads and torsos clear of terrain and ga
   }
   env.dispose();geometry.dispose();material.dispose();
 });
+
+
+test('the Phlegethon falling sheet joins the receiving water without an air gap in both render paths',()=>{
+  for(const webgl of [true,false]){
+    const env=createDepthsEnvironments({parent:new THREE.Group(),webgl});
+    try{
+      env.root.updateMatrixWorld(true);
+      const ravine=env.root.getObjectByName('phlegethon-ravine');
+      const water=ravine.children.filter(o=>o.isMesh&&o.material.color.getHexString()==='5d2e24');
+      assert.equal(water.length,1,'fall and receiving channel retain their shared material batch');
+      const hit=(x,y,z,dir,far)=>new THREE.Raycaster(
+        new THREE.Vector3(211+x,3.4+y,13+z),new THREE.Vector3(...dir),0,far
+      ).intersectObjects(water,true)[0];
+      for(const x of [-.6,.07,.6]){
+        for(const y of [.16,.40,.79]){
+          const face=hit(x,y,-20.02,[0,0,-1],.3);
+          assert.ok(face&&Math.abs(face.point.z-(13-20.19))<.001&&face.face.normal.z>.99,
+            'the falling sheet continues to just above the channel surface');
+        }
+        const foot=hit(x,.08,-20.24,[0,1,0],.06);
+        assert.ok(foot&&Math.abs(foot.point.y-(3.4+.115))<.001&&foot.face.normal.y<-.99,
+          'the fall foot overlaps the receiving surface by .025');
+        const lip=hit(x,16.85,-20.24,[0,-1,0],.1);
+        assert.ok(lip&&Math.abs(lip.point.y-(3.4+16.8))<.001,'the upper source lip remains unchanged');
+        const pool=hit(x,.25,-20.05,[0,-1,0],.2);
+        assert.ok(pool&&Math.abs(pool.point.y-(3.4+.14))<.001&&pool.face.normal.y>.99,
+          'the adjacent receiving channel retains its original elevation');
+      }
+    }finally{env.dispose();}
+  }
+});

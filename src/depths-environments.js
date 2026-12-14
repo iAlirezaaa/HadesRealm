@@ -296,7 +296,10 @@ export function createDepthsEnvironments({ parent, webgl=true } = {}) {
       rock(s,M.basalt,x,h*.45,-24.2,3.4,h*.56,3.4);
       box(s,1.9,h*.7,1.6,M.cut,x-.8,h*.35,-21.4);
     }
-    box(s,1.35,16,.12,M.water,0,8.8,-20.25);
+    // Seat the falling sheet into the receiving water (.14), not above it.
+    // Keep the authored upper lip at 16.8 and all animated highlights intact.
+    const fallTop=16.8,fallFoot=.115;
+    box(s,1.35,fallTop-fallFoot,.12,M.water,0,(fallTop+fallFoot)/2,-20.25);
     box(s,.18,14.8,.14,M.red,.18,8.6,-20.12);
     for(let i=0;i<15;i++){
       const z=-17+i*3.0,x=6.3+Math.sin(i*.36)*.65;
