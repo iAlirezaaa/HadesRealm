@@ -884,3 +884,44 @@ for(const webgl of [true,false])test(`${webgl?'WebGL':'SVG'}: both surface mouth
     }
   }finally{env.dispose();}
 });
+
+
+// GEO-04-TAENARUM-PEDIMENT-BEARING: check the actual outer rafter caps,
+// not just the centreline. Both must be embedded in the existing lintel.
+for(const webgl of [true,false])test(`${webgl?'WebGL':'SVG'}: Taenarum shrine pediment rafters are seated in the lintel`,()=>{
+  const scene=new THREE.Scene(),env=createPassageEnvironments({parent:scene,webgl});
+  try{
+    const origin=getPortal('taenarum-surface').position;
+    for(const mode of ['surface','section','interior']){
+      env.setLayer(mode,'taenarum-descent');scene.updateMatrixWorld(true);
+      const meshes=visibleMeshes(env.root.getObjectByName('taenarum-surface-precinct'));
+      const architecture=meshes.filter(o=>o.userData.passageRole==='architecture');
+      const rafters=architecture.filter(o=>o.material.color.getHex()===0xd0c2a7);
+      const lintel=architecture.filter(o=>o.material.color.getHex()===0x68685b);
+      for(const side of [-1,1]){
+        const caps=new Map();
+        for(const mesh of rafters){
+          const pos=mesh.geometry.getAttribute('position'),normal=mesh.geometry.getAttribute('normal');
+          for(let i=0;i<pos.count;i++){
+            const n=new THREE.Vector3().fromBufferAttribute(normal,i).transformDirection(mesh.matrixWorld);
+            // The outer cap is the only bone-coloured architectural face
+            // with this outward, downward axial normal and front location.
+            if(n.x*side<=.85||n.y>=-.2||Math.abs(n.z)>1e-4)continue;
+            const v=new THREE.Vector3().fromBufferAttribute(pos,i).applyMatrix4(mesh.matrixWorld);
+            if(Math.abs(v.z-origin[2]-13.3)>.6||Math.abs(v.x-origin[0]-(18+side*4.7))>1.3)continue;
+            caps.set(v.toArray().map(x=>x.toFixed(5)).join(','),v);
+          }
+        }
+        assert.equal(caps.size,9,mode+' actual eight cap rim vertices and centre');
+        for(const v of caps.values()){
+          const top=ray([v.x,origin[1]+6.2,v.z],[0,-1,0],lintel,1.2);
+          const bottom=ray([v.x,origin[1]+5,v.z],[0,1,0],lintel,1.2);
+          assert.ok(top&&bottom,mode+' rafter cap outside lintel footprint '+v.toArray());
+          close(top.point.y,origin[1]+5.85,1e-4);
+          close(bottom.point.y,origin[1]+5.35,1e-4);
+          assert.ok(v.y>=bottom.point.y+.02&&v.y<=top.point.y-.02,mode+' cap not embedded');
+        }
+      }
+    }
+  }finally{env.dispose();}
+});

@@ -179,7 +179,9 @@ export function createPassageEnvironments({parent,webgl=true}={}) {
       box(p,'coastal-shrine-step',[18,.18,17],[12,.36,10],M.stone,'floor',-3.2);
       for(const x of[14,22])for(const z of[14,20]){mesh(p,'shrine-column',G.column,M.bone,[x,2.65,z],[.35,5,.35]);box(p,'shrine-capital',[x,5.2,z],[1,.3,1],M.stone);}
       box(p,'shrine-lintel',[18,5.6,17],[10,.5,8],M.cut);
-      for(const side of[-1,1])beam(p,'shrine-roof',[18,7.3,13],[18+side*5.8,5.9,13],.22,M.bone);
+      // Seat the two front pediment rafters inside the lintel, including their
+    // full circular end caps. The previous eaves ended outside its footprint.
+    for(const side of[-1,1])beam(p,'shrine-roof',[18,7.3,13.3],[18+side*4.7,5.60,13.3],.22,M.bone);
       beam(p,'coastal-trident',[18,.4,17],[18,3.8,17],.06,M.bronze);
       for(const x of[-.3,0,.3]){beam(p,'trident-branch',[18,3,17],[18+x,3.4,17],.04,M.bronze);beam(p,'trident-tip',[18+x,3.4,17],[18+x,4.1,17],.04,M.bronze);}
       for(let i=0;i<6;i++)box(p,'coastal-wave',[i*10-26,-1.17,44+i%2*7],[7,.025,.10],M.glint,'water',-4.4);
