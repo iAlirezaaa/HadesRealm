@@ -583,6 +583,10 @@ for(const webgl of [true,false])test(`${webgl?'WebGL':'SVG'}: Orpheus gate rests
       env.setLayer(mode,'orpheus-return');scene.updateMatrixWorld(true);
       const context=env.root.getObjectByName('orpheus-return-landing-context');
       const meshes=visibleMeshes(context),floor=meshes.filter(o=>o.userData.passageRole==='floor');
+      // The six stone treads and adjacent deck are one depth-ordered batch.
+      assert.equal(floor.length,1,mode+' stair and landing share one mesh');
+      assert.equal(floor[0].renderOrder,0,mode+' unified face-depth order');
+      assert.equal(floor[0].geometry.attributes.position.count/3,84,'retain all seven complete stone boxes');
       const masonry=meshes.filter(o=>o.userData.passageRole==='landmark');
       const piers=masonry.filter(o=>o.material.color.getHexString()==='343630');
       assert.equal(piers.length,1,'both piers are batched together');
