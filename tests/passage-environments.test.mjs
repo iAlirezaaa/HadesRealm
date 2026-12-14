@@ -925,3 +925,44 @@ for(const webgl of [true,false])test(`${webgl?'WebGL':'SVG'}: Taenarum shrine pe
     }
   }finally{env.dispose();}
 });
+
+
+// GEO-04-SURFACE-ROCK-CHEEK-SEATING: actual lower faces of all twelve
+// cheek rocks must embed into real land, not hover above a nominal plane.
+for(const webgl of [true,false])test(`${webgl?'WebGL':'SVG'}: surface mouth rock cheeks stand on the ledge and leave the approach open`,()=>{
+  const scene=new THREE.Scene(),env=createPassageEnvironments({parent:scene,webgl});
+  let probes=0;
+  try{
+    for(const [id,route] of [['taenarum-surface','taenarum-descent'],['avernus-surface','avernus-descent']]){
+      const [ox,oy,oz]=getPortal(id).position;
+      for(const mode of ['surface','section','interior']){
+        env.setLayer(mode,route);scene.updateMatrixWorld(true);
+        const meshes=visibleMeshes(env.root.getObjectByName(id+'-precinct'));
+        const ground=meshes.filter(o=>o.userData.passageRole==='floor'&&o.material.color.getHex()===0x696c55);
+        const rocks=meshes.filter(o=>o.userData.passageRole==='landmark'&&[0x343630,0x68685b].includes(o.material.color.getHex()));
+        assert.ok(ground.length&&rocks.length,id+' '+mode+' actual land and rock batches');
+        for(const side of [-1,1])for(let i=0;i<3;i++){
+          const cx=ox+side*(8+i*5),cz=oz+1+i*.9;
+          // Off-centre rays avoid the shared edge of the two bottom faces.
+          for(const dx of [-.4,.4])for(const dz of [-.08,.08]){
+            const x=cx+dx,z=cz+dz;
+            const floor=ray([x,oy+.5,z],[0,-1,0],ground,1);
+            assert.ok(floor,id+' '+mode+' no ground at cheek '+i);
+            close(floor.point.y,oy,1e-4);
+            const underside=ray([x,oy-.8,z],[0,1,0],rocks,2.3);
+            assert.ok(underside,id+' '+mode+' missing underside at cheek '+i);
+            const depth=floor.point.y-underside.point.y;
+            assert.ok(depth>=.08&&depth<=.7,id+' '+mode+' cheek '+i+' bearing depth '+depth);
+            assert.ok(underside.face.normal.clone().transformDirection(underside.object.matrixWorld).y<-.1);
+            probes++;
+          }
+        }
+        for(const x of [-3,0,3])for(const y of [.8,1.7]){
+          assert.equal(ray([ox+x,oy+y,oz+4.5],[0,0,-1],rocks,6),undefined,
+            id+' '+mode+' rock obstructs the central approach');
+        }
+      }
+    }
+    assert.equal(probes,144);
+  }finally{env.dispose();}
+});

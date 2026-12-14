@@ -172,7 +172,9 @@ export function createPassageEnvironments({parent,webgl=true}={}) {
     // half of each base overhangs the open cliff in surface-only mode.
     arch(p,'surface-mouth',[0,0,.35],[1,0,0],7.4,5.5,2.7,lake?M.rock:M.cut);
     // Twin rock cheeks have a true seven-unit-wide interval between them.
-    for(const side of[-1,1])for(let i=0;i<3;i++)mesh(p,'mouth-rock-cheek',G.rock,i%2?M.cut:M.rock,[side*(8+i*5),4+i%2*2,1+i*.9],[3.7,5+i%2,3.2],'landmark');
+    // The taller faceted rock is seated below the ledge just like its
+    // neighbours; a centre at y=6 leaves its underside floating above it.
+    for(const side of[-1,1])for(let i=0;i<3;i++)mesh(p,'mouth-rock-cheek',G.rock,i%2?M.cut:M.rock,[side*(8+i*5),4+i%2*.7,1+i*.9],[3.7,5+i%2,3.2],'landmark');
     for(const side of[-1,1]){box(p,'entrance-brazier',[side*5.1,.7,3],[.5,1.4,.5],M.bronze);mesh(p,'entrance-flame',G.rock,M.ember,[side*5.1,1.7,3],[.2,.42,.2],'light');}
     if(!lake){
       // Maritime shrine and coast are an identity cue, not an excavated plan.
