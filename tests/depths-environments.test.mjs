@@ -66,6 +66,29 @@ test('the spiral descent has continuous treads and arrives at the prison floor',
   env.dispose();
 });
 
+
+test('the regional Titan court has a recessed solid footing connected to its own pit floor in both render paths',()=>{
+  for(const webgl of [true,false]){
+    const env=createDepthsEnvironments({parent:new THREE.Group(),webgl});
+    env.root.updateMatrixWorld(true);
+    const court=env.root.getObjectByName('titan-prison-court');
+    const stairs=env.root.getObjectByName('tartarus-descent');
+    const batches=court.children.filter(o=>o.isMesh&&o.renderOrder===-8.14);
+    assert.equal(batches.length,1,'footing and deck share their existing batch');
+    const hit=(objects,x,y,z,dir)=>new THREE.Raycaster(new THREE.Vector3(x,y,z),new THREE.Vector3(0,dir,0),0,.12).intersectObjects(objects,true)[0];
+    for(const dx of [-26.9,0,26.9])for(const dz of [-12.9,0,12.9]){
+      const x=139+dx,z=-2+dz;
+      const top=hit(batches,x,-65.57,z,-1);
+      const bottom=hit(batches,x,-68.55,z,1);
+      const pit=hit([stairs],x,-68.45,z,-1);
+      assert.ok(top&&Math.abs(top.point.y+65.575)<.001,'footing top overlaps deck');
+      assert.ok(bottom&&Math.abs(bottom.point.y+68.525)<.001,'footing underside overlaps pit floor');
+      assert.ok(pit&&Math.abs(pit.point.y+68.5)<.001,'regional pit floor exists under footing');
+    }
+    env.dispose();
+  }
+});
+
 test('curated depth views and original myths remain clear of the new environment and legacy eastern facades',()=>{
   const parent=new THREE.Group(),env=createDepthsEnvironments({parent,webgl:false});
   const legacy=createSovereignArchitecture({parent,webgl:false});parent.updateMatrixWorld(true);
