@@ -226,9 +226,27 @@ test('adjacent suspended prison links interlock through their apertures without 
               assert.ok(lowerInner-upperInner>=.001,'adjacent tubes must not interpenetrate');
               if(x===0&&z===0)assert.ok(Math.abs(lowerInner-upperInner-.002)<.0001,'closest contact retains only the designed clearance');
             }
-            const upperOuter=ray(upper,0,u-.6,0,1);
-            const lowerOuter=ray(lower,0,l+.6,0,-1);
-            assert.ok(Number.isFinite(upperOuter)&&Number.isFinite(lowerOuter)&&lowerOuter>upperOuter&&upperOuter>l&&lowerOuter<u,'adjacent links retain overlapping vertical reach');
+            // The outer apex is a shared vertex of the faceted torus.
+            // An exact-axis front-face ray can miss it after world transforms.
+            // Check the exact vertex extents in strand space AND four nearby
+            // non-axis rays, preserving the original strict overlap condition.
+            const reach=(link,sign)=>{
+              const vertices=link.geometry.getAttribute('position');
+              let edge=sign*Infinity;
+              for(let j=0;j<vertices.count;j++){
+                const y=new THREE.Vector3().fromBufferAttribute(vertices,j).applyMatrix4(link.matrix).y;
+                edge=sign>0?Math.min(edge,y):Math.max(edge,y);
+              }
+              return edge;
+            };
+            const upperMin=reach(upper,1),lowerMax=reach(lower,-1);
+            const overlaps=(a,b)=>Number.isFinite(a)&&Number.isFinite(b)&&b>a&&a>l&&b<u;
+            assert.ok(overlaps(upperMin,lowerMax),'exact vertex extents retain overlapping vertical reach');
+            for(const [x,z] of [[.003,.007],[-.003,.007],[.007,-.003],[-.007,-.003]]){
+              const upperOuter=ray(upper,x,u-.6,z,1);
+              const lowerOuter=ray(lower,x,l+.6,z,-1);
+              assert.ok(overlaps(upperOuter,lowerOuter),'adjacent links retain overlapping vertical reach off the shared vertex');
+            }
             if(i<7)assert.ok(u-strand.children[i+2].position.y>2*.555*.8,'nonadjacent links are vertically separate');
           }
         }
