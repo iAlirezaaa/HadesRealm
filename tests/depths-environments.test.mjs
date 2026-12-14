@@ -114,6 +114,49 @@ test('the two lower Hundred-Hander plinths seat on the Titan court without intru
   }
 });
 
+
+test('the rear Tartarus terraces and bronze rims have solid undersides and closed radial ends in both render paths',()=>{
+  for(const webgl of [true,false]){
+    const env=createDepthsEnvironments({parent:new THREE.Group(),webgl});
+    try{
+      env.root.updateMatrixWorld(true);
+      const stairs=env.root.getObjectByName('tartarus-descent');
+      const batches=order=>stairs.children.filter(o=>o.isMesh&&o.renderOrder===order);
+      const hit=(objects,from,dir,far=.1)=>new THREE.Raycaster(new THREE.Vector3(...from),new THREE.Vector3(...dir),0,far).intersectObjects(objects,true)[0];
+      for(const [y,inner,outer] of [[-13,32,38.2],[-32,30,37.5],[-50,28,36]]){
+        for(const [i,o,Y,t,order] of [[inner,outer,y,1.5,-8.12],[outer-.22,outer,y+.06,.17,-8.10]]){
+          const objects=batches(order),r=(i+o)/2;
+          assert.equal(objects.length,1,'terraces retain their original painter batches');
+          for(let j=0;j<24;j++){
+            const a=Math.PI+j*Math.PI/24,b=a+Math.PI/24;
+            const x=139+r*(Math.cos(a)+Math.cos(b))/2,z=5+r*.79*(Math.sin(a)+Math.sin(b))/2;
+            const underside=hit(objects,[x,Y-t-.05,z],[0,1,0]);
+            assert.ok(underside&&Math.abs(underside.point.y-(Y-t))<.001&&underside.face.normal.y<-.99,'solid downward-facing underside');
+            const top=hit(objects,[x,Y+.05,z],[0,-1,0]);
+            assert.ok(top&&Math.abs(top.point.y-Y)<.001&&top.face.normal.y>.99,'original upward-facing terrace');
+          }
+          for(const sign of [-1,1]){
+            const end=hit(objects,[139+sign*r,Y-t/2,5.05],[0,0,-1]);
+            assert.ok(end&&Math.abs(end.point.z-5)<.001&&end.face.normal.z>.99,'closed radial end facing the open cut');
+          }
+        }
+      }
+      // Gyes is not wholly suspended: the rear of the original plinth is
+      // embedded into the middle terrace, while its front is a cantilever.
+      const court=env.root.getObjectByName('titan-prison-court');
+      const plinths=court.children.filter(o=>o.isMesh&&o.renderOrder===-8.10);
+      for(const dx of [-7,0,7])for(const dz of [-28,-27]){
+        const x=139+dx,z=5+dz;
+        const terrace=hit(batches(-8.12),[x,-31.95,z],[0,-1,0]);
+        const plinth=hit(plinths,[x,-34.25,z],[0,1,0]);
+        assert.ok(terrace&&Math.abs(terrace.point.y+32)<.001,'rear plinth intersects the middle terrace');
+        assert.ok(plinth&&Math.abs(plinth.point.y+34.2)<.001,'original plinth underside extends below the terrace');
+      }
+      assert.equal(hit(batches(-8.12),[139,-31.95,-16],[0,-1,0]),undefined,'front cantilever does not create a false terrace across the pit');
+    }finally{env.dispose();}
+  }
+});
+
 test('curated depth views and original myths remain clear of the new environment and legacy eastern facades',()=>{
   const parent=new THREE.Group(),env=createDepthsEnvironments({parent,webgl:false});
   const legacy=createSovereignArchitecture({parent,webgl:false});parent.updateMatrixWorld(true);

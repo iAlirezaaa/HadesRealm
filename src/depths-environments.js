@@ -97,6 +97,13 @@ export function createDepthsEnvironments({ parent, webgl=true } = {}) {
         const E=point(outer,a,y-thickness),F=point(outer,b,y-thickness);
         tri(B,D,E);tri(D,F,E);
         const H=point(inner,a,y-thickness),I=point(inner,b,y-thickness);tri(A,H,C);tri(C,H,I);
+        // Solid terrace: the underside is visible from the lower spiral.
+        tri(H,E,I);tri(E,F,I);
+        // Close the radial ends of open arcs, but never cap a full ring.
+        if(Math.abs(end-start)<Math.PI*2-1e-8){
+          if(i===0){tri(A,B,H);tri(B,E,H);}
+          if(i===segments-1){tri(C,I,D);tri(D,I,F);}
+        }
       }
     }
     const geo=own(new THREE.BufferGeometry());geo.setAttribute('position',new THREE.Float32BufferAttribute(v,3));geo.computeVertexNormals();return mesh(p,geo,m,0,0,0,[1,1,1],order);
