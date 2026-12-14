@@ -1170,3 +1170,35 @@ for(const webgl of [true,false])test(`${webgl?'WebGL':'SVG'}: covered tunnel lig
     assert.equal(materials.size,3);
   }finally{env.dispose();}
 });
+
+
+// GEO-04-PSYCHE-ARRIVAL-FOOTING: keep the isolated deck's original walking
+// surface and verify actual masonry under its whole usable footprint.
+for(const webgl of [true,false])test(`${webgl?'WebGL':'SVG'}: Psyche arrival deck has a recessed solid footing without altering the walking surface`,()=>{
+  const scene=new THREE.Scene(),env=createPassageEnvironments({parent:scene,webgl});
+  try{
+    for(const mode of ['section','interior']){
+      env.setLayer(mode,'psyche-katabasis');scene.updateMatrixWorld(true);
+      const context=env.root.getObjectByName('psyche-katabasis-landing-context');
+      const meshes=visibleMeshes(context),floor=meshes.filter(o=>o.userData.passageRole==='floor');
+      const support=meshes.filter(o=>o.userData.passageRole==='support');
+      assert.equal(floor.length,1);assert.equal(support.length,1);
+      const bounds=new THREE.Box3().setFromObject(support[0]);
+      close(bounds.min.x,-329.42,8e-5);close(bounds.max.x,-314.58,8e-5);
+      close(bounds.min.z,284.08,8e-5);close(bounds.max.z,295.92,8e-5);
+      close(bounds.min.y,2.35,8e-5);close(bounds.max.y,4.975,8e-5);
+      for(const dx of [-7.3,0,7.3])for(const dz of [-5.8,0,5.8]){
+        const x=-322+dx,z=290+dz;
+        const top=ray([x,5.5,z],[0,-1,0],floor,.7);
+        const seat=ray([x,5,z],[0,-1,0],support,.2);
+        const underside=ray([x,2,z],[0,1,0],support,.7);
+        assert.ok(top&&seat&&underside,`${mode}: missing deck or footing at ${x},${z}`);
+        close(top.point.y,5.15,8e-5);close(seat.point.y,4.975,8e-5);close(underside.point.y,2.35,8e-5);
+        assert.ok(top.face.normal.clone().transformDirection(top.object.matrixWorld).y>.99);
+        assert.ok(seat.face.normal.clone().transformDirection(seat.object.matrixWorld).y>.99);
+        assert.ok(underside.face.normal.clone().transformDirection(underside.object.matrixWorld).y<-.99);
+        assert.ok(!ray([x,5.2,z],[0,1,0],support,3),'footing cannot obstruct walking surface');
+      }
+    }
+  }finally{env.dispose();}
+});

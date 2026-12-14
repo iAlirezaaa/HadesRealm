@@ -273,6 +273,10 @@ export function createPassageEnvironments({parent,webgl=true}={}) {
       }
       for(const x of[-312,-298])box(container,'avernus-lower-cheek',[x,11,-321],[2.5,8,5],M.rock,'landmark');
     }else if(id==='psyche-katabasis'){
+      // The isolated landing has no regional terrain underneath. Seat the
+      // thin deck on a recessed masonry plinth down to the tunnel foundation
+      // datum (arrival floor 5.15 minus 2.8). Embed .025 into the deck.
+      box(container,'psyche-arrival-footing',[-322,3.6625,290],[14.84,2.625,11.84],M.rock,'support',-5);
       box(container,'psyche-arrival-platform',[-322,5.05,290],[15,.20,12],M.cut,'floor',-3.4);
       // All three props stand on the arrival deck (top y=5.15). The
       // former markers missed its lateral edges by .15; the bench floated .10 above it.
