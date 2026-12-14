@@ -1036,3 +1036,38 @@ for(const webgl of [true,false])test(`${webgl?'WebGL':'SVG'}: Taenarum exit walk
     assert.equal(probes,84);
   }finally{env.dispose();}
 });
+
+
+// GEO-04-ORPHEUS-SECTION-STAIR-SEAMS: the isolated six treads must
+// match the regional stair profile without overlapping coplanar side faces.
+for(const webgl of [true,false])test(`${webgl?'WebGL':'SVG'}: retained Orpheus stair sides have single faces and continuous stepped tops`,()=>{
+  const scene=new THREE.Scene(),env=createPassageEnvironments({parent:scene,webgl});
+  let probes=0;
+  try{
+    for(const mode of ['section','interior']){
+      env.setLayer(mode,'orpheus-return');scene.updateMatrixWorld(true);
+      const context=env.root.getObjectByName('orpheus-return-landing-context');
+      const floors=visibleMeshes(context).filter(o=>o.userData.passageRole==='floor');
+      for(let i=22;i<27;i++){
+        const seam=256-(i+1)*1.35+.71,lowTop=8.25+i*.32;
+        // The centre of the former .07 overlap must expose only the
+        // higher tread's outer side, even below the lower tread's top.
+        for(const side of [-1,1]){
+          const hits=new THREE.Raycaster(new THREE.Vector3(-136+side*5,lowTop-.19,seam-.035),
+            new THREE.Vector3(-side,0,0),0,1.2).intersectObjects(floors,false);
+          assert.equal(hits.length,1,mode+' duplicate or missing stair side '+i+' '+side);
+          close(hits[0].point.x,-136+side*4.05,1e-4);
+          assert.ok(hits[0].face.normal.clone().transformDirection(hits[0].object.matrixWorld).x*side>.999);
+          probes++;
+        }
+        for(const x of [-139,-136,-133])for(const side of [-1,1]){
+          const hit=ray([x,lowTop+.6,seam+side*.035],[0,-1,0],floors,1);
+          assert.ok(hit,mode+' gap at tread '+i);
+          close(hit.point.y,lowTop+(side<0?.32:0),1e-4);
+          probes++;
+        }
+      }
+    }
+    assert.equal(probes,80);
+  }finally{env.dispose();}
+});

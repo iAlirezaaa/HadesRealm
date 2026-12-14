@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { ascentStairLayout } from './ascent-stair-layout.js';
 import { WORLD_PASSAGES, SURFACE_PRECINCTS, TARTARUS_PASSAGE_STEPS, getPortal, getPassage, getPassagePath, samplePassage, tartarusCheckpointLocation, tunnelCheckpointLocation } from './world-passages.js';
 
 // Two surface precincts and five inspectable routes. These section models are
@@ -275,9 +276,12 @@ export function createPassageEnvironments({parent,webgl=true}={}) {
       for(const x of[-329,-315])box(container,'psyche-landing-waymark',[x,7.3,294],[.7,4.3,.7],M.bone,'landmark');
       box(container,'psyche-empty-resting-bench',[-328,5.7,289],[2.7,1.1,1.1],M.stone,'landmark');
     }else if(id==='orpheus-return'){
-      for(let i=22;i<28;i++){
-        const h=.20+i*.32;
-        box(container,'retained-orpheus-tread-'+i,[-136,8+.05+h/2,236+20-i*1.35],[8.1,h,1.42],M.stone,'floor');
+      // Reuse the regional stair layout in the isolated passage as well.
+      // Keep each front edge and top; trim only the buried rear overlap.
+      const steps=ascentStairLayout(8.05);
+      for(let i=22;i<steps.length;i++){
+        const {height,depth,z,top}=steps[i];
+        box(container,'retained-orpheus-tread-'+i,[-136,top-height/2,236+z],[8.1,height,depth],M.stone,'floor');
       }
       // Match the retained regional landing: its front touches tread 27
       // at z=218.84; the isolated passage has no regional terrain beneath it.
