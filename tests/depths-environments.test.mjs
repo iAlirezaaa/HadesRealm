@@ -444,3 +444,58 @@ test('Phlegethon animated fall highlights stay attached to the sheet without hid
     }finally{env.dispose();}
   }
 });
+
+test('Phlegethon surface currents remain seated and taper inside both channel ends',()=>{
+  for(const webgl of [true,false]){
+    const env=createDepthsEnvironments({parent:new THREE.Group(),webgl});
+    try{
+      const flow=env.root.getObjectByName('phlegethon-fiery-water');
+      const ravine=env.root.getObjectByName('phlegethon-ravine');
+      const water=ravine.children.filter(o=>o.isMesh&&o.material.color.getHexString()==='5d2e24');
+      const currents=flow.children.filter(o=>o.name.startsWith('fire-water-current-'));
+      assert.equal(water.length,1);
+      assert.equal(currents.length,15);
+      const times=[0,1.3,5,9.09,13.4,1234.5,100000];
+      for(let i=0;i<15;i++)for(const p of [.0001,.006,.012,.988,.994,.9999]){
+        times.push(((p-i/15+1)%1)/.026);
+      }
+      for(const t of times){
+        env.update(t);
+        for(let i=0;i<currents.length;i++){
+          const g=currents[i],p=(t*.026+i/15)%1;
+          const edge=Math.min(1,p*48/.55,(1-p)*48/.55);
+          if(edge===0){
+            assert.equal(g.visible,false,'the current is hidden at its wrap point');
+            continue;
+          }
+          assert.equal(g.visible,true);
+          assert.ok(g.scale.x>0&&g.scale.x<=1&&g.scale.x===g.scale.z&&g.scale.y===1);
+          if(edge<1)assert.ok(g.scale.x<1,'current tapers near the channel end');
+          else assert.equal(g.scale.x,1,'interior currents keep their authored size');
+          for(const o of g.children){
+            const b=new THREE.Box3().setFromObject(o);
+            assert.ok(b.min.z>=13-24-.00001&&b.max.z<=13+24+.00001,'current footprint stays inside both ends');
+            assert.ok(b.min.y<3.4+.14&&b.min.y>=3.4+.115-.00001&&b.max.y>3.4+.14,'current intersects the receiving surface without sinking');
+            // Check the full bounding footprint against the actual linear
+            // channel segments, not just the sinusoidal path centre.
+            for(const z of [b.min.z,b.max.z]){
+              const q=Math.max(0,Math.min(48,z-13+24)),k=Math.min(47,Math.floor(q)),f=q-k;
+              const c=n=>Math.sin(n/48*Math.PI*1.7-.9)*2.7;
+              const x=211+c(k)*(1-f)+c(k+1)*f;
+              assert.ok(b.min.x>x-3.2&&b.max.x<x+3.2,'current remains inside the water banks');
+            }
+            const v=b.getCenter(new THREE.Vector3());
+            const hit=new THREE.Raycaster(new THREE.Vector3(v.x+.000003,3.4+.32,v.z),new THREE.Vector3(0,-1,0),0,.25).intersectObjects(water,true)[0];
+            assert.ok(hit&&Math.abs(hit.point.y-(3.4+.14))<.001,'actual water surface under each current');
+          }
+        }
+      }
+      const held=currents.map(transforms);
+      env.update(3,0,false);
+      assert.deepEqual(currents.map(transforms),held,'pause preserves taper and position');
+      env.update(0);const initial=currents.map(transforms);
+      env.update(100);env.update(0);
+      assert.deepEqual(currents.map(transforms),initial,'time replay preserves taper and visibility');
+    }finally{env.dispose();}
+  }
+});

@@ -329,7 +329,17 @@ export function createDepthsEnvironments({ parent, webgl=true } = {}) {
     // The rear face (-20.215) overlaps the sheet's front (-20.19) by .025.
     for(let i=0;i<5;i++)falls.push(box(flow,.14,.9,.1,M.red,-.28,2+i*2.7,-20.165));
     updates.push(t=>{
-      currents.forEach(({g,phase})=>{const p=(t*.026+phase)%1;g.position.set(center(p)+Math.sin(phase*17)*1.6,.23+Math.sin(t*.8+phase*9)*.035,-24+p*48);g.rotation.y=Math.sin(p*7)*.16;});
+      currents.forEach(({g,phase})=>{
+        const p=(t*.026+phase)%1;
+        // Seat both thicknesses in the .14 receiving surface; keep a visible crest.
+        g.position.set(center(p)+Math.sin(phase*17)*1.6,.1475+Math.sin(t*.8+phase*9)*.005,-24+p*48);
+        g.rotation.y=Math.sin(p*7)*.16;
+        // Taper the footprint before the authored channel ends, then reappear
+        // from zero size at the source instead of crossing the dry bank.
+        const edge=Math.min(1,p*48/.55,(1-p)*48/.55);
+        const footprint=edge*edge*(3-2*edge);
+        g.scale.set(footprint,1,footprint);g.visible=footprint>0;
+      });
       steam.forEach(({g,phase})=>{const p=(t*.09+phase)%1;g.position.set(Math.sin(phase*12)*1.6+Math.sin(t*.2+phase)*.25,.4+p*4.0,-16+phase*39);g.scale.setScalar(.55+p*.6);g.visible=p<.91;});
       falls.forEach((o,i)=>{o.position.y=1.0+14.5*(1-((t*.11+i/5)%1));});
     });
