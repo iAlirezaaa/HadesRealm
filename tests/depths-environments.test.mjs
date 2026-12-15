@@ -408,3 +408,39 @@ test('the Phlegethon falling sheet joins the receiving water without an air gap 
     }finally{env.dispose();}
   }
 });
+
+test('Phlegethon animated fall highlights stay attached to the sheet without hiding behind its static seam',()=>{
+  for(const webgl of [true,false]){
+    const env=createDepthsEnvironments({parent:new THREE.Group(),webgl});
+    try{
+      const flow=env.root.getObjectByName('phlegethon-fiery-water');
+      const ravine=env.root.getObjectByName('phlegethon-ravine');
+      const sheet=ravine.children.filter(o=>o.isMesh&&o.material.color.getHexString()==='5d2e24');
+      const highlights=flow.children.filter(o=>o.isMesh&&o.material.color.getHexString()==='ef4b32');
+      assert.equal(sheet.length,1);
+      assert.equal(highlights.length,5);
+      env.update(0);
+      const initial=highlights.map(o=>o.position.y);
+      for(const t of [0,1.3,5,9.09,13.4,1234.5,100000]){
+        env.update(t);
+        for(const o of highlights){
+          const b=new THREE.Box3().setFromObject(o);
+          const x=211+o.position.x+.025,y=3.4+o.position.y+.123;
+          const hit=new THREE.Raycaster(new THREE.Vector3(x,y,13-19.9),new THREE.Vector3(0,0,-1),0,.5).intersectObjects(sheet,true)[0];
+          assert.ok(hit&&Math.abs(hit.point.z-(13-20.19))<.001,'real sheet is behind each highlight');
+          if(hit){
+            assert.ok(Math.abs(hit.point.z-b.min.z-.025)<.001,'rear face is embedded in the sheet');
+            assert.ok(Math.abs(b.max.z-hit.point.z-.075)<.001,'front face remains visible');
+          }
+          assert.ok(b.min.x>211-.675&&b.max.x<211+.09,'highlight fits the sheet and clears the static red seam');
+          assert.ok(b.min.y>3.4+.115&&b.max.y<3.4+16.8,'animated highlight stays within the vertical sheet');
+        }
+      }
+      const held=highlights.map(o=>o.position.y);
+      env.update(2,0,false);
+      assert.deepEqual(highlights.map(o=>o.position.y),held,'pause holds the same positions');
+      env.update(0);
+      assert.deepEqual(highlights.map(o=>o.position.y),initial,'replay has the same opening positions');
+    }finally{env.dispose();}
+  }
+});

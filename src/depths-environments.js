@@ -325,7 +325,9 @@ export function createDepthsEnvironments({ parent, webgl=true } = {}) {
       beam(g,[.18,1.5,.1],[-.15,2.2,.2],.055,M.steam,.06);steam.push({g,phase:i/8});
     }
     const falls=[];
-    for(let i=0;i<5;i++)falls.push(box(flow,.14,.9,.1,M.red,.14,2+i*2.7,-19.98));
+    // Keep the animated highlights seated in the sheet, clear of the static red seam.
+    // The rear face (-20.215) overlaps the sheet's front (-20.19) by .025.
+    for(let i=0;i<5;i++)falls.push(box(flow,.14,.9,.1,M.red,-.28,2+i*2.7,-20.165));
     updates.push(t=>{
       currents.forEach(({g,phase})=>{const p=(t*.026+phase)%1;g.position.set(center(p)+Math.sin(phase*17)*1.6,.23+Math.sin(t*.8+phase*9)*.035,-24+p*48);g.rotation.y=Math.sin(p*7)*.16;});
       steam.forEach(({g,phase})=>{const p=(t*.09+phase)%1;g.position.set(Math.sin(phase*12)*1.6+Math.sin(t*.2+phase)*.25,.4+p*4.0,-16+phase*39);g.scale.setScalar(.55+p*.6);g.visible=p<.91;});
