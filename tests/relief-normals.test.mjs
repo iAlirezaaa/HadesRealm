@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import * as THREE from 'three';
 import { createWorldRelief, stripVertices, subtractCoplanarRoadOverlap } from '../src/world-relief.js';
-import { WORLD_CONNECTIONS, stripSections } from '../src/world-geography.js';
+import { WORLD_CONNECTIONS, RIVER_REACHES, stripSections } from '../src/world-geography.js';
 
 // The winding fix retains these positions/counts. The connected terrain's
 // baseline additionally includes the bounded 4.8 Orpheus court and adjoining
@@ -21,7 +21,8 @@ const previousGeometry={
   "cocytus-to-acheron-banks": [1464, "25a1bc4eb0693f555d1c52d1e71613888d065116f113ca3ede42efb07b70a367"],
   "styx-downstream": [384, "ab834a9bb699b7d4c0f63cc46c13fc86565fe9f525e1509e2fd334320013f73f"],
   "styx-downstream-banks": [1536, "c319bd510aa67476a690547cf5789093c23269c8d6613b06c297563801e51fef"],
-  "phlegethon-downstream": [384, "dd35aa53560a437d502802a0c9f14b3fef9746ac0cab45fd98decb14b15b16ac"],
+  // GEO-04: only the duplicated downstream water footprint was clipped.
+  "phlegethon-downstream": [426, "ab01b120cc57f6ceeb891cb1396b22fb2dface0c761c25ddb7eb8fb029993255"],
   "phlegethon-downstream-banks": [1536, "191dbdc4b06781348ad08dbff7e7e4721bd0c6bc3e5230414fcde9a873156d6b"],
   "ameles-headwaters": [216, "194a7dd336f14ed1fe3ebf2ec80197f4b3b95a9ac2635adfe77b0f4b7fb481cd"],
   "ameles-headwaters-banks": [864, "26316af0de44eb5a934e9631b6dff30587e8f1b6a6e32ae9ea5eb637429572f7"],
@@ -193,6 +194,14 @@ test('junction clipping changes only the intended road deck fingerprint',()=>{
   assert.equal(regionalFinal.length/3,11697);
   assert.equal(roadVertexDigest(regionalFinal),"2dca244e29b43e8ec03d5422ea9db9249b2a56fe8b38c255bcdaa09f1565bf27");
 
+});
+
+test('Phlegethon authored downstream ribbon retains its pre-seam geometry',()=>{
+  const reach=RIVER_REACHES.find(r=>r.id==='phlegethon-downstream');
+  assert.ok(reach);
+  const raw=stripVertices(stripSections(reach.points,reach.width,2));
+  assert.equal(raw.length/3,384);
+  assert.equal(roadVertexDigest(raw),"dd35aa53560a437d502802a0c9f14b3fef9746ac0cab45fd98decb14b15b16ac");
 });
 
 test('native terrain, hill caps, road decks and water surfaces face upward',()=>{
