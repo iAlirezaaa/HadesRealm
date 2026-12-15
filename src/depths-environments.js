@@ -301,10 +301,28 @@ export function createDepthsEnvironments({ parent, webgl=true } = {}) {
     const fallTop=16.8,fallFoot=.115;
     box(s,1.35,fallTop-fallFoot,.12,M.water,0,(fallTop+fallFoot)/2,-20.25);
     box(s,.18,14.8,.14,M.red,.18,8.6,-20.12);
-    for(let i=0;i<15;i++){
-      const z=-17+i*3.0,x=6.3+Math.sin(i*.36)*.65;
-      const p=box(s,2.7,.16,2.6,M.stone,x,.2,z);p.rotation.y=.1*Math.cos(i*.36);
+    // The individual paving slabs remain readable, but a solid recessed
+    // deck connects their gaps and seats them into the mainland (local y=0).
+    const paving=Array.from({length:15},(_,i)=>[6.3+Math.sin(i*.36)*.65,-17+i*3]);
+    const path=[ [paving[0][0],-18.5], ...paving, [paving.at(-1)[0],26.5] ];
+    const roadVertices=[],tri=(a,b,c)=>roadVertices.push(...a,...b,...c);
+    const edge=([x,z],side,y)=>[x+side*.9,y,z];
+    for(let i=0;i<path.length-1;i++){
+      const A=edge(path[i],-1,.26),B=edge(path[i],1,.26);
+      const C=edge(path[i+1],-1,.26),D=edge(path[i+1],1,.26);
+      const a=edge(path[i],-1,-.025),b=edge(path[i],1,-.025);
+      const c=edge(path[i+1],-1,-.025),d=edge(path[i+1],1,-.025);
+      tri(A,C,B);tri(B,C,D);tri(a,b,c);tri(b,d,c);
+      tri(A,a,C);tri(C,a,c);tri(B,D,b);tri(D,d,b);
+      if(i===0){tri(A,B,a);tri(B,b,a);}
+      if(i===path.length-2){tri(C,c,D);tri(D,c,d);}
     }
+    const road=own(new THREE.BufferGeometry());
+    road.setAttribute('position',new THREE.Float32BufferAttribute(roadVertices,3));
+    road.computeVertexNormals();mesh(s,road,M.stone);
+    paving.forEach(([x,z],i)=>{
+      const p=box(s,2.7,.16,2.6,M.stone,x,.2,z);p.rotation.y=.1*Math.cos(i*.36);
+    });
     for(const [x,z,h] of [[6.8,8.8,4.5],[6.3,18.7,5.5],[6.1,-5.0,6]]){
       box(s,.48,h,.48,M.cut,x,h*.5,z);
       box(s,.93,.3,.93,M.bronzeDark,x,h+.05,z);

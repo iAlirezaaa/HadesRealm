@@ -499,3 +499,42 @@ test('Phlegethon surface currents remain seated and taper inside both channel en
     }finally{env.dispose();}
   }
 });
+
+test('Phlegethon bank paving has a continuous grounded recessed deck in both render paths',()=>{
+  for(const webgl of [true,false]){
+    const env=createDepthsEnvironments({parent:new THREE.Group(),webgl});
+    try{
+      const ravine=env.root.getObjectByName('phlegethon-ravine');
+      const stone=ravine.children.filter(o=>o.isMesh&&o.material.color.getHexString()==='756c5a');
+      assert.equal(stone.length,1,'deck stays in the original stone batch');
+      const ray=(x,y,z,d,far)=>new THREE.Raycaster(
+        new THREE.Vector3(211+x,3.4+y,13+z),new THREE.Vector3(0,d,0),0,far
+      ).intersectObjects(stone,true)[0];
+      const center=z=>{
+        const u=Math.max(0,Math.min(14,(z+17)/3)),i=Math.min(13,Math.floor(u)),f=u-i;
+        return 6.3+.65*(Math.sin(i*.36)*(1-f)+Math.sin((i+1)*.36)*f);
+      };
+      // Sample the walkway across its width, including the gaps between slabs.
+      for(let j=0;j<=220;j++){
+        const z=-18+j*.2;
+        for(const dx of [-.64,.013,.64]){
+          const x=center(z)+dx;
+          const top=ray(x,.34,z,-1,.10);
+          assert.ok(top&&top.face.normal.y>.99&&top.point.y>=3.4+.26-.00001&&top.point.y<=3.4+.28+.00001,'continuous walkable surface');
+          const bottom=ray(x,-.06,z,1,.07);
+          assert.ok(bottom&&bottom.face.normal.y<-.99&&Math.abs(bottom.point.y-(3.4-.025))<.00001,'solid deck reaches below the mainland datum');
+        }
+        // Compare the actual strip to the existing linear water tessellation.
+        const u=z+24,k=Math.min(47,Math.floor(u)),f=u-k;
+        const c=i=>Math.sin(i/48*Math.PI*1.7-.9)*2.7;
+        const bank=c(k)*(1-f)+c(k+1)*f+3.2;
+        assert.ok(center(z)-.9>bank,'new support stays outside the water channel');
+      }
+      for(let i=0;i<15;i++){
+        const z=-17+i*3,x=6.3+Math.sin(i*.36)*.65;
+        const top=ray(x+.013,.34,z+.017,-1,.1);
+        assert.ok(top&&Math.abs(top.point.y-(3.4+.28))<.00001,'original slab tops remain unchanged');
+      }
+    }finally{env.dispose();}
+  }
+});
