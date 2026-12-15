@@ -65,6 +65,9 @@ function splitAtPlane(polygon,plane){
 // the primary deck, authored route centerlines and the union of both widths.
 // Higher/lower roads are never clipped: their elevations are meaningful.
 export function subtractCoplanarRoadOverlap(branch, primary) {
+  return subtractRoadOverlap(branch,primary,false);
+}
+function subtractRoadOverlap(branch, primary, projected) {
   const area = polygon => Math.abs(polygon.reduce((sum,p,i) => {
     const q=polygon[(i+1)%polygon.length]; return sum+p[0]*q[2]-q[0]*p[2];
   },0))*0.5;
@@ -76,12 +79,12 @@ export function subtractCoplanarRoadOverlap(branch, primary) {
     .map(p=>({height:p[0][1],planes:cutPlanes({polygon:p.map(v=>[v[0],v[2]])}),bounds:bounds(p)}));
   const out=[];
   for(const face of triangles(branch)){
-    if(!face.every(p=>Math.abs(p[1]-face[0][1])<1e-9)){out.push(...face.flat());continue;}
+    if(!projected&&!face.every(p=>Math.abs(p[1]-face[0][1])<1e-9)){out.push(...face.flat());continue;}
     let remaining=[face];
     const [x0,x1,z0,z1]=bounds(face);
     for(const mask of masks){
       const [a,b,c,d]=mask.bounds;
-      if(Math.abs(mask.height-face[0][1])>=1e-9||x1<a||x0>b||z1<c||z0>d)continue;
+      if((!projected&&Math.abs(mask.height-face[0][1])>=1e-9)||x1<a||x0>b||z1<c||z0>d)continue;
       remaining=remaining.flatMap(polygon=>{
         let interior=polygon;const exterior=[];
         for(const plane of mask.planes){
@@ -217,6 +220,36 @@ export function riverDeckVertices(reach,sections=stripSections(reach.points,reac
   return subtractCoplanarRoadOverlap(deck,mask);
 }
 
+// Keep the original profiles for every reach. At the Phlegethon junction,
+// the downstream shoulder crosses the upstream local water at an angle.
+// Remove only the projected overlap: the sloping bank must not dam the inlet.
+export function rawRiverBankVertices(reach,sections=stripSections(reach.points,reach.width,2)){
+  const banks=[];
+  for(const side of ['left','right']){
+    const profile=sections.map(s=>{
+      const p=s[side],c=s.center,dx=p[0]-c[0],dz=p[2]-c[2],d=Math.hypot(dx,dz)||1;
+      return {left:[p[0],p[1]+.04,p[2]],right:[p[0]+dx/d*1.1,p[1]+.45,p[2]+dz/d*1.1]};
+    });
+    banks.push(...stripVertices(profile));
+    const skirt=profile.map(({right:p},i)=>{
+      const c=sections[i].center,dx=p[0]-c[0],dz=p[2]-c[2],d=Math.hypot(dx,dz)||1;
+      const base=Math.min(3.414,p[1]-.18);
+      return {left:p,right:[p[0]+dx/d*2.4,base,p[2]+dz/d*2.4]};
+    });
+    banks.push(...stripVertices(skirt));
+  }
+  return banks;
+}
+export function riverBankVertices(reach,sections=stripSections(reach.points,reach.width,2)){
+  const banks=rawRiverBankVertices(reach,sections);
+  if(reach.id!=='phlegethon-downstream')return banks;
+  const local=ATLAS_WATER_REACHES.find(r=>r.id==='phlegethon-local');
+  const mask=stripVertices(local.points.map(([x,y,z])=>({
+    left:[x-local.width/2,y,z],right:[x+local.width/2,y,z],
+  })));
+  return subtractRoadOverlap(banks,mask,true);
+}
+
 export function createWorldRelief({world,roads,mesh,box,stone,mat,M,occluders,motionRoots,animations}){
   const material=(color)=>mat(color,{side:THREE.DoubleSide});
   const rock=material('#3b4036'),foot=material('#4b4d3f'),roadMat=material('#8a8773'),bed=material('#43473b');
@@ -284,20 +317,7 @@ export function createWorldRelief({world,roads,mesh,box,stone,mat,M,occluders,mo
         streak.scale.x=Math.max(.015,Math.min(1,t*18,(1-t)*18));
       });update(0);animations.push(update);
     }
-    const banks=[];
-    for(const side of ['left','right']){
-      const profile=sections.map(s=>{
-        const p=s[side],c=s.center,dx=p[0]-c[0],dz=p[2]-c[2],d=Math.hypot(dx,dz)||1;
-        return {left:[p[0],p[1]+.04,p[2]],right:[p[0]+dx/d*1.1,p[1]+.45,p[2]+dz/d*1.1]};
-      });
-      banks.push(...stripVertices(profile));
-      const skirt=profile.map(({right:p},i)=>{
-        const c=sections[i].center,dx=p[0]-c[0],dz=p[2]-c[2],d=Math.hypot(dx,dz)||1;
-        const base=Math.min(3.414,p[1]-.18);
-        return {left:p,right:[p[0]+dx/d*2.4,base,p[2]+dz/d*2.4]};
-      });
-      banks.push(...stripVertices(skirt));
-    }
+    const banks=riverBankVertices(reach,sections);
     occluders.push(surface(world,reach.id+'-banks',banks,waterEdges[reach.kind],-3.7));
     if(reach.end){
       const p=reach.end==='spring'?reach.points[0]:reach.points.at(-1),q=reach.end==='spring'?reach.points[1]:reach.points.at(-2);

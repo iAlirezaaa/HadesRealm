@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { WORLD_BOUNDS, RIVER, riverCenterZ } from '../src/world-layout.js';
 import { ACHEROUSIA_LAKE } from '../src/phase-four-layout.js';
 import { WORLD_LANDFORMS, PIT_OUTLINE, ACHERON_CENTRELINE, ACHERON_EXTENT, acheronHalfWidth, acheronSurfaceY, TERRAIN_APRONS, RELIEF_HILLS, WORLD_CONNECTIONS, RIVER_REACHES, ATLAS_WATER_REACHES, bridgePierAllowed, atlasProjection, acheronOutline, hillOutline, riverTravel, sampleRiver, cocytusX, phlegethonX, amelesZ, stripSections, ringOutline, clearRelief } from '../src/world-geography.js';
-import { stripVertices, reliefVertices, riverDeckVertices } from '../src/world-relief.js';
+import { stripVertices, reliefVertices, riverDeckVertices, rawRiverBankVertices, riverBankVertices } from '../src/world-relief.js';
 
 const inside=(p,polygon)=>{
   let hit=false;for(let i=0,j=polygon.length-1;i<polygon.length;j=i++){
@@ -137,4 +137,40 @@ test('Phlegethon downstream joins the local sheet without duplicate coplanar wat
   for(const other of RIVER_REACHES.filter(r=>r.id!==reach.id)){
     assert.deepEqual(riverDeckVertices(other),stripVertices(stripSections(other.points,other.width,2)));
   }
+});
+
+test('Phlegethon downstream banks leave the local inlet open without changing outside elevations',()=>{
+  const reach=RIVER_REACHES.find(r=>r.id==='phlegethon-downstream');
+  const local=ATLAS_WATER_REACHES.find(r=>r.id==='phlegethon-local');
+  const raw=rawRiverBankVertices(reach),clipped=riverBankVertices(reach);
+  const mask=stripVertices(local.points.map(([x,y,z])=>({
+    left:[x-local.width/2,y,z],right:[x+local.width/2,y,z],
+  })));
+  const hits=(v,x,z)=>{
+    const heights=[];
+    for(let i=0;i<v.length;i+=9){
+      const [a,b,c,d,e,f,g,h,j]=v.slice(i,i+9);
+      const den=(f-j)*(a-g)+(g-d)*(c-j);
+      if(Math.abs(den)<1e-10)continue;
+      const u=((f-j)*(x-g)+(g-d)*(z-j))/den,q=((j-c)*(x-g)+(a-g)*(z-j))/den;
+      if(u>=-1e-9&&q>=-1e-9&&u+q<=1+1e-9)heights.push(u*b+q*e+(1-u-q)*h);
+    }
+    return heights;
+  };
+  let overlap=0;
+  for(let i=0;i<120;i++)for(let j=0;j<90;j++){
+    const x=203+(i+.371)*.125,z=31+(j+.619)*.125;
+    const original=hits(raw,x,z),bank=hits(clipped,x,z),water=hits(mask,x,z);
+    if(water.length){
+      if(original.length)overlap++;
+      assert.equal(bank.length,0,'no downstream bank over local water');
+    }else{
+      assert.equal(bank.length,original.length,'preserve bank outside the local inlet');
+      assert.ok(original.every(h=>bank.some(q=>Math.abs(q-h)<1e-7)),'preserve outside bank elevation');
+    }
+  }
+  assert.ok(overlap>100,'fixture must exercise the original bank obstruction');
+  assert.ok(clipped.length>0&&clipped.length<=raw.length+360,'bounded triangle increase');
+  for(const other of RIVER_REACHES.filter(r=>r.id!==reach.id))
+    assert.deepEqual(riverBankVertices(other),rawRiverBankVertices(other));
 });

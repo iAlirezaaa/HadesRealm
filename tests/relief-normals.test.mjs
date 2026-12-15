@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import * as THREE from 'three';
-import { createWorldRelief, stripVertices, subtractCoplanarRoadOverlap } from '../src/world-relief.js';
+import { createWorldRelief, stripVertices, subtractCoplanarRoadOverlap, rawRiverBankVertices } from '../src/world-relief.js';
 import { WORLD_CONNECTIONS, RIVER_REACHES, stripSections } from '../src/world-geography.js';
 
 // The winding fix retains these positions/counts. The connected terrain's
@@ -23,7 +23,7 @@ const previousGeometry={
   "styx-downstream-banks": [1536, "c319bd510aa67476a690547cf5789093c23269c8d6613b06c297563801e51fef"],
   // GEO-04: only the duplicated downstream water footprint was clipped.
   "phlegethon-downstream": [426, "ab01b120cc57f6ceeb891cb1396b22fb2dface0c761c25ddb7eb8fb029993255"],
-  "phlegethon-downstream-banks": [1536, "191dbdc4b06781348ad08dbff7e7e4721bd0c6bc3e5230414fcde9a873156d6b"],
+  "phlegethon-downstream-banks": [1617, "b1bb36e0e7c480ef294fe132a142fa2e354a73b3656cc20a2989cae8b68d77e6"],
   "ameles-headwaters": [216, "194a7dd336f14ed1fe3ebf2ec80197f4b3b95a9ac2635adfe77b0f4b7fb481cd"],
   "ameles-headwaters-banks": [864, "26316af0de44eb5a934e9631b6dff30587e8f1b6a6e32ae9ea5eb637429572f7"],
   "ameles-downstream": [234, "31ec61999204f5e56b779252e6828549fd3debcacdbc1aae01b84dca5f0a62f5"],
@@ -202,6 +202,14 @@ test('Phlegethon authored downstream ribbon retains its pre-seam geometry',()=>{
   const raw=stripVertices(stripSections(reach.points,reach.width,2));
   assert.equal(raw.length/3,384);
   assert.equal(roadVertexDigest(raw),"dd35aa53560a437d502802a0c9f14b3fef9746ac0cab45fd98decb14b15b16ac");
+});
+
+test('Phlegethon original bank profile retains its historical fingerprint',()=>{
+  const reach=RIVER_REACHES.find(r=>r.id==='phlegethon-downstream');
+  assert.ok(reach);
+  const raw=rawRiverBankVertices(reach);
+  assert.equal(raw.length/3,1536);
+  assert.equal(roadVertexDigest(raw),"191dbdc4b06781348ad08dbff7e7e4721bd0c6bc3e5230414fcde9a873156d6b");
 });
 
 test('native terrain, hill caps, road decks and water surfaces face upward',()=>{
