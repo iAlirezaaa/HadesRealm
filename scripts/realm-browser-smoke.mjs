@@ -133,6 +133,9 @@ try{
         if(place.phase>=4)for(let index=1;index<regionExploration(id).views.length;index++){
           await page.locator('[data-place-view="'+index+'"]').click();await ready();
           assert.equal(await page.locator('[data-place-view="'+index+'"]').getAttribute('aria-current'),'step');
+          // The detail guide replaces the redundant map pin over the subject.
+          await page.waitForFunction(id=>document.querySelector('#landmark-labels [data-landmark="'+id+'"]')?.hidden===true,id);
+          assert.equal(await page.locator('#place-explorer .place-source[data-id="'+id+'"]').count(),1,'Detail view retains its source entry');
           await page.screenshot({path:'browser-qa/'+mode.id+'-'+id+'-'+index+'.png',timeout:90000});views++;
         }
         console.log(mode.id,id,'rendered');
@@ -196,7 +199,36 @@ try{
             await page.setViewportSize({width:320,height:568});await setLanguage('en');
             assert.equal(await page.locator('#myth-shot-title').textContent(),episode.shots[2].title.en);
             assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'English phone story overflows');
+            // The panel may scroll to camera choices, but at its initial top
+            // all four playback controls must be fully visible and reachable.
+            await page.evaluate(async()=>{await document.fonts.ready;await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));});
+            const playback=await page.evaluate(()=>{
+              const panel=document.querySelector('#myth-player');
+              panel.scrollTop=0;
+              const bounds=panel.getBoundingClientRect();
+              const top=bounds.top+panel.clientTop,bottom=top+panel.clientHeight;
+              return [...panel.querySelectorAll('.myth-moment-controls button')].map(button=>{
+                const rect=button.getBoundingClientRect();
+                const hit=document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2);
+                return {id:button.dataset.mythControl,visible:rect.top>=top-0.5&&rect.bottom<=bottom+0.5&&rect.height>=44&&button.contains(hit)};
+              });
+            });
+            assert.equal(playback.length,4);
+            assert.ok(playback.every(control=>control.visible),episode.id+' compact phone playback clipped: '+JSON.stringify(playback));
             await page.screenshot({path:'browser-qa/'+mode.id+'-myth-'+episode.id+'-2-en-320x568.png',timeout:90000});views++;
+             if(episode.id==='heracles-cerberus'){
+               const caption=page.locator('.myth-beat-copy'), panel=page.locator('#myth-player');
+               const scroll=()=>caption.evaluate(el=>el.scrollTop+el.querySelector('#myth-beat-text').scrollTop);
+               const beat=await panel.getAttribute('data-beat-index');
+               await caption.focus();await caption.press('End');
+               assert.ok(await scroll()>0,'Focused compact caption must scroll to its end');
+               assert.equal(await panel.getAttribute('data-beat-index'),beat,'Reading End must not seek the narrative');
+               await caption.press('Home');assert.equal(await scroll(),0,'Reading Home must return to the caption start');
+               await caption.press('End');
+               await panel.locator('[data-myth-control="beat-next"]').click();await ready();
+               assert.equal(Number(await panel.getAttribute('data-beat-index')),Number(beat)+1);
+               assert.equal(await scroll(),0,'A new story moment must begin at the caption start');
+             }
           } finally {await page.setViewportSize(mode.viewport);await setLanguage('fa');}
         }
         await page.locator('[data-myth-control="exit"]').click();await ready();

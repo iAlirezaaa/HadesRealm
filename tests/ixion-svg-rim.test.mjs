@@ -82,7 +82,7 @@ async function actualWorld() {
     const module=await import(match[2].startsWith('.')?new URL(match[2],url):pathToFileURL(require.resolve(match[2])));
     for(const name of match[1].split(',').map(name=>name.trim()))scope[name]=module[name];
   }
-  const scene=new THREE.Scene();Object.assign(scope,{scene,webgl:true,materials:new Set(),motionRoots:[],occluders:[],hitTargets:[],animations:[]});
+  const scene=new THREE.Scene();Object.assign(scope,{livingStamp:Date.UTC(2026,11,3,0,1,40),scene,webgl:true,materials:new Set(),motionRoots:[],occluders:[],hitTargets:[],animations:[]});
   const start=source.indexOf('  function mat('),end=source.indexOf('  const legacyWorldRoots=');
   assert.ok(start>0&&end>start);
   const palette=source.match(/const PALETTE = [^\n]+;/)?.[0];assert.ok(palette);

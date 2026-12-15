@@ -2,6 +2,8 @@
 // actual WebGL desktop and forced SVG mobile. No DOM or renderer is mocked.
 import assert from 'node:assert/strict';
 import { WORLD_PLACES } from '../src/world-plan.js';
+import { REGIONS, WORLD_BOUNDS } from '../src/world-layout.js';
+import { atlasViewBox } from '../src/atlas-model.js';
 import { CHAPTER_ROUTES, CHAPTER_BOOKMARK_KEY } from '../src/chapter-bookmarks.js';
 import { ATLAS_CATEGORIES, categoryForAtlasPlace } from '../src/atlas-search.js';
 import { WORLD_PASSAGES, getPortal } from '../src/world-passages.js';
@@ -36,6 +38,9 @@ export async function verifyAtlasExplorer({ page, mode, ready }) {
     return document.querySelector('#atlas-dialog')?.open && box?.width > 0 && box?.height > 0;
   });
   const changeMap = async action => {
+    // Selection, resize and previous gestures can queue a map paint. A change
+    // from that earlier action must not be credited to the next input.
+    await settleUi();
     const before = await page.locator('#atlas-map-svg').getAttribute('viewBox');
     await action();
     await page.waitForFunction(previous => document.querySelector('#atlas-map-svg')?.getAttribute('viewBox') !== previous, before);
@@ -248,12 +253,20 @@ export async function verifyAtlasExplorer({ page, mode, ready }) {
     assert.equal(await page.locator('.atlas-passage-profile').count(), 0, 'A fresh compact query must clear the old passage preview');
     assert.equal(await page.locator('[data-atlas-marker="psyche-descent"]').isVisible(), true);
     await assertUnchanged(before, 'Recovering a fresh search from a stale level must not travel or record progress');
-    await page.locator('#atlas-clear-filters').click(); await closeWithEscape();
+    await page.locator('#atlas-clear-filters').click();
+    assert.equal(await search.inputValue(), '', 'Show all clears the full atlas query');
+    assert.deepEqual(await ids(), WORLD_PLACES.map(place => place.id));
+    await closeWithEscape();
+    assert.equal(await page.locator('#atlas-search').inputValue(), '', 'Show all must also clear the compact query that seeded the atlas');
+    assert.equal(await page.locator('#atlas-search-results').isVisible(), false);
     await page.locator('#atlas-search').fill('');
-    await open();
+    await open(); await settleUi();
+    assert.equal(await search.inputValue(), '', 'Reopening after Show all must not resurrect the compact query');
+    assert.deepEqual(await ids(), WORLD_PLACES.map(place => place.id));
     // Exercise the two explicit entry actions without adding another image:
     // surface-place Travel opens its upper precinct; a profile opens a section.
-    await level.selectOption('surface');
+    await level.selectOption('surface'); await settleUi();
+    assert.deepEqual(await ids(), ['taenarum', 'avernus'], 'Surface entry must stay reachable after clearing a transferred search');
     await page.locator('[data-atlas-place="taenarum"]').click();
     await page.locator('#atlas-travel').click();
     await page.waitForFunction(() => !document.querySelector('#atlas-dialog')?.open && document.querySelector('#world-canvas')?.dataset.passage === 'taenarum-descent' && document.querySelector('#world-canvas')?.dataset.passageMode === 'surface');
@@ -349,11 +362,23 @@ export async function verifyAtlasExplorer({ page, mode, ready }) {
   await changeMap(() => page.locator('#atlas-zoom-in').click());
   await page.locator('[data-atlas-place="palace"]').click();
   await stage.focus();
+  // The directory click recentres asynchronously. Wait for that specific
+  // projection, not merely any different viewBox, before sending a key.
+  await settleUi();
+  const stageSize = await stage.evaluate(el => ({ width: el.clientWidth, height: el.clientHeight }));
+  const palaceBox = atlasViewBox({ centerX: REGIONS.palace.x, centerZ: REGIONS.palace.z, zoom: 1.4 ** 2 }, stageSize, WORLD_BOUNDS);
+  const same = (a, b) => Math.abs(a - b) < 1e-6;
+  await page.waitForFunction(expected => {
+    const values = document.querySelector('#atlas-map-svg')?.getAttribute('viewBox')?.split(/\s+/).map(Number);
+    return values?.length === 4 && values.every((value, i) => Math.abs(value - expected[i]) < 1e-6);
+  }, palaceBox);
   const beforeEast = await viewBox();
   const east = await changeMap(() => page.keyboard.press('ArrowRight'));
-  assert.ok(east[0] > beforeEast[0], 'Right must pan east in RTL as well as LTR');
+  assert.ok(east[0] > beforeEast[0], 'Right must pan east in RTL as well as LTR: ' + JSON.stringify({ beforeEast, east }));
+  assert.ok([1, 2, 3].every(i => same(east[i], beforeEast[i])), 'Right must preserve Z and zoom');
   const south = await changeMap(() => page.keyboard.press('ArrowDown'));
-  assert.ok(south[1] > east[1], 'Down must pan south in RTL as well as LTR');
+  assert.ok(south[1] > east[1], 'Down must pan south in RTL as well as LTR: ' + JSON.stringify({ east, south }));
+  assert.ok([0, 2, 3].every(i => same(south[i], east[i])), 'Down must preserve X and zoom');
   await changeMap(() => page.keyboard.press('+'));
   const box = await stage.boundingBox();
   const pointer = { x: box.x + box.width * .55, y: box.y + box.height * .45 };

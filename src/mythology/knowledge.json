@@ -651,7 +651,8 @@
       "statusNote": "سه نشانهٔ متمایز در یک مدخلِ نمایشی گرد آمده‌اند.",
       "inhabitants": [
         "هرمس",
-        "روان‌های همراه او"
+        "روان‌های همراه او",
+        "اُونِیروی (ارواح رؤیا)"
       ],
       "visualIdentityFa": "پیشنهاد طراحی: یک سنگ عمودیِ استخوانی، شکافی نورانی و پس از آن صفحه‌هایی از مه که آرام جابه‌جا می‌شوند. نور گذرگاه هرگز به فلش تند یا چشمک‌زدن پیوسته تبدیل نشود.",
       "connections": [
@@ -664,9 +665,13 @@
         {
           "id": "geo-odyssey24",
           "passage": "24.10–14"
+        },
+        {
+          "id": "hesiod-theogony",
+          "passage": "۲۱۱–۲۱۳؛ تبار رؤیاها"
         }
       ],
-      "designNoteFa": "نام کامل سه نشانه در دانشنامه حفظ شود، حتی اگر برای خوانایی نقشه یک مجموعهٔ فشرده ساخته شود. این مکان با دروازه‌های شاخ و عاجِ خواب در اودیسهٔ ۱۹ یکی گرفته نشود.",
+      "designNoteFa": "نام کامل سه نشانه در دانشنامه حفظ شود، حتی اگر برای خوانایی نقشه یک مجموعهٔ فشرده ساخته شود. این مکان با دروازه‌های شاخ و عاجِ خواب در اودیسهٔ ۱۹ یکی گرفته نشود. ارواح رؤیا در این بازآفرینی، به صورت سه موجود بال‌دار با پرواز زمان‌بندی‌شده ظاهر می‌شوند؛ شکل و ساعت حرکت انتخاب هنری پروژه است.",
       "kind": "composite-landmark",
       "aliases": [
         "White Rock",
@@ -3554,6 +3559,39 @@
         "warriors-meadow"
       ],
       "regionLinkNoteFa": "این پیوند فقط همین صحنهٔ رومی را در اطلس قابل دسترس می‌کند؛ با روان‌های همهٔ روایت‌های یونانی یکسان نیست."
+    },
+    {
+      "id": "oneiroi",
+      "title": {
+        "fa": "اُونِیروی؛ ارواح رؤیا",
+        "en": "Oneiroi — spirits of dreams"
+      },
+      "roleFa": "تجسم‌های جمعی رؤیا، فرزندان شب در روایت هسیود",
+      "roleEn": "Collective personifications of dreams, born of Night in Hesiod",
+      "descriptionFa": "هسیود در تئوگونی، در کنار مرگ و خواب، تبار رؤیاها را از فرزندان نیکس می‌شمارد. هومر در پایان اودیسه، سرزمین رؤیاها را در مسیر هرمس و روان‌های مردگان، میان نشانه‌های مرزی و دشت آسفودل قرار می‌دهد. این دو شاهد، شمار یا شکل ثابت این ارواح و برنامهٔ حرکت آن‌ها را تعیین نمی‌کنند. در HadesRealm، آن‌ها گهگاه از پشت دروازه‌های خورشید عبور می‌کنند و سپس ناپدید می‌شوند؛ نگهبان دروازه یا داور مردگان نیستند.",
+      "descriptionEn": "Hesiod names the tribe of Dreams among the children of Nyx, alongside Death and Sleep. In Odyssey 24, Homer places the land of dreams on Hermes’ journey with the dead before the Asphodel meadow. Neither text assigns a fixed number, anatomy, or timetable to these spirits. In HadesRealm they occasionally fly behind the Sun Gates and fade away; they are neither gate guards nor judges.",
+      "appearanceFa": "سه پیکرهٔ سبک و بال‌دار با رنگ‌های خاکستری، استخوانی و سبز سرد؛ انتخاب بصری پروژه است، نه توصیف قطعی هومر یا هسیود.",
+      "appearanceEn": "Three light winged silhouettes in muted stone, bone and cool green; a project design, not a fixed anatomy supplied by Homer or Hesiod.",
+      "tradition": "یونانی؛ هسیودی و هومری، با صحنه‌پردازی پروژه",
+      "locations": [
+        "سرزمین رؤیاها"
+      ],
+      "regionIds": [
+        "dream-gates"
+      ],
+      "sources": [
+        {
+          "id": "hesiod-theogony",
+          "passage": "۲۱۱–۲۱۳"
+        },
+        {
+          "id": "geo-odyssey24",
+          "passage": "24.10–14"
+        }
+      ],
+      "designNoteFa": "پرواز زمان‌بندی‌شده، ورود و خروج نرم و سه مدل، اقتباس هنری‌اند. ساعت UTC صرفاً سازوکار جهان تعاملی است و زمان اساطیری تاریخی محسوب نمی‌شود.",
+      "designNoteEn": "The three models, scheduled flight and smooth apparition are artistic staging. UTC is an interactive simulation mechanism, not an ancient mythic clock.",
+      "regionLinkNoteFa": "حضور گهگاه در محدودهٔ سرزمین رؤیاها، به معنی یکی بودن همهٔ روایت‌ها نیست."
     }
   ],
   "stories": [

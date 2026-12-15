@@ -466,6 +466,8 @@ function renderLanguage() {
   $('#world-canvas').setAttribute('aria-label',tr('اطلس سه‌بعدی هادس؛ دکمه‌های روی نقشه یا فهرست مقصدها را انتخاب کنید.','Hades 3D atlas. Select a landmark label or use the destination directory.'));
   $('#intro-card').setAttribute('aria-label',tr('آغاز سفر','Start a journey'));
   renderState();
+  // Language can move a HUD rectangle without resizing it (RTL/LTR).
+  scene?.refitRegion?.();
   scene?.refitMyth?.();
 }
 async function recordOpen(id) {

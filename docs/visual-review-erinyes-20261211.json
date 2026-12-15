@@ -1,0 +1,60 @@
+[
+  {
+    "tree": "b22df60e97cabc3e5db72221c358b384854f7930",
+    "mode": "svg-mobile",
+    "runId": "48735313443",
+    "reviews": [
+      {
+        "name": "svg-mobile-erinyes-sanctuary-1.png",
+        "sha256": "f2ce7f5a7f4b63d1a98bd4c9ed122f65a8bb942fc511b04f744d225067de6c70",
+        "status": "accepted",
+        "scope": "Erinyes terrace ordering and visible stairs, columns and figures only",
+        "coverage": "feature"
+      },
+      {
+        "name": "svg-mobile-erinyes-sanctuary-2.png",
+        "sha256": "93eb7c4b205392c54817bd2c7db8cf604de4967c4c242f3c752ced93fda30fe5",
+        "status": "accepted",
+        "scope": "Erinyes terrace ordering and visible stairs, columns and figures only",
+        "coverage": "feature"
+      },
+      {
+        "name": "svg-mobile-erinyes-sanctuary.png",
+        "sha256": "8d22841565b7e89170636f6be55902113e15334709f35dfcbebe8713c49b3bf6",
+        "status": "accepted",
+        "scope": "Erinyes terrace ordering and visible stairs, columns and figures only",
+        "coverage": "feature"
+      }
+    ],
+    "attempt": "1"
+  },
+  {
+    "tree": "b22df60e97cabc3e5db72221c358b384854f7930",
+    "mode": "webgl-desktop",
+    "runId": "48735313443",
+    "reviews": [
+      {
+        "name": "webgl-desktop-erinyes-sanctuary-1.png",
+        "sha256": "2bfde5f06de627dbdc0012dec9a06cddee1eaef5a6c685256478b860e8b3e92c",
+        "status": "accepted",
+        "scope": "Erinyes terrace ordering and visible stairs, columns and figures only",
+        "coverage": "feature"
+      },
+      {
+        "name": "webgl-desktop-erinyes-sanctuary-2.png",
+        "sha256": "b06c119cbc9f58db921efd79563f2391c092cd9784b28644519ac07f20fdf17a",
+        "status": "accepted",
+        "scope": "Erinyes terrace ordering and visible stairs, columns and figures only",
+        "coverage": "feature"
+      },
+      {
+        "name": "webgl-desktop-erinyes-sanctuary.png",
+        "sha256": "3d1352a25bbd74274c12e7b9945fcedb71c85d1bc2222d351a11ec6ce83af15d",
+        "status": "accepted",
+        "scope": "Erinyes terrace ordering and visible stairs, columns and figures only",
+        "coverage": "feature"
+      }
+    ],
+    "attempt": "1"
+  }
+]

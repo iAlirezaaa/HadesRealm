@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { WORLD_PASSAGES, SURFACE_PRECINCTS, TARTARUS_PASSAGE_STEPS, getPortal, getPassage, getPassagePath, samplePassage } from './world-passages.js';
+import { createTartarusCourtGeometry } from './tartarus-court-geometry.js';
+import { ascentStairLayout } from './ascent-stair-layout.js';
+import { WORLD_PASSAGES, SURFACE_PRECINCTS, TARTARUS_PASSAGE_STEPS, getPortal, getPassage, getPassagePath, samplePassage, tartarusCheckpointLocation, tunnelCheckpointLocation } from './world-passages.js';
 
 // Two surface precincts and five inspectable routes. These section models are
 // deliberately separate from the retained exterior tableaux: the host hides
@@ -20,6 +22,8 @@ export function createPassageEnvironments({parent,webgl=true}={}) {
   const own=g=>{geometries.add(g);return g;};
   const mat=(color,basic=false)=>{const options={color,side:THREE.FrontSide};const m=basic?new THREE.MeshBasicMaterial(options):webgl?new THREE.MeshStandardMaterial({...options,roughness:.96,flatShading:true}):new THREE.MeshLambertMaterial({...options,flatShading:true});materials.add(m);return m;};
   const M={rock:mat('#343630'),cut:mat('#68685b'),stone:mat('#99927c'),bone:mat('#d0c2a7'),dark:mat('#222621'),
+    // Separate covered masonry from surface and Tartarus materials.
+    tunnelWall:mat('#343630'),tunnelVault:mat('#68685b'),tunnelRib:mat('#68685b'),
     soil:mat('#696c55'),wood:mat('#4b4738'),bronze:mat('#8c7651'),red:mat('#a74d39'),water:mat('#2f4640',true),
     glint:mat('#7c9481',true),ember:mat('#ed7050',true),robe:mat('#bcb39a')};
   const G={box:own(new THREE.BoxGeometry()),column:own(new THREE.CylinderGeometry(1,1,1,8)),
@@ -68,6 +72,50 @@ export function createPassageEnvironments({parent,webgl=true}={}) {
     const cross=new THREE.Vector3().crossVectors(new THREE.Vector3(...b).sub(new THREE.Vector3(...a)),new THREE.Vector3(...c).sub(new THREE.Vector3(...a)));
     const direction=new THREE.Vector3(...towards).sub(new THREE.Vector3(...a));
     if(cross.dot(direction)>=0)quad(out,a,b,c,d);else quad(out,a,c,b,d);
+  }
+  // Close only the exposed masonry cross-section at a portal. Keep the
+  // end faces in the existing wall batches and the central opening clear.
+  function wallEnd(out,section,side,low,high,sign){
+    const edge=side>0?section.left:section.right,n=section.normal.map(v=>v*side);
+    const a=offset(edge,n,0,low),b=offset(edge,n,.45,low);
+    const c=offset(edge,n,0,high),d=offset(edge,n,.45,high);
+    orientedQuad(out,a,b,c,d,section.center.map((v,k)=>v+section.direction[k]*sign));
+  }
+  // The upper .10 of each wall overlaps the vault spring. Its end face
+  // must not duplicate the coplanar vault end cap. In a covered interior
+  // close just the tiny exterior wedge outside the first vault segment.
+  function wallSpringEnd(out,section,side,width,sign){
+    const edge=side>0?section.left:section.right,n=section.normal.map(v=>v*side);
+    const inset=(width/2+.45)*(1-Math.cos(Math.PI/6))*(.10/(3*Math.sin(Math.PI/6)));
+    const a=offset(edge,n,.45,3.25),b=offset(edge,n,.45,3.35),c=offset(edge,n,.45-inset,3.35);
+    const cross=new THREE.Vector3().crossVectors(new THREE.Vector3(...b).sub(new THREE.Vector3(...a)),new THREE.Vector3(...c).sub(new THREE.Vector3(...a)));
+    if(cross.dot(new THREE.Vector3(...section.direction))*sign>=0)triangle(out,a,b,c);else triangle(out,a,c,b);
+  }
+  // The deck used to be a zero-thickness face between two side foundations.
+  // Give it a downward-facing soffit, embedded .05 into each existing side
+  // foundation. The original walking surface stays the only upward face.
+  function deckSoffit(out,a,b,first,last){
+    const lower=(p,n,d)=>offset(p,n,d,-.35);
+    const A=lower(a.left,a.normal,.50),B=lower(b.left,b.normal,.50);
+    const C=lower(a.center,a.normal,0),D=lower(b.center,b.normal,0);
+    const E=lower(a.right,a.normal,-.50),F=lower(b.right,b.normal,-.50);
+    const down=(p,q,s,t)=>{
+      const ny=(q[2]-p[2])*(s[0]-p[0])-(q[0]-p[0])*(s[2]-p[2]);
+      if(ny>=0)quad(out,p,s,q,t);else quad(out,p,q,s,t);
+    };
+    down(A,C,B,D);down(C,E,D,F);
+    if(first)orientedQuad(out,offset(a.left,a.normal,.50),offset(a.right,a.normal,-.50),A,E,a.center.map((v,k)=>v-a.direction[k]));
+    if(last)orientedQuad(out,offset(b.left,b.normal,.50),offset(b.right,b.normal,-.50),B,F,b.center.map((v,k)=>v+b.direction[k]));
+  }
+  // Close the exposed side-foundation cross-section at each portal.
+  // The existing deck soffit already owns the .45..50 upper overlap.
+  function foundationEnd(out,section,side,sign){
+    const edge=side>0?section.left:section.right,n=section.normal.map(v=>v*side);
+    const towards=section.center.map((v,k)=>v+section.direction[k]*sign);
+    for(const [inner,low,high] of [[.45,-2.8,-.35],[.50,-.35,0]]){
+      orientedQuad(out,offset(edge,n,inner,low),offset(edge,n,1.15,low),
+        offset(edge,n,inner,high),offset(edge,n,1.15,high),towards);
+    }
   }
   function arch(p,name,center,normal,width=5.6,spring=3.25,rise=2.55,m=M.cut){
     // The rib centreline follows the inner vault profile, not the outer shell.
@@ -120,21 +168,40 @@ export function createPassageEnvironments({parent,webgl=true}={}) {
       const a=plan.outline[i],b=plan.outline[(i+1)%plan.outline.length];
       quad(skirt,[a[0],0,a[1]],[b[0],0,b[1]],[a[0],-7,a[1]],[b[0],-7,b[1]]);
     }
+    // The lake is a hole in the ground polygon, not a solid terrain mesh.
+    // Close its exposed inner bank down past the waterline, facing the lake.
+    // Keep the same cliff batch and leave both horizontal surfaces unchanged.
+    if(lake){
+      const bankBottom=plan.waterY-plan.origin[1]-.25;
+      const centre=plan.water.reduce((sum,[x,z])=>[sum[0]+x/plan.water.length,sum[1]+z/plan.water.length],[0,0]);
+      for(let i=0;i<plan.water.length;i++){
+        const a=plan.water[i],b=plan.water[(i+1)%plan.water.length];
+        orientedQuad(skirt,[a[0],0,a[1]],[b[0],0,b[1]],
+          [a[0],bankBottom,a[1]],[b[0],bankBottom,b[1]],[centre[0],bankBottom/2,centre[1]]);
+      }
+    }
     // Explicit opposing normals make the outside cliff visible from either
     // section side without relying on hidden underside faces of closed boxes.
     geometry(p,'surface-exposed-cliff',skirt,M.rock,'support',-5);
     polygon(p,lake?'avernus-upper-lake':'taenarum-upper-sea',plan.water,plan.waterY-plan.origin[1],M.water,[],'water',-4.5);
-    arch(p,'surface-mouth',[0,0,0],[1,0,0],7.4,5.5,2.7,lake?M.rock:M.cut);
+    // Set the .65-deep piers fully onto the upper precinct. At z=0
+    // half of each base overhangs the open cliff in surface-only mode.
+    arch(p,'surface-mouth',[0,0,.35],[1,0,0],7.4,5.5,2.7,lake?M.rock:M.cut);
     // Twin rock cheeks have a true seven-unit-wide interval between them.
-    for(const side of[-1,1])for(let i=0;i<3;i++)mesh(p,'mouth-rock-cheek',G.rock,i%2?M.cut:M.rock,[side*(8+i*5),4+i%2*2,1+i*.9],[3.7,5+i%2,3.2],'landmark');
+    // The taller faceted rock is seated below the ledge just like its
+    // neighbours; a centre at y=6 leaves its underside floating above it.
+    for(const side of[-1,1])for(let i=0;i<3;i++)mesh(p,'mouth-rock-cheek',G.rock,i%2?M.cut:M.rock,[side*(8+i*5),4+i%2*.7,1+i*.9],[3.7,5+i%2,3.2],'landmark');
     for(const side of[-1,1]){box(p,'entrance-brazier',[side*5.1,.7,3],[.5,1.4,.5],M.bronze);mesh(p,'entrance-flame',G.rock,M.ember,[side*5.1,1.7,3],[.2,.42,.2],'light');}
     if(!lake){
       // Maritime shrine and coast are an identity cue, not an excavated plan.
       box(p,'coastal-shrine-step',[18,.18,17],[12,.36,10],M.stone,'floor',-3.2);
       for(const x of[14,22])for(const z of[14,20]){mesh(p,'shrine-column',G.column,M.bone,[x,2.65,z],[.35,5,.35]);box(p,'shrine-capital',[x,5.2,z],[1,.3,1],M.stone);}
       box(p,'shrine-lintel',[18,5.6,17],[10,.5,8],M.cut);
-      for(const side of[-1,1])beam(p,'shrine-roof',[18,7.3,13],[18+side*5.8,5.9,13],.22,M.bone);
-      beam(p,'coastal-trident',[18,.4,17],[18,3.8,17],.06,M.bronze);
+      // Seat the two front pediment rafters inside the lintel, including their
+    // full circular end caps. The previous eaves ended outside its footprint.
+    for(const side of[-1,1])beam(p,'shrine-roof',[18,7.3,13.3],[18+side*4.7,5.60,13.3],.22,M.bone);
+      // Seat the bronze shaft .02 into the .36-high shrine step.
+      beam(p,'coastal-trident',[18,.34,17],[18,3.8,17],.06,M.bronze);
       for(const x of[-.3,0,.3]){beam(p,'trident-branch',[18,3,17],[18+x,3.4,17],.04,M.bronze);beam(p,'trident-tip',[18+x,3.4,17],[18+x,4.1,17],.04,M.bronze);}
       for(let i=0;i<6;i++)box(p,'coastal-wave',[i*10-26,-1.17,44+i%2*7],[7,.025,.10],M.glint,'water',-4.4);
     }else{
@@ -156,28 +223,83 @@ export function createPassageEnvironments({parent,webgl=true}={}) {
   function landingContext(passage,container){
     const id=passage.id;
     if(id==='taenarum-descent'){
+      // The detached landing omits regional terrain. Give both cheeks a shared
+      // footing overlapping the underside of the retained deck, below its top.
+      box(container,'taenarum-landing-footing',[-321,.07,109],[17.2,1,9.2],M.rock,'support',-5);
       box(container,'retained-taenarum-cave-floor',[-321,.67,109],[11.8,.25,9],M.dark,'floor',-3.4);
-      // The continued foreground paving gives the exit a legible direction.
-      const a=new THREE.Vector3(-321,.795,113),b=new THREE.Vector3(-315,.795,130),d=b.clone().sub(a);
-      const stone=box(container,'taenarum-exit-walk',a.clone().add(b).multiplyScalar(.5).add(new THREE.Vector3(0,-.08,0)).toArray(),[4.1,.16,d.length()],M.stone,'floor',-3.3);stone.rotation.y=Math.atan2(d.x,d.z);
+      // Continue the deck without coplanar overlap at its rear edge.
+      // Clip the diagonal walk to z=113.5, the actual end of the landing.
+      // Its separate stone foundation meets the existing footing at 113.6.
+      const ax=-321,az=113,bx=-315,bz=130,half=4.1/2;
+      const dx=bx-ax,dz=bz-az,length=Math.hypot(dx,dz),nx=dz/length,nz=-dx/length;
+      function walkPrism(start,low,high,inset=0){
+        const w=half-inset;
+        const at=(z,side)=>[ax+(z-az)*dx/dz+side*w/nx,z];
+        const end=side=>[bx-inset*dx/length+side*w*nx,bz-inset*dz/length+side*w*nz];
+        const loop=[at(start,-1),at(start,1),end(1),end(-1)];
+        const mid=loop.reduce((sum,[x,z])=>[sum[0]+x/4,sum[1]+z/4],[0,0]);
+        const point=([x,z],y)=>[x,y,z],out=[];
+        const [a,b,c,d]=loop;
+        upQuad(out,point(a,high),point(b,high),point(d,high),point(c,high));
+        orientedQuad(out,point(a,low),point(b,low),point(d,low),point(c,low),[mid[0],low-1,mid[1]]);
+        // The leading face is internal to the existing landing/footing.
+        for(let i=1;i<4;i++){
+          const q=loop[i],v=loop[(i+1)%4];
+          orientedQuad(out,point(q,low),point(v,low),point(q,high),point(v,high),
+            [q[0]+v[0]-mid[0],(low+high)/2,q[1]+v[1]-mid[1]]);
+        }
+        return out;
+      }
+      geometry(container,'taenarum-exit-walk',walkPrism(113.5,.545,.795),M.stone,'floor',-3.3);
+      // Recess the footing slightly to avoid coplanar side faces where it
+      // embeds .025 into the deck. Same material/order/role as the old footing.
+      geometry(container,'taenarum-exit-footing',walkPrism(113.6,-.43,.57,.08),M.rock,'support',-5);
       for(const x of[-328,-314])box(container,'taenarum-lower-cheek',[x,4.2,109],[2.5,8,5],M.rock,'landmark');
     }else if(id==='avernus-descent'){
+      // Extend beneath both cheeks, including their rear metre beyond the deck.
+      box(container,'avernus-landing-footing',[-305,6.52,-321.5],[17.2,1,7],M.rock,'support',-5);
       box(container,'retained-avernus-cave-floor',[-305,7.04,-322],[11.6,.16,5],M.dark,'floor',-3.4);
+      // The isolated stair loses the regional ground and its solid risers.
+      // Keep its eight heights and spacing; move the whole flight .6 along
+      // its uphill heading so tread 6 no longer intrudes on the tunnel exit.
+      const stairAngle=.59,shift=.6,dx=Math.sin(stairAngle)*shift,dz=Math.cos(stairAngle)*shift;
+      box(container,'avernus-stair-foundation',[-302+dx,5.97,-318.5+dz],[4.4,.7,12.8],M.rock,'stair-support',-5).rotation.y=stairAngle;
       for(let i=0;i<8;i++){
-        const t=i/7,x=-299-t*6,z=-314-t*9,y=10.2-t*3.1;
-        box(container,'retained-avernus-tread-'+i,[x,y-.21,z],[4.2,.42,1.7],M.stone,'floor').rotation.y=.59;
+        const t=i/7,x=-299-t*6+dx,z=-314-t*9+dz,y=10.2-t*3.1;
+        box(container,'retained-avernus-tread-'+i,[x,y-.21,z],[4.2,.42,1.7],M.stone,'floor').rotation.y=stairAngle;
+        // Seat the tread .10 into a solid riser and the riser .02 into
+        // the common plinth. Its top stays below the walking surface.
+        const base=6.3,top=y-.32;
+        box(container,'avernus-tread-riser-'+i,[x,(base+top)/2,z],[4.3,top-base,1.8],M.rock,'stair-support',-5).rotation.y=stairAngle;
       }
       for(const x of[-312,-298])box(container,'avernus-lower-cheek',[x,11,-321],[2.5,8,5],M.rock,'landmark');
     }else if(id==='psyche-katabasis'){
+      // The isolated landing has no regional terrain underneath. Seat the
+      // thin deck on a recessed masonry plinth down to the tunnel foundation
+      // datum (arrival floor 5.15 minus 2.8). Embed .025 into the deck.
+      box(container,'psyche-arrival-footing',[-322,3.6625,290],[14.84,2.625,11.84],M.rock,'support',-5);
       box(container,'psyche-arrival-platform',[-322,5.05,290],[15,.20,12],M.cut,'floor',-3.4);
-      for(const x of[-330,-314])box(container,'psyche-landing-waymark',[x,7.3,294],[.7,4.3,.7],M.bone,'landmark');
-      box(container,'psyche-empty-resting-bench',[-328,5.8,289],[2.7,1.1,1.1],M.stone,'landmark');
+      // All three props stand on the arrival deck (top y=5.15). The
+      // former markers missed its lateral edges by .15; the bench floated .10 above it.
+      for(const x of[-329,-315])box(container,'psyche-landing-waymark',[x,7.3,294],[.7,4.3,.7],M.bone,'landmark');
+      box(container,'psyche-empty-resting-bench',[-328,5.7,289],[2.7,1.1,1.1],M.stone,'landmark');
     }else if(id==='orpheus-return'){
-      for(let i=22;i<28;i++){
-        const h=.20+i*.32;
-        box(container,'retained-orpheus-tread-'+i,[-136,8+.05+h/2,236+20-i*1.35],[8.1,h,1.42],M.stone,'floor');
+      // Reuse the regional stair layout in the isolated passage as well.
+      // Keep each front edge and top; trim only the buried rear overlap.
+      const steps=ascentStairLayout(8.05);
+      for(let i=22;i<steps.length;i++){
+        const {height,depth,z,top}=steps[i];
+        box(container,'retained-orpheus-tread-'+i,[-136,top-height/2,236+z],[8.1,height,depth],M.stone,'floor');
       }
-      for(const side of[-1,1])box(container,'orpheus-open-gate-pier',[-136+side*7.4,24.1,215],[3.4,15,4.8],M.rock,'landmark');
+      // Match the retained regional landing: its front touches tread 27
+      // at z=218.84; the isolated passage has no regional terrain beneath it.
+      const landingTop=8.05+.20+27*.32,landingFront=256-27*1.35-1.42/2,landingBack=212.6;
+      // The stair and its adjacent landing share stone, visibility and depth.
+      // Use the same face-depth order so both fit one static floor batch.
+      box(container,'orpheus-open-gate-landing',[-136,(8.05+landingTop)/2,(landingBack+landingFront)/2],[18.2,landingTop-8.05,landingFront-landingBack],M.stone,'floor');
+      // Keep the lintel overlap and upper silhouette; seat both piers on the deck.
+      const pierTop=31.6;
+      for(const side of[-1,1])box(container,'orpheus-open-gate-pier',[-136+side*7.4,(pierTop+landingTop)/2,215],[3.4,pierTop-landingTop,4.8],M.rock,'landmark');
       box(container,'orpheus-open-gate-lintel',[-136,32.75,215],[18.5,2.5,5],M.cut,'landmark');
     }
   }
@@ -191,8 +313,12 @@ export function createPassageEnvironments({parent,webgl=true}={}) {
     if(passage.floorKind==='retained-treads'){
       box(rimRoot,'retained-tartarus-threshold',[97.4,3.14,5],[12,.55,6.5],M.stone,'floor');
       for(const z of[.8,9.2]){
+        // The isolated rim omits the mainland: give each pier its own stone
+        // plinth. Its top is 0.015 below the threshold to avoid coplanar faces.
+        box(rimRoot,'tartarus-rim-pier-plinth',[100.6,3.125,z],[2.7,.55,2.7],M.stone,'floor');
         box(rimRoot,'retained-tartarus-rim-pier',[100.6,10.9,z],[2.2,15,2.2],M.cut,'landmark');
-        box(rimRoot,'retained-tartarus-rim-capital',[100.6,18.7,z],[2.7,1,2.7],M.bronze,'landmark');
+        // Keep the capital's lower face at 18.2 and seat it into the lintel.
+        box(rimRoot,'retained-tartarus-rim-capital',[100.6,18.8,z],[2.7,1.2,2.7],M.bronze,'landmark');
       }
       box(rimRoot,'retained-tartarus-rim-lintel',[100.6,20.2,5],[3.5,1.8,12.3],M.stone,'landmark');
       for(const step of TARTARUS_PASSAGE_STEPS){
@@ -201,8 +327,17 @@ export function createPassageEnvironments({parent,webgl=true}={}) {
         if(step.index%7===0){const t=step.index/129,a=Math.PI-t*Math.PI*2.08,r=37.3-t*7.6+1.55;
           box(wallRoot,'retained-tartarus-rail-post',[139+Math.cos(a)*r,y+.75,5+Math.sin(a)*r*.79],[.32,1.5,.32],M.bronze,'rail');}
       }
-      box(contextRoot,'retained-titan-prison-court',[139,-64.2,-2],[61,2.8,33],M.cut,'floor',-3.4);
-      for(const x of[123.5,154.5])box(contextRoot,'prison-landing-gate-pier',[x,-47.3,-7],[4.5,31,5.5],M.rock,'landmark');
+      mesh(contextRoot,'retained-titan-prison-court',own(createTartarusCourtGeometry()),M.cut,[139,-64.2,-2],[1,1,1],'floor',-3.4);
+      // The isolated court has no regional ground: seat a recessed plinth
+      // on the final pit floor (-68.6), inside its elliptical footprint.
+      // Preserve the walking deck, and share its existing material/order batch.
+      box(contextRoot,'titan-prison-court-footing',[139,-67.1,-2],[54,3.05,26],M.cut,'floor',-3.4);
+      // Retain the original prison gate capitals from depths-environments:
+      // each bridges the 1.6-unit gap between its pier and the lintel.
+      for(const x of[123.5,154.5]){
+        box(contextRoot,'prison-landing-gate-pier',[x,-47.3,-7],[4.5,31,5.5],M.rock,'landmark');
+        box(contextRoot,'prison-landing-gate-capital',[x,-31.1,-7],[5.4,1.8,6],M.stone,'landmark');
+      }
       box(contextRoot,'prison-landing-gate-lintel',[139,-28.7,-7],[37,3,6],M.cut,'landmark');
       const wall=[];
       for(let i=0;i<28;i++){
@@ -211,15 +346,22 @@ export function createPassageEnvironments({parent,webgl=true}={}) {
         quad(wall,A,[A[0],-68.6,A[2]],B,[B[0],-68.6,B[2]]);
       }
       geometry(wallRoot,'tartarus-rear-section-wall',wall,M.rock,'support',-5);
-      polygon(wallRoot,'tartarus-final-depth',Array.from({length:32},(_,i)=>[139+Math.cos(i*Math.PI/16)*39,5+Math.sin(i*Math.PI/16)*39*.79]),-68.6,M.dark,[],'pit-floor',-6);
+      // Preserve the open front cutaway; close the rear gap against the
+      // exact 28 wall segments instead of the smaller 32-sided ellipse.
+      const pitOutline=[
+        ...Array.from({length:17},(_,i)=>[139+Math.cos(i*Math.PI/16)*39,5+Math.sin(i*Math.PI/16)*39*.79]),
+        ...Array.from({length:29},(_,i)=>[139+Math.cos(Math.PI+i*Math.PI/28)*40.5,5+Math.sin(Math.PI+i*Math.PI/28)*40.5*.79]),
+      ];
+      polygon(wallRoot,'tartarus-final-depth',pitOutline,-68.6,M.dark,[],'pit-floor',-6);
     }else{
-      const floors=[],walls=[],caps=[],parapetCaps=[],foundation=[],fullWall=[],vault=[];
+      const floors=[],walls=[],caps=[],parapetCaps=[],foundation=[],fullWall=[],vault=[],soffit=[];
       for(let i=1;i<path.sections.length;i++){
         const a=path.sections[i-1],b=path.sections[i];
         // A centre seam makes the sampled centreline lie on the real floor
         // even where a sloping curved quad is not coplanar.
         upQuad(floors,a.left,a.center,b.left,b.center);
         upQuad(floors,a.center,a.right,b.center,b.right);
+        deckSoffit(soffit,a,b,i===1,i===path.sections.length-1);
         // Only the far side retains its high wall; the near side is sectioned
         // to a low parapet. Both protect an unobstructed 5.6-unit interior.
         for(const side of[-1,1]){
@@ -251,23 +393,40 @@ export function createPassageEnvironments({parent,webgl=true}={}) {
           if(i===path.sections.length-1)orientedQuad(vault,C,D,outerC,outerD,b.center.map((v,k)=>v+b.direction[k]));
         }
       }
+      // The longitudinal wall strips have no end face. Append portal caps
+      // after the segment buffers, preserving the existing joint layout.
+      for(const [section,sign] of [[path.sections[0],-1],[path.sections.at(-1),1]]){
+        wallEnd(walls,section,-1,0,.85,sign);
+        wallEnd(walls,section,1,0,3.25,sign);
+        wallEnd(parapetCaps,section,1,3.25,3.35,sign);
+        wallEnd(fullWall,section,-1,.85,3.25,sign);
+        for(const side of [-1,1])wallSpringEnd(fullWall,section,side,passage.width,sign);
+      }
+      // Append after the existing soffit to retain its segment/end ranges.
+      for(const [section,sign] of [[path.sections[0],-1],[path.sections.at(-1),1]])
+        for(const side of [-1,1])foundationEnd(soffit,section,side,sign);
       geometry(floorRoot,'continuous-passage-floor',floors,M.stone,'floor',-3.4);
-      geometry(wallRoot,'sectioned-passage-walls',walls,M.rock,'wall');
+      geometry(wallRoot,'sectioned-passage-walls',walls,M.tunnelWall,'wall');
       geometry(wallRoot,'section-only-parapet-caps',parapetCaps,M.rock,'parapet-cap');
       geometry(wallRoot,'visible-cut-stone-edges',caps,M.red,'cut-edge');
-      geometry(wallRoot,'supported-passage-floor',foundation,M.dark,'support',-5);
-      geometry(interiorShellRoot,'continuous-near-tunnel-wall',fullWall,M.rock,'wall');
-      geometry(interiorShellRoot,'continuous-hollow-vault',vault,M.cut,'vault');
+      // Same material, layer and visibility: batch the deck underside with
+      // the side foundations, retaining every triangle and its winding.
+      geometry(wallRoot,'supported-passage-floor',foundation.concat(soffit),M.dark,'support',-5);
+      geometry(interiorShellRoot,'continuous-near-tunnel-wall',fullWall,M.tunnelWall,'wall');
+      geometry(interiorShellRoot,'continuous-hollow-vault',vault,M.tunnelVault,'vault');
       for(let d=0;d<path.length;d+=11){
         const sample=samplePassage(passage.id,d/path.length),direction=sample.direction,norm=Math.hypot(direction[0],direction[2])||1,n=[direction[2]/norm,0,-direction[0]/norm];
-        arch(wallRoot,'tunnel-rib-'+Math.round(d),sample.floor,n,passage.width,3.25,2.55,d%33<1?M.bone:M.cut);
+        arch(wallRoot,'tunnel-rib-'+Math.round(d),sample.floor,n,passage.width,3.25,2.55,d%33<1?M.bone:M.tunnelRib);
         if(d>3){
-          // Anchor to the actual interpolated high-wall edge rather than a
-          // world-axis box floating short of the masonry on straight runs.
-          const i=path.distances.findIndex(value=>value>=d);
-          const t=(d-path.distances[i-1])/(path.distances[i]-path.distances[i-1]);
+          // Place the sconce between the ribs, not inside the pier at d.
+          // A 2.8-unit lead also clears the tight Avernus bend at station 275.
+          // Retain the wall-edge interpolation and embedded bronze mounting.
+          const lampDistance=d-2.8;
+          const lampSample=samplePassage(passage.id,lampDistance/path.length);
+          const i=path.distances.findIndex(value=>value>=lampDistance);
+          const t=(lampDistance-path.distances[i-1])/(path.distances[i]-path.distances[i-1]);
           const edge=path.sections[i-1].left.map((v,k)=>v+(path.sections[i].left[k]-v)*t);
-          const radial=new THREE.Vector3(edge[0]-sample.floor[0],0,edge[2]-sample.floor[2]).normalize();
+          const radial=new THREE.Vector3(edge[0]-lampSample.floor[0],0,edge[2]-lampSample.floor[2]).normalize();
           const lamp=offset(edge,radial.toArray(),-.2,1.75);
           // Local X follows the wall normal. The .66-unit bracket reaches
           // .13 units into the solid wall, supporting the existing flame.
@@ -279,8 +438,7 @@ export function createPassageEnvironments({parent,webgl=true}={}) {
       landingContext(passage,contextRoot);
     }
     for(const checkpoint of passage.checkpoints){
-      const pose=samplePassage(passage.id,checkpoint.progress),horizontal=Math.hypot(pose.direction[0],pose.direction[2])||1,n=[pose.direction[2]/horizontal,0,-pose.direction[0]/horizontal];
-      const location=offset(pose.floor,n,passage.width/2+.85);
+      const location=passage.floorKind==='retained-treads'?tartarusCheckpointLocation(checkpoint.progress):tunnelCheckpointLocation(passage.id,checkpoint.progress);
       box(wallRoot,'checkpoint-'+checkpoint.id,[location[0],location[1]+.6,location[2]],[.30,1.2,.30],M.bone,'waymark');
       box(wallRoot,'checkpoint-red-cap',[location[0],location[1]+1.25,location[2]],[.42,.12,.42],M.red,'waymark');
     }
@@ -300,7 +458,15 @@ export function createPassageEnvironments({parent,webgl=true}={}) {
     if(disposed)return false;if(!['underworld','surface','section','interior'].includes(next))return false;
     if(getPassage(id))activeId=id;mode=next;root.visible=mode!=='underworld';
     const passage=getPassage(activeId),surfacePort=[getPortal(passage.from),getPortal(passage.to)].find(p=>p.levelId==='surface');
-    if(interiorFill)interiorFill.visible=mode==='interior'&&passage.floorKind!=='retained-treads';
+    const coveredWalk=mode==='interior'&&passage.floorKind!=='retained-treads';
+    if(interiorFill)interiorFill.visible=coveredWalk;
+    // SVGRenderer adds emissive directly; encode the modest reflected-light
+    // tint in the colour itself rather than a renderer-dependent intensity.
+    M.tunnelWall.emissive.set(coveredWalk?'#353629':'#000000');
+    M.tunnelVault.emissive.set(coveredWalk?'#26271e':'#000000');
+    // Keep ordinary arches readable against the newly lit walls.
+    // Pale third arches retain their existing landmark material.
+    M.tunnelRib.emissive.set(coveredWalk?'#494437':'#000000');
     for(const [key,g]of surfaces)g.visible=!!surfacePort&&key===surfacePort.id;
     for(const [key,r]of routes){
       r.root.visible=key===activeId&&(mode==='section'||mode==='interior'||(mode==='surface'&&!surfacePort));

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { TERRAIN_APRONS, TERRAIN_COURTS, TERRAIN_ROAD_CUTS, RELIEF_HILLS, WORLD_CONNECTIONS, RIVER_REACHES, stripSections, ringOutline, clearRelief, hillOutline, bridgePierAllowed, riverTravel, sampleRiver } from './world-geography.js';
+import { TERRAIN_APRONS, TERRAIN_COURTS, TERRAIN_ROAD_CUTS, RELIEF_HILLS, WORLD_CONNECTIONS, RIVER_REACHES, ATLAS_WATER_REACHES, stripSections, ringOutline, clearRelief, hillOutline, bridgePierAllowed, riverTravel, sampleRiver } from './world-geography.js';
 
 function addUpwardTriangle(v,a,b,c){
   // Open ground and ribbons are viewed from above. Opposite contour directions
@@ -61,6 +61,47 @@ function splitAtPlane(polygon,plane){
   }
   return {inside,outside};
 }
+// Remove duplicate coplanar paving at a selected junction while preserving
+// the primary deck, authored route centerlines and the union of both widths.
+// Higher/lower roads are never clipped: their elevations are meaningful.
+export function subtractCoplanarRoadOverlap(branch, primary) {
+  return subtractRoadOverlap(branch,primary,false);
+}
+function subtractRoadOverlap(branch, primary, projected) {
+  const area = polygon => Math.abs(polygon.reduce((sum,p,i) => {
+    const q=polygon[(i+1)%polygon.length]; return sum+p[0]*q[2]-q[0]*p[2];
+  },0))*0.5;
+  const triangles = vertices => Array.from({length:vertices.length/9},(_,i)=>
+    [vertices.slice(i*9,i*9+3),vertices.slice(i*9+3,i*9+6),vertices.slice(i*9+6,i*9+9)]);
+  const bounds = p => [Math.min(...p.map(v=>v[0])),Math.max(...p.map(v=>v[0])),
+    Math.min(...p.map(v=>v[2])),Math.max(...p.map(v=>v[2]))];
+  const masks=triangles(primary).filter(p=>area(p)>1e-10&&p.every(v=>Math.abs(v[1]-p[0][1])<1e-9))
+    .map(p=>({height:p[0][1],planes:cutPlanes({polygon:p.map(v=>[v[0],v[2]])}),bounds:bounds(p)}));
+  const out=[];
+  for(const face of triangles(branch)){
+    if(!projected&&!face.every(p=>Math.abs(p[1]-face[0][1])<1e-9)){out.push(...face.flat());continue;}
+    let remaining=[face];
+    const [x0,x1,z0,z1]=bounds(face);
+    for(const mask of masks){
+      const [a,b,c,d]=mask.bounds;
+      if((!projected&&Math.abs(mask.height-face[0][1])>=1e-9)||x1<a||x0>b||z1<c||z0>d)continue;
+      remaining=remaining.flatMap(polygon=>{
+        let interior=polygon;const exterior=[];
+        for(const plane of mask.planes){
+          if(interior.length<3)break;
+          const split=splitAtPlane(interior,plane);interior=split.inside;
+          if(split.outside.length>=3&&area(split.outside)>1e-10)exterior.push(split.outside);
+        }
+        // A touching edge or disjoint triangle must not subdivide the deck.
+        return interior.length>=3&&area(interior)>1e-10?exterior:[polygon];
+      });
+    }
+    for(const polygon of remaining)for(let i=1;i+1<polygon.length;i++)
+      addCutTriangle(out,polygon[0],polygon[i],polygon[i+1]);
+  }
+  return out;
+}
+
 export function excavateTerrainCourts(vertices,courts=surfaceCuts){
   let result=vertices;const cuts=courts.map(court=>({...court,planes:cutPlanes(court)})),walls=[];
   for(const court of cuts){
@@ -135,6 +176,80 @@ export function terrainReliefVertices(courts=surfaceCuts){
   }
   return excavateTerrainCourts(slopes,courts);
 }
+export function roadDecksByRoute(){
+  // Keep main roads intact; remove only measured duplicate flat paving.
+  const primaryByBranch=new Map([
+    ['punishment-approach',['judgement-to-east']],
+    ['tityos-rock-approach',['eastern-district-road']],
+    ['danaid-court-approach',['eastern-district-road']],
+    // Remaining measured regional joins; preserve the main bank/district decks.
+    ['avernus-approach',['mourning-approach']],
+    ['warriors-meadow-approach',['northwestern-district-road']],
+    ['taenarum-coast-road',['west-bank-link']],
+    ['acherousia-approach',['south-bank-link']],
+    // Four-way western junction: use a stable ownership order. Raw earlier
+    // masks cover the same union as their trimmed decks, including triple joins.
+    ['asphodel-network-link',['western-network-link']],
+    ['west-to-mourning',['western-network-link','asphodel-network-link']],
+    ['garden-approach',['western-network-link','asphodel-network-link','west-to-mourning']],
+    ['cocytus-approach',['western-network-link']],
+    ['ascalaphus-orchard-approach',['garden-approach']],
+    ['hades-treasury-approach',['northern-district-road']],
+    ['horn-ivory-gates-approach',['northern-district-road','hades-treasury-approach']],
+  ]);
+  const primaryDecks=new Map([...new Set([...primaryByBranch.values()].flat())].map(id=>{
+    const route=WORLD_CONNECTIONS.find(r=>r.id===id);
+    return [id,route?stripVertices(stripSections(route.points,route.width,2.5)):[]];
+  }));
+  return new Map(WORLD_CONNECTIONS.map(route=>{
+    const deck=stripVertices(stripSections(route.points,route.width,2.5));
+    const primaries=primaryByBranch.get(route.id)||[];
+    return [route.id,primaries.reduce((v,id)=>subtractCoplanarRoadOverlap(v,primaryDecks.get(id)),deck)];
+  }));
+}
+
+// The local ravine uses horizontal X offsets (not perpendicular river sections).
+// Match its authored 48 quads so only duplicate coplanar water is removed.
+export function riverDeckVertices(reach,sections=stripSections(reach.points,reach.width,2)){
+  const deck=stripVertices(sections);
+  if(reach.id!=='phlegethon-downstream')return deck;
+  const local=ATLAS_WATER_REACHES.find(r=>r.id==='phlegethon-local');
+  const mask=stripVertices(local.points.map(([x,y,z])=>({
+    left:[x-local.width/2,y,z],right:[x+local.width/2,y,z],
+  })));
+  return subtractCoplanarRoadOverlap(deck,mask);
+}
+
+// Keep the original profiles for every reach. At the Phlegethon junction,
+// the downstream shoulder crosses the upstream local water at an angle.
+// Remove only the projected overlap: the sloping bank must not dam the inlet.
+export function rawRiverBankVertices(reach,sections=stripSections(reach.points,reach.width,2)){
+  const banks=[];
+  for(const side of ['left','right']){
+    const profile=sections.map(s=>{
+      const p=s[side],c=s.center,dx=p[0]-c[0],dz=p[2]-c[2],d=Math.hypot(dx,dz)||1;
+      return {left:[p[0],p[1]+.04,p[2]],right:[p[0]+dx/d*1.1,p[1]+.45,p[2]+dz/d*1.1]};
+    });
+    banks.push(...stripVertices(profile));
+    const skirt=profile.map(({right:p},i)=>{
+      const c=sections[i].center,dx=p[0]-c[0],dz=p[2]-c[2],d=Math.hypot(dx,dz)||1;
+      const base=Math.min(3.414,p[1]-.18);
+      return {left:p,right:[p[0]+dx/d*2.4,base,p[2]+dz/d*2.4]};
+    });
+    banks.push(...stripVertices(skirt));
+  }
+  return banks;
+}
+export function riverBankVertices(reach,sections=stripSections(reach.points,reach.width,2)){
+  const banks=rawRiverBankVertices(reach,sections);
+  if(reach.id!=='phlegethon-downstream')return banks;
+  const local=ATLAS_WATER_REACHES.find(r=>r.id==='phlegethon-local');
+  const mask=stripVertices(local.points.map(([x,y,z])=>({
+    left:[x-local.width/2,y,z],right:[x+local.width/2,y,z],
+  })));
+  return subtractRoadOverlap(banks,mask,true);
+}
+
 export function createWorldRelief({world,roads,mesh,box,stone,mat,M,occluders,motionRoots,animations}){
   const material=(color)=>mat(color,{side:THREE.DoubleSide});
   const rock=material('#3b4036'),foot=material('#4b4d3f'),roadMat=material('#8a8773'),bed=material('#43473b');
@@ -151,9 +266,10 @@ export function createWorldRelief({world,roads,mesh,box,stone,mat,M,occluders,mo
   // Continuous ribbon with a continuous shoulder rather than horizontal
   // stepping blocks. The existing bridge retains its individual piers.
   const decks=[],shoulders=[],bridgeRails=[];
+  const deckByRoute=roadDecksByRoute();
   for(const route of WORLD_CONNECTIONS){
     const sections=stripSections(route.points,route.width,2.5);
-    decks.push(...stripVertices(sections));
+    decks.push(...deckByRoute.get(route.id));
     for(const side of ['left','right']){
       const profile=sections.map(s=>{
         const p=s[side],c=s.center,dx=p[0]-c[0],dz=p[2]-c[2],d=Math.hypot(dx,dz)||1;
@@ -184,7 +300,7 @@ export function createWorldRelief({world,roads,mesh,box,stone,mat,M,occluders,mo
   // support elevated headwaters. Water is never laid across lake interiors.
   for(const reach of RIVER_REACHES){
     const sections=stripSections(reach.points,reach.width,2);
-    const water=surface(world,reach.id,stripVertices(sections),waterMaterials[reach.kind],-3.75);water.castShadow=false;
+    const water=surface(world,reach.id,riverDeckVertices(reach,sections),waterMaterials[reach.kind],-3.75);water.castShadow=false;
     if(motionRoots&&animations){
       const travel=riverTravel(reach.points),marks=[],count=Math.max(2,Math.min(7,Math.ceil(travel.length/15)));
       const glint=mat(reach.kind==='phlegethon'?'#d57552':'#a2b3a5',{transparent:true,opacity:.45,depthWrite:false,side:THREE.DoubleSide},true);
@@ -201,20 +317,7 @@ export function createWorldRelief({world,roads,mesh,box,stone,mat,M,occluders,mo
         streak.scale.x=Math.max(.015,Math.min(1,t*18,(1-t)*18));
       });update(0);animations.push(update);
     }
-    const banks=[];
-    for(const side of ['left','right']){
-      const profile=sections.map(s=>{
-        const p=s[side],c=s.center,dx=p[0]-c[0],dz=p[2]-c[2],d=Math.hypot(dx,dz)||1;
-        return {left:[p[0],p[1]+.04,p[2]],right:[p[0]+dx/d*1.1,p[1]+.45,p[2]+dz/d*1.1]};
-      });
-      banks.push(...stripVertices(profile));
-      const skirt=profile.map(({right:p},i)=>{
-        const c=sections[i].center,dx=p[0]-c[0],dz=p[2]-c[2],d=Math.hypot(dx,dz)||1;
-        const base=Math.min(3.414,p[1]-.18);
-        return {left:p,right:[p[0]+dx/d*2.4,base,p[2]+dz/d*2.4]};
-      });
-      banks.push(...stripVertices(skirt));
-    }
+    const banks=riverBankVertices(reach,sections);
     occluders.push(surface(world,reach.id+'-banks',banks,waterEdges[reach.kind],-3.7));
     if(reach.end){
       const p=reach.end==='spring'?reach.points[0]:reach.points.at(-1),q=reach.end==='spring'?reach.points[1]:reach.points.at(-2);

@@ -1,0 +1,41 @@
+name: HadesRealm living clock renderer diagnostic
+on:
+  pull_request:
+    paths:
+      - 'src/living-clock.js'
+      - 'src/living-creatures.js'
+      - 'src/underworld-scene.js'
+      - 'scripts/realm-living-browser-diagnostic.mjs'
+      - '.github/workflows/living-browser-diagnostic.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  diagnostic:
+    if: startsWith(github.head_ref, 'feat/living-realm-clock') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        renderer: [webgl-desktop, svg-mobile]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: bash scripts/ci-install-browser-deps.sh
+      - run: npm install --no-save --package-lock=false playwright@latest
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/realm-living-browser-diagnostic.mjs
+        env:
+          REALM_QA_MODE: ${{ matrix.renderer }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: living-browser-${{ matrix.renderer }}-attempt-${{ github.run_attempt }}
+          path: living-browser-qa/
+          retention-days: 14

@@ -41,6 +41,8 @@
 .navigator-chapter .icon { color:var(--old-gold); width:18px; height:18px; }
 .minimap-place.is-local { opacity:.75; stroke-width:.8; }
 .navigator-title-short { display:none; }
+/* Reserve the camera toolbar (111–156px) and a 10px gap above the scrollable region card. */
+@media(min-width:901px) { .place-explorer { max-height:calc(100dvh - var(--dock-bottom) - 97px - 166px); } }
 @media(max-width:1100px) and (min-width:901px) { .place-explorer { width:320px; } }
 @media(max-width:900px) {
   .place-explorer { inset-inline:14px; width:auto; bottom:calc(var(--dock-bottom) + 87px); padding:8px 12px 10px; max-height:min(39dvh,calc(50dvh - var(--dock-bottom) - 99px)); }
@@ -56,9 +58,9 @@
   .place-steps { margin-top:7px; }
   .place-step { min-height:52px; padding:5px 8px; }
   .place-explorer.is-collapsed { inset-inline-end:auto; width:auto; max-width:calc(100% - 28px); padding:3px 10px; }
-  .exploring-place .world-navigation { inset-inline:auto; left:14px; right:auto; top:136px; bottom:auto; z-index:14; }
+  .exploring-place .world-navigation { left:auto; right:auto; inset-inline-end:14px; top:136px; bottom:auto; z-index:14; }
   .exploring-place .world-navigation:not(.is-expanded) { width:118px; }
-  .exploring-place .world-navigation.is-expanded { max-height:calc(100dvh - 240px); overflow:auto; }
+  .exploring-place .world-navigation.is-expanded { top:186px; max-height:calc(100dvh - 290px); overflow:auto; }
   .navigator-title-long { display:none; }
   .navigator-title-short { display:block; }
 }

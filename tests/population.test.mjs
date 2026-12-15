@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { createPopulationPlan, sampleProcession, selectMovingSouls, soulPoseAt } from '../src/population-plan.js';
+import { createPopulationPlan, createVectorPopulationPlan, sampleProcession, selectMovingSouls, soulPoseAt } from '../src/population-plan.js';
 import { createUnderworldPopulation } from '../src/underworld-population.js';
 import { CROWD_DISTRICTS, PROCESSION_ROUTES, WORLD_BOUNDS, RIVER, riverCenterZ } from '../src/world-layout.js';
 
@@ -87,8 +87,22 @@ test('SVG crowd represents every soul, has a bounded moving cohort and no GPU-on
     if (object.isMesh) triangles += object.geometry.getAttribute('position').count / 3;
   });
   assert.equal(instances, 0); assert.equal(triangles, 4800 * 4);
+  const vectorPlan = createVectorPopulationPlan(createPopulationPlan(input));
+  const selected = selectMovingSouls(vectorPlan);
+  const pilot = selected.filter(record => record.route.id === 'entrance-procession');
+  assert.equal(pilot.length, 5);
+  for (const record of pilot) {
+    const object = crowd.motionRoots.find(object => object.name === 'walking-soul-' + record.id);
+    const expected = soulPoseAt(record, 0);
+    assert.ok(object.position.distanceTo(new THREE.Vector3(expected.x, expected.y, expected.z)) < 1e-9);
+  }
   const walker = crowd.motionRoots[0], initial = walker.position.clone();
   crowd.update(20); assert.ok(walker.position.distanceTo(initial) > 0.1);
+  for (const record of pilot) {
+    const object = crowd.motionRoots.find(object => object.name === 'walking-soul-' + record.id);
+    const expected = soulPoseAt(record, 20);
+    assert.ok(object.position.distanceTo(new THREE.Vector3(expected.x, expected.y, expected.z)) < 1e-9);
+  }
   const stopped = walker.position.clone(); crowd.update(20); assert.deepEqual(walker.position, stopped);
   crowd.dispose(); assert.equal(parent.children.length, 0);
 });

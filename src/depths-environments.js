@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createTartarusCourtGeometry } from './tartarus-court-geometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 // An authored descent, not a single ancient map. The cosmic prison is separate
@@ -96,6 +97,13 @@ export function createDepthsEnvironments({ parent, webgl=true } = {}) {
         const E=point(outer,a,y-thickness),F=point(outer,b,y-thickness);
         tri(B,D,E);tri(D,F,E);
         const H=point(inner,a,y-thickness),I=point(inner,b,y-thickness);tri(A,H,C);tri(C,H,I);
+        // Solid terrace: the underside is visible from the lower spiral.
+        tri(H,E,I);tri(E,F,I);
+        // Close the radial ends of open arcs, but never cap a full ring.
+        if(Math.abs(end-start)<Math.PI*2-1e-8){
+          if(i===0){tri(A,B,H);tri(B,E,H);}
+          if(i===segments-1){tri(C,I,D);tri(D,I,F);}
+        }
       }
     }
     const geo=own(new THREE.BufferGeometry());geo.setAttribute('position',new THREE.Float32BufferAttribute(v,3));geo.computeVertexNormals();return mesh(p,geo,m,0,0,0,[1,1,1],order);
@@ -143,7 +151,8 @@ export function createDepthsEnvironments({ parent, webgl=true } = {}) {
     box(s,12,.55,6.5,M.stone,-41.6,3.14,0,0);
     for(const z of [-4.2,4.2]){
       box(s,2.2,15,2.2,M.cut,-38.4,10.9,z,0);
-      box(s,2.7,1.0,2.7,M.bronze,-38.4,18.7,z,0);
+      // Seat the original bronze capital into the lintel, as in the isolated passage.
+      box(s,2.7,1.2,2.7,M.bronze,-38.4,18.8,z,0);
       box(s,.2,12.2,.24,M.bronze,-37.15,10,z,0);
     }
     box(s,3.5,1.8,12.3,M.stone,-38.4,20.2,0,0);
@@ -157,7 +166,10 @@ export function createDepthsEnvironments({ parent, webgl=true } = {}) {
   // bronze bars hold a pair of intentionally only partly visible divine forms.
   {
     const s=group(staticRoot,'titan-prison-court',[139,0,5]);
-    box(s,61,2.8,33,M.cut,0,-64.2,-7,-8.14);
+    mesh(s,own(createTartarusCourtGeometry()),M.cut,0,-64.2,-7,[1,1,1],-8.14);
+    // Match the isolated passage's recessed footing, but seat it on this
+    // regional pit's own floor (-68.5), not the section floor (-68.6).
+    box(s,54,2.95,26,M.cut,0,-67.05,-7,-8.14);
     for(const x of [-15.5,15.5]){
       box(s,4.5,31,5.5,M.basalt,x,-47.3,-12,-8.08);
       box(s,5.4,1.8,6.0,M.stone,x,-31.1,-12,-8.07);
@@ -168,6 +180,9 @@ export function createDepthsEnvironments({ parent, webgl=true } = {}) {
     // The shutter is porous: bars, cross-bands and open dark intervals.
     for(let i=-5;i<=5;i++)if(i!==0)box(s,.55,31.0,.65,M.bronze,i*2.55,-47.0,-10.3,-8.04);
     for(const y of [-58,-34.5])box(s,27.5,.58,.8,M.bronzeDark,0,y,-10.0,-8.03);
+    // Seat the two decorative suspended bonds on the upper cross-band.
+    // The recessed bronze lugs meet the first link throughout its small sway.
+    for(const side of [-1,1])box(s,.28,.30,1.4,M.bronzeDark,side*11,-34.73,-9.35,-8.03);
     for(const x of [-9,9]){
       rock(s,M.basalt,x,-47,-25,7.0,17.0,3.7,-8.17);
       box(s,3.2,21,2.2,M.cut,x,-51,-22.5,-8.13);
@@ -189,15 +204,23 @@ export function createDepthsEnvironments({ parent, webgl=true } = {}) {
       box(s,w,2.2,d,M.cut,x,y-1.1,z,-8.10);
       box(s,w+.5,.4,d+.5,M.stone,x,y+.03,z,-8.09);
     }
+    // The two lower guardian plinths stop at -60.2, above the court at
+    // -62.8. Recessed solid piers seat them without entering the spiral.
+    for(const [x,z] of [[-23,-6],[21,-5]])box(s,8,2.65,8,M.cut,x,-61.5,z,-8.10);
     batch(s);
-    createGuardian('Briareos',[-23,-57.75,-6],1.0,0);
-    createGuardian('Kottos',[21,-57.75,-5],1.08,1);
-    createGuardian('Gyes',[0,-31.75,-25],.88,2);
+    // Seat the soles .02 into the cap (top = plinth elevation + .23).
+    createGuardian('Briareos',[-23,-57.79,-6],1.0,0);
+    createGuardian('Kottos',[21,-57.79,-5],1.08,1);
+    createGuardian('Gyes',[0,-31.79,-25],.88,2);
     const chains=moving('titan-prison-suspended-bonds',[139,0,5]);
     const strands=[];
     for(const side of [-1,1]){
       const g=group(chains,'hanging-bronze-bond-'+side,[side*11,-35.2,-8.8]);
-      for(let i=0;i<9;i++)mesh(g,G.link,M.bronzeDark,0,-i*.7,0,[.8,.8,.8],-8.02).rotation.y=i%2*Math.PI/2;
+      // The alternating rings must pass through each other's aperture, not
+      // through the solid tube. The inner diameter is 2*(.45-.105)*.8=.552.
+      // A .55 pitch leaves .002 clearance at the closest point; retain the
+      // original first link, count, pivot and painter layer.
+      for(let i=0;i<9;i++)mesh(g,G.link,M.bronzeDark,0,-i*.55,0,[.8,.8,.8],-8.02).rotation.y=i%2*Math.PI/2;
       strands.push(g);
     }
     updates.push(t=>strands.forEach((g,i)=>{g.rotation.z=Math.sin(t*.24+i*1.7)*.023;g.rotation.x=Math.sin(t*.17+i)*.015;}));
@@ -264,7 +287,13 @@ export function createDepthsEnvironments({ parent, webgl=true } = {}) {
     ribbon(-3.2,3.2,.14,M.water);ribbon(-3.55,-3.2,.18,M.ember);ribbon(3.2,3.55,.18,M.ember);
     ribbon(-4.2,-3.55,.22,M.cut);ribbon(3.55,4.2,.22,M.cut);
     for(const side of [-1,1])for(let i=0;i<9;i++){
-      const z=-23+i*5.7,x=side*(9.5+(i%3)*1.1),h=(side>0?7:4.5)+(i%4)*2.0;
+      // Keep both authored approaches clear across their width, not just
+      // the eastern centreline. Preserve the cliff silhouettes, scales and
+      // attached seams; offset the five interfering outcrops to the shoulders.
+      const eastOpening=side===1&&i===3?[16.1,-1.7]:side===1&&i===4?[13,1.5]:null;
+      const westOpening=side===-1&&i===5?[-8.5,5.5]:side===-1&&i===6?[-17,11.2]:side===-1&&i===7?[-16,16.9]:null;
+      const opening=eastOpening??westOpening;
+      const z=opening?.[1]??(-23+i*5.7),x=opening?.[0]??(side*(9.5+(i%3)*1.1)),h=(side>0?7:4.5)+(i%4)*2.0;
       rock(s,i%3?M.basalt:M.cut,x,h*.38,z,2.65,h*.58,3.2).rotation.y=side*i*.17;
       if(i%3===1)beam(s,[x-side*.9,.9,z-.4],[x-side*1.2,h*.72,z+.1],.15,M.red,.1);
     }
@@ -274,18 +303,47 @@ export function createDepthsEnvironments({ parent, webgl=true } = {}) {
       rock(s,M.basalt,x,h*.45,-24.2,3.4,h*.56,3.4);
       box(s,1.9,h*.7,1.6,M.cut,x-.8,h*.35,-21.4);
     }
-    box(s,1.35,16,.12,M.water,0,8.8,-20.25);
+    // Seat the falling sheet into the receiving water (.14), not above it.
+    // Keep the authored upper lip at 16.8 and all animated highlights intact.
+    const fallTop=16.8,fallFoot=.115;
+    box(s,1.35,fallTop-fallFoot,.12,M.water,0,(fallTop+fallFoot)/2,-20.25);
     box(s,.18,14.8,.14,M.red,.18,8.6,-20.12);
-    for(let i=0;i<15;i++){
-      const z=-17+i*3.0,x=6.3+Math.sin(i*.36)*.65;
-      const p=box(s,2.7,.16,2.6,M.stone,x,.2,z);p.rotation.y=.1*Math.cos(i*.36);
+    // The individual paving slabs remain readable, but a solid recessed
+    // deck connects their gaps and seats them into the mainland (local y=0).
+    // End before the surveyed downstream bank, not over the water. Preserve
+    // the northern nine slabs and all widths; use six shorter southern
+    // courses to create a deliberate, grounded overlook.
+    const paving=Array.from({length:15},(_,i)=>[6.3+Math.sin(i*.36)*.65,i<9?-17+i*3:9.2+(i-9)*1.45]);
+    const path=[ [paving[0][0],-18.5], ...paving, [paving.at(-1)[0],17.15] ];
+    const roadVertices=[],tri=(a,b,c)=>roadVertices.push(...a,...b,...c);
+    const edge=([x,z],side,y)=>[x+side*.9,y,z];
+    for(let i=0;i<path.length-1;i++){
+      const A=edge(path[i],-1,.26),B=edge(path[i],1,.26);
+      const C=edge(path[i+1],-1,.26),D=edge(path[i+1],1,.26);
+      const a=edge(path[i],-1,-.025),b=edge(path[i],1,-.025);
+      const c=edge(path[i+1],-1,-.025),d=edge(path[i+1],1,-.025);
+      tri(A,C,B);tri(B,C,D);tri(a,b,c);tri(b,d,c);
+      tri(A,a,C);tri(C,a,c);tri(B,D,b);tri(D,d,b);
+      if(i===0){tri(A,B,a);tri(B,b,a);}
+      if(i===path.length-2){tri(C,c,D);tri(D,c,d);}
     }
-    for(const [x,z,h] of [[6.8,8.8,4.5],[6.3,18.7,5.5],[6.1,-5.0,6]]){
+    const road=own(new THREE.BufferGeometry());
+    road.setAttribute('position',new THREE.Float32BufferAttribute(roadVertices,3));
+    road.computeVertexNormals();mesh(s,road,M.stone);
+    paving.forEach(([x,z],i)=>{
+      const p=box(s,2.7,.16,i<9?2.6:1.15,M.stone,x,.2,z);p.rotation.y=.1*Math.cos(i*.36);
+    });
+    // Leave the central bank walkway open; keep the posts on its shoulders.
+    for(const [x,z,h] of [[8.2,7.7,4.5],[7.55,15.7,5.5],[6.1,-5.0,6]]){
       box(s,.48,h,.48,M.cut,x,h*.5,z);
       box(s,.93,.3,.93,M.bronzeDark,x,h+.05,z);
     }
-    human(s,'Phlegethon-near-witness',6.8,.3,12.7,M.bone);
-    human(s,'Phlegethon-distant-witness',6.2,.3,-11,M.stone);
+    // Seat the robes on the existing .28 slab tops; witnesses stand to the side.
+    human(s,'Phlegethon-near-witness',6.7,.28,12.1,M.bone);
+    human(s,'Phlegethon-distant-witness',5.9,.28,-11,M.stone);
+    // Low stone terminus, keyed into the solid deck, marks the overlook.
+    // The endpoint is not a crossing of the downstream river.
+    box(s,1.8,.47,.16,M.cut,paving.at(-1)[0],.475,17.03);
     batch(s);
     const flow=moving('phlegethon-fiery-water',origin),currents=[],steam=[];
     for(let i=0;i<15;i++){
@@ -300,9 +358,21 @@ export function createDepthsEnvironments({ parent, webgl=true } = {}) {
       beam(g,[.18,1.5,.1],[-.15,2.2,.2],.055,M.steam,.06);steam.push({g,phase:i/8});
     }
     const falls=[];
-    for(let i=0;i<5;i++)falls.push(box(flow,.14,.9,.1,M.red,.14,2+i*2.7,-19.98));
+    // Keep the animated highlights seated in the sheet, clear of the static red seam.
+    // The rear face (-20.215) overlaps the sheet's front (-20.19) by .025.
+    for(let i=0;i<5;i++)falls.push(box(flow,.14,.9,.1,M.red,-.28,2+i*2.7,-20.165));
     updates.push(t=>{
-      currents.forEach(({g,phase})=>{const p=(t*.026+phase)%1;g.position.set(center(p)+Math.sin(phase*17)*1.6,.23+Math.sin(t*.8+phase*9)*.035,-24+p*48);g.rotation.y=Math.sin(p*7)*.16;});
+      currents.forEach(({g,phase})=>{
+        const p=(t*.026+phase)%1;
+        // Seat both thicknesses in the .14 receiving surface; keep a visible crest.
+        g.position.set(center(p)+Math.sin(phase*17)*1.6,.1475+Math.sin(t*.8+phase*9)*.005,-24+p*48);
+        g.rotation.y=Math.sin(p*7)*.16;
+        // Taper the footprint before the authored channel ends, then reappear
+        // from zero size at the source instead of crossing the dry bank.
+        const edge=Math.min(1,p*48/.55,(1-p)*48/.55);
+        const footprint=edge*edge*(3-2*edge);
+        g.scale.set(footprint,1,footprint);g.visible=footprint>0;
+      });
       steam.forEach(({g,phase})=>{const p=(t*.09+phase)%1;g.position.set(Math.sin(phase*12)*1.6+Math.sin(t*.2+phase)*.25,.4+p*4.0,-16+phase*39);g.scale.setScalar(.55+p*.6);g.visible=p<.91;});
       falls.forEach((o,i)=>{o.position.y=1.0+14.5*(1-((t*.11+i/5)%1));});
     });

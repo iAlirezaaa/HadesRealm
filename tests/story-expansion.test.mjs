@@ -164,16 +164,21 @@ test('Seats chairs, bindings and full figures remain visible in the two SVG pass
     for(const dx of[-1.1,.8])for(const y of[1.05,2.1,3.4,4.4])probes.push(['chair back',[x+dx,y,-4.775]]);
     for(const dx of[-1.45,1.45])for(const y of[1.2,2.4])probes.push(['chair arm',[x+dx,y,-2.65]]);
     for(const dx of[-.8,.8])probes.push(['seat front',[x+dx,1.45,-2.65]]);
-    for(const dx of[-1,1])probes.push(['chair plinth',[x+dx,.625,-2.3]]);
+    // The occupied plinth now extends .36 units forward to support both soles.
+    // Sample its actual front face, not the former face buried inside the stone.
+    const plinthFront=key==='action'?-1.94:-2.3;
+    for(const dx of[-1,1])probes.push(['chair plinth',[x+dx,.625,plinthFront]]);
     for(const floorX of[-8,-2,4,10])for(const z of[-10,-2,6])probes.push(['court',[floorX,.4,z]]);
-    const checked={chair:0,court:0};
+    const checked={chair:0,court:0,plinth:0};
     for(const[name,local]of probes){
       const point=world('forgetfulness-seats',local),s=surfaceSample(camera,point,staticFaces,e.staticRoot);
       if(Math.abs(s.projected.x)>.98||Math.abs(s.projected.y)>.98||!s.actual||s.actual.point.distanceTo(point)>.4)continue;
       checked[name==='court'?'court':'chair']++;
+      if(name==='chair plinth')checked.plinth++;
       assert.ok(s.paintedPoint&&s.actual.point.distanceTo(s.paintedPoint)<.03,`${key}/${width}px: SVG paints across the ${name}`);
       assert.ok(s.painted.normalModel.dot(s.actual.normal)>.99,`${key}/${width}px: a hidden reverse face paints across the ${name}`);
     }
+    assert.equal(checked.plinth,2,`${key}/${width}px: both plinth front probes must be visible`);
     assert.ok(checked.chair>=12&&checked.court>=4,`${key}/${width}px: furniture or its supporting court left the view`);
 
     if(key==='action')for(let j=0;j<3;j++){
@@ -254,5 +259,43 @@ test('Tiresias entrance treads, risers and court paint the physically exposed su
       assert.deepEqual(checked,{tread:54,riser:54,court:27},`${key}/${width}px must retain the complete exposed entrance grid`);
     }
     assert.equal(failures.length,0,`${failures.length} mispainted Tiresias entrance samples; coverage ${JSON.stringify(coverage)}; examples ${JSON.stringify(failures.slice(0,8))}`);
+  }finally{e.dispose();}
+});
+
+
+test('Erinyes stacked terrace tops paint in elevation order without moving the court',()=>{
+  const scene=new THREE.Scene(),e=createStoryExpansionEnvironments({parent:scene,webgl:false});
+  const id='erinyes-sanctuary',origin=PHASE_FIVE_REGIONS[id];
+  e.motionRoots.forEach(root=>{root.visible=false;});
+  const levels=[.6,1.15,1.7],failures=[];
+  try{
+    for(const key of['overview','action','detail'])for(const[width,height]of[[1280,800],[390,844],[320,568]]){
+      const camera=cameraFor(STORY_EXPANSION_VIEWS[id][key],width,height);
+      const faces=new Projector().projectScene(scene,camera,true,true).elements;
+      // Isolate the horizontal top triangles of the three original slabs;
+      // other objects can legitimately occlude the court in an oblique view.
+      const levelOf=face=>{
+        if(!face.v1||face.normalModel.y<.999)return -1;
+        const vertices=[face.v1.positionWorld,face.v2.positionWorld,face.v3.positionWorld];
+        return levels.findIndex((y,i)=>vertices.every(v=>
+          Math.abs(v.y-origin.y-y)<.001&&
+          Math.abs(v.x-origin.x)<=(50-i*7)/2+.001&&
+          Math.abs(v.z-origin.z+4)<=(32-i*5)/2+.001));
+      };
+      const tops=faces.filter(face=>levelOf(face)>=0);
+      assert.ok(tops.some(face=>levelOf(face)===2),key+' upper terrace must remain in the projected scene');
+      let checked=0;
+      for(const x of[-15,-12,-8,-4,0,4,8,12,15])for(const z of[-12,-9,-6,-3,0,3,5]){
+        const point=world(id,[x,1.7,z]),s=surfaceSample(camera,point,tops,e.staticRoot);
+        if(Math.abs(s.projected.x)>.98||Math.abs(s.projected.y)>.98)continue;
+        // Skip physically occluded probes, not painter failures.
+        if(!s.actual||s.actual.point.distanceTo(point)>.002)continue;
+        checked++;
+        if(!s.paintedPoint||s.actual.point.distanceTo(s.paintedPoint)>.01||levelOf(s.painted)!==2)
+          failures.push({key,width,x,z,painted:s.painted?levelOf(s.painted):null});
+      }
+      assert.ok(checked>=12,key+'/'+width+' must retain exposed upper-court coverage: '+checked);
+    }
+    assert.equal(failures.length,0,'Lower terrace overpaints the court: '+JSON.stringify(failures.slice(0,12)));
   }finally{e.dispose();}
 });
