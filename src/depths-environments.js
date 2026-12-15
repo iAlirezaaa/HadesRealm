@@ -306,8 +306,11 @@ export function createDepthsEnvironments({ parent, webgl=true } = {}) {
     box(s,.18,14.8,.14,M.red,.18,8.6,-20.12);
     // The individual paving slabs remain readable, but a solid recessed
     // deck connects their gaps and seats them into the mainland (local y=0).
-    const paving=Array.from({length:15},(_,i)=>[6.3+Math.sin(i*.36)*.65,-17+i*3]);
-    const path=[ [paving[0][0],-18.5], ...paving, [paving.at(-1)[0],26.5] ];
+    // End before the surveyed downstream bank, not over the water. Preserve
+    // the northern nine slabs and all widths; use six shorter southern
+    // courses to create a deliberate, grounded overlook.
+    const paving=Array.from({length:15},(_,i)=>[6.3+Math.sin(i*.36)*.65,i<9?-17+i*3:9.2+(i-9)*1.45]);
+    const path=[ [paving[0][0],-18.5], ...paving, [paving.at(-1)[0],17.15] ];
     const roadVertices=[],tri=(a,b,c)=>roadVertices.push(...a,...b,...c);
     const edge=([x,z],side,y)=>[x+side*.9,y,z];
     for(let i=0;i<path.length-1;i++){
@@ -324,16 +327,19 @@ export function createDepthsEnvironments({ parent, webgl=true } = {}) {
     road.setAttribute('position',new THREE.Float32BufferAttribute(roadVertices,3));
     road.computeVertexNormals();mesh(s,road,M.stone);
     paving.forEach(([x,z],i)=>{
-      const p=box(s,2.7,.16,2.6,M.stone,x,.2,z);p.rotation.y=.1*Math.cos(i*.36);
+      const p=box(s,2.7,.16,i<9?2.6:1.15,M.stone,x,.2,z);p.rotation.y=.1*Math.cos(i*.36);
     });
     // Leave the central bank walkway open; keep the posts on its shoulders.
-    for(const [x,z,h] of [[8.2,7.7,4.5],[7.55,18.7,5.5],[6.1,-5.0,6]]){
+    for(const [x,z,h] of [[8.2,7.7,4.5],[7.55,15.7,5.5],[6.1,-5.0,6]]){
       box(s,.48,h,.48,M.cut,x,h*.5,z);
       box(s,.93,.3,.93,M.bronzeDark,x,h+.05,z);
     }
     // Seat the robes on the existing .28 slab tops; witnesses stand to the side.
-    human(s,'Phlegethon-near-witness',6.8,.28,12.7,M.bone);
+    human(s,'Phlegethon-near-witness',6.7,.28,12.1,M.bone);
     human(s,'Phlegethon-distant-witness',5.9,.28,-11,M.stone);
+    // Low stone terminus, keyed into the solid deck, marks the overlook.
+    // The endpoint is not a crossing of the downstream river.
+    box(s,1.8,.47,.16,M.cut,paving.at(-1)[0],.475,17.03);
     batch(s);
     const flow=moving('phlegethon-fiery-water',origin),currents=[],steam=[];
     for(let i=0;i<15;i++){

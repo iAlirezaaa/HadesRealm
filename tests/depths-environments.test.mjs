@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { Projector } from 'three/addons/renderers/Projector.js';
 import { createDepthsEnvironments, DEPTHS_VIEWS } from '../src/depths-environments.js';
-import { WORLD_CONNECTIONS } from '../src/world-geography.js';
+import { WORLD_CONNECTIONS, WORLD_LANDFORMS, RIVER_REACHES } from '../src/world-geography.js';
+import { riverBankVertices, riverDeckVertices } from '../src/world-relief.js';
 import { MYTH_EPISODES } from '../src/myth-episodes.js';
 import { createSovereignArchitecture } from '../src/underworld-architecture.js';
 
@@ -501,6 +502,18 @@ test('Phlegethon surface currents remain seated and taper inside both channel en
   }
 });
 
+// Independent surveyed fixture, retaining the original northern courses.
+const bankPavingFixture=Array.from({length:15},(_,i)=>[
+  6.3+Math.sin(i*.36)*.65,i<9?-17+i*3:9.2+(i-9)*1.45,i<9?2.6:1.15
+]);
+const bankPathCenter=z=>{
+  if(z<=bankPavingFixture[0][1])return bankPavingFixture[0][0];
+  const i=bankPavingFixture.findIndex(p=>p[1]>=z);
+  if(i<0)return bankPavingFixture.at(-1)[0];
+  const a=bankPavingFixture[i-1],b=bankPavingFixture[i],f=(z-a[1])/(b[1]-a[1]);
+  return a[0]+(b[0]-a[0])*f;
+};
+
 test('Phlegethon bank paving has a continuous grounded recessed deck in both render paths',()=>{
   for(const webgl of [true,false]){
     const env=createDepthsEnvironments({parent:new THREE.Group(),webgl});
@@ -511,13 +524,10 @@ test('Phlegethon bank paving has a continuous grounded recessed deck in both ren
       const ray=(x,y,z,d,far)=>new THREE.Raycaster(
         new THREE.Vector3(211+x,3.4+y,13+z),new THREE.Vector3(0,d,0),0,far
       ).intersectObjects(stone,true)[0];
-      const center=z=>{
-        const u=Math.max(0,Math.min(14,(z+17)/3)),i=Math.min(13,Math.floor(u)),f=u-i;
-        return 6.3+.65*(Math.sin(i*.36)*(1-f)+Math.sin((i+1)*.36)*f);
-      };
+      const center=bankPathCenter;
       // Sample the walkway across its width, including the gaps between slabs.
       for(let j=0;j<=220;j++){
-        const z=-18+j*.2;
+        const z=-18+34.65*j/220;
         for(const dx of [-.64,.013,.64]){
           const x=center(z)+dx;
           const top=ray(x,.34,z,-1,.10);
@@ -532,7 +542,7 @@ test('Phlegethon bank paving has a continuous grounded recessed deck in both ren
         assert.ok(center(z)-.9>bank,'new support stays outside the water channel');
       }
       for(let i=0;i<15;i++){
-        const z=-17+i*3,x=6.3+Math.sin(i*.36)*.65;
+        const [x,z]=bankPavingFixture[i];
         const top=ray(x+.013,.34,z+.017,-1,.1);
         assert.ok(top&&Math.abs(top.point.y-(3.4+.28))<.00001,'original slab tops remain unchanged');
       }
@@ -559,15 +569,77 @@ test('Phlegethon east approach and bank walkway have an unobstructed central wal
         clear(a[0]+dx*t+dz/len*d,a[2]+dz*t-dx/len*d,'east approach');
       }
       // The local recessed deck has a .6-wide central walking lane.
-      const center=z=>{
-        const u=Math.max(0,Math.min(14,(z+17)/3)),i=Math.min(13,Math.floor(u)),f=u-i;
-        return 6.3+.65*(Math.sin(i*.36)*(1-f)+Math.sin((i+1)*.36)*f);
-      };
+      const center=bankPathCenter;
       for(let i=0;i<=440;i++)for(const d of [-.3,0,.3]){
-        const z=-18+i*.1;
+        const z=-18+34.65*i/440;
         clear(211+center(z)+d,13+z,'local bank walkway');
       }
       assert.ok(new THREE.Box3().setFromObject(env.root).max.x<230,'preserve the existing eastern geometry bound');
     }finally{env.dispose();}
+  }
+});
+
+test('Phlegethon southern overlook stays on the mainland outside the actual downstream bank and water',()=>{
+  const reach=RIVER_REACHES.find(r=>r.id==='phlegethon-downstream');
+  const surface=vertices=>{
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+    geo.computeVertexNormals();
+    return new THREE.Mesh(geo,new THREE.MeshBasicMaterial({side:THREE.DoubleSide}));
+  };
+  const globalSurfaces=[surface(riverBankVertices(reach)),surface(riverDeckVertices(reach))];
+  const land=WORLD_LANDFORMS.find(f=>f.id==='unified-mainland');
+  const points=outline=>outline.map(([x,z])=>new THREE.Vector2(x,-z));
+  const shape=new THREE.Shape(points(land.outline));
+  land.holes.forEach(outline=>shape.holes.push(new THREE.Path(points(outline))));
+  const floor=new THREE.Mesh(new THREE.ShapeGeometry(shape),new THREE.MeshBasicMaterial({side:THREE.DoubleSide}));
+  floor.rotation.x=-Math.PI/2;floor.position.y=land.top;
+  [...globalSurfaces,floor].forEach(o=>o.updateMatrixWorld(true));
+  const ray=(x,z,objects,y=20,far=25)=>new THREE.Raycaster(
+    new THREE.Vector3(211+x,y,13+z),new THREE.Vector3(0,-1,0),0,far
+  ).intersectObjects(objects,false);
+  const dry=(x,z)=>{
+    assert.equal(ray(x,z,globalSurfaces).length,0,'no downstream bank or water under the overlook footprint');
+    const support=ray(x,z,[floor])[0];
+    assert.ok(support&&Math.abs(support.point.y-3.4)<.0001,'mainland plan and top support the paving');
+  };
+  try{
+    // Entire solid deck including the endpoint, with the original half-width.
+    for(let i=0;i<=360;i++){
+      const z=-18.49+35.63*i/360;
+      for(const d of [-.89,-.45,0,.45,.89])dry(bankPathCenter(z)+d,z);
+    }
+    // Include overhanging slab corners, not merely the narrower core deck.
+    bankPavingFixture.forEach(([x,z,depth],i)=>{
+      const angle=.1*Math.cos(i*.36),c=Math.cos(angle),s=Math.sin(angle);
+      for(const u of [-1.34,0,1.34])for(const v of [-depth/2+.01,0,depth/2-.01])
+        dry(x+c*u+s*v,z-s*u+c*v);
+    });
+    for(const webgl of [true,false]){
+      const env=createDepthsEnvironments({parent:new THREE.Group(),webgl});
+      try{
+        env.root.updateMatrixWorld(true);
+        const ravine=env.root.getObjectByName('phlegethon-ravine');
+        const meshes=ravine.children.filter(o=>o.isMesh);
+        const stone=meshes.filter(o=>o.material.color.getHexString()==='756c5a');
+        for(const d of [-.75,0,.75]){
+          const x=bankPavingFixture.at(-1)[0]+d;
+          const top=ray(x,17.03,meshes)[0];
+          assert.ok(top&&Math.abs(top.point.y-4.11)<.0001,'low stone terminus marks the deliberate endpoint');
+          const support=ray(x,17.03,stone)[0];
+          assert.ok(support&&support.point.y>=3.66-.0001,'terminus is keyed into the solid deck');
+        }
+        // Probe immediately above the slabs, not through the stone-coloured
+        // witness's own robe, which shares the batched stone material.
+        for(const [x,z] of [[6.7,12.1],[5.9,-11]]){
+          const top=ray(x,z,stone,3.74,.10)[0];
+          assert.ok(top&&Math.abs(top.point.y-3.68)<.0001,'witnesses retain slab-top support');
+        }
+        assert.ok(ray(5.684571,25,[globalSurfaces[1]]).length>0,'fixture exercises the real river overlap');
+        assert.equal(ray(5.684571,25,stone).length,0,'old submerged route endpoint is absent');
+      }finally{env.dispose();}
+    }
+  }finally{
+    [...globalSurfaces,floor].forEach(o=>{o.geometry.dispose();o.material.dispose();});
   }
 });
