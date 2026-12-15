@@ -286,10 +286,13 @@ export function createDepthsEnvironments({ parent, webgl=true } = {}) {
     ribbon(-3.2,3.2,.14,M.water);ribbon(-3.55,-3.2,.18,M.ember);ribbon(3.2,3.55,.18,M.ember);
     ribbon(-4.2,-3.55,.22,M.cut);ribbon(3.55,4.2,.22,M.cut);
     for(const side of [-1,1])for(let i=0;i<9;i++){
-      // Preserve the eastern approach through the cliff row. Move the two
-      // obstructing outcrops to either side of the existing diagonal road.
-      const eastOpening=side===1&&i===3?[16.1,-3.5]:side===1&&i===4?[11.5,1]:null;
-      const z=eastOpening?.[1]??(-23+i*5.7),x=eastOpening?.[0]??(side*(9.5+(i%3)*1.1)),h=(side>0?7:4.5)+(i%4)*2.0;
+      // Keep both authored approaches clear across their width, not just
+      // the eastern centreline. Preserve the cliff silhouettes, scales and
+      // attached seams; offset the five interfering outcrops to the shoulders.
+      const eastOpening=side===1&&i===3?[16.1,-1.7]:side===1&&i===4?[13,1.5]:null;
+      const westOpening=side===-1&&i===5?[-8.5,5.5]:side===-1&&i===6?[-17,11.2]:side===-1&&i===7?[-16,16.9]:null;
+      const opening=eastOpening??westOpening;
+      const z=opening?.[1]??(-23+i*5.7),x=opening?.[0]??(side*(9.5+(i%3)*1.1)),h=(side>0?7:4.5)+(i%4)*2.0;
       rock(s,i%3?M.basalt:M.cut,x,h*.38,z,2.65,h*.58,3.2).rotation.y=side*i*.17;
       if(i%3===1)beam(s,[x-side*.9,.9,z-.4],[x-side*1.2,h*.72,z+.1],.15,M.red,.1);
     }

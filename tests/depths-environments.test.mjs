@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { Projector } from 'three/addons/renderers/Projector.js';
 import { createDepthsEnvironments, DEPTHS_VIEWS } from '../src/depths-environments.js';
-import { WORLD_CONNECTIONS, WORLD_LANDFORMS, RIVER_REACHES } from '../src/world-geography.js';
+import { WORLD_CONNECTIONS, WORLD_LANDFORMS, RIVER_REACHES, stripSections } from '../src/world-geography.js';
 import { riverBankVertices, riverDeckVertices } from '../src/world-relief.js';
 import { MYTH_EPISODES } from '../src/myth-episodes.js';
 import { createSovereignArchitecture } from '../src/underworld-architecture.js';
@@ -641,5 +641,31 @@ test('Phlegethon southern overlook stays on the mainland outside the actual down
     }
   }finally{
     [...globalSurfaces,floor].forEach(o=>{o.geometry.dispose();o.material.dispose();});
+  }
+});
+
+test('both Phlegethon approaches keep the surveyed road width free of local cliff geometry',()=>{
+  for(const webgl of [true,false]){
+    const env=createDepthsEnvironments({parent:new THREE.Group(),webgl});
+    try{
+      env.root.updateMatrixWorld(true);
+      const meshes=env.root.getObjectByName('phlegethon-ravine').children.filter(o=>o.isMesh);
+      const ray=new THREE.Raycaster();
+      ray.far=29.7;
+      for(const id of ['phlegethon-approach','phlegethon-east-bank']){
+        const route=WORLD_CONNECTIONS.find(r=>r.id===id);
+        // Seven cross-sections through 95% of the authored four-unit width.
+        // The old central-only east probe missed the remaining shoulder
+        // obstruction and did not cover the western road at all.
+        const sections=stripSections(route.points,route.width,.25);
+        for(const {center:p,left,right} of sections)for(const k of [-.95,-.8,-.4,0,.4,.8,.95]){
+          const x=p[0]+(right[0]-left[0])*k/2,z=p[2]+(right[2]-left[2])*k/2;
+          ray.set(new THREE.Vector3(x,33.4,z),new THREE.Vector3(0,-1,0));
+          const hits=ray.intersectObjects(meshes,false);
+          assert.equal(hits.length,0,id+' cliff obstruction at '+x+','+z);
+        }
+      }
+      assert.ok(new THREE.Box3().setFromObject(env.root).max.x<230,'preserve the existing eastern geometry bound');
+    }finally{env.dispose();}
   }
 });
