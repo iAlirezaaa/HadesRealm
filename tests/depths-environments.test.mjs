@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { Projector } from 'three/addons/renderers/Projector.js';
 import { createDepthsEnvironments, DEPTHS_VIEWS } from '../src/depths-environments.js';
+import { WORLD_CONNECTIONS } from '../src/world-geography.js';
 import { MYTH_EPISODES } from '../src/myth-episodes.js';
 import { createSovereignArchitecture } from '../src/underworld-architecture.js';
 
@@ -535,6 +536,38 @@ test('Phlegethon bank paving has a continuous grounded recessed deck in both ren
         const top=ray(x+.013,.34,z+.017,-1,.1);
         assert.ok(top&&Math.abs(top.point.y-(3.4+.28))<.00001,'original slab tops remain unchanged');
       }
+    }finally{env.dispose();}
+  }
+});
+
+test('Phlegethon east approach and bank walkway have an unobstructed central walking corridor',()=>{
+  const route=WORLD_CONNECTIONS.find(r=>r.id==='phlegethon-east-bank');
+  const [a,b]=route.points.slice(-2),dx=b[0]-a[0],dz=b[2]-a[2],len=Math.hypot(dx,dz);
+  for(const webgl of [true,false]){
+    const env=createDepthsEnvironments({parent:new THREE.Group(),webgl});
+    try{
+      env.root.updateMatrixWorld(true);
+      const ravine=env.root.getObjectByName('phlegethon-ravine');
+      const meshes=ravine.children.filter(o=>o.isMesh);
+      const clear=(x,z,label)=>{
+        const hits=new THREE.Raycaster(new THREE.Vector3(x,33.4,z),new THREE.Vector3(0,-1,0),0,29.7).intersectObjects(meshes,false);
+        assert.ok(!hits.length,label+' has an obstruction above the paving at '+x+','+z);
+      };
+      // A 1.2-wide central corridor on the actual final east-bank approach.
+      for(let i=0;i<=96;i++)for(const d of [-.6,0,.6]){
+        const t=i/96;
+        clear(a[0]+dx*t+dz/len*d,a[2]+dz*t-dx/len*d,'east approach');
+      }
+      // The local recessed deck has a .6-wide central walking lane.
+      const center=z=>{
+        const u=Math.max(0,Math.min(14,(z+17)/3)),i=Math.min(13,Math.floor(u)),f=u-i;
+        return 6.3+.65*(Math.sin(i*.36)*(1-f)+Math.sin((i+1)*.36)*f);
+      };
+      for(let i=0;i<=440;i++)for(const d of [-.3,0,.3]){
+        const z=-18+i*.1;
+        clear(211+center(z)+d,13+z,'local bank walkway');
+      }
+      assert.ok(new THREE.Box3().setFromObject(env.root).max.x<230,'preserve the existing eastern geometry bound');
     }finally{env.dispose();}
   }
 });
