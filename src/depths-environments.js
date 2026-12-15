@@ -208,9 +208,10 @@ export function createDepthsEnvironments({ parent, webgl=true } = {}) {
     // -62.8. Recessed solid piers seat them without entering the spiral.
     for(const [x,z] of [[-23,-6],[21,-5]])box(s,8,2.65,8,M.cut,x,-61.5,z,-8.10);
     batch(s);
-    createGuardian('Briareos',[-23,-57.75,-6],1.0,0);
-    createGuardian('Kottos',[21,-57.75,-5],1.08,1);
-    createGuardian('Gyes',[0,-31.75,-25],.88,2);
+    // Seat the soles .02 into the cap (top = plinth elevation + .23).
+    createGuardian('Briareos',[-23,-57.79,-6],1.0,0);
+    createGuardian('Kottos',[21,-57.79,-5],1.08,1);
+    createGuardian('Gyes',[0,-31.79,-25],.88,2);
     const chains=moving('titan-prison-suspended-bonds',[139,0,5]);
     const strands=[];
     for(const side of [-1,1]){

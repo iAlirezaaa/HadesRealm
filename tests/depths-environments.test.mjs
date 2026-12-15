@@ -669,3 +669,25 @@ test('both Phlegethon approaches keep the surveyed road width free of local clif
     }finally{env.dispose();}
   }
 });
+
+test('the three Hundred-Handers seat both soles into their original plinth caps',()=>{
+  for(const webgl of [true,false]){
+    const env=createDepthsEnvironments({parent:new THREE.Group(),webgl});
+    try{
+      env.root.updateMatrixWorld(true);
+      const caps=env.root.getObjectByName('titan-prison-court').children.filter(o=>o.isMesh&&o.renderOrder===-8.09);
+      for(const [name,x,y,z,scale] of [['Briareos',116,-58,-1,1],['Kottos',160,-58,0,1.08],['Gyes',139,-32,-20,.88]]){
+        const guardian=env.root.getObjectByName('Hundred-Hander-'+name);
+        const moving=env.root.getObjectByName(name+'-watchful-members');
+        assert.equal(guardian.position.y,moving.position.y,'moving limbs retain the same root elevation');
+        for(const side of [-1,1])for(const dx of [-.9,0,.9])for(const dz of [-1.2,0,1.2]){
+          const X=x+(side*2.4+dx)*scale,Z=z+(1.5+dz)*scale;
+          const cap=new THREE.Raycaster(new THREE.Vector3(X,y+.6,Z),new THREE.Vector3(0,-1,0),0,.7).intersectObjects(caps,true)[0];
+          const sole=new THREE.Raycaster(new THREE.Vector3(X,y-.1,Z),new THREE.Vector3(0,1,0),0,.8).intersectObject(guardian,true)[0];
+          assert.ok(cap&&Math.abs(cap.point.y-(y+.23))<.001,'original cap height remains');
+          assert.ok(sole&&cap&&Math.abs(sole.point.y-cap.point.y+.02)<.001,name+' sole must overlap its cap slightly, never float');
+        }
+      }
+    }finally{env.dispose();}
+  }
+});
