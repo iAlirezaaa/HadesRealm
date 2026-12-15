@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { TERRAIN_APRONS, TERRAIN_COURTS, TERRAIN_ROAD_CUTS, RELIEF_HILLS, WORLD_CONNECTIONS, RIVER_REACHES, stripSections, ringOutline, clearRelief, hillOutline, bridgePierAllowed, riverTravel, sampleRiver } from './world-geography.js';
+import { TERRAIN_APRONS, TERRAIN_COURTS, TERRAIN_ROAD_CUTS, RELIEF_HILLS, WORLD_CONNECTIONS, RIVER_REACHES, ATLAS_WATER_REACHES, stripSections, ringOutline, clearRelief, hillOutline, bridgePierAllowed, riverTravel, sampleRiver } from './world-geography.js';
 
 function addUpwardTriangle(v,a,b,c){
   // Open ground and ribbons are viewed from above. Opposite contour directions
@@ -205,6 +205,18 @@ export function roadDecksByRoute(){
   }));
 }
 
+// The local ravine uses horizontal X offsets (not perpendicular river sections).
+// Match its authored 48 quads so only duplicate coplanar water is removed.
+export function riverDeckVertices(reach,sections=stripSections(reach.points,reach.width,2)){
+  const deck=stripVertices(sections);
+  if(reach.id!=='phlegethon-downstream')return deck;
+  const local=ATLAS_WATER_REACHES.find(r=>r.id==='phlegethon-local');
+  const mask=stripVertices(local.points.map(([x,y,z])=>({
+    left:[x-local.width/2,y,z],right:[x+local.width/2,y,z],
+  })));
+  return subtractCoplanarRoadOverlap(deck,mask);
+}
+
 export function createWorldRelief({world,roads,mesh,box,stone,mat,M,occluders,motionRoots,animations}){
   const material=(color)=>mat(color,{side:THREE.DoubleSide});
   const rock=material('#3b4036'),foot=material('#4b4d3f'),roadMat=material('#8a8773'),bed=material('#43473b');
@@ -255,7 +267,7 @@ export function createWorldRelief({world,roads,mesh,box,stone,mat,M,occluders,mo
   // support elevated headwaters. Water is never laid across lake interiors.
   for(const reach of RIVER_REACHES){
     const sections=stripSections(reach.points,reach.width,2);
-    const water=surface(world,reach.id,stripVertices(sections),waterMaterials[reach.kind],-3.75);water.castShadow=false;
+    const water=surface(world,reach.id,riverDeckVertices(reach,sections),waterMaterials[reach.kind],-3.75);water.castShadow=false;
     if(motionRoots&&animations){
       const travel=riverTravel(reach.points),marks=[],count=Math.max(2,Math.min(7,Math.ceil(travel.length/15)));
       const glint=mat(reach.kind==='phlegethon'?'#d57552':'#a2b3a5',{transparent:true,opacity:.45,depthWrite:false,side:THREE.DoubleSide},true);

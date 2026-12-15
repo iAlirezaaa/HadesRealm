@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { WORLD_BOUNDS, RIVER, riverCenterZ } from '../src/world-layout.js';
 import { ACHEROUSIA_LAKE } from '../src/phase-four-layout.js';
 import { WORLD_LANDFORMS, PIT_OUTLINE, ACHERON_CENTRELINE, ACHERON_EXTENT, acheronHalfWidth, acheronSurfaceY, TERRAIN_APRONS, RELIEF_HILLS, WORLD_CONNECTIONS, RIVER_REACHES, ATLAS_WATER_REACHES, bridgePierAllowed, atlasProjection, acheronOutline, hillOutline, riverTravel, sampleRiver, cocytusX, phlegethonX, amelesZ, stripSections, ringOutline, clearRelief } from '../src/world-geography.js';
-import { stripVertices, reliefVertices } from '../src/world-relief.js';
+import { stripVertices, reliefVertices, riverDeckVertices } from '../src/world-relief.js';
 
 const inside=(p,polygon)=>{
   let hit=false;for(let i=0,j=polygon.length-1;i<polygon.length;j=i++){
@@ -103,4 +103,38 @@ test('mounds retain both authored radii and river motion follows actual segment 
   assert.equal(route.length,12);assert.deepEqual(sampleRiver(route,5).position,[3,2,0]);
   assert.deepEqual(sampleRiver(route,8).position,[3,2,3]);assert.deepEqual(sampleRiver(route,12).position,[0,6,0]);
   for(const r of RIVER_REACHES){const travel=riverTravel(r.points);for(let i=0;i<20;i++){const p=sampleRiver(travel,travel.length*i/20);assert.ok(p.position.every(Number.isFinite));}}
+});
+
+test('Phlegethon downstream joins the local sheet without duplicate coplanar water or a dry seam',()=>{
+  const reach=RIVER_REACHES.find(r=>r.id==='phlegethon-downstream');
+  const local=ATLAS_WATER_REACHES.find(r=>r.id==='phlegethon-local');
+  const raw=stripVertices(stripSections(reach.points,reach.width,2));
+  const mask=stripVertices(local.points.map(([x,y,z])=>({
+    left:[x-local.width/2,y,z],right:[x+local.width/2,y,z],
+  })));
+  const deck=riverDeckVertices(reach);
+  const triangles=v=>Array.from({length:v.length/9},(_,i)=>[
+    v.slice(i*9,i*9+3),v.slice(i*9+3,i*9+6),v.slice(i*9+6,i*9+9)
+  ]);
+  const cross=(a,b,x,z)=>(b[0]-a[0])*(z-a[2])-(b[2]-a[2])*(x-a[0]);
+  const faces=[raw,mask,deck].map(v=>triangles(v).filter(([a,b,c])=>
+    Math.abs(cross(a,b,c[0],c[2]))>1e-9));
+  const contains=(faces,x,z)=>faces.some(([a,b,c])=>{
+    const p=cross(a,b,x,z),q=cross(b,c,x,z),r=cross(c,a,x,z);
+    return (p>=-1e-9&&q>=-1e-9&&r>=-1e-9)||(p<=1e-9&&q<=1e-9&&r<=1e-9);
+  });
+  let overlap=0;
+  for(let i=0;i<120;i++)for(let j=0;j<90;j++){
+    const x=203+(i+.371)*.125,z=31+(j+.619)*.125;
+    const [original,localWater,extension]=faces.map(f=>contains(f,x,z));
+    if(original&&localWater)overlap++;
+    assert.equal(localWater||extension,localWater||original,'water union must remain continuous');
+    assert.ok(!(localWater&&extension),'the local and downstream decks must not overlap');
+    assert.ok(!extension||original,'no new water outside the authored reach');
+  }
+  assert.ok(overlap>100,'fixture must exercise the original overlap');
+  assert.ok(deck.length>0&&deck.length<=raw.length+360,'bounded triangle increase');
+  for(const other of RIVER_REACHES.filter(r=>r.id!==reach.id)){
+    assert.deepEqual(riverDeckVertices(other),stripVertices(stripSections(other.points,other.width,2)));
+  }
 });
